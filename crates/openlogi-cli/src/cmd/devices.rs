@@ -5,6 +5,11 @@
 //! Logitech product the host lists without any HID++ node. Nothing here opens
 //! a device for writing, and the feature count is a projection of the
 //! capabilities the probe already measured — not a fresh read.
+//!
+//! The JSON projection follows `docs/specs/devinfo-contract.md`: serials are
+//! suppressed by default and exposed only through the explicit `--include-private`
+//! or `--redact-serial` choice (§4); the `firmware` field is reserved and
+//! always `null` (§7).
 
 use std::io::Write as _;
 use std::process::ExitCode;
@@ -28,10 +33,62 @@ pub struct DevicesArgs {
     /// Emit the inventory as one JSON document on stdout.
     #[arg(long)]
     pub json: bool,
+    /// Print device serials as they are. Diagnostics only; off by default.
+    #[arg(long, conflicts_with = "redact_serial")]
+    pub include_private: bool,
+    /// Replace serials with "<redacted>" instead of nulling them out.
+    #[arg(long, conflicts_with = "include_private")]
+    pub redact_serial: bool,
+}
+
+/// How `devices --json` treats serial numbers (`devinfo-contract.md` §4).
+///
+/// The default hides; exposing or marking a serial is an explicit choice.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SerialPolicy {
+    /// The default: `serial: null` on every row, `private_suppressed: true`.
+    /// `null` means the document withholds the value, not that the device
+    /// has none.
+    Suppress,
+    /// `--include-private`: the real serial string, for diagnostics.
+    Include,
+    /// `--redact-serial`: `"<redacted>"` where a serial exists, `null` where
+    /// none does — the marker is distinguishable from "no data".
+    Redact,
+}
+
+impl DevicesArgs {
+    /// The JSON output's treatment of serials (see [`SerialPolicy`]).
+    #[must_use]
+    fn serial_policy(&self) -> SerialPolicy {
+        if self.include_private {
+            SerialPolicy::Include
+        } else if self.redact_serial {
+            SerialPolicy::Redact
+        } else {
+            SerialPolicy::Suppress
+        }
+    }
+}
+
+/// The marker `--redact-serial` prints in place of a serial value.
+const REDACTED: &str = "<redacted>";
+
+/// One serial value under a [`SerialPolicy`]: `None` stays `null` under every
+/// policy (the device reports no serial), `Some` is kept only for
+/// [`SerialPolicy::Include`] and becomes [`REDACTED`] for
+/// [`SerialPolicy::Redact`].
+#[must_use]
+pub(crate) fn mask_serial(serial: Option<String>, policy: SerialPolicy) -> Option<String> {
+    match policy {
+        SerialPolicy::Include => serial,
+        SerialPolicy::Redact => serial.is_some().then(|| REDACTED.to_string()),
+        SerialPolicy::Suppress => None,
+    }
 }
 
 /// One flat projection of any enumerable Logitech hardware.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub(crate) struct DeviceRow {
     /// What kind of entry this is: `receiver`, `paired`, `standalone`,
     /// `camera`, or `hid-only` (listed by the host with no HID++ node).
@@ -44,8 +101,9 @@ pub(crate) struct DeviceRow {
     pid: String,
     /// Product name the host or firmware reports.
     product: String,
-    /// Serial number when one is exposed.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    /// Serial number when one is exposed. Serialized as `null` under the
+    /// default [`SerialPolicy::Suppress`]; the key is always present so a
+    /// consumer can tell "withheld" from "absent" purely from the value.
     serial: Option<String>,
     /// How this entry connects: a receiver brand (`bolt`, `unifying`, …), a
     /// named transport (`usb`, `btle`, …), `uvc` for a camera, `raw` for a
@@ -54,10 +112,14 @@ pub(crate) struct DeviceRow {
     /// Driver family, only for standalone devices.
     #[serde(skip_serializing_if = "Option::is_none")]
     driver: Option<String>,
-    /// Last battery reading, when the device reports one. Serializes with the
-    /// same lowercase vocabulary the agent's envelope uses.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    /// Last battery reading, when the device reports one. Serialized with the
+    /// same lowercase vocabulary the agent's envelope uses, and always
+    /// present (`null` when the device is offline or reports none).
     battery: Option<openlogi_core::device::BatteryInfo>,
+    /// Firmware version. Reserved and always `null` today (`devinfo-contract.md`
+    /// §7): `DeviceModelInfo`/`AgentSnapshot` carry no firmware version yet, so
+    /// the field exists to keep the channel stable for a future reader.
+    firmware: Option<String>,
     /// How many capabilities the probe measured as present, or `0` for
     /// entries with no HID++ feature table (receivers, cameras, HID-only
     /// products).
@@ -95,7 +157,13 @@ pub async fn run(args: DevicesArgs) -> Result<ExitCode> {
                 "schema_version": 1,
                 "source": source,
                 "count": rows.len(),
-                "devices": rows,
+                // `false` only when the document really carries serials
+                // (`--include-private`); redaction still hides them.
+                "private_suppressed": !matches!(args.serial_policy(), SerialPolicy::Include),
+                "devices": rows
+                    .iter()
+                    .map(|row| with_policy(row, args.serial_policy()))
+                    .collect::<Vec<_>>(),
             }),
         )?;
         writeln!(stdout)?;
@@ -146,6 +214,17 @@ pub(crate) fn device_rows(
     rows
 }
 
+/// One row under a [`SerialPolicy`]: the serial is rewritten per the policy and
+/// `firmware` is passed through (reserved, always `null` today). The rest of the
+/// row is copied so the table path keeps its untouched values.
+#[must_use]
+fn with_policy(row: &DeviceRow, policy: SerialPolicy) -> DeviceRow {
+    DeviceRow {
+        serial: mask_serial(row.serial.clone(), policy),
+        ..row.clone()
+    }
+}
+
 fn receiver_row(inventory: &DeviceInventory) -> DeviceRow {
     DeviceRow {
         category: "receiver",
@@ -158,6 +237,7 @@ fn receiver_row(inventory: &DeviceInventory) -> DeviceRow {
             .to_string(),
         driver: None,
         battery: None,
+        firmware: None,
         features_count: 0,
     }
 }
@@ -179,6 +259,7 @@ fn paired_row(inventory: &DeviceInventory, paired: &PairedDevice) -> DeviceRow {
         transport: paired_transport(paired, paired.model_info.as_ref()),
         driver: None,
         battery: paired.battery.clone(),
+        firmware: None,
         features_count: paired
             .capabilities
             .map_or(0, |capabilities| capability_count(&capabilities)),
@@ -196,6 +277,7 @@ fn standalone_row(device: &StandaloneDevice) -> DeviceRow {
         transport: "raw".to_string(),
         driver: Some(device.driver_id.clone()).filter(|driver| !driver.is_empty()),
         battery: None,
+        firmware: None,
         features_count: device
             .capabilities
             .as_ref()
@@ -214,6 +296,7 @@ fn camera_row(camera: &Camera) -> DeviceRow {
         transport: "uvc".to_string(),
         driver: None,
         battery: None,
+        firmware: None,
         features_count: 0,
     }
 }
@@ -229,6 +312,7 @@ fn hid_only_row(product: &HidOnlyProduct) -> DeviceRow {
         transport: "no-hidpp".to_string(),
         driver: None,
         battery: None,
+        firmware: None,
         features_count: 0,
     }
 }
@@ -379,6 +463,17 @@ mod tests {
         }
     }
 
+    fn model_for_wpid(wpid: u16) -> DeviceModelInfo {
+        DeviceModelInfo {
+            transports: DeviceTransports {
+                usb: true,
+                ..DeviceTransports::default()
+            },
+            model_ids: [wpid, 0, 0],
+            ..model()
+        }
+    }
+
     #[test]
     fn the_capabilities_count_counts_only_true_flags() {
         let capabilities = Capabilities {
@@ -441,6 +536,110 @@ mod tests {
     fn an_empty_inventory_produces_no_rows() {
         let rows = device_rows(&[], &[], &[], &[]);
         assert!(rows.is_empty());
+    }
+
+    #[test]
+    fn the_serial_policy_follows_the_cli_flags() {
+        let plain = DevicesArgs {
+            json: true,
+            include_private: false,
+            redact_serial: false,
+        };
+        assert_eq!(plain.serial_policy(), SerialPolicy::Suppress);
+        let include = DevicesArgs {
+            include_private: true,
+            ..plain
+        };
+        assert_eq!(include.serial_policy(), SerialPolicy::Include);
+        let redact = DevicesArgs {
+            redact_serial: true,
+            ..plain
+        };
+        assert_eq!(redact.serial_policy(), SerialPolicy::Redact);
+    }
+
+    #[test]
+    fn mask_serial_keeps_known_values_only_for_include() {
+        let serial = Some("SN1".to_string());
+        assert_eq!(mask_serial(serial.clone(), SerialPolicy::Include), serial);
+        assert_eq!(
+            mask_serial(serial, SerialPolicy::Redact).as_deref(),
+            Some(REDACTED)
+        );
+        assert_eq!(
+            mask_serial(Some("SN1".to_string()), SerialPolicy::Suppress),
+            None
+        );
+        // No reading stays null under every policy: null means "no data".
+        assert_eq!(mask_serial(None, SerialPolicy::Include), None);
+        assert_eq!(mask_serial(None, SerialPolicy::Redact), None);
+        assert_eq!(mask_serial(None, SerialPolicy::Suppress), None);
+    }
+
+    #[test]
+    fn a_serialized_row_carries_the_full_device_record() {
+        let mut paired = paired();
+        // 0x4082 is the only device id here, so the firmware view names USB.
+        paired.model_info = Some(model_for_wpid(0x4082));
+        paired.battery = Some(BatteryInfo {
+            percentage: Some(80),
+            level: openlogi_core::device::BatteryLevel::Good,
+            status: openlogi_core::device::BatteryStatus::Discharging,
+        });
+        let inventory = DeviceInventory {
+            receiver: receiver(),
+            paired: vec![paired],
+        };
+        let rows = device_rows(&[inventory], &[], &[], &[]);
+        let row = serde_json::to_value(with_policy(&rows[1], SerialPolicy::Include)).expect("row serializes");
+        assert_eq!(row["category"], "paired");
+        assert_eq!(row["kind"], "mouse");
+        assert_eq!(row["vid"], "046d");
+        assert_eq!(row["pid"], "4082");
+        assert_eq!(row["product"], "MX Master 3S");
+        assert_eq!(row["serial"], "SN1");
+        assert_eq!(row["transport"], "usb");
+        assert_eq!(row["battery"]["percentage"], 80);
+        assert_eq!(row["battery"]["level"], "good");
+        assert_eq!(row["battery"]["status"], "discharging");
+        assert_eq!(row["firmware"], serde_json::Value::Null);
+        assert!(row["driver"].is_null());
+        assert_eq!(row["features_count"], 0);
+    }
+
+    #[test]
+    fn with_policy_only_rewrites_the_serial() {
+        let mut paired = paired();
+        paired.model_info = Some(model_for_wpid(0x4082));
+        paired.battery = Some(BatteryInfo {
+            percentage: Some(42),
+            level: openlogi_core::device::BatteryLevel::Low,
+            status: openlogi_core::device::BatteryStatus::Discharging,
+        });
+        let inventory = DeviceInventory {
+            receiver: receiver(),
+            paired: vec![paired],
+        };
+        let rows = device_rows(&[inventory], &[], &[], &[]);
+        let hidden = with_policy(&rows[1], SerialPolicy::Suppress);
+        assert_eq!(hidden.serial, None);
+        // The rest of the row travels untouched.
+        assert_eq!(hidden.product, "MX Master 3S");
+        assert_eq!(hidden.transport, "usb");
+        assert!(hidden.battery.is_some());
+        assert_eq!(hidden.firmware, None);
+        assert_eq!(
+            with_policy(&rows[1], SerialPolicy::Redact).serial.as_deref(),
+            Some(REDACTED)
+        );
+    }
+
+    #[test]
+    fn an_empty_inventory_serializes_to_an_empty_list_not_null() {
+        let rows: Vec<DeviceRow> = device_rows(&[], &[], &[], &[]);
+        let value = serde_json::to_value(&rows).expect("empty rows serialize");
+        assert!(value.is_array());
+        assert_eq!(value, serde_json::json!([]));
     }
 
     #[test]
