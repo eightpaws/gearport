@@ -13,7 +13,20 @@ description = "Gearport QA stand: loads reviewed device fixtures and replays the
 publish = false
 
 [dependencies]
-openlogi-fixture = { path = "../openlogi-fixture", features = ["fs"] }
+# The replay contracts work against schema types only. The strict corpus
+# loading (`openlogi-fixture` `fs` feature) is selected by the `corpus`
+# feature below, so a crate compiled without it performs no file I/O.
+openlogi-fixture = { path = "../openlogi-fixture", default-features = false }
+
+[dev-dependencies]
+proptest = "1.12"
+serde_json.workspace = true
+
+[features]
+# Pure replay contracts: schema types and the cassette replay contract only.
+default = ["corpus"]
+# Strict loading of the repository fixture corpus under `fixtures/devices`.
+corpus = ["openlogi-fixture/fs"]
 
 [lints]
 workspace = true
