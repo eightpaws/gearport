@@ -417,7 +417,7 @@ fn print_rows(rows: &[DeviceRow]) {
 #[cfg(test)]
 mod tests {
     use openlogi_core::device::{
-        BatteryInfo, Capabilities, DeviceInventory, DeviceModelInfo, ReceiverInfo,
+        BatteryInfo, Capabilities, DeviceInventory, DeviceModelInfo, RawDeviceAddress, ReceiverInfo,
     };
 
     use super::*;
@@ -674,6 +674,137 @@ mod tests {
         assert_eq!(
             rows[1].battery.as_ref().and_then(|battery| battery.percentage),
             Some(80)
+        );
+    }
+
+    fn standalone() -> StandaloneDevice {
+        StandaloneDevice {
+            address: RawDeviceAddress {
+                vendor_id: 0x046d,
+                product_id: 0xc24a,
+                usage_page: 0xff80,
+                usage_id: 0x0080,
+                identity: "transient".to_string(),
+            },
+            display_name: "G600".to_string(),
+            manufacturer: None,
+            serial_number: None,
+            unit_id: [0; 4],
+            kind: DeviceKind::Mouse,
+            online: true,
+            capabilities: None,
+            light_capabilities: None,
+            driver_id: String::new(),
+            registry_model_id: None,
+        }
+    }
+
+    fn camera() -> Camera {
+        Camera {
+            name: "Logi C310 HD WebCam".to_string(),
+            unique_id: String::new(),
+            serial_number: None,
+            vendor_id: 0x046d,
+            product_id: 0x081b,
+            max_resolution: None,
+            max_fps: None,
+        }
+    }
+
+    #[test]
+    fn a_paired_row_without_a_wire_id_or_codename_names_the_unknown_device() {
+        // The row stays honest about what it does not know: no wireless id
+        // and no codename, so no PID is invented and the product is named
+        // "Unknown device" rather than left blank.
+        let mut paired = paired();
+        paired.wpid = None;
+        paired.codename = None;
+        let inventory = DeviceInventory {
+            receiver: receiver(),
+            paired: vec![paired],
+        };
+        let rows = device_rows(&[inventory], &[], &[], &[]);
+        assert_eq!(rows[1].category, "paired");
+        assert_eq!(rows[1].product, "Unknown device");
+        assert_eq!(rows[1].pid, "????");
+        assert_eq!(rows[1].transport, "unknown");
+        assert_eq!(rows[1].features_count, 0);
+    }
+
+    #[test]
+    fn a_standalone_row_keeps_the_driver_family_and_hides_an_empty_one() {
+        let mut device = standalone();
+        // A driver-less raw interface: the row stays a plain `raw` entry.
+        let rows = device_rows(&[], &[device.clone()], &[], &[]);
+        assert_eq!(rows[0].category, "standalone");
+        assert_eq!(rows[0].product, "G600");
+        assert_eq!(rows[0].transport, "raw");
+        assert_eq!(rows[0].driver, None);
+        // A named driver family rides along with the row.
+        device.driver_id = "g600".to_string();
+        let rows = device_rows(&[], &[device], &[], &[]);
+        assert_eq!(rows[0].driver.as_deref(), Some("g600"));
+    }
+
+    #[test]
+    fn a_camera_row_projects_the_uvc_entry() {
+        // The live inspector on the reference PC (devinfo-live.md): the C310
+        // is the host-listed UVC camera, no HID++ node and no capabilities.
+        let rows = device_rows(&[], &[], &[camera()], &[]);
+        assert_eq!(rows[0].category, "camera");
+        assert_eq!(rows[0].kind, DeviceKind::Camera);
+        assert_eq!(rows[0].vid, "046d");
+        assert_eq!(rows[0].pid, "081b");
+        assert_eq!(rows[0].product, "Logi C310 HD WebCam");
+        assert_eq!(rows[0].transport, "uvc");
+        assert_eq!(rows[0].features_count, 0);
+        assert_eq!(rows[0].serial, None);
+    }
+
+    #[test]
+    fn a_hid_only_row_announces_a_host_listed_product() {
+        // G710+ (046d:c24d) is raw HID: the row exists, but nothing is
+        // claimed on its behalf until the G710 wave recognizes it.
+        let rows = device_rows(
+            &[],
+            &[],
+            &[],
+            &[HidOnlyProduct {
+                product_id: 0xc24d,
+                name: "G710".to_string(),
+            }],
+        );
+        assert_eq!(rows[0].category, "hid-only");
+        assert_eq!(rows[0].vid, "046d");
+        assert_eq!(rows[0].pid, "c24d");
+        assert_eq!(rows[0].product, "G710");
+        assert_eq!(rows[0].transport, "no-hidpp");
+        assert_eq!(rows[0].features_count, 0);
+        assert_eq!(rows[0].serial, None);
+    }
+
+    #[test]
+    fn rows_follow_receiver_pair_standalone_camera_hid_only_order() {
+        // The table order the `list` command prints, guaranteed for JSON too.
+        let mut paired = paired();
+        paired.model_info = Some(model_for_wpid(0x4082));
+        let inventory = DeviceInventory {
+            receiver: receiver(),
+            paired: vec![paired],
+        };
+        let rows = device_rows(
+            &[inventory],
+            &[standalone()],
+            &[camera()],
+            &[HidOnlyProduct {
+                product_id: 0xc24d,
+                name: "G710".to_string(),
+            }],
+        );
+        let categories: Vec<&str> = rows.iter().map(|row| row.category).collect();
+        assert_eq!(
+            categories,
+            ["receiver", "paired", "standalone", "camera", "hid-only"]
         );
     }
 }
