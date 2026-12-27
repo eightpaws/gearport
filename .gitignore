@@ -48,6 +48,11 @@ __pycache__/
 # Local git worktrees (`git worktree add .worktrees/<slug>`).
 .worktrees/
 
+# WP7: scratch copies of external data (e.g. G HUB settings.db) used for
+# inspection. Never commit these - they hold device serials and analytics
+# ids from the live application database.
+/tmp/
+
 # Claude Code worktrees, transcripts, local settings — per-developer state.
 # Track only CLAUDE.md (it imports AGENTS.md) and the rules symlink here; shared
 # rule files live in .agents/rules/.
