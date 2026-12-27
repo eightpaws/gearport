@@ -25,13 +25,13 @@ pub const HELP_URL: &str = "https://github.com/AprilNEA/OpenLogi#readme";
 pub const RELEASES_URL: &str = "https://github.com/AprilNEA/OpenLogi/releases/latest";
 
 /// The application identifier: the Wayland xdg-toplevel `app_id` (and X11
-/// `WM_CLASS`) the GUI advertises, the root of the macOS bundle-id family
-/// (`org.openlogi.agent`, `org.openlogi.openlogi-dev`), and the value the Linux
+/// `WM_CLASS`) the GUI advertises, the root of the Gearport macOS bundle-id
+/// family (`org.gearport.gearport-dev`), and the value the Linux
 /// `.desktop` file pins as `StartupWMClass`. Defined once here so the window the
 /// compositor sees, the launcher that groups it, and the frontmost backend that
-/// self-identifies OpenLogi can never disagree. The `.desktop` file carries its
+/// self-identifies the app can never disagree. The `.desktop` file carries its
 /// own literal copy (it can't reference Rust) — keep the two in sync.
-pub const APP_ID: &str = "org.openlogi.openlogi";
+pub const APP_ID: &str = "org.gearport.gearport";
 
 /// The always-on agent's bundle identifier — the process that owns the hook and
 /// holds the Accessibility grant, shipped as a nested login item.
@@ -73,7 +73,7 @@ pub fn dev_id(id: &str) -> String {
 
 /// The app's display name: the outer bundle's `CFBundleName` and
 /// `CFBundleDisplayName`, and the root the helpers' names are formed from.
-pub const APP_NAME: &str = "OpenLogi";
+pub const APP_NAME: &str = "Gearport";
 
 /// The GUI's executable, as cargo builds it and as the macOS bundle and the
 /// Linux packages ship it. The helpers' executables are [`Helper::executable`].
