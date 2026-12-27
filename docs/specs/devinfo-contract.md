@@ -75,6 +75,10 @@ Exit-статус **сейчас** (`api.rs::run`): `0` — успех; `1` — 
 на ошибку» (10/20) — предложение вне кода; в v1 не вводится, чтобы
 не ломать `ExitCode`-контракт.
 
+Единственное согласованное исключение: команда `migrate` имеет
+собственный реестр кодов `2`-`6` (`migrate-contract.md` §7); там `2`
+означает «нет источника», а не «нет железа». Прочие команды — `0`/`1`.
+
 ## 2. `devices --json`: обложка `data`
 
 Сейчас `api devices` печатает:
@@ -146,6 +150,12 @@ Exit-статус **сейчас** (`api.rs::run`): `0` — успех; `1` — 
 `for_slot` по умолчанию ведёт неизвестный приёмник к `Bolt`
 (`route.rs:206`), а `unique_id: None` даёт `Direct` — v1-строка
 формируется из этих же данных.
+
+Standalone raw-HID (без приёмника; прецеденты — G600, целевой G710+) —
+`DeviceRoute::RawHid`: `raw {vendor}:{product} usage {page}:{usage_id}
+(<identity>)` (`route.rs:251`). Для G710+ `usage_id` фиксируется только
+захватом волны «G710» (§6); до захвата `id` не финален — в `identity_ledger`
+фикстуры G710 не проходит.
 
 ## 4. Приватность (флаги для серийников)
 
@@ -256,8 +266,9 @@ JSON не выносятся; текст остаётся в `message`.
 
 (`capabilities` — срез фикстуры; остальные поля `Capabilities`
  (`scroll_inversion`, `hires_wheel` — `true`) в срез не попали; полный
- список — `device.rs`. В этом примере `private_suppressed: true` —
- скрыто по умолчанию.)
+ список — `device.rs`. По умолчанию в обложке выводится
+ `private_suppressed: true` (§4); в примерах этого раздела поле опущено
+ для краткости.)
 
 ### G710+ (`docs/specs/g710-protocol.md`)
 
@@ -271,7 +282,8 @@ G710+ — `046d:c24d`, сырой HID (usage page `0xff00`), **не** HID++:
 (`route Display`): `raw 046d:c24d usage ff00:NNNN (<identity>)`
 (NNNN — ещё не зафиксировано, `g710-protocol.md` §3, §7).
 
-Ожидаемый вид после волны «G710»:
+Ожидаемый вид после волны «G710» и захвата (`usage_id` подтверждён;
+ `ff00:0000` и `(transient)` в `id` — плейсхолдеры до захвата, §3):
 
 ```json
 {
@@ -310,63 +322,24 @@ G710+ — `046d:c24d`, сырой HID (usage page `0xff00`), **не** HID++:
 форке не реализован** (в `openlogi-hidpp` нет). В v1 поле
 зарезервировано, чтобы потребители не завязывались на позицию.
 
-## 8. Контракт `migrate` (WP7, черновик)
+## 8. Контракт `migrate` (WP7, черновик) — ссылки на владельца
 
 Команды `migrate` в CLI **нет** (в `Command` — `Api`, `List`,
 `Backlight`, `Snapshot`, `Camera`, `Assets`, `Diag`, `Fixture`,
-`Light`). Обложка и ошибки — как выше (§1, §5); форма `data` —
-предмет WP7 (волна «Миграция», 256 ч.).
+`Light`). Обложка и ошибки — как выше (§1, §5). Форму `data`, имена
+полей и коды выхода задаёт `migrate-contract.md` (владелец контракта);
+собственных примеров `detect`/`plan` этот раздел не держит (правило
+single source of truth — обещание одно, владелец один):
 
-`migrate detect --json`:
-
-```json
-{
-  "schema_version": 1,
-  "ok": true,
-  "data": {
-    "devices": [
-      {
-        "id": "046d:c547@mouse",
-        "kind": "mouse",
-        "sources": ["ghub", "lgs"],
-        "profiles_count": 2,
-        "last_change": "2026-12-01T12:00:00Z"
-      }
-    ],
-    "lint": [
-      { "code": "PROFILE_CLASH", "message": "GP-112 и G HUB конфликт" }
-    ]
-  }
-}
-```
-
-`migrate plan --json`:
-
-```json
-{
-  "schema_version": 1,
-  "ok": true,
-  "data": {
-    "devices": [
-      {
-        "id": "046d:c547@mouse",
-        "from_app": "ghub",
-        "to_app": "gearport",
-        "changes": [
-          { "field": "dpi", "from": 1600, "to": 1600, "action": "keep" }
-        ],
-        "warnings": []
-      }
-    ],
-    "mapping": { "dpi": 1600 }
-  }
-}
-```
-
-`id` формы `migrate` (`046d:c547@mouse`) — новый формат волны
-«Миграция», не связанный с `devices[].id` (§3); `apply`/`status` не
-фиксируются — обещание одно (`--json` для `detect`/`plan` с той же
-обложкой).
+- `migrate detect --json` — `data` = `DetectionReport`, обёрнутый в эту
+  обложку (`migrate-contract.md` §1.1, §8);
+- `migrate plan --json` — `data` = `MigrationPlan`
+  (`migrate-contract.md` §3);
+- `apply` / `verify` / `rollback` — та же обложка; формы `ApplyReport` /
+  `VerifyReport` — `migrate-contract.md` §9 (приложение B);
+- коды выхода `migrate` (2-6) — `migrate-contract.md` §7; `id` формы
+  `migrate` (`046d:c547@mouse`) — новый формат волны «Миграция», не
+  связанный с `devices[].id` (§3).
 
 ## 9. Соответствие коду (границы v1)
 

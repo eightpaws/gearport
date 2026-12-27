@@ -26,6 +26,11 @@ Globals для всех подкоманд: `--dry-run` (ничего не пи�
 `--force-device <SERIAL>` (фильтр по серийнику; серийник не логируется -
 см. секцию 5).
 
+Дополнительные флаги только у `apply`: `--refresh` (не проверять
+`--max-age`, код 4 не срабатывает) и `--force` (применять план с пустым
+`items[].sha256`; факт логируется в `ApplyReport`). У `detect`/`plan`/
+`verify`/`rollback` этих флагов нет.
+
 ### 1.1 `gearport migrate detect`
 
 Инвентаризация без чтения целей:
@@ -42,10 +47,13 @@ Globals для всех подкоманд: `--dry-run` (ничего не пи�
   G HUB - конфликт"), `HKCU\...\Analytics`/`AnalyticsFirstTime` (молчаливый
   режим).
 
-Вывод: `DetectionReport` (JSON, схема в приложении A) - список источников,
-их версии, количество профилей/устройств, статус `conflict_ghub_lgs`
-(одно и то же устройство обслуживается G HUB и LGS одновременно ->
-предупреждение, пользователь должен выбрать источник).
+Вывод: `DetectionReport` (JSON, схема в приложении A), обёрнутый в
+обложку `devinfo-contract.md` §1: `{"schema_version": 1, "ok": true,
+"data": {<DetectionReport>}}`. Владелец формы `data` - этот контракт;
+внутри `data` остаётся `kind: "gearport-migration-detection"`. Список
+источников, их версии, количество профилей/устройств, статус
+`conflict_ghub_lgs` (одно и то же устройство обслуживается G HUB и LGS
+одновременно -> предупреждение, пользователь должен выбрать источник).
 
 ### 1.2 `gearport migrate plan`
 
@@ -55,7 +63,9 @@ Globals для всех подкоманд: `--dry-run` (ничего не пи�
   `source_ref -> target` (текущий путь/структура LGS/G HUB -> целевая
   сущность Gearport: профиль, привязка кнопки, DPI-режим, макрос, подсветка,
   автозапуск);
-- вычисляет `sha256` каждого исходного артефакта и целевых файлов;
+- вычисляет `items[].sha256` - хэш ТЕКУЩЕГО состояния каждой цели
+  (для идемпотентности); хэши исходных артефактов в план не сохраняются
+  (`backup[].sha256` - хэш копии бэкапа, другой смысл);
 - `--dry-run` печатает план и выходит; без флага сохраняет
   `.gearport/plans/<ts>.migration-plan.json`.
 
@@ -71,23 +81,24 @@ Globals для всех подкоманд: `--dry-run` (ничего не пи�
    по умолчанию 24 ч; иначе требует `--refresh`).
 2. Делает бэкап каждого целевого файла по адресу из `plan.backup[]`
    (секция 6), затем пишет новые файлы.
-3. Печатает `ApplyReport`: `written[]`, `skipped[]` (нет изменения -
-   `sha256` совпал), `failed[]` с причинами; `failed` != 0 => ненулевой
-   код выхода и частичный откат НЕ автоматический (только явный
-   `rollback`).
+3. Печатает `ApplyReport` (форма - приложение B): `written[]`,
+   `skipped[]` (нет изменения - `items[].sha256` совпал), `failed[]` с
+   причинами; `failed` != 0 => код выхода 5 (§7) и частичный откат НЕ
+   автоматический (только явный `rollback`).
 
 ### 1.4 `gearport migrate verify`
 
 Сверяет результат применения с планом без чтения источников:
 
 - для каждого `written[]` / `skipped[]`: файл существует, `sha256`
-  совпадает с `plan.target_sha256`, JSON валиден против схемы `profile.json`
-  целевого каталога, `deny_unknown_fields` проходит;
-- для `plan.crosschecks`: `ghubDevices.json`-пересечение не создало дублей
-  привязок; автозапуск в целевом конфиге совпадает с `settings.json`-ным
-  значением;
-- вывод: `VerifyReport { ok: bool, mismatches: [] }`, ненулевой код при
-  `ok=false`.
+  совпадает с `items[].sha256` соответствующего `item_id`, JSON валиден
+  против схемы `profile.json` целевого каталога, `deny_unknown_fields`
+  проходит;
+- для `plan.crosschecks`: `ghubDevices.json`-пересечение не создало
+  дублей привязок; автозапуск в целевом конфиге совпадает с
+  `settings.json`-ным значением;
+- вывод: `VerifyReport { ok: bool, mismatches[] }` (форма - приложение
+  B), ненулевой код при `ok=false` (код 6, §7).
 
 ### 1.5 `gearport migrate rollback`
 
@@ -96,8 +107,8 @@ Globals для всех подкоманд: `--dry-run` (ничего не пи�
 - `--plan <file>` - откатить по плану; `--item <n>` - один пункт;
   `--all` - все бэкапы из `.gearport/backups/`.
 - Восстанавливает файл байт-в-байт из бэкапа, переписывает `plan`-статус
-  в `rolled_back`, удаляет созданные целевые файлы (если бэкапом был
-  `absent`-маркер).
+  в `rolled_back` (поле `status`, §3), удаляет созданные целевые файлы
+  (если бэкапом был `absent`-маркер).
 - После `rollback` обязателен `verify` в режиме `expect=backup-sha256`.
 
 ## 2. Источники и правила чтения
@@ -111,7 +122,7 @@ Globals для всех подкоманд: `--dry-run` (ничего не пи�
   `devices/known.knownList[]` (`modelId`, `baseModelId`, `type`, `signature`),
   `profiles.profiles[]` (`id`, `name`, `applicationId`, `activeForApplication`,
   `assignments[].{cardId,slotId}`), `profiles/auto_switching/*`,
-  скляры `autostart`, `language`, `brand`.
+  скалярные поля `autostart`, `language`, `brand`.
 - `serialNumber` НЕ читается и НЕ логируется (маскированный хэш для
   детекта конфликта допустим только как `serial_hash8` - первые 8 символов
   `sha256`, не как пароль).
@@ -125,7 +136,6 @@ Globals для всех подкоманд: `--dry-run` (ничего не пи�
   в песочнице).
 - `settings.json`: `current_profile_id`, `profiler.*`, `gameApplets[*].launch.type`,
   `mainwindow.lastUsedDevice`, `mainapp.autostart`.
-- `mobile.service_guid` - служебное, не мигрировать.
 - HKCU не читать в `apply` (только маркеры в `detect`).
 
 ## 3. `MigrationPlan` - JSON-схема
@@ -149,6 +159,10 @@ Globals для всех подкоманд: `--dry-run` (ничего не пи�
       }
     },
     "detection": { "type": "object", "description": "DetectionReport из detect" },
+    "status": {
+      "enum": ["applied", "rolled_back"],
+      "description": "Опционально. Пишет `apply` (`applied`) и `rollback` (`rolled_back`)"
+    },
     "items": {
       "type": "array",
       "items": {
@@ -213,8 +227,8 @@ Globals для всех подкоманд: `--dry-run` (ничего не пи�
 }
 ```
 
-Инвариант: `plan.sha256 == ""` запрещён - план не применяется без хэшей
-(или `--force`, что логируется в `ApplyReport`).
+Инвариант: пустой `items[].sha256` запрещён - план не применяется без
+хэшей (или `--force`, что логируется в `ApplyReport`).
 
 ## 4. Белый список полей
 
@@ -232,7 +246,7 @@ Globals для всех подкоманд: `--dry-run` (ничего не пи�
 | `profiles.profiles[].id`, `.name`, `.applicationId`, `.activeForApplication` | | Профиль |
 | `profiles.profiles[].assignments[].cardId`, `.slotId` | | Привязки |
 | `profiles/auto_switching/migrated`, `s_last_used_profile` | | Автопереключение |
-| `autostart`, `language`, `brand` | | Скаляры контекста |
+| `autostart`, `language`, `brand` | | Скалярные поля контекста |
 
 Запрещено к чтению/логированию: `serialNumber`, `analytics.hostId`,
 `devices/known.knownList[].serialNumber`, `reportedToAnalytics`, все
@@ -262,8 +276,12 @@ Globals для всех подкоманд: `--dry-run` (ничего не пи�
 
 Запрещено: `HKCU\Software\Logitech\**\Log\*`, `Images\**`, `Applets\**\logi.cfg`,
 `C:\Program Files\Logitech Gaming Software\**`, `%APPDATA%\Logitech\**`,
-`%LOCALAPPDATA%\Logitech\GHUB\**`, `mobile.service_guid`, `ghubDevices.json`
-(только маркер в `detect`).
+`%LOCALAPPDATA%\Logitech\GHUB\**`, `mobile.service_guid` (служебное, не
+мигрировать), `ghubDevices.json` (только маркер в `detect`).
+
+Примечание: `reportrate` - имя тега в LGS XML (`pointers[].mode/reportrate`);
+свойство частоты опроса во всех документах и в `capabilities`
+(`devinfo-contract.md` §3) называется `report_rate` - единое написание.
 
 ### 4.3 Секреты
 
@@ -271,8 +289,9 @@ Globals для всех подкоманд: `--dry-run` (ничего не пи�
   источник их содержит - он НЕ добавляется в белый список без явного решения
   мейнтейнера.
 - Единственные чувствительные значения (G HUB `serialNumber`,
-  `analytics.hostId`) не логируются и не коммитятся; в `plan` допускается
-  только `serial_hash8` (префикс `sha256`), и он считается отладочным.
+  `analytics.hostId`) не логируются и не коммитятся; в `plan` они не
+  допускается вообще. Для детекта конфликта - `serial_hash8` (первые 8
+  символов `sha256`, см. §2.1): отладочный, в `plan` не используется.
 - Запрещено печатать в `--json` вывод значения полей из секции 4.3 даже при
   `--force`.
 
@@ -299,20 +318,27 @@ Globals для всех подкоманд: `--dry-run` (ничего не пи�
 
 ## 7. Ошибки и коды выхода
 
-| Код | Значение |
-|---|---|
-| 0 | успех |
-| 2 | нет источника / не найден `settings.db` / `profiles\` |
-| 3 | конфликт `ghub_lgs` не разрешён (`--source`) |
-| 4 | план истёк (`--max-age`) |
-| 5 | `apply`: часть `items` упала (частичная запись, требует `rollback`) |
-| 6 | `verify`/`rollback`: `sha256` не совпал |
+Реестр кодов `migrate` - владелец этот контракт; `devinfo-contract.md` §1
+признаёт его как единственное исключение для обложки `0`/`1`. Число `2`
+здесь означает «нет источника», а не «нет железа» (`list` в `devinfo`).
 
-## 8. Приложение A: `DetectionReport`
+| Код | Команда | Значение |
+|---|---|---|
+| 0 | все | успех |
+| 2 | все | нет источника / не найден `settings.db` / `profiles\` |
+| 3 | `plan` | конфликт `ghub_lgs` не разрешён (`--source`) |
+| 4 | `apply` | план истёк (`--max-age`; не срабатывает с `--refresh`) |
+| 5 | `apply` | часть `items` упала (частичная запись, требует `rollback`) |
+| 6 | `verify`, `rollback` | `sha256` не совпал (включая `ok=false` у `verify`) |
+
+## 8. Приложение A: `DetectionReport` (обёрнут в обложку)
+
+Печатается в обложке `devinfo-contract.md` §1: `{"schema_version": 1,
+"ok": true, "data": {...}}`; внутри `data` - объект ниже (`kind` - часть
+`data`, не обложки):
 
 ```json
 {
-  "schema_version": 1,
   "kind": "gearport-migration-detection",
   "generated_at": "2026-12-27T00:00:00Z",
   "ghub": {
@@ -328,6 +354,36 @@ Globals для всех подкоманд: `--dry-run` (ничего не пи�
   },
   "conflict_ghub_lgs": true,
   "silent_mode_markers": { "analytics": 0, "analytics_first_time": 0 }
+}
+```
+
+## 9. Приложение B: `ApplyReport` и `VerifyReport`
+
+Печатаются с `--json` в обложке `devinfo-contract.md` §1 (`ok`/`data`);
+без `--json` - текстовый вывод. `data` - объекты ниже.
+
+`ApplyReport` (§1.3):
+
+```json
+{
+  "kind": "gearport-migration-apply",
+  "plan": ".gearport/plans/<ts>.migration-plan.json",
+  "force_used": false,
+  "written": [ { "item_id": "1", "path": "..." } ],
+  "skipped": [ { "item_id": "2", "reason": "sha256_match" } ],
+  "failed": [ { "item_id": "3", "reason": "..." } ]
+}
+```
+
+`VerifyReport` (§1.4):
+
+```json
+{
+  "kind": "gearport-migration-verify",
+  "ok": true,
+  "mismatches": [
+    { "item_id": "1", "expected": "<sha256>", "actual": "<sha256>" }
+  ]
 }
 ```
 
