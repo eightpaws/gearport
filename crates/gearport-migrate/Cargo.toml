@@ -1,0 +1,30 @@
+# WP7: read-only detection and verified backup of the two Logitech
+# configuration sources Gearport imports from — G HUB (settings.db) and
+# Logitech Gaming Software 9.04 (Program Files + registry). The contract is
+# docs/specs/migrate-contract.md. Sources are opened read-only; the only
+# writes go to the caller-chosen backup directory.
+
+[package]
+name = "gearport-migrate"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Read-only G HUB / LGS 9.04 detection and verified settings.db backup (WP7)."
+publish = false
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+clap = { workspace = true }
+anyhow = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
+
+[lints]
+workspace = true
