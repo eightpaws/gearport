@@ -14,6 +14,7 @@ pub mod fixture;
 mod input_monitoring;
 pub mod light;
 pub mod list;
+pub mod migrate;
 pub mod snapshot;
 
 #[derive(Debug, Subcommand)]
@@ -43,6 +44,9 @@ pub enum Command {
     /// Inspect and control standalone Logitech lights.
     #[command(subcommand)]
     Light(light::LightCmd),
+    /// Read-only detection of the Logitech sources Gearport migrates from.
+    #[command(subcommand)]
+    Migrate(migrate::MigrateCmd),
 }
 
 impl Command {
@@ -65,6 +69,7 @@ impl Command {
             Self::Diag(cmd) => cmd.run().await?,
             Self::Fixture(cmd) => cmd.run().await?,
             Self::Light(cmd) => cmd.run().await?,
+            Self::Migrate(cmd) => return cmd.run(),
         }
         Ok(ExitCode::SUCCESS)
     }
