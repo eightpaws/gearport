@@ -909,5 +909,11 @@
     ],
     "controls": null,
     "raw_battery": "0x1004 UnifiedBattery: version=3 percentage=23 level=Low status=Discharging external_power=0x00"
+  },
+  "g710-001": {
+    "cases": [],
+    "features": [],
+    "controls": null,
+    "raw_battery": null
   }
 }
