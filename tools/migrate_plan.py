@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""WP7 · G HUB -> Gearport migration plan builder (read-only).
+"""WP7 · G HUB / LGS 9.04 -> Gearport migration plan builder (read-only).
 
-Opens the G HUB settings database strictly read-only (SQLite mode=ro,
-PRAGMA query_only), whitelists tables/columns, builds a MigrationPlan
-for Gearport:
+Opens G HUB settings.db + LGS 9.04 files strictly read-only
+(SQLite mode=ro, PRAGMA query_only; only Path.read_*), whitelists
+tables/columns, builds a MigrationPlan for Gearport:
+
+G HUB (settings.db):
 
 - devices: entries from `devices/known`, secret fields (serialNumber,
   signature, ...) masked, never printed;
@@ -17,10 +19,29 @@ for Gearport:
 - masking: keys matching probe_common's blacklist are replaced by
   `[СЕКРЕТ — замаскирован]` plus a SHA-256 prefix for dedup only.
 
+LGS 9.04 (%LOCALAPPDATA%\\Logitech\\Logitech Gaming Software):
+
+- `profiles\\{GUID}.xml`: macros (name, guid, type: keystroke /
+  mousefunction / multikey), assignments (contextid, shiftstate,
+  macroguid - aggregated per context), pointers (reportrate, dpitable,
+  movement), backlight (color per mode), script (length only, as data,
+  never executed);
+- `settings.json`: current_profile_id, profiler.defaultProfile,
+  profiler.lastProfile, mainapp.autostart, mainwindow.lastUsedDevice,
+  gameApplets[*].launch.params (whitelist only);
+- registry: version marker from HKLM via lgs_probe (whitelisted names);
+- output: MigrationPlan per docs/specs/migrate-contract.md §3
+  (validates against sandbox_apply.validate_plan in tests).
+
+Forbidden to read (contract §4.2): Applets\\**\\logi.cfg, Images\\**,
+HKCU\\...\\Log\\*, %APPDATA%\\Logitech\\**, mobile.service_guid,
+ghubDevices.json (marker in detect only).
+
 Nothing is written, modified, or synced. Output only.
 
 Usage:
     python tools/migrate_plan.py [--db PATH] [--json]
+    python tools/migrate_plan.py --lgs [--lgs-dir DIR] [--json]
 
 Requires Python 3.10+ (no third-party deps).
 """
@@ -35,7 +56,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from probe_common import name_is_secret
+from probe_common import name_is_secret, sha256_file
 
 # --- Read-only helpers (single source of truth: probe_common) --------------
 
@@ -70,7 +91,7 @@ def open_ro(path: Path) -> sqlite3.Connection:
     return con
 
 
-# --- Whitelist -------------------------------------------------------------
+# --- G HUB whitelist --------------------------------------------------------
 
 # Tables and columns the plan builder is allowed to read. Anything else
 # is reported and never queried.
@@ -136,7 +157,7 @@ def parse_slot(slot_id: str):
 
 
 def plan_for_db(db_path: Path) -> dict:
-    """Build the MigrationPlan dict. Read-only: no side effects."""
+    """Build the G HUB MigrationPlan dict. Read-only: no side effects."""
     plan = {
         "tool": "migrate_plan",
         "db": str(db_path),
@@ -250,7 +271,7 @@ def plan_for_db(db_path: Path) -> dict:
     return plan
 
 
-# --- render ----------------------------------------------------------------
+# --- render (GHUB) -----------------------------------------------------------
 
 
 def render(plan: dict) -> str:
@@ -295,21 +316,391 @@ def render(plan: dict) -> str:
     return "\n".join(out)
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(
-        description="read-only G HUB -> Gearport migration plan builder")
-    ap.add_argument("--db", type=Path,
-                    default=Path(r"C:\Users\Greensneak\AppData\Local\LGHUB\settings.db"))
-    ap.add_argument("--json", action="store_true",
-                    help="JSON-вывод вместо markdown")
-    args = ap.parse_args()
+# --- LGS 9.04 -> MigrationPlan (контракт §2.2, §4.2) -------------------------
+#
+# Белый список LGS-полей (контракт §4.2, единственная копия решения здесь):
+#
+#   settings.json:  current_profile_id, profiler.defaultProfile,
+#                   profiler.lastProfile, mainapp.autostart,
+#                   mainwindow.lastUsedDevice,
+#                   gameApplets[*].launch.type
+#   profiles\*.xml: macros (name, guid, keystroke/mousefunction/multikey),
+#                   assignments (contextid, shiftstate, macroguid),
+#                   pointers (reportrate, dpitable, movement),
+#                   backlight (color), script (только длина, как данные)
+#
+# Запрещено к чтению: Applets\**\logi.cfg, Images\**, HKCU\...\Log\*,
+# %APPDATA%\Logitech\**, mobile.service_guid, ghubDevices.json
+# (только маркер в detect). Секретные имена (probe_common.name_is_secret)
+# в белый список не входят; значения не раскрываются.
 
+LGS_SETTINGS_WHITELIST = (
+    "current_profile_id",
+    "profiler.defaultProfile",
+    "profiler.lastProfile",
+    "mainapp.autostart",
+    "mainwindow.lastUsedDevice",
+)
+
+# Контракт §3: shift_states - enum [1, 2, 3].
+LGS_SHIFT_STATES_OK = (1, 2, 3)
+
+
+def _local(tag: str) -> str:
+    """'{ns}profile' -> 'profile'."""
+    return tag.rsplit("}", 1)[-1]
+
+
+def _children(el, name: str):
+    return [c for c in el if _local(c.tag) == name]
+
+
+def _attr(el, name: str):
+    return el.get(name) if el is not None else None
+
+
+def lgs_parse_xml(path: Path) -> dict:
+    """Разбирает один LGS-профильный XML по белому списку (без секретов).
+
+    Возвращает: file, profile, macros[], assignments[] (по contextid),
+    pointers[], backlight[], script_bytes. Только значения из белого
+    списка контракта §4.2.
+    """
+    import xml.etree.ElementTree as ET
+    out = {"file": path.name, "profile": None, "macros": [],
+           "assignments": [], "pointers": [], "backlight": [],
+           "script_bytes": 0}
+    try:
+        root = ET.parse(path).getroot()
+    except ET.ParseError as e:
+        out["error"] = f"невалидный XML: {e}"
+        return out
+    for prof in _children(root, "profile"):
+        name = _attr(prof, "name")
+        out["profile"] = {
+            "name": mask_value(name) if name_is_secret(name) else name,
+            "guid": _attr(prof, "guid"),
+        }
+        # макросы
+        for macros in _children(prof, "macros"):
+            for m in _children(macros, "macro"):
+                if _children(m, "keystroke"):
+                    mtype = "keystroke"
+                elif _children(m, "mousefunction"):
+                    mtype = "mousefunction"
+                elif _children(m, "multikey"):
+                    mtype = "multikey"
+                else:
+                    mtype = "unknown"
+                name = _attr(m, "name")
+                out["macros"].append({
+                    "name": name,
+                    "guid": _attr(m, "guid"),
+                    "type": mtype,
+                    "repeatmode": _attr(m, "repeatmode"),
+                })
+        # привязки: группируем по contextid
+        seen: dict[str, dict] = {}
+        for ass in _children(prof, "assignments"):
+            for a in _children(ass, "assignment"):
+                cid = _attr(a, "contextid")
+                if not cid:
+                    continue
+                e = seen.setdefault(cid, {"contextid": cid, "shift_states": set(),
+                                          "macroguid": None})
+                try:
+                    e["shift_states"].add(int(_attr(a, "shiftstate")))
+                except (TypeError, ValueError):
+                    pass
+                if _attr(a, "macroguid"):
+                    e["macroguid"] = _attr(a, "macroguid")
+        out["assignments"] = [
+            {"contextid": e["contextid"],
+             "shift_states": sorted(e["shift_states"]),
+             "macroguid": e["macroguid"]}
+            for e in sorted(seen.values(), key=lambda x: x["contextid"])]
+        # pointers: reportrate, dpitable, movement
+        for ptrs in _children(prof, "pointers"):
+            for ptr in _children(ptrs, "pointer"):
+                p = {"devicemodel": _attr(ptr, "devicemodel"), "modes": []}
+                for mode in _children(ptr, "mode"):
+                    m = {"shiftstate": _attr(mode, "shiftstate")}
+                    rr = _children(mode, "reportrate")
+                    if rr:
+                        m["reportrate"] = _attr(rr[0], "rate")
+                    dt = _children(mode, "dpitable")
+                    if dt:
+                        m["dpi_levels"] = [
+                            {"x": _attr(d, "x"), "y": _attr(d, "y"),
+                             "enabled": _attr(d, "enabled")}
+                            for d in _children(dt[0], "dpi")]
+                    mv = _children(mode, "movement")
+                    if mv:
+                        m["movement"] = {"speed": _attr(mv[0], "speed"),
+                                        "acceleration": _attr(mv[0], "acceleration")}
+                    p["modes"].append(m)
+                out["pointers"].append(p)
+        # backlight
+        for bl in _children(prof, "backlight"):
+            out["backlight"].append({
+                "devicemodel": _attr(bl, "devicemodel"),
+                "modes": [{"shiftstate": _attr(m, "shiftstate"),
+                           "color": _attr(m, "color")}
+                          for m in _children(bl, "mode")],
+            })
+        # скрипт: только длина как данные, не выполнять
+        for scr in _children(prof, "script"):
+            out["script_bytes"] = len((scr.text or "").encode("utf-8"))
+    return out
+
+
+def _settings_get(j: dict, dotpath: str):
+    cur = j
+    for p in dotpath.split("."):
+        if not isinstance(cur, dict) or p not in cur:
+            return None
+        cur = cur[p]
+    return cur
+
+
+def _lgs_build(lgs_dir: Path, install_dir: Path):
+    """Внутренняя сборка LGS-плана. Возвращает (plan, errors, notes,
+    item_count). Read-only; контракт §3 + отладочная диагностика.
+    """
+    import datetime as dt
+    now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    items: list[dict] = []
+    errors: list[str] = []
+    notes: list[str] = [
+        "read-only: ничего не пишется; целевые файлы создаёт только apply",
+        "скрипт LGS переносится как данные (длина в отчёте), не выполняется",
+        "белый список полей - миграционный контракт §4.2; остальное не читается",
+    ]
+
+    def add(iid: str, src_kind: str, src_path: str, tgt_kind: str,
+            tgt_path: str, sha: str, shift_states=None):
+        it = {"id": iid,
+              "source_ref": {"kind": src_kind, "path": src_path},
+              "target": {"kind": tgt_kind, "path": tgt_path},
+              "sha256": sha}
+        if shift_states is not None:
+            it["shift_states"] = shift_states
+        items.append(it)
+
+    plan: dict = {
+        "schema_version": 1,
+        "kind": "gearport-migration-plan",
+        "built_at": now,
+        "source": {"id": "lgs"},
+        "items": items,
+        "backup": [],
+        "crosschecks": [
+            {"name": "no-assignment-duplicates"},
+            {"name": "autostart-matches"},
+        ],
+    }
+    errors: list[str] = []
+    notes: list[str] = [
+        "read-only: ничего не пишется; целевые файлы создаёт только apply",
+        "скрипт LGS переносится как данные (длина в отчёте), не выполняется",
+        "белый список полей - миграционный контракт §4.2; остальное не читается",
+    ]
+
+    # версия из HKLM (маркер detect)
+    try:
+        import lgs_probe
+        ver = lgs_probe.lgs_version_from_hklm()
+        if ver:
+            plan["source"]["version"] = ver
+    except Exception:
+        pass
+
+    if not lgs_dir.is_dir():
+        errors.append(f"каталог LGS не найден: {lgs_dir}")
+        return plan, errors, notes, 0
+
+    sha_cache: dict[Path, str] = {}
+
+    def file_sha(p: Path) -> str:
+        if p not in sha_cache:
+            sha_cache[p] = sha256_file(p)
+        return sha_cache[p]
+
+    # settings.json (белый список)
+    sj = lgs_dir / "settings.json"
+    if sj.is_file():
+        try:
+            j = json.loads(sj.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as e:
+            errors.append(f"settings.json: {e}")
+            j = None
+        if isinstance(j, dict):
+            sj_sha = file_sha(sj)
+            for key in LGS_SETTINGS_WHITELIST:
+                if name_is_secret(key):
+                    continue
+                v = _settings_get(j, key)
+                if v is None:
+                    continue
+                if key == "mainapp.autostart":
+                    if isinstance(v, bool):
+                        add("lgs-autostart", "lgs-json-path",
+                            "settings.json:mainapp.autostart",
+                            "gearport-autostart", "autostart.flag",
+                            sj_sha)
+                elif isinstance(v, str):
+                    add(f"lgs-setting-{key.replace('.', '-')}",
+                        "lgs-json-path", f"settings.json:{key}",
+                        "gearport-profile", f"profile.json#{key}", sj_sha)
+            # gameApplets[*].launch.type (детерминированный id: sha-префикс)
+            ga = j.get("gameApplets")
+            if isinstance(ga, dict):
+                for appkey, app in ga.items():
+                    if not isinstance(app, dict):
+                        continue
+                    lt = _settings_get(app, "launch.type")
+                    if lt is None:
+                        continue
+                    tag = hashlib.sha1(appkey.encode("utf-8")).hexdigest()[:8]
+                    add(f"lgs-gameapplet-{tag}",
+                        "lgs-json-path",
+                        f"settings.json:gameApplets[{appkey!r}].launch.type",
+                        "gearport-profile", "profile.json#game-applets",
+                        sj_sha)
+    else:
+        errors.append("settings.json не найден")
+
+    # профили (XML, белый список)
+    profiles_dir = lgs_dir / "profiles"
+    xml_files = sorted(profiles_dir.glob("*.xml")) if profiles_dir.is_dir() else []
+    if not xml_files:
+        errors.append("нет профилей: profiles\\*.xml")
+    for n_file, xf in enumerate(xml_files):
+        xsha = file_sha(xf)
+        parsed = lgs_parse_xml(xf)
+        if parsed.get("error"):
+            errors.append(f"{xf.name}: {parsed['error']}")
+            continue
+        pfx = f"./{xf.name}"
+        for n_macro, m in enumerate(parsed["macros"]):
+            mid = m["guid"] or f"n{n_macro}-{m['name']}"
+            add(f"lgs-macro-{mid}",
+                "lgs-xml-path", f"{pfx}:macros/macro[{m['name']!r}]",
+                "gearport-macro", f"macros/{m['guid'] or m['name']}",
+                xsha)
+        for a in parsed["assignments"]:
+            ss = [s for s in a["shift_states"] if s in LGS_SHIFT_STATES_OK]
+            add(f"lgs-binding-{a['contextid']}",
+                "lgs-xml-path",
+                f"{pfx}:assignments/assignment[@contextid='{a['contextid']}']",
+                "gearport-binding",
+                f"bindings/{a['contextid'].lower()}",
+                xsha, shift_states=ss)
+            if len(ss) != len(a["shift_states"]):
+                out_of_range = sorted(set(a["shift_states"]) - set(LGS_SHIFT_STATES_OK))
+                notes.append(f"{a['contextid']}: вне контракта shiftstate "
+                             f"{out_of_range} - записаны только 1/2/3")
+        for p in parsed["pointers"]:
+            model = p["devicemodel"] or "unknown"
+            for m in p["modes"]:
+                sl = m["shiftstate"]
+                if m.get("reportrate") is not None:
+                    add(f"lgs-reportrate-{model}-{sl}",
+                        "lgs-xml-path",
+                        f"{pfx}:pointers/pointer[@devicemodel='{model}']"
+                        f"/mode[@shiftstate='{sl}']/reportrate",
+                        "gearport-dpi", f"dpi/{model}/reportrate",
+                        xsha)
+                if m.get("dpi_levels"):
+                    add(f"lgs-dpi-{model}-{sl}",
+                        "lgs-xml-path",
+                        f"{pfx}:pointers/pointer[@devicemodel='{model}']"
+                        f"/mode[@shiftstate='{sl}']/dpitable",
+                        "gearport-dpi", f"dpi/{model}/levels",
+                        xsha)
+        for bl in parsed["backlight"]:
+            add(f"lgs-backlight-{bl['devicemodel']}",
+                "lgs-xml-path",
+                f"{pfx}:backlight[@devicemodel='{bl['devicemodel']}']",
+                "gearport-backlight",
+                f"backlight/{bl['devicemodel']}", xsha)
+        if parsed.get("script_bytes"):
+            notes.append(f"{xf.name}: скрипт {parsed['script_bytes']} байт - "
+                         "как данные, не выполнять")
+
+    ids = [it["id"] for it in items]
+    dupes = sorted({x for x in ids if ids.count(x) > 1})
+    if dupes:
+        errors.append(f"дублирующиеся id в плане: {dupes}")
+
+    return plan, errors, notes, len(items)
+
+
+def lgs_plan(lgs_dir: Path, install_dir: Path) -> dict:
+    """Контрактный MigrationPlan из LGS 9.04 (без отладочных полей)."""
+    plan, _errors, _notes, _count = _lgs_build(lgs_dir, install_dir)
+    return plan
+
+
+def render_lgs(plan: dict, errors: list, notes: list, item_count: int) -> str:
+    out = ["План миграции LGS 9.04 -> Gearport (MigrationPlan, read-only)", ""]
+    if plan.get("source", {}).get("version"):
+        out.append(f"версия: {plan['source']['version']}")
+    for e in errors:
+        out.append(f"ОШИБКА: {e}")
+    out.append(f"Элементов плана: {item_count}")
+    kinds: dict[str, int] = {}
+    for it in plan.get("items", []):
+        k = it["target"]["kind"]
+        kinds[k] = kinds.get(k, 0) + 1
+    for k, n in sorted(kinds.items()):
+        out.append(f"  {k}: {n}")
+    for n in notes:
+        out.append(f"Примечание: {n}")
+    return "\n".join(out)
+
+
+def main_ghub(args) -> int:
     plan = plan_for_db(args.db)
     if args.json:
         print(json.dumps(plan, ensure_ascii=False, indent=2, default=str))
     else:
         print(render(plan))
     return 0
+
+
+def main_lgs(args) -> int:
+    plan, errors, notes, item_count = _lgs_build(args.lgs_dir, args.install_dir)
+    if args.json:
+        print(json.dumps(plan, ensure_ascii=False, indent=2, default=str))
+    else:
+        print(render_lgs(plan, errors, notes, item_count))
+    return 0
+
+
+def main() -> int:
+    default_dir = Path(__import__("os").environ.get(
+        "LOCALAPPDATA", ".")) / "Logitech" / "Logitech Gaming Software"
+    ap = argparse.ArgumentParser(
+        description="read-only G HUB / LGS 9.04 -> Gearport migration "
+                    "plan builder")
+    ap.add_argument("--db", type=Path,
+                    default=Path(r"C:\Users\Greensneak\AppData\Local\LGHUB\settings.db"),
+                    help="путь к G HUB settings.db")
+    ap.add_argument("--lgs", action="store_true",
+                    help="строить план из LGS 9.04 (вместо G HUB)")
+    ap.add_argument("--lgs-dir", type=Path, default=default_dir,
+                    help="каталог данных LGS")
+    ap.add_argument("--install-dir", type=Path,
+                    default=Path(r"C:\Program Files\Logitech Gaming Software"),
+                    help="каталог установки LGS (только проверка наличия)")
+    ap.add_argument("--json", action="store_true",
+                    help="JSON-вывод вместо markdown")
+    args = ap.parse_args()
+
+    if args.lgs:
+        return main_lgs(args)
+    return main_ghub(args)
 
 
 if __name__ == "__main__":
