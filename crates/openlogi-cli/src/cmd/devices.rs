@@ -1,0 +1,480 @@
+//! `openlogi devices` — a read-only inspector of Logitech hardware.
+//!
+//! Projects the agent's (or the host's own) inventory into one flat row per
+//! device: receiver, paired device, standalone device, UVC camera, or a
+//! Logitech product the host lists without any HID++ node. Nothing here opens
+//! a device for writing, and the feature count is a projection of the
+//! capabilities the probe already measured — not a fresh read.
+
+use std::io::Write as _;
+use std::process::ExitCode;
+
+use anyhow::Result;
+use clap::Args;
+use openlogi_camera::Camera;
+use openlogi_core::device::{
+    DeviceInventory, DeviceKind, DeviceModelInfo, DeviceTransports, ModelTransport, PairedDevice,
+    StandaloneDevice,
+};
+use openlogi_hid::inventory::hid_only::HidOnlyProduct;
+use openlogi_ipc::AgentSnapshot;
+use serde::Serialize;
+use serde_json::json;
+
+use crate::agent;
+
+#[derive(Debug, Args)]
+pub struct DevicesArgs {
+    /// Emit the inventory as one JSON document on stdout.
+    #[arg(long)]
+    pub json: bool,
+}
+
+/// One flat projection of any enumerable Logitech hardware.
+#[derive(Debug, Serialize)]
+pub(crate) struct DeviceRow {
+    /// What kind of entry this is: `receiver`, `paired`, `standalone`,
+    /// `camera`, or `hid-only` (listed by the host with no HID++ node).
+    category: &'static str,
+    /// Best-guess device classification, lowercase (`mouse`, `keyboard`, …).
+    kind: DeviceKind,
+    /// USB vendor id, formatted `046d`.
+    vid: String,
+    /// USB product id — or, for a paired wireless device, its wireless id.
+    pid: String,
+    /// Product name the host or firmware reports.
+    product: String,
+    /// Serial number when one is exposed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    serial: Option<String>,
+    /// How this entry connects: a receiver brand (`bolt`, `unifying`, …), a
+    /// named transport (`usb`, `btle`, …), `uvc` for a camera, `raw` for a
+    /// standalone device, or `unknown`.
+    transport: String,
+    /// Driver family, only for standalone devices.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    driver: Option<String>,
+    /// Last battery reading, when the device reports one. Serializes with the
+    /// same lowercase vocabulary the agent's envelope uses.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    battery: Option<openlogi_core::device::BatteryInfo>,
+    /// How many capabilities the probe measured as present, or `0` for
+    /// entries with no HID++ feature table (receivers, cameras, HID-only
+    /// products).
+    features_count: usize,
+}
+
+/// Print the connected Logitech inventory as a table, or as JSON with
+/// `--json`. Read-only: no device is opened for writing, and an empty
+/// inventory is a successful run, not an error.
+pub async fn run(args: DevicesArgs) -> Result<ExitCode> {
+    let (inventories, standalone, source) = collect().await?;
+    let cameras = openlogi_camera::enumerate_cameras();
+    // A host listing without any HID++ node is the diagnostic case `list`
+    // surfaces too; only pay the extra OS walk when the primary inventories
+    // came up empty.
+    let hid_only = if inventories.is_empty() && standalone.is_empty() && cameras.is_empty() {
+        openlogi_hid::enumerate_hid_only()
+            .await
+            .unwrap_or_else(|error| {
+                eprintln!("(scan for devices without HID++ failed: {error})");
+                Vec::new()
+            })
+    } else {
+        Vec::new()
+    };
+
+    let rows = device_rows(&inventories, &standalone, &cameras, &hid_only);
+
+    if args.json {
+        eprintln!("(inventory read from the {source})");
+        let mut stdout = std::io::stdout().lock();
+        serde_json::to_writer_pretty(
+            &mut stdout,
+            &json!({
+                "schema_version": 1,
+                "source": source,
+                "count": rows.len(),
+                "devices": rows,
+            }),
+        )?;
+        writeln!(stdout)?;
+    } else {
+        if source == "direct" {
+            eprintln!("(no agent reachable — reading hardware directly)");
+        }
+        print_rows(&rows);
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+/// The inventory as the agent reports it, or the host's own view when no
+/// agent answers. The `source` string says which one produced these rows.
+async fn collect() -> Result<(Vec<DeviceInventory>, Vec<StandaloneDevice>, &'static str)> {
+    if let Some(snapshot) = agent_snapshot().await {
+        return Ok((snapshot.inventory, snapshot.standalone, "agent"));
+    }
+    let inventories = openlogi_hid::enumerate().await?;
+    let standalone = openlogi_hid::enumerate_standalone().await?;
+    Ok((inventories, standalone, "direct"))
+}
+
+/// One agent snapshot, or `None` when the CLI must read hardware itself —
+/// no agent listening, a hung handshake, or a stalled snapshot call.
+async fn agent_snapshot() -> Option<AgentSnapshot> {
+    let client = agent::connect().await.ok()?;
+    agent::snapshot(&client).await.ok()
+}
+
+/// Rows for everything the host shows, in the order `list` prints them:
+/// each receiver and its paired devices first, then standalones, cameras,
+/// and finally any HID-only products.
+pub(crate) fn device_rows(
+    inventories: &[DeviceInventory],
+    standalone: &[StandaloneDevice],
+    cameras: &[Camera],
+    hid_only: &[HidOnlyProduct],
+) -> Vec<DeviceRow> {
+    let mut rows = Vec::new();
+    for inventory in inventories {
+        rows.push(receiver_row(inventory));
+        rows.extend(inventory.paired.iter().map(|paired| paired_row(inventory, paired)));
+    }
+    rows.extend(standalone.iter().map(standalone_row));
+    rows.extend(cameras.iter().map(camera_row));
+    rows.extend(hid_only.iter().map(hid_only_row));
+    rows
+}
+
+fn receiver_row(inventory: &DeviceInventory) -> DeviceRow {
+    DeviceRow {
+        category: "receiver",
+        kind: DeviceKind::Unknown,
+        vid: id(inventory.receiver.vendor_id),
+        pid: id(inventory.receiver.product_id),
+        product: inventory.receiver.name.clone(),
+        serial: inventory.receiver.unique_id.clone(),
+        transport: receiver_brand(inventory.receiver.vendor_id, inventory.receiver.product_id)
+            .to_string(),
+        driver: None,
+        battery: None,
+        features_count: 0,
+    }
+}
+
+fn paired_row(inventory: &DeviceInventory, paired: &PairedDevice) -> DeviceRow {
+    DeviceRow {
+        category: "paired",
+        kind: paired.kind,
+        vid: id(inventory.receiver.vendor_id),
+        pid: paired.wpid.map_or_else(|| String::from("????"), id),
+        product: paired
+            .codename
+            .clone()
+            .unwrap_or_else(|| "Unknown device".to_string()),
+        serial: paired
+            .model_info
+            .as_ref()
+            .and_then(|model| model.serial_number.clone()),
+        transport: paired_transport(paired, paired.model_info.as_ref()),
+        driver: None,
+        battery: paired.battery.clone(),
+        features_count: paired
+            .capabilities
+            .map_or(0, |capabilities| capability_count(&capabilities)),
+    }
+}
+
+fn standalone_row(device: &StandaloneDevice) -> DeviceRow {
+    DeviceRow {
+        category: "standalone",
+        kind: device.kind,
+        vid: id(device.address.vendor_id),
+        pid: id(device.address.product_id),
+        product: device.display_name.clone(),
+        serial: device.serial_number.clone(),
+        transport: "raw".to_string(),
+        driver: Some(device.driver_id.clone()).filter(|driver| !driver.is_empty()),
+        battery: None,
+        features_count: device
+            .capabilities
+            .as_ref()
+            .map_or(0, capability_count),
+    }
+}
+
+fn camera_row(camera: &Camera) -> DeviceRow {
+    DeviceRow {
+        category: "camera",
+        kind: DeviceKind::Camera,
+        vid: id(camera.vendor_id),
+        pid: id(camera.product_id),
+        product: camera.name.clone(),
+        serial: camera.serial_number.clone(),
+        transport: "uvc".to_string(),
+        driver: None,
+        battery: None,
+        features_count: 0,
+    }
+}
+
+fn hid_only_row(product: &HidOnlyProduct) -> DeviceRow {
+    DeviceRow {
+        category: "hid-only",
+        kind: DeviceKind::Unknown,
+        vid: id(openlogi_hid::LOGITECH_VENDOR_ID),
+        pid: id(product.product_id),
+        product: product.name.clone(),
+        serial: None,
+        transport: "no-hidpp".to_string(),
+        driver: None,
+        battery: None,
+        features_count: 0,
+    }
+}
+
+/// The receiver's family from the device registry when one matches, so a
+/// receiver announces itself the way the host labels it.
+#[must_use]
+pub(crate) fn receiver_brand(vendor_id: u16, product_id: u16) -> &'static str {
+    match openlogi_hid::find_receiver(vendor_id, product_id) {
+        Some(receiver) => match receiver.brand {
+            openlogi_hid::ReceiverBrand::Bolt => "bolt",
+            openlogi_hid::ReceiverBrand::Unifying => "unifying",
+            openlogi_hid::ReceiverBrand::Nano => "nano",
+            openlogi_hid::ReceiverBrand::Lightspeed => "lightspeed",
+        },
+        None => "unknown",
+    }
+}
+
+/// How a paired device connects: when its wireless id matches a model id the
+/// firmware reports, that transport is live; otherwise fall back to the
+/// transports the firmware claims, or `unknown` when nothing is claimed.
+#[must_use]
+pub(crate) fn paired_transport(paired: &PairedDevice, model: Option<&DeviceModelInfo>) -> String {
+    if let (Some(wpid), Some(model)) = (paired.wpid, model)
+        && let Some(transport) = model.transport_for_product_id(wpid)
+    {
+        return transport_name(transport).to_string();
+    }
+    model.map_or_else(|| "unknown".to_string(), |model| {
+        transport_names(model.transports)
+            .map_or_else(|| "unknown".to_string(), |names| names.join("+"))
+    })
+}
+
+fn transport_names(transports: DeviceTransports) -> Option<Vec<&'static str>> {
+    let names: [(&'static str, bool); 4] = [
+        ("usb", transports.usb),
+        ("equad", transports.equad),
+        ("btle", transports.btle),
+        ("bluetooth", transports.bluetooth),
+    ];
+    let claimed: Vec<&'static str> = names
+        .into_iter()
+        .filter_map(|(name, enabled)| enabled.then_some(name))
+        .collect();
+    (!claimed.is_empty()).then_some(claimed)
+}
+
+fn transport_name(transport: ModelTransport) -> &'static str {
+    match transport {
+        ModelTransport::Usb => "usb",
+        ModelTransport::Btle => "btle",
+        ModelTransport::Equad => "equad",
+        ModelTransport::Bluetooth => "bluetooth",
+    }
+}
+
+/// How many capability flags the probe measured as present. Serializing the
+/// flags and counting the `true`s keeps this correct when a new capability
+/// is appended without touching this crate.
+#[must_use]
+pub(crate) fn capability_count(capabilities: &openlogi_core::device::Capabilities) -> usize {
+    serde_json::to_value(capabilities)
+        .ok()
+        .and_then(|value| {
+            value.as_object().map(|fields| {
+                fields
+                    .values()
+                    .filter(|value| value.as_bool() == Some(true))
+                    .count()
+            })
+        })
+        .unwrap_or(0)
+}
+
+fn id(value: u16) -> String {
+    format!("{value:04x}")
+}
+
+fn print_rows(rows: &[DeviceRow]) {
+    if rows.is_empty() {
+        println!("No Logitech devices found.");
+        return;
+    }
+    for row in rows {
+        println!(
+            "{:<10} {} ({}/{}) transport={}{}",
+            row.category,
+            row.product,
+            row.vid,
+            row.pid,
+            row.transport,
+            row.battery.as_ref().map_or(String::new(), |battery| {
+                format!(", battery={:?}", battery.level)
+            }),
+        );
+    }
+    println!("{} devices", rows.len());
+}
+
+#[cfg(test)]
+mod tests {
+    use openlogi_core::device::{
+        BatteryInfo, Capabilities, DeviceInventory, DeviceModelInfo, ReceiverInfo,
+    };
+
+    use super::*;
+
+    fn paired() -> PairedDevice {
+        PairedDevice {
+            slot: 1,
+            codename: Some("MX Master 3S".to_string()),
+            wpid: Some(0x4082),
+            kind: DeviceKind::Mouse,
+            online: true,
+            battery: None,
+            model_info: None,
+            capabilities: None,
+            settings_revision: 0,
+            hidpp10: false,
+        }
+    }
+
+    fn receiver() -> ReceiverInfo {
+        ReceiverInfo {
+            name: "Logi Bolt Receiver".to_string(),
+            vendor_id: 0x046d,
+            product_id: 0xc548,
+            unique_id: Some("uid-1".to_string()),
+        }
+    }
+
+    fn model() -> DeviceModelInfo {
+        DeviceModelInfo {
+            entity_count: 1,
+            serial_number: Some("SN1".to_string()),
+            unit_id: [0; 4],
+            transports: DeviceTransports {
+                usb: true,
+                btle: true,
+                ..DeviceTransports::default()
+            },
+            // Slot order follows the enabled-transport order from the
+            // BTLE bit (first) to the USB bit: BTLE id, USB id.
+            model_ids: [0xb010, 0xc082, 0],
+            extended_model_id: 0x02,
+        }
+    }
+
+    #[test]
+    fn the_capabilities_count_counts_only_true_flags() {
+        let capabilities = Capabilities {
+            buttons: true,
+            pointer: false,
+            ..Capabilities::default()
+        };
+        assert_eq!(capability_count(&capabilities), 1);
+        assert_eq!(capability_count(&Capabilities::default()), 0);
+    }
+
+    #[test]
+    fn a_wpid_matching_a_model_id_names_the_live_transport() {
+        let mut paired = paired();
+        // Only USB enabled: model id slot order is [usb], and 0x4082 is it.
+        paired.model_info = Some(DeviceModelInfo {
+            transports: DeviceTransports {
+                usb: true,
+                ..DeviceTransports::default()
+            },
+            model_ids: [0x4082, 0, 0],
+            ..model()
+        });
+        assert_eq!(paired_transport(&paired, paired.model_info.as_ref()), "usb");
+    }
+
+    #[test]
+    fn an_unmatched_wpid_falls_back_to_the_claimed_transports() {
+        // 0x4082 is nowhere in the reported ids, so the enabled-transport
+        // set (usb + btle) is the honest answer.
+        let paired = paired();
+        assert_eq!(paired_transport(&paired, Some(&model())), "usb+btle");
+    }
+
+    #[test]
+    fn a_claimless_model_reports_unknown() {
+        let mut paired = paired();
+        paired.model_info = Some(DeviceModelInfo {
+            transports: DeviceTransports::default(),
+            model_ids: [0, 0, 0],
+            ..model()
+        });
+        assert_eq!(paired_transport(&paired, paired.model_info.as_ref()), "unknown");
+    }
+
+    #[test]
+    fn a_missing_model_reports_unknown() {
+        let paired = paired();
+        assert_eq!(paired_transport(&paired, None), "unknown");
+    }
+
+    #[test]
+    fn the_receiver_brand_comes_from_the_registry() {
+        assert_eq!(receiver_brand(0x046d, 0xc548), "bolt");
+        assert_eq!(receiver_brand(0x046d, 0xc52b), "unifying");
+        assert_eq!(receiver_brand(0x046d, 0xffff), "unknown");
+    }
+
+    #[test]
+    fn an_empty_inventory_produces_no_rows() {
+        let rows = device_rows(&[], &[], &[], &[]);
+        assert!(rows.is_empty());
+    }
+
+    #[test]
+    fn a_receiver_row_carries_the_registry_transport_and_the_paired_row_the_firmware_view() {
+        let mut paired = paired();
+        // 0x4082 is only on USB here, so the firmware view names it.
+        paired.model_info = Some(DeviceModelInfo {
+            transports: DeviceTransports {
+                usb: true,
+                ..DeviceTransports::default()
+            },
+            model_ids: [0x4082, 0, 0],
+            ..model()
+        });
+        paired.battery = Some(BatteryInfo {
+            percentage: Some(80),
+            level: openlogi_core::device::BatteryLevel::Good,
+            status: openlogi_core::device::BatteryStatus::Discharging,
+        });
+        let inventory = DeviceInventory {
+            receiver: receiver(),
+            paired: vec![paired],
+        };
+        let rows = device_rows(&[inventory], &[], &[], &[]);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].category, "receiver");
+        assert_eq!(rows[0].product, "Logi Bolt Receiver");
+        assert_eq!(rows[0].transport, "bolt");
+        assert_eq!(rows[1].category, "paired");
+        assert_eq!(rows[1].pid, "4082");
+        assert_eq!(rows[1].transport, "usb");
+        assert_eq!(
+            rows[1].battery.as_ref().and_then(|battery| battery.percentage),
+            Some(80)
+        );
+    }
+}

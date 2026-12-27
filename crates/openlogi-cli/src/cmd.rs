@@ -7,6 +7,7 @@ pub mod api;
 pub mod assets;
 pub mod backlight;
 pub mod camera;
+pub mod devices;
 pub mod diag;
 pub mod fixture;
 #[cfg(target_os = "macos")]
@@ -21,6 +22,9 @@ pub enum Command {
     Api(api::ApiArgs),
     /// List connected Logitech HID++ devices.
     List(list::ListArgs),
+    /// Read-only inspector: every receiver, paired, standalone and camera
+    /// device, as a table or with `--json`.
+    Devices(devices::DevicesArgs),
     /// Read or persistently set the keyboard backlight (HID++ 0x1982).
     Backlight(backlight::BacklightArgs),
     /// Capture one frame from a Logitech webcam to a PNG.
@@ -50,6 +54,7 @@ impl Command {
         match self {
             Self::Api(command) => return api::run(command).await,
             Self::List(args) => return list::run(args).await,
+            Self::Devices(args) => return devices::run(args).await,
             Self::Backlight(args) => backlight::run(args).await?,
             // Camera capture is blocking AVFoundation — no need for the async runtime.
             Self::Snapshot(args) => snapshot::run(args)?,
