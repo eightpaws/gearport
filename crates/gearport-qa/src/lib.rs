@@ -22,6 +22,8 @@
 
 #![deny(missing_docs)]
 
+pub mod differential;
+
 use openlogi_fixture::HidCassette;
 
 /// Repository root, located from this crate's manifest directory.
@@ -171,7 +173,9 @@ pub fn replay_cassette(cassette: &HidCassette) -> Result<(), String> {
                 if exchange.response.is_none() {
                     // A recorded write: correct to answer with no payload.
                 } else {
-                    return Err(format!("{name}: exchange {index} expected a response, got none"));
+                    return Err(format!(
+                        "{name}: exchange {index} expected a response, got none"
+                    ));
                 }
             }
             ReplayOutcome::NoMatch => {
@@ -231,8 +235,8 @@ mod tests {
     use proptest::test_runner::TestRunner;
 
     use openlogi_fixture::{
-        format_hex, CassetteExchange, FixtureManifest, HidCassette, RequestMatch, ReportSupport,
-        ReportValidationError, FIXTURE_SCHEMA_VERSION,
+        CassetteExchange, FIXTURE_SCHEMA_VERSION, FixtureManifest, HidCassette, ReportSupport,
+        ReportValidationError, RequestMatch, format_hex,
     };
 
     use super::*;
@@ -389,7 +393,10 @@ mod tests {
     fn foreign_requests_are_never_answered() {
         let cassette = synthetic_cassette();
         let mut replay = CassetteReplay::new(&cassette);
-        assert_eq!(replay.send(&[0x52, 0xff, 0xff, 0xff, 0xff]), ReplayOutcome::NoMatch);
+        assert_eq!(
+            replay.send(&[0x52, 0xff, 0xff, 0xff, 0xff]),
+            ReplayOutcome::NoMatch
+        );
         match replay.require_complete() {
             Err(missing) => assert!(!missing.is_empty()),
             Ok(()) => panic!("unanswered required exchange must fail completion"),
@@ -599,15 +606,19 @@ mod tests {
             let parsed: FixtureManifest = serde_json::from_str(&encoded)
                 .map_err(|error| TestCaseError::fail(error.to_string()))?;
             if parsed != manifest {
-                return Err(TestCaseError::fail(format!("{parsed:?} differs from {manifest:?}")));
+                return Err(TestCaseError::fail(format!(
+                    "{parsed:?} differs from {manifest:?}"
+                )));
             }
             let mut extended = serde_json::to_value(&manifest)
                 .map_err(|error| TestCaseError::fail(error.to_string()))?;
-            let fields =
-                extended
-                    .as_object_mut()
-                    .ok_or_else(|| TestCaseError::fail("manifest is not a JSON object"))?;
-            fields.insert("qa_unknown_field".to_string(), serde_json::Value::Bool(true));
+            let fields = extended
+                .as_object_mut()
+                .ok_or_else(|| TestCaseError::fail("manifest is not a JSON object"))?;
+            fields.insert(
+                "qa_unknown_field".to_string(),
+                serde_json::Value::Bool(true),
+            );
             match serde_json::from_value::<FixtureManifest>(extended) {
                 Err(_) => {}
                 Ok(accepted) => panic!("unknown field accepted: {accepted:?}"),
