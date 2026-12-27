@@ -32,8 +32,14 @@
   (`identity_ledger`) и возврат из `receiver` без `device`.
 - `region_lock` (опц.) — регион (`AC/AC26`, `CN/HK`, `KR/TW/JP`); `privacy_domain`
   (опц.) — `synthetic_test_identity`; на `profile.json` не переносится (см. `fs.rs`).
-- `identity_ledger[]` — ассерты реестра: `principal` (`kind`, `id`, `route`
-  `Receiver|Direct{vendor_id, product_id}`) и `representations`
+- `identity_ledger[]` — ассерты реестра: `principal` (`kind`, `id`, `route` —
+  `FixtureDeviceRoute`, serde `kind` в snake_case: `bolt {receiver, slot}`,
+  `unifying {receiver, slot}`, `direct {vendor_id, product_id}`,
+  `raw_hid {vendor_id, product_id, usage_page, usage_id}` — standalone
+  raw-HID, прецедент G600; целевой G710+. Для G710 `usage_id` не
+  зафиксирован до захвата волны «G710» — ledger-запись G710 до захвата
+  невозможна, см. `devinfo-contract.md` §3)
+  и `representations`
   (`device_unit_id` / `host_hidpp`) с `occurrences[]` (локализация
   `asset`/`field`, `count`). Обязательное правило: каждый случай кассеты
   должен быть покрыт записью реестра, иначе `validate` падает.
