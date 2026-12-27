@@ -13,8 +13,11 @@ pub mod detect;
 pub mod files;
 pub mod ghub;
 pub mod lgs;
+pub mod plan;
 pub mod secrets;
 pub mod sqlite_hdr;
+pub mod sqlite_ro;
 pub mod timestamp;
+pub mod wal;
 
 pub use detect::{DetectionReport, Source};

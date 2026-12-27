@@ -11,6 +11,7 @@ use clap::{Parser, Subcommand};
 use gearport_migrate::{
     backup::{self, BackupReport},
     detect::{DetectionReport, Source},
+    plan::{self, MigrationPlan},
 };
 
 #[derive(Parser)]
@@ -42,6 +43,15 @@ enum Command {
         #[arg(long)]
         dest: Option<PathBuf>,
         /// Emit the BackupReport as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Build a read-only MigrationPlan from G HUB settings.db.
+    Plan {
+        /// Path to settings.db (default: %LOCALAPPDATA%\LGHUB\settings.db).
+        #[arg(long)]
+        db: Option<PathBuf>,
+        /// Emit the MigrationPlan as JSON.
         #[arg(long)]
         json: bool,
     },
@@ -96,7 +106,41 @@ fn run(cli: &Cli) -> anyhow::Result<ExitCode> {
                 Ok(ExitCode::from(6))
             }
         }
+        Command::Plan { db, json } => {
+            let db = match db {
+                Some(path) => path.clone(),
+                None => {
+                    let local = std::env::var_os("LOCALAPPDATA")
+                        .context("LOCALAPPDATA is not set; G HUB exists only on Windows")?;
+                    PathBuf::from(local).join("LGHUB").join("settings.db")
+                }
+            };
+            let plan = plan::plan(&db);
+            if *json {
+                println!("{}", plan.to_json().context("serialize MigrationPlan")?);
+            } else {
+                print_plan_human(&plan);
+            }
+            if plan.ok {
+                Ok(ExitCode::SUCCESS)
+            } else {
+                Ok(ExitCode::from(2))
+            }
+        }
     }
+}
+
+fn print_plan_human(plan: &MigrationPlan) {
+    println!("gearport-migrate plan");
+    println!("  db: {}", plan.db);
+    for error in &plan.errors {
+        println!("  ERROR: {error}");
+    }
+    println!("  devices: {}", plan.devices.len());
+    println!("  profiles: {}", plan.profiles.len());
+    let assignments: usize = plan.profiles.iter().map(|p| p.assignments.len()).sum();
+    println!("  assignments: {assignments}");
+    println!("  unmapped: {}", plan.unmapped_assignments.len());
 }
 
 fn print_detect_human(report: &DetectionReport) {
