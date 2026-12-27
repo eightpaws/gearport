@@ -101,3 +101,7 @@ MSVC Build Tools установлены (MSVC 14.44.35207, Windows SDK 10.0.2610
 ## Дополнение 27.12.2026 23:10
 
 `cargo-msvc.cmd test -p openlogi-core` -> EXIT 0 за 16,33 с. test result: ok. 514 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s; test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+## Дополнение 27.12.2026 23:11
+
+`cargo-msvc.cmd check --workspace --all-targets` -> EXIT 0 за 52,91 с, только 5 manifest warning апстрима о неиспользуемых зависимостях. Все цели (lib, bin, tests, benches, examples) компилируются.
