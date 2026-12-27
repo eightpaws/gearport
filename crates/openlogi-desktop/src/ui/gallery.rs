@@ -36,7 +36,7 @@ use super::theme::{
     SelectableStyle as _, Typography as _,
 };
 
-const TITLE: &str = "OpenLogi Component Gallery";
+const TITLE: &str = "Gearport Component Gallery";
 
 /// Run the isolated development gallery application.
 pub(crate) fn run() {

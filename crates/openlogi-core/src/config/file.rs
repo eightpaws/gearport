@@ -55,7 +55,7 @@ pub enum ConfigError {
         version: u32,
     },
     /// The file changed after it was loaded, so overwriting it would lose edits.
-    #[error("config at {path} changed on disk; restart OpenLogi to reload it")]
+    #[error("config at {path} changed on disk; restart Gearport to reload it")]
     Conflict {
         /// The concurrently modified config file.
         path: PathBuf,
