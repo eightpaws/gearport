@@ -45,7 +45,7 @@ fn window_options(cx: &mut App) -> WindowOptions {
         // `TitleBar` (the compositor declines server-side decorations and gpui's
         // fallback is unpainted). Windows: transparent so the top bar carries
         // the window controls. macOS keeps its native titlebar.
-        titlebar: Some(main_titlebar_options("OpenLogi")),
+        titlebar: Some(main_titlebar_options("Gearport")),
         ..WindowOptions::from(fit)
     }
 }

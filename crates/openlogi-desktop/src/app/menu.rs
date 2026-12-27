@@ -178,7 +178,7 @@ fn menus(cx: &App) -> Vec<Menu> {
     vec![
         Menu {
             // The app menu's name is the product name, not a translatable string.
-            name: "OpenLogi".into(),
+            name: "Gearport".into(),
             disabled: false,
             items: vec![
                 MenuItem::action(tr!("about.about_openlogi"), OpenAbout),

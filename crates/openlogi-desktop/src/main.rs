@@ -77,7 +77,7 @@ fn main() -> Result<()> {
             Err(openlogi_core::single_instance::InstanceError::AlreadyRunning { path }) => {
                 info!(
                     path = %path.display(),
-                    "another OpenLogi instance is already running — exiting"
+                    "another Gearport instance is already running — exiting"
                 );
                 return Ok(());
             }
