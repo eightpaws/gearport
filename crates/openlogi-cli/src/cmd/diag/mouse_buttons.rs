@@ -1,28 +1,60 @@
 //! `openlogi diag mouse-buttons` — print which HID++ `0x8110` slot each
-//! button of a G-series mouse lands on, the data a `GamingLayout` needs.
+//! button of a G-series mouse lands on, the data a `GamingLayout` needs,
+//! or `--slots`: dump the G502 X slot table straight from OpenLogi's
+//! binding catalog, read-only — no device, no host mode, no writes.
 
-use std::fmt;
+use std::fmt::{self, Write as _};
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 use clap::Args;
+use openlogi_core::binding::{G502_X_LIGHTSPEED, GamingLayout};
 use openlogi_hid::ButtonSpyError;
 
 use crate::cmd::diag::select_device;
+
+/// A read-only table of the G502 X `0x8110` slots, straight from the
+/// binding catalog: slot index, the G-number G HUB prints
+/// (slot `n` is `g{n + 1}`), the button, and whether the slot reports in
+/// host mode. Nothing is read from or written to a device.
+pub fn slot_table(layout: &GamingLayout) -> String {
+    let mut out = String::new();
+    let _ = writeln!(out, "G502 X LIGHTSPEED — 0x8110 slot table (read-only)");
+    for (index, slot) in layout.slots.iter().enumerate() {
+        let g_number = index + 1;
+        let _ = writeln!(
+            out,
+            "  slot {index} (g{g_number}): {:<16} {}",
+            slot.button.label(),
+            if slot.host_silent { "host mode" } else { "native" }
+        );
+    }
+    out
+}
 
 #[derive(Debug, Args)]
 pub struct MouseButtonsArgs {
     /// Run against the device whose name contains this string
     /// (case-insensitive) instead of auto-selecting.
-    #[arg(long, value_name = "NAME")]
+    #[arg(long, value_name = "NAME", conflicts_with = "slots")]
     pub device: Option<String>,
 
     /// How long to listen for presses, in seconds. The spy stops afterwards.
     #[arg(long, value_name = "SECS", default_value_t = 60)]
     pub duration: u64,
+
+    /// Print the G502 X `0x8110` slot table from OpenLogi's binding
+    /// catalog instead of watching a live mouse. Read-only: no device
+    /// access, no host mode, nothing written anywhere.
+    #[arg(long)]
+    pub slots: bool,
 }
 
 pub async fn run(args: MouseButtonsArgs) -> Result<()> {
+    if args.slots {
+        print!("{}", slot_table(&G502_X_LIGHTSPEED));
+        return Ok(());
+    }
     // The agent arms host mode on a G-series mouse whenever it connects or
     // wakes, and the watch holds host mode itself: they cannot share it.
     let _agent_lock = crate::agent::exclude().await?;
@@ -133,5 +165,38 @@ mod tests {
             "01 02 03 04 05 00 10"
         );
         assert_eq!(MappingDisplay(&[]).to_string(), "-");
+    }
+
+    /// Левый клик и остальные «нативные» кнопки не требуют хост-режима;
+    /// хост-режим нужен G6-G9 и тилт-колесу.
+    #[test]
+    fn the_slot_table_marks_the_host_silent_slots() {
+        let table = slot_table(&G502_X_LIGHTSPEED);
+        let slot_lines: Vec<&str> = table
+            .lines()
+            .filter(|l| l.starts_with("  slot"))
+            .collect();
+        // Один на каждый 0x8110 слот G502 X (модели 0409f/1409f)
+        assert_eq!(slot_lines.len(), 11);
+        assert!(slot_lines[0].contains("Left Click") && slot_lines[0].contains("native"));
+        assert!(slot_lines[3].contains("Back") && slot_lines[3].contains("native"));
+        assert!(slot_lines[4].contains("G6") && slot_lines[4].contains("host mode"), "{slot_lines:?}");
+        assert_eq!(
+            slot_lines
+                .iter()
+                .filter(|l| l.contains("host mode"))
+                .count(),
+            6
+        );
+    }
+
+    /// Г-номера G HUB: номер слота + 1, от `g1` до `g11`.
+    #[test]
+    fn the_slot_table_numbers_each_slot_plus_one() {
+        let table = slot_table(&G502_X_LIGHTSPEED);
+        assert!(table.starts_with("G502 X LIGHTSPEED"));
+        assert!(table.contains("slot 0 (g1)"));
+        assert!(table.contains("slot 10 (g11)"));
+        assert!(!table.contains("g12"), "11 слотов, номер 12 не существует");
     }
 }

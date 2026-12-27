@@ -331,6 +331,34 @@ mod tests {
         assert_eq!(chosen.duration, 180);
     }
 
+    /// `--slots` — чисто статическая выдача из `binding::gaming`:
+    /// без устройства, без агента, без записи.
+    #[test]
+    fn mouse_buttons_slots_is_read_only_and_excludes_the_device_filter() {
+        let parse = |extra: &[&str]| {
+            let args = ["openlogi", "diag", "mouse-buttons"]
+                .iter()
+                .chain(extra);
+            match Cli::try_parse_from(args)
+                .expect("valid mouse-buttons invocation parses")
+                .cmd
+                .expect("subcommand present")
+            {
+                Command::Diag(DiagCmd::MouseButtons(args)) => args,
+                other => panic!("expected Diag(MouseButtons), got {other:?}"),
+            }
+        };
+
+        let slots = parse(&["--slots"]);
+        assert!(slots.slots);
+        assert!(slots.device.is_none());
+
+        // Переключение слотов не смешивается с живым спаем:
+        // `--device` вместе с `--slots` отклоняется.
+        Cli::try_parse_from(["openlogi", "diag", "mouse-buttons", "--slots", "--device", "G502 X"])
+            .expect_err("--slots must not take a device filter");
+    }
+
     #[test]
     fn host_switch_requires_a_device_and_maps_the_zero_based_host() {
         Cli::try_parse_from(["openlogi", "diag", "host-switch", "--host", "1"])
