@@ -2505,6 +2505,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "gearport-legacy"
+version = "0.9.0"
+dependencies = [
+ "thiserror 2.0.18",
+]
+
+[[package]]
 name = "gearport-qa"
 version = "0.9.0"
 dependencies = [

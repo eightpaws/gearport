@@ -1,0 +1,22 @@
+# Read-only decode of the Logitech G710+ (046d:c24d) legacy LGS raw-HID protocol.
+# The G710+ answers no HID++ 1.0/2.0 request; its configuration lives in vendor
+# reports on the second USB interface (usage page 0xff00). See
+# docs/specs/g710-protocol.md and docs/specs/g710-hidpp10-ids.md. This crate
+# never writes to a device; every call is pure byte decoding.
+
+[package]
+name = "gearport-legacy"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Read-only decode of the Logitech G710+ legacy raw-HID (LGS) protocol."
+publish = false
+
+[dependencies]
+thiserror = { workspace = true }
+
+[lints]
+workspace = true

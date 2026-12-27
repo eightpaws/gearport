@@ -1,0 +1,57 @@
+//! Read-only decode of the Logitech G710+ (046d:c24d) legacy raw-HID protocol.
+//!
+//! The G710+ predates HID++ 2.0 and answers no HID++ request: LGS talks to it
+//! through vendor reports on the second USB interface (usage page `0xff00`).
+//! Per `docs/specs/g710-protocol.md` and `docs/specs/g710-hidpp10-ids.md`,
+//! the reports that matter are:
+//!
+//! - report 3: G1-G6 / M1-M3 / M-R key events (4 bytes),
+//! - feature 6: LED state for M1-M3 and M-R (`leds << 4` in value 0),
+//! - feature 8: backlight brightness, whose GET response always returns the
+//!   firmware default - the effective brightness must be cached host-side,
+//! - feature 9: G-key mapping, 2 bytes per key, 13 zero bytes disable the
+//!   G-key to number-row mirroring,
+//! - the `0x0305` report: game-mode state (Windows path).
+//!
+//! This crate is decode-only: it takes bytes that arrived from the device and
+//! returns typed values. Nothing here opens a HID handle, queues a write, or
+//! otherwise touches the device; the write side stays out of scope until the
+//! USBPcap capture (g710-hidpp10-ids.md, section 5) confirms the exact byte
+//! layouts. Types marked `[hypothesis]` in their docs carry a documented guess
+//! whose confirmation is tracked in the spec.
+
+#![deny(missing_docs)]
+
+mod backlight;
+mod error;
+mod events;
+mod game_mode;
+mod led;
+mod mapping;
+
+pub use backlight::BacklightCache;
+pub use error::LegacyError;
+pub use events::{Key3Event, Report3};
+pub use game_mode::{GAME_MODE_REPORT_LEN, GameModeState, decode_game_mode};
+pub use led::{LedBits, MKeyState, decode_leds};
+pub use mapping::{GKeyMapping, MIRROR_DISABLE_LEN, decode_gkey_mapping, is_mirror_disabled};
+
+/// USB vendor ID shared by all Logitech devices.
+pub const LOGITECH_VENDOR_ID: u16 = 0x046d;
+/// USB product ID of the G710+ keyboard (G600 is 0xc24a, a different device).
+pub const PRODUCT_ID: u16 = 0xc24d;
+/// Usage page of the G710+ vendor collection on the second interface.
+pub const USAGE_PAGE: u16 = 0xff00;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn identity_matches_the_g710_id_registry() {
+        // g710-hidpp10-ids.md, section 1: VID/PID confirmed by the LGS manifest.
+        assert_eq!(LOGITECH_VENDOR_ID, 0x046d);
+        assert_eq!(PRODUCT_ID, 0xc24d);
+        assert_eq!(USAGE_PAGE, 0xff00);
+    }
+}
