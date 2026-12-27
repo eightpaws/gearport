@@ -75,6 +75,18 @@ impl Trace {
     }
 }
 
+/// Load two repository fixtures by corpus id and diff their traces.
+///
+/// # Errors
+///
+/// Propagates [`crate::load_fixture`] failures for either specimen.
+#[cfg(feature = "corpus")]
+pub fn diff_fixtures(left_id: &str, right_id: &str) -> Result<DiffReport, crate::LoadError> {
+    let left = trace_fixture(left_id)?;
+    let right = trace_fixture(right_id)?;
+    Ok(diff_traces(&left, &right))
+}
+
 /// Load one repository fixture's outgoing trace by corpus id.
 ///
 /// # Errors
@@ -196,6 +208,76 @@ impl DiffReport {
             "  verdict: {verdict} (left_total={}, right_total={})",
             self.left_total, self.right_total
         );
+        out
+    }
+
+    /// Render the divergence report as markdown.
+    ///
+    /// Same content contract as [`DiffReport::render`], in markdown form:
+    /// a heading, the comparison scope (same-device or cross-device),
+    /// record totals, the verdict, and one section per diverging case
+    /// with hex lists.
+    #[must_use]
+    pub fn render_markdown(&self) -> String {
+        use std::fmt::Write as _;
+
+        let scope = if self.cross_device {
+            "CROSS-DEVICE"
+        } else {
+            "SAME-DEVICE"
+        };
+        let verdict = if self.converged() {
+            "CONVERGED"
+        } else {
+            "DIVERGENCE"
+        };
+        let mut out = String::new();
+        let _ = writeln!(
+            out,
+            "# Diff: `{}` vs `{}`",
+            self.left_device, self.right_device
+        );
+        out.push('\n');
+        let _ = writeln!(out, "- Scope: **{scope}**");
+        if self.cross_device {
+            out.push_str(
+                "- Note: cassettes of different devices are not one trace; \
+                 byte-level keys differ by construction\n",
+            );
+        }
+        let _ = writeln!(
+            out,
+            "- Left `{}`: {} records\n- Right `{}`: {} records\n- Verdict: **{verdict}**",
+            self.left_device, self.left_total, self.right_device, self.right_total
+        );
+        for case in &self.cases {
+            if case.is_clean() {
+                continue;
+            }
+            out.push('\n');
+            let _ = writeln!(out, "## Case `{}`", case.case);
+            if !case.left_only.is_empty() {
+                out.push_str("\nLeft-only records:\n\n");
+                for hex in &case.left_only {
+                    let _ = writeln!(out, "- `{hex}`");
+                }
+            }
+            if !case.right_only.is_empty() {
+                out.push_str("\nRight-only records:\n\n");
+                for hex in &case.right_only {
+                    let _ = writeln!(out, "- `{hex}`");
+                }
+            }
+            if case.order_different {
+                out.push_str("\n- Order differs within the case\n");
+            }
+            if !case.byte_divergences.is_empty() {
+                out.push_str("\nKeys match, bytes differ:\n\n");
+                for divergence in &case.byte_divergences {
+                    let _ = writeln!(out, "- `{divergence}`");
+                }
+            }
+        }
         out
     }
 }
@@ -379,6 +461,66 @@ mod tests {
         let report = diff_traces(&left, &right);
         assert!(report.cross_device);
         assert!(report.render().contains("CROSS-DEVICE"));
+    }
+
+    #[test]
+    fn markdown_report_follows_the_same_contract_as_plain_render() {
+        let request = [0x11u8, 1, 0, 0x10];
+        let left = synth("device-a", &[&request]);
+        let right = synth("device-b", &[&request, &[0x11, 1, 1, 0x20]]);
+        let report = diff_traces(&left, &right);
+        let markdown = report.render_markdown();
+        assert!(markdown.starts_with("# Diff: `device-a` vs `device-b`"));
+        assert!(markdown.contains("- Scope: **CROSS-DEVICE**"));
+        assert!(markdown.contains("- Verdict: **DIVERGENCE**"));
+        assert!(markdown.contains("Right `device-b`: 2 records"));
+        assert!(markdown.contains("Right-only records:"));
+        // The plain render and the markdown report must agree on the facts.
+        for fact in ["CROSS-DEVICE", "DIVERGENCE", "device-a", "device-b"] {
+            assert!(report.render().contains(fact), "plain render lost {fact}");
+        }
+    }
+
+    #[test]
+    fn markdown_converged_report_has_no_case_sections() {
+        let request = [0x11u8, 1, 0, 0x10];
+        let trace = synth("device-a", &[&request]);
+        let report = diff_traces(&trace, &trace);
+        let markdown = report.render_markdown();
+        assert!(markdown.contains("- Verdict: **CONVERGED**"));
+        assert!(!markdown.contains("## Case"));
+    }
+
+    #[cfg(feature = "corpus")]
+    #[test]
+    fn diff_fixtures_compares_the_two_canonical_specimens() {
+        let report =
+            diff_fixtures("g502-x-lightspeed-001", "g512-001").expect("both fixtures load");
+        // Printed under `--nocapture`: the canonical markdown divergence
+        // report of the two repository specimens.
+        println!("{}", report.render_markdown());
+        assert!(report.cross_device);
+        assert_eq!(report.left_total, 63);
+        assert_eq!(report.right_total, 46);
+        assert!(!report.converged());
+        let markdown = report.render_markdown();
+        assert!(markdown.contains("# Diff: `g502-x-lightspeed-001` vs `g512-001`"));
+        assert!(markdown.contains("- Scope: **CROSS-DEVICE**"));
+        assert!(markdown.contains("- Verdict: **DIVERGENCE**"));
+        assert!(markdown.contains("g502-x-lightspeed-001"));
+        assert!(markdown.contains("g512-001"));
+    }
+
+    #[cfg(feature = "corpus")]
+    #[test]
+    fn diff_fixtures_of_the_same_specimen_converges_in_markdown_too() {
+        let report = diff_fixtures("g502-x-lightspeed-001", "g502-x-lightspeed-001")
+            .expect("g502-x-lightspeed-001 loads");
+        assert!(report.converged());
+        let markdown = report.render_markdown();
+        assert!(markdown.contains("- Verdict: **CONVERGED**"));
+        assert!(markdown.contains("- Scope: **SAME-DEVICE**"));
+        assert!(!markdown.contains("## Case"));
     }
 
     #[test]
