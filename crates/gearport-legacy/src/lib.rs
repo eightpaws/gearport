@@ -28,13 +28,18 @@ mod events;
 mod game_mode;
 mod led;
 mod mapping;
+mod record;
 
-pub use backlight::BacklightCache;
+pub use backlight::{BacklightCache, DEFAULT_BRIGHTNESS};
 pub use error::LegacyError;
 pub use events::{Key3Event, Report3};
 pub use game_mode::{GAME_MODE_REPORT_LEN, GameModeState, decode_game_mode};
 pub use led::{LedBits, MKeyState, decode_leds};
 pub use mapping::{GKeyMapping, MIRROR_DISABLE_LEN, decode_gkey_mapping, is_mirror_disabled};
+pub use record::{
+    FEATURE_ID_BACKLIGHT, FEATURE_ID_GKEY_MAPPING, FEATURE_ID_LEDS, G710Record,
+    REPORT_ID_GAME_MODE, REPORT_ID_KEY_EVENTS, decode_record, decode_report,
+};
 
 /// USB vendor ID shared by all Logitech devices.
 pub const LOGITECH_VENDOR_ID: u16 = 0x046d;

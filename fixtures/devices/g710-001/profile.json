@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "id": "g710-001-profile",
+  "name": "Logitech G710+ (synthetic raw-HID specimen)",
+  "inventories": [],
+  "standalone": [
+    {
+      "address": {
+        "vendor_id": 1133,
+        "product_id": 49741,
+        "usage_page": 65280,
+        "usage_id": 0,
+        "identity": "OPENLOGI-FIXTURE-RAWHID-001"
+      },
+      "display_name": "Logitech G710+ Gaming Keyboard",
+      "manufacturer": "Logitech",
+      "serial_number": null,
+      "unit_id": [0, 0, 0, 0],
+      "kind": "keyboard",
+      "online": true,
+      "capabilities": null,
+      "light_capabilities": null,
+      "driver_id": "g710-legacy",
+      "registry_model_id": null
+    }
+  ],
+  "settings": [
+    {
+      "route": {
+        "RawHid": {
+          "vendor_id": 1133,
+          "product_id": 49741,
+          "usage_page": 65280,
+          "usage_id": 0,
+          "identity": "OPENLOGI-FIXTURE-RAWHID-001"
+        }
+      },
+      "dpi": {
+        "support": "unsupported"
+      },
+      "smartshift": {
+        "support": "unsupported"
+      },
+      "wheel": {
+        "support": "unsupported"
+      },
+      "backlight": {
+        "support": "unsupported"
+      },
+      "fn_lock": {
+        "support": "unsupported"
+      },
+      "report_rate": {
+        "support": "unsupported"
+      },
+      "easy_switch": {
+        "support": "unsupported"
+      },
+      "pointer_speed": {
+        "support": "unsupported"
+      },
+      "force_sensing": {
+        "support": "unsupported"
+      },
+      "disable_keys": {
+        "support": "unsupported"
+      },
+      "sidetone": {
+        "support": "unsupported"
+      },
+      "lighting": "unsupported",
+      "light": "unsupported"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "g710-001",
+  "profile_id": "g710-001-profile",
+  "cases": [],
+  "identity_ledger": [
+    {
+      "principal": {
+        "kind": "device",
+        "id": "device-1",
+        "route": {
+          "kind": "raw_hid",
+          "vendor_id": 1133,
+          "product_id": 49741,
+          "usage_page": 65280,
+          "usage_id": 0
+        }
+      },
+      "representations": [
+        {
+          "kind": "raw_hid_profile_identity",
+          "value": "OPENLOGI-FIXTURE-RAWHID-001",
+          "occurrences": [
+            {
+              "location": {
+                "asset": "profile",
+                "field": "raw_hid_address_identity"
+              },
+              "count": 1
+            },
+            {
+              "location": {
+                "asset": "profile",
+                "field": "raw_hid_route_identity"
+              },
+              "count": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

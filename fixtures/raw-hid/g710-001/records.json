@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "specimen": "g710-001",
+  "note": "Synthetic raw reports transcribed from docs/specs/g710-protocol.md sections 4-6 and docs/specs/g710-hidpp10-ids.md section 2. No live G710+ was captured; every layout is a documented hypothesis until the USBPcap capture in g710-hidpp10-ids.md section 5.",
+  "source": [
+    "docs/specs/g710-protocol.md",
+    "docs/specs/g710-hidpp10-ids.md"
+  ],
+  "cases": [
+    {
+      "name": "m1-m3",
+      "description": "Profile-layer switches M1-M3 and the record key, plus the feature 6 LED nibble.",
+      "steps": [
+        {
+          "report": 3,
+          "payload": "11000000",
+          "expect": {
+            "kind": "m-key",
+            "index": 1
+          }
+        },
+        {
+          "report": 3,
+          "payload": "12000000",
+          "expect": {
+            "kind": "m-key",
+            "index": 2
+          }
+        },
+        {
+          "report": 3,
+          "payload": "13000000",
+          "expect": {
+            "kind": "m-key",
+            "index": 3
+          }
+        },
+        {
+          "report": 3,
+          "payload": "21000000",
+          "expect": {
+            "kind": "record-start"
+          }
+        },
+        {
+          "report": 6,
+          "payload": "30",
+          "expect": {
+            "kind": "leds",
+            "bits": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "g-keys",
+      "description": "G1-G6 events in report 3, the feature 9 two-byte-per-key mapping, and the 13-zero mirroring disable.",
+      "steps": [
+        {
+          "report": 3,
+          "payload": "01000000",
+          "expect": {
+            "kind": "g-key",
+            "index": 1
+          }
+        },
+        {
+          "report": 3,
+          "payload": "02000000",
+          "expect": {
+            "kind": "g-key",
+            "index": 2
+          }
+        },
+        {
+          "report": 3,
+          "payload": "03000000",
+          "expect": {
+            "kind": "g-key",
+            "index": 3
+          }
+        },
+        {
+          "report": 3,
+          "payload": "04000000",
+          "expect": {
+            "kind": "g-key",
+            "index": 4
+          }
+        },
+        {
+          "report": 3,
+          "payload": "05000000",
+          "expect": {
+            "kind": "g-key",
+            "index": 5
+          }
+        },
+        {
+          "report": 3,
+          "payload": "06000000",
+          "expect": {
+            "kind": "g-key",
+            "index": 6
+          }
+        },
+        {
+          "report": 9,
+          "payload": "3a003b003c003d003e003f00",
+          "expect": {
+            "kind": "gkey-mapping",
+            "usages": [58, 59, 60, 61, 62, 63]
+          }
+        },
+        {
+          "report": 9,
+          "payload": "00000000000000000000000000",
+          "expect": {
+            "kind": "mirror-disabled"
+          }
+        }
+      ]
+    },
+    {
+      "name": "backlight",
+      "description": "Feature 8 brightness reads and the feature 6 LED nibble. Feature 8 GET always returns the firmware default; the host cache is covered by the replay test.",
+      "steps": [
+        {
+          "report": 8,
+          "payload": "00",
+          "expect": {
+            "kind": "backlight",
+            "brightness": 0
+          }
+        },
+        {
+          "report": 8,
+          "payload": "02",
+          "expect": {
+            "kind": "backlight",
+            "brightness": 2
+          }
+        },
+        {
+          "report": 8,
+          "payload": "04",
+          "expect": {
+            "kind": "backlight",
+            "brightness": 4
+          }
+        },
+        {
+          "report": 6,
+          "payload": "40",
+          "expect": {
+            "kind": "leds",
+            "bits": 4
+          }
+        }
+      ]
+    },
+    {
+      "name": "game-mode",
+      "description": "The 0x0305 game-mode frame, on and off, on the Windows path.",
+      "steps": [
+        {
+          "report": 5,
+          "payload": "0501194951ffff",
+          "expect": {
+            "kind": "game-mode",
+            "on": true
+          }
+        },
+        {
+          "report": 5,
+          "payload": "0500194951ffff",
+          "expect": {
+            "kind": "game-mode",
+            "on": false
+          }
+        }
+      ]
+    }
+  ]
+}
