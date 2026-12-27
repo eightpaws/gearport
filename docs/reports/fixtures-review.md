@@ -142,9 +142,10 @@ allow_writes}`, `known_ticket_indices`, `write_oids`, `perform_read`,
 * `cargo-msvc.cmd test -p openlogi-fixture --lib` — 33 passed, 0 failed,
   `CARGO_EXIT=0` (включая `manifest_tests`, `schema::tests`,
   `protocol_identity_tests`, `identity_tests`, `fs::tests`).
-* `check -p openlogi-device --lib replay` — запуск через
-  `MSYS2_ARG_CONV_EXCL='*'` + `< nul` в git-bash; результат в
-  `device-test.log`.
+* `cargo-msvc.cmd test -p openlogi-device --lib replay` — 83 passed, 0 failed,
+  `CARGO_EXIT=0` (включая `replay::tests::slot_state::*`,
+  `replay::tests::hidpp20_rebinds_normal_and_error_responses`,
+  `replay::session_replay_tests::*`, `inventory::replay_tests::*`).
 
 ## 8. Выводы
 
