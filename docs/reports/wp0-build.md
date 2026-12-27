@@ -92,3 +92,12 @@ x86_64-pc-windows-msvc. Тяжёлых установок не выполнял 
 MSVC Build Tools установлены (MSVC 14.44.35207, Windows SDK 10.0.26100.0), тулчейн stable-x86_64-pc-windows-msvc установлен.
 Причина прошлой ошибки link: в git-bash /usr/bin/link перебивал MSVC link.exe. Решение: запускать cargo через `D:\work\gearport\cargo-msvc.cmd` (вызывает VsDevCmd.bat, выставляет LIB/INCLUDE, RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc) и с CRLF.
 Проверка: `cargo-msvc.cmd check -p openlogi-core` -> EXIT 0, 16,77 с. Установщик VS Build Tools ещё завершает работу.
+
+
+## Дополнение 27.12.2026 23:09
+
+`cargo-msvc.cmd check --workspace` -> EXIT 0 за 2 м 05 с. Ошибок нет. Warnings: неиспользуемые зависимости openlogi-permissions в openlogi-desktop, openlogi-inject в openlogi-hook, openlogi-hook в openlogi-overlay, openlogi-core в openlogi-ui (4 manifest warning апстрима, не наши).
+
+## Дополнение 27.12.2026 23:10
+
+`cargo-msvc.cmd test -p openlogi-core` -> EXIT 0 за 16,33 с. test result: ok. 514 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s; test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
