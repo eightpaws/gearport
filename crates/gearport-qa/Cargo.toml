@@ -1,0 +1,19 @@
+# Gearport QA stand: fixture loading and cassette replay contracts.
+# This crate is test infrastructure only; it never ships in the app bundle.
+
+[package]
+name = "gearport-qa"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Gearport QA stand: loads reviewed device fixtures and replays their cassettes."
+publish = false
+
+[dependencies]
+openlogi-fixture = { path = "../openlogi-fixture", features = ["fs"] }
+
+[lints]
+workspace = true
