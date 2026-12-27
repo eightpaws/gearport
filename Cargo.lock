@@ -2512,6 +2512,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "gearport-migrate"
+version = "0.9.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.18",
+ "winreg",
+]
+
+[[package]]
 name = "gearport-qa"
 version = "0.9.0"
 dependencies = [

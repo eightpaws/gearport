@@ -24,6 +24,7 @@ members = [
     "crates/openlogi-hook",
     "crates/gearport-qa",
     "crates/gearport-legacy",
+    "crates/gearport-migrate",
     "xtask",
 ]
 # The CLI used to be the root package, so a bare `cargo build` / `cargo run`
