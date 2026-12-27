@@ -504,4 +504,174 @@ mod tests {
             }
         }
     }
+
+    /// The 11-slot G502 X LIGHTSPEED table, in full: every slot cross-checks
+    /// against both its button and its asset number (`slot n` is `g{n + 1}`),
+    /// with no button appearing twice.
+    #[test]
+    fn g502_x_11_slots_round_trip_across_both_indexes() {
+        let layout = &G502_X_LIGHTSPEED;
+        assert_eq!(layout.slots.len(), 11, "the 0x8110 table is 11 slots");
+        let mut seen = std::collections::HashSet::new();
+        for (number, slot) in (1u8..).zip(layout.slots.iter()) {
+            assert_eq!(
+                layout.button_for_g_number(number),
+                Some(slot.button),
+                "g{number}"
+            );
+            assert_eq!(
+                layout.slot_of(slot.button),
+                Some(number - 1),
+                "slot {number}"
+            );
+            assert!(
+                seen.insert(slot.button),
+                "{:?} occupies two slots",
+                slot.button
+            );
+        }
+        assert_eq!(
+            layout.button_for_g_number(0),
+            None,
+            "asset numbers are 1-based"
+        );
+        assert_eq!(layout.button_for_g_number(12), None);
+        assert_eq!(layout.button_for_g_number(u8::MAX), None);
+    }
+
+    /// Host-mode table: the five OS-hook-native slots need no host mode, the
+    /// remaining six are host-silent on the G502 X.
+    #[test]
+    fn g502_x_host_mode_follows_the_dumped_slot_classification() {
+        let layout = &G502_X_LIGHTSPEED;
+        for button in [
+            ButtonId::LeftClick,
+            ButtonId::RightClick,
+            ButtonId::MiddleClick,
+            ButtonId::Back,
+            ButtonId::Forward,
+        ] {
+            assert!(!layout.needs_host_mode(button), "{button:?}");
+        }
+        for button in [
+            ButtonId::G6,
+            ButtonId::G7,
+            ButtonId::G8,
+            ButtonId::G9,
+            ButtonId::WheelTiltLeft,
+            ButtonId::WheelTiltRight,
+        ] {
+            assert!(layout.needs_host_mode(button), "{button:?}");
+        }
+    }
+
+    /// The G502 X remappable set is the 11 slots minus the two primary
+    /// clicks.
+    #[test]
+    fn g502_x_remappable_set_covers_all_but_the_primary_clicks() {
+        let removable = G502_X_LIGHTSPEED.remappable().collect::<Vec<_>>();
+        assert_eq!(removable.len(), 9);
+        assert!(!removable.contains(&ButtonId::LeftClick));
+        assert!(!removable.contains(&ButtonId::RightClick));
+        assert!(removable.contains(&ButtonId::G6));
+    }
+
+    /// G-Shift on the G502 X: the sniper button (G6) holds the lowest DPI
+    /// preset for as long as the press, which `is_held` classifies as a held
+    /// action. `Action::GShift` itself is only ever a user binding, never a
+    /// stock function of a dumped layout.
+    #[test]
+    fn g502x_sniper_holds_the_dpi_and_gshift_stays_out_of_the_stock_table() {
+        assert_eq!(
+            G502_X_LIGHTSPEED.stock_action(ButtonId::G6),
+            Some(Action::DpiShift)
+        );
+        assert!(
+            Action::DpiShift.is_held(),
+            "a DPI shift lives as long as its press"
+        );
+        for layout in LAYOUTS {
+            assert!(
+                !layout.slots.iter().any(|slot| slot.stock == Some(Action::GShift)),
+                "{:?} keeps G-Shift out of its stock table",
+                layout.model_keys
+            );
+        }
+    }
+
+    /// The G-Shift layer is selected by a plain `Single(GShift)` binding; the
+    /// other held actions and the DPI shift do not select it.
+    #[test]
+    fn only_a_single_gshift_binding_selects_the_gshift_layer() {
+        use super::super::Binding;
+        assert!(Binding::Single(Action::GShift).is_gshift());
+        assert!(!Binding::Single(Action::DpiShift).is_gshift());
+        assert!(!Binding::Single(Action::None).is_gshift());
+    }
+
+    /// Unconfigured G buttons default to the model's stock functions: on the
+    /// G502 X the sniper keeps its DPI shift without any stored binding.
+    #[test]
+    fn g502x_defaults_project_its_stock_functions() {
+        use super::super::defaults::{default_binding, default_binding_on};
+        let g502x = Some(&G502_X_LIGHTSPEED);
+        assert_eq!(default_binding_on(g502x, ButtonId::G6), Action::DpiShift);
+        assert_eq!(
+            default_binding_on(g502x, ButtonId::G7),
+            Action::PreviousDpiPreset
+        );
+        assert_eq!(
+            default_binding_on(g502x, ButtonId::G8),
+            Action::NextDpiPreset
+        );
+        assert_eq!(default_binding_on(g502x, ButtonId::G9), Action::None);
+        assert_eq!(
+            default_binding_on(g502x, ButtonId::Back),
+            default_binding(ButtonId::Back)
+        );
+    }
+
+    /// Multi-stage DPI: the stock presets are the ladder read from the
+    /// mouse's ROM profile 1 (the agent cycle falls back to them), strictly
+    /// ascending, with the third level (1600) as the boot default.
+    #[test]
+    fn g502x_stock_dpi_ladder_is_multistage_and_boots_on_the_third_level() {
+        use crate::hid::{Dpi, DpiCapabilities};
+        let presets = G502_X_LIGHTSPEED.stock_dpi_presets;
+        assert_eq!(presets, [800, 1200, 1600, 2400, 3200]);
+        assert!(
+            presets.windows(2).all(|pair| pair[0] < pair[1]),
+            "DPI levels must strictly increase: {presets:?}"
+        );
+        assert_eq!(presets[2], 1600, "the default level is the third one");
+        assert_eq!(presets[0], 800, "DpiShift falls to the lowest level");
+        let caps = DpiCapabilities::new(presets.to_vec())
+            .expect("the stock ladder fits the sensor domain");
+        assert_eq!(caps.values().len(), presets.len());
+        assert_eq!(caps.min(), Dpi::new(800));
+        assert_eq!(caps.max(), Dpi::new(3200));
+    }
+
+    /// Every dumped layout carries its own ordered ladder; the undumped
+    /// `STANDARD_BUTTONS` carries none, so the agent must not invent one.
+    #[test]
+    fn every_dumped_layout_carries_an_ordered_dpi_ladder() {
+        for layout in LAYOUTS {
+            assert!(
+                !layout.stock_dpi_presets.is_empty(),
+                "{:?} still knows its stock ladder",
+                layout.model_keys
+            );
+            assert!(
+                layout
+                    .stock_dpi_presets
+                    .windows(2)
+                    .all(|pair| pair[0] < pair[1]),
+                "{:?} expects an ascending ladder: {:?}",
+                layout.model_keys,
+                layout.stock_dpi_presets
+            );
+        }
+        assert!(STANDARD_BUTTONS.stock_dpi_presets.is_empty());
+    }
 }
