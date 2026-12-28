@@ -10,7 +10,10 @@
 //! - песочница не должна пересекаться с реальными местами конфигов
 //!   (`%LOCALAPPDATA%\LGHUB`, `%LOCALAPPDATA%\Logitech`,
 //!   `%USERPROFILE%\.config\gearport|openlogi`, `~/.logitechGAME`);
-//!   пересечение - ошибка до создания каталогов;
+//!   пересечение - ошибка до создания каталогов, в обе стороны
+//!   (песочница может быть и дочерней, и родительской) и по
+//!   канонизированным путям (`..`, регистр, джамкшены - не обходят
+//!   проверку);
 //! - источники (G HUB `settings.db`, LGS `profiles\*.xml`) НЕ читаются:
 //!   это работа `plan`; эта песочница работает только с планом и папкой.
 //!
@@ -604,9 +607,55 @@ pub fn real_config_dirs() -> Vec<PathBuf> {
     dirs
 }
 
+/// Канонический путь для проверки пересечения. Канонизирует путь, а
+/// для ещё не существующего пути - канонизирует самого глубокого
+/// существующего предка и дописывает хвост: так 8.3-форма Windows
+/// (`C:\Users\GREENS~1`) и полная форма (`C:\Users\Greensneak`)
+/// схлопываются в один вид. Снят префикс `\\?\`; путь приводится к
+/// нижнему регистру (пути Windows не регистрозависимы; случайное
+/// совпадение после lower привело бы лишь к консервативному отказу).
+fn normalized_path(path: &Path) -> String {
+    let mut removed: Vec<String> = Vec::new();
+    let mut cur = path.to_path_buf();
+    loop {
+        if let Ok(canon) = cur.canonicalize() {
+            let mut canon = canon;
+            for name in removed.iter().rev() {
+                canon.push(name);
+            }
+            return norm_text(&canon);
+        }
+        if let Some(name) = cur.file_name() {
+            removed.push(name.to_string_lossy().into_owned());
+        }
+        if !cur.pop() {
+            return norm_text(path);
+        }
+    }
+}
+
+/// Нормализованное текстовое представление канонического пути:
+/// `\`-разделители, без `\\?\`-префикса, нижний регистр.
+fn norm_text(path: &Path) -> String {
+    let text = path.to_string_lossy().replace('/', "\\");
+    match text.strip_prefix("\\\\?\\") {
+        Some(stripped) => stripped.to_lowercase(),
+        None => text.to_lowercase(),
+    }
+}
+
+/// Два пути пересекаются, когда один лежит внутри другого, равен ему
+/// или является его родителем. Аргументы - [`normalized_path`].
+fn paths_overlap(a: &str, b: &str) -> bool {
+    a == b || a.starts_with(&format!("{b}\\")) || b.starts_with(&format!("{a}\\"))
+}
+
 /// Разрешает каталог песочницы: создаёт его и проверяет, что он не
 /// пересекается с реальными конфиг-каталогами. Пересечение - ошибка
-/// до записи (`SandboxError::Overlap`, код 2).
+/// до записи (`SandboxError::Overlap`, код 2), в обе стороны:
+/// песочница внутри конфиг-каталога и наоборот (`--sandbox` -
+/// родитель `.config`) - оба отказа; сравнение по канонизированным
+/// путям.
 ///
 /// `forbidden` подменяет список реальных конфиг-каталогов (юнит-тесты);
 /// `None` - [`real_config_dirs`].
@@ -615,14 +664,10 @@ pub fn ensure_sandbox(dir: &Path, forbidden: Option<&[PathBuf]>) -> Result<PathB
         Some(list) => list.to_vec(),
         None => real_config_dirs(),
     };
+    let dir_norm = normalized_path(dir);
     for cfg in &forbidden_dirs {
-        if dir == cfg {
-            return Err(SandboxError::Overlap {
-                sandbox: dir.display().to_string(),
-                config: cfg.display().to_string(),
-            });
-        }
-        if dir.starts_with(cfg) {
+        let cfg_norm = normalized_path(cfg);
+        if paths_overlap(&dir_norm, &cfg_norm) {
             return Err(SandboxError::Overlap {
                 sandbox: dir.display().to_string(),
                 config: cfg.display().to_string(),
@@ -638,6 +683,11 @@ pub fn ensure_sandbox(dir: &Path, forbidden: Option<&[PathBuf]>) -> Result<PathB
 /// Разрешает целевой путь внутри песочницы. Абсолютный путь, `~` и
 /// выход через `..` наружу - ошибка ([`SandboxError::BadTarget`],
 /// [`SandboxError::OutsideSandbox`]).
+///
+/// Дополнительно проверяется симлинк-устойчивость: если путь к цели
+/// проходит через заранее подложенный симлинк, канонизированный
+/// родитель уходит из песочницы - тоже [`SandboxError::OutsideSandbox`]
+/// (до записи, а не после).
 fn resolve_target(sandbox: &Path, rel: &str) -> Result<PathBuf, SandboxError> {
     if rel.is_empty() {
         return Err(SandboxError::BadTarget(rel.to_owned()));
@@ -660,6 +710,27 @@ fn resolve_target(sandbox: &Path, rel: &str) -> Result<PathBuf, SandboxError> {
             Component::Normal(part) => current.push(part),
             Component::Prefix(_) | Component::RootDir => {
                 return Err(SandboxError::BadTarget(rel.to_owned()))
+            }
+        }
+    }
+    // Симлинк-защита: канонизируем самого глубокого существующего
+    // предка цели (или саму цель) и требуем, чтобы он остался внутри
+    // канонизированной песочницы. Песочница не канонизируется ( юнит-
+    // тесты зовут с вымышленным путем) - тогда проверка пропускается,
+    // а лексические проверки выше продолжают действовать.
+    if let Ok(sandbox_canon) = sandbox.canonicalize() {
+        let mut ancestor = current.clone();
+        let mut found = false;
+        while !found {
+            found = ancestor.exists();
+            if !found && !ancestor.pop() {
+                break;
+            }
+        }
+        if found {
+            let canon = ancestor.canonicalize()?;
+            if !canon.starts_with(&sandbox_canon) {
+                return Err(SandboxError::OutsideSandbox(rel.to_owned()));
             }
         }
     }
@@ -1380,6 +1451,56 @@ mod tests {
         let sandbox = temp_root("resolve2");
         let target = resolve_target(&sandbox, "a/../b.json").expect("внутренний .. допустим");
         assert_eq!(target, sandbox.join("b.json"));
+    }
+
+    /// Находка 1: песочница, являющаяся родителем конфиг-каталога
+    /// (`--sandbox %USERPROFILE%\.config`), тоже отклоняется.
+    #[test]
+    fn ensure_sandbox_rejects_parent_of_config() {
+        let root = temp_root("parent-overlap");
+        let cfg = root.join("real-config");
+        fs::create_dir_all(&cfg).expect("каталог");
+        assert!(matches!(
+            ensure_sandbox(&root, Some(std::slice::from_ref(&cfg))),
+            Err(SandboxError::Overlap { .. })
+        ));
+    }
+
+    /// Находка 1: `..`-форма пути песочницы не обходит сравнение -
+    /// канонизация схлопывает её в пересечение.
+    #[test]
+    fn ensure_sandbox_canonicalizes_dotdot_paths() {
+        let root = temp_root("canon-overlap");
+        let cfg = root.join("real-config");
+        fs::create_dir_all(&cfg).expect("каталог");
+        let sneaky = cfg.join("..").join("real-config");
+        assert!(matches!(
+            ensure_sandbox(&sneaky, Some(std::slice::from_ref(&cfg))),
+            Err(SandboxError::Overlap { .. })
+        ));
+    }
+
+    /// Находка 2: заранее подложенный симлинк внутри песочницы,
+    /// уводящий наружу, отклоняется до записи.
+    #[cfg(windows)]
+    #[test]
+    fn resolve_target_rejects_symlink_escape() {
+        use std::os::windows::fs;
+        let sandbox = temp_root("symlink");
+        let outside = temp_root("symlink-outside");
+        let link = sandbox.join("link");
+        match fs::symlink_dir(&outside, &link) {
+            Ok(()) => {}
+            Err(e) => {
+                // Без прав на симлинки тест не показателен.
+                eprintln!("пропуск: симлинк недоступен: {e}");
+                return;
+            }
+        }
+        assert!(matches!(
+            resolve_target(&sandbox, "link/file.json"),
+            Err(SandboxError::OutsideSandbox(_))
+        ));
     }
 
     #[test]

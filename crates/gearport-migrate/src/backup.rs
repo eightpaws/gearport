@@ -52,6 +52,14 @@ pub enum BackupError {
     /// `settings.db` was not found in the G HUB directory.
     #[error("no settings.db in {0}")]
     NoSettingsDb(String),
+    /// Refusing to overwrite an existing copy in `dest_dir` without an
+    /// explicit `force` (audit finding 4: a re-run with the same `--dest`
+    /// used to silently truncate the previous backup).
+    #[error(
+        "destination already contains {0}; refusing to overwrite - pass \
+         --force to replace the existing backup"
+    )]
+    WouldOverwrite(String),
     /// Filesystem failure.
     #[error("I/O: {0}")]
     Io(#[from] std::io::Error),
@@ -66,11 +74,31 @@ const FILES: [&str; 3] = ["settings.db", "settings.db-wal", "settings.db-shm"];
 
 /// Copy the G HUB settings database (plus `-wal`/`-shm` when present) from
 /// `ghub_dir` into `dest_dir`, verify each copy, and write
-/// `backup-manifest.json`. Read-only toward the sources.
+/// `backup-manifest.json`. Read-only toward the sources. Refuses to
+/// overwrite files that already exist in `dest_dir` unless `force`.
 pub fn backup_ghub_settings(ghub_dir: &Path, dest_dir: &Path) -> Result<BackupReport, BackupError> {
+    backup_ghub_settings_with(ghub_dir, dest_dir, false)
+}
+
+/// [`backup_ghub_settings`] with an explicit `force`: `true` allows
+/// [`copy_verified`] to truncate files that already exist in `dest_dir`;
+/// `false` refuses with [`BackupError::WouldOverwrite`] before any copy.
+pub fn backup_ghub_settings_with(
+    ghub_dir: &Path,
+    dest_dir: &Path,
+    force: bool,
+) -> Result<BackupReport, BackupError> {
     let db = ghub_dir.join("settings.db");
     if !db.is_file() {
         return Err(BackupError::NoSettingsDb(ghub_dir.display().to_string()));
+    }
+    if !force {
+        for name in FILES {
+            let dest = dest_dir.join(name);
+            if dest.exists() {
+                return Err(BackupError::WouldOverwrite(dest.display().to_string()));
+            }
+        }
     }
     std::fs::create_dir_all(dest_dir)?;
     let mut entries = Vec::new();
@@ -166,6 +194,33 @@ mod tests {
         backup_ghub_settings(&src, &dest).expect("backup");
         let after = files::sha256_file(&src.join("settings.db")).expect("hash");
         assert_eq!(before, after, "source must not change");
+        std::fs::remove_dir_all(&src).ok();
+        std::fs::remove_dir_all(&dest).ok();
+    }
+
+    #[test]
+    fn existing_dest_files_are_refused_without_force() {
+        let src = temp_dir("overwrite-src");
+        std::fs::write(src.join("settings.db"), test_stub(3, 4096)).expect("db");
+        let dest = temp_dir("overwrite-dest");
+        std::fs::create_dir_all(&dest).expect("dest");
+        let original = b"previous backup bytes".to_vec();
+        std::fs::write(dest.join("settings.db"), &original).expect("existing file");
+        let err = backup_ghub_settings(&src, &dest).expect_err("must refuse overwrite");
+        assert!(matches!(err, BackupError::WouldOverwrite(_)), "got {err:?}");
+        assert_eq!(
+            std::fs::read(dest.join("settings.db")).expect("read"),
+            original,
+            "existing copy must be untouched"
+        );
+        // With `force` the copy replaces the file.
+        let report = super::backup_ghub_settings_with(&src, &dest, true).expect("force backup");
+        assert!(report.all_verified);
+        assert_ne!(
+            std::fs::read(dest.join("settings.db")).expect("read"),
+            original,
+            "force replaces the old copy"
+        );
         std::fs::remove_dir_all(&src).ok();
         std::fs::remove_dir_all(&dest).ok();
     }
