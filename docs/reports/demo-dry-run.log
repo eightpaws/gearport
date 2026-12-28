@@ -1,0 +1,527 @@
+===== demo-dry-run 28.12.2026  5:42:33,28 =====
+worktree: D:\work\gearport-wt\w2
+read-only dry-run; no write path invoked.
+commit: 828922e9
+
+----- [devices --json] -----
+(inventory read from the direct)
+{
+  "count": 3,
+  "devices": [
+    {
+      "battery": null,
+      "category": "receiver",
+      "features_count": 0,
+      "firmware": null,
+      "kind": "unknown",
+      "pid": "c547",
+      "product": "Lightspeed Receiver",
+      "serial": null,
+      "transport": "lightspeed",
+      "vid": "046d"
+    },
+    {
+      "battery": null,
+      "category": "paired",
+      "features_count": 0,
+      "firmware": null,
+      "kind": "mouse",
+      "pid": "409f",
+      "product": "G502 X LS",
+      "serial": null,
+      "transport": "unknown",
+      "vid": "046d"
+    },
+    {
+      "battery": null,
+      "category": "camera",
+      "features_count": 0,
+      "firmware": null,
+      "kind": "camera",
+      "pid": "081b",
+      "product": "Logi C310 HD WebCam",
+      "serial": null,
+      "transport": "uvc",
+      "vid": "046d"
+    }
+  ],
+  "private_suppressed": true,
+  "schema_version": 1,
+  "source": "direct"
+}
+exit: 0  (allowed: 0 2)
+
+----- [migrate detect --json] -----
+{
+  "schema_version": 1,
+  "kind": "gearport-migration-detection",
+  "generated_at": "2026-12-28T02:42:34Z",
+  "ghub": {
+    "present": true,
+    "settings_db": "C:\\Users\\Greensneak\\AppData\\Local\\LGHUB\\settings.db",
+    "size_bytes": 90112,
+    "sha256": "27329b32349e5ca0f9a9bc3c6a1c1b24972421a0de89f04fabe71a35ae4166ae",
+    "wal_bytes": 4190072,
+    "wal_sha256": "0df8280cca75a8c187284d480a15bb6c13f3fe932620c0adb2331f9422e8c618",
+    "shm_bytes": 32768,
+    "header_ok": true,
+    "user_version": 0,
+    "db_pages": 22,
+    "page_size": 4096
+  },
+  "lgs": {
+    "present": true,
+    "probe": "windows",
+    "version": "9.04.49",
+    "install_dir": "C:\\Program Files\\Logitech Gaming Software",
+    "data_dir": "C:\\Users\\Greensneak\\AppData\\Local\\Logitech\\Logitech Gaming Software",
+    "registry_key_present": true,
+    "settings_json": true,
+    "profile_files": 1,
+    "ghub_devices_json_count": 38,
+    "analytics": 0,
+    "analytics_first_time": 0,
+    "other_value_names": [],
+    "secret_values_ignored": 0,
+    "subkeys": [
+      "Audio Devices",
+      "Log"
+    ]
+  },
+  "conflict_ghub_lgs": true,
+  "silent_mode_markers": {
+    "analytics": 0,
+    "analytics_first_time": 0
+  }
+}
+exit: 0  (allowed: 0 2)
+
+----- [migrate plan --json] -----
+{
+  "tool": "migrate_plan",
+  "db": "C:\\Users\\Greensneak\\AppData\\Local\\LGHUB\\settings.db",
+  "db_size": 90112,
+  "ok": true,
+  "errors": [],
+  "tables_used": [
+    "data",
+    "snapshots"
+  ],
+  "tables_not_whitelisted": [],
+  "whitelist": {
+    "tables": {
+      "data": [
+        "_id",
+        "_date_created",
+        "file"
+      ],
+      "snapshots": [
+        "_id",
+        "_date_created",
+        "uuid",
+        "label",
+        "file"
+      ]
+    },
+    "blob_keys": [
+      "devices/known",
+      "profiles"
+    ],
+    "slot_map": {
+      "g1": {
+        "target": "UNMAPPED",
+        "confidence": "unmapped",
+        "reason": "нет 1:1 ButtonId; на G502 X это физическая кнопка поверх OS-hook-поверхности"
+      },
+      "g10": {
+        "target": "UNMAPPED",
+        "confidence": "unmapped",
+        "reason": "нет 1:1 ButtonId"
+      },
+      "g11": {
+        "target": "UNMAPPED",
+        "confidence": "unmapped",
+        "reason": "нет 1:1 ButtonId"
+      },
+      "g2": {
+        "target": "UNMAPPED",
+        "confidence": "unmapped",
+        "reason": "нет 1:1 ButtonId; на G502 X это физическая кнопка поверх OS-hook-поверхности"
+      },
+      "g3": {
+        "target": "UNMAPPED",
+        "confidence": "unmapped",
+        "reason": "нет 1:1 ButtonId; на G502 X это физическая кнопка поверх OS-hook-поверхности"
+      },
+      "g4": {
+        "target": "UNMAPPED",
+        "confidence": "unmapped",
+        "reason": "нет 1:1 ButtonId; на G502 X это физическая кнопка поверх OS-hook-поверхности"
+      },
+      "g5": {
+        "target": "UNMAPPED",
+        "confidence": "unmapped",
+        "reason": "нет 1:1 ButtonId; на G502 X это физическая кнопка поверх OS-hook-поверхности"
+      },
+      "g6": {
+        "target": "ButtonId::G6",
+        "confidence": "verified",
+        "reason": ""
+      },
+      "g7": {
+        "target": "ButtonId::G7",
+        "confidence": "verified",
+        "reason": ""
+      },
+      "g8": {
+        "target": "ButtonId::G8",
+        "confidence": "verified",
+        "reason": ""
+      },
+      "g9": {
+        "target": "ButtonId::G9",
+        "confidence": "verified",
+        "reason": ""
+      },
+      "scroll1": {
+        "target": "WheelTilt/Scroll (кандидат)",
+        "confidence": "inferred",
+        "reason": "направление зависит от геометрии модели"
+      },
+      "scroll2": {
+        "target": "WheelTilt/Scroll (кандидат)",
+        "confidence": "inferred",
+        "reason": "направление зависит от геометрии модели"
+      }
+    }
+  },
+  "devices": [
+    {
+      "baseModelId": "g502x_lightspeed",
+      "gearport_device_hint": "g502x_lightspeed",
+      "modelId": "g502x_lightspeed",
+      "plan_type": "MOUSE (lightspeed)",
+      "signature": "[СЕКРЕТ - замаскирован, str, sha256:e6c47f80847d]",
+      "type": "MOUSE"
+    }
+  ],
+  "profiles": [
+    {
+      "id": "420fd454-0c36-499d-bde4-146823b16147",
+      "name": "PROFILE_NAME_DEFAULT",
+      "applicationId": "420fd454-0c36-499d-bde4-146823b16147",
+      "activeForApplication": true,
+      "assignments": [
+        {
+          "slotId": "g502x-lightspeed_scroll1_m1_shifted",
+          "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+          "card_in_db": false,
+          "gearport_control": "WheelTilt/Scroll (кандидат)",
+          "confidence": "inferred",
+          "modifiers": [
+            "m1",
+            "shifted"
+          ],
+          "reason": "направление зависит от геометрии модели"
+        },
+        {
+          "slotId": "g502x-lightspeed_g3_m1_shifted",
+          "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+          "card_in_db": false,
+          "gearport_control": "UNMAPPED",
+          "confidence": "unmapped",
+          "modifiers": [
+            "m1",
+            "shifted"
+          ],
+          "reason": "нет 1:1 ButtonId; на G502 X это физическая кнопка поверх OS-hook-поверхности"
+        },
+        {
+          "slotId": "g502x-lightspeed_scroll1_m1",
+          "cardId": "0f82f693-5b78-4cf5-867e-040900000000",
+          "card_in_db": false,
+          "gearport_control": "WheelTilt/Scroll (кандидат)",
+          "confidence": "inferred",
+          "modifiers": [
+            "m1"
+          ],
+          "reason": "направление зависит от геометрии модели"
+        },
+        {
+          "slotId": "g502x-lightspeed_g1_m1",
+          "cardId": "0f82f693-5b78-4cf5-867e-020100000000",
+          "card_in_db": false,
+          "gearport_control": "UNMAPPED",
+          "confidence": "unmapped",
+          "modifiers": [
+            "m1"
+          ],
+          "reason": "нет 1:1 ButtonId; на G502 X это физическая кнопка поверх OS-hook-поверхности"
+        },
+        {
+          "slotId": "g502x-lightspeed_g4_m1_shifted",
+          "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+          "card_in_db": false,
+          "gearport_control": "UNMAPPED",
+          "confidence": "unmapped",
+          "modifiers": [
+            "m1",
+            "shifted"
+          ],
+          "reason": "нет 1:1 ButtonId; на G502 X это физическая кнопка поверх OS-hook-поверхности"
+        },
+        {
+          "slotId": "g502x-lightspeed_g5_m1_shifted",
+          "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+          "card_in_db": false,
+          "gearport_control": "UNMAPPED",
+          "confidence": "unmapped",
+          "modifiers": [
+            "m1",
+            "shifted"
+          ],
+          "reason": "нет 1:1 ButtonId; на G502 X это физическая кнопка поверх OS-hook-поверхности"
+        },
+        {
+          "slotId": "g502x-lightspeed_g4_m1",
+          "cardId": "0f82f693-5b78-4cf5-867e-020400000000",
+          "card_in_db": false,
+          "gearport_control": "UNMAPPED",
+          "confidence": "unmapped",
+          "modifiers": [
+            "m1"
+          ],
+          "reason": "нет 1:1 ButtonId; на G502 X это физическая кнопка поверх OS-hook-поверхности"
+        },
+        {
+          "slotId": "g502x-lightspeed_g9_m1_shifted",
+          "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+          "card_in_db": false,
+          "gearport_control": "ButtonId::G9",
+          "confidence": "verified",
+          "modifiers": [
+            "m1",
+            "shifted"
+          ]
+        },
+        {
+          "slotId": "g502x-lightspeed_g9_m1",
+          "cardId": "0f82f693-5b78-4cf5-867e-090100000000",
+          "card_in_db": false,
+          "gearport_control": "ButtonId::G9",
+          "confidence": "verified",
+          "modifiers": [
+            "m1"
+          ]
+        },
+        {
+          "slotId": "g502x-lightspeed_g11_m1_shifted",
+          "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+          "card_in_db": false,
+          "gearport_control": "UNMAPPED",
+          "confidence": "unmapped",
+          "modifiers": [
+            "m1",
+            "shifted"
+          ],
+          "reason": "нет 1:1 ButtonId"
+        },
+        {
+          "slotId": "g502x-lightspeed_mouse_settings",
+          "cardId": "126271fb-b6f0-47e5-b8f8-63f53c0ca7fb",
+          "card_in_db": true,
+          "gearport_control": "NOT-A-BINDING (настройка устройства)",
+          "confidence": "settings",
+          "modifiers": [
+            "settings"
+          ]
+        },
+        {
+          "slotId": "g502x-lightspeed_g7_m1",
+          "cardId": "0f82f693-5b78-4cf5-867e-040b00000000",
+          "card_in_db": false,
+          "gearport_control": "ButtonId::G7",
+          "confidence": "verified",
+          "modifiers": [
+            "m1"
+          ]
+        },
+        {
+          "slotId": "g502x-lightspeed_g6_m1_shifted",
+          "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+          "card_in_db": false,
+          "gearport_control": "ButtonId::G6",
+          "confidence": "verified",
+          "modifiers": [
+            "m1",
+            "shifted"
+          ]
+        },
+        {
+          "slotId": "g502x-lightspeed_g8_m1",
+          "cardId": "0f82f693-5b78-4cf5-867e-040c00000000",
+          "card_in_db": false,
+          "gearport_control": "ButtonId::G8",
+          "confidence": "verified",
+          "modifiers": [
+            "m1"
+          ]
+        },
+        {
+          "slotId": "g502x-lightspeed_g3_m1",
+          "cardId": "0f82f693-5b78-4cf5-867e-020300000000",
+          "card_in_db": false,
+          "gearport_control": "UNMAPPED",
+          "confidence": "unmapped",
+          "modifiers": [
+            "m1"
+          ],
+          "reason": "нет 1:1 ButtonId; на G502 X это физическая кнопка поверх OS-hook-поверхности"
+        },
+        {
+          "slotId": "g502x-lightspeed_g2_m1_shifted",
+          "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+          "card_in_db": false,
+          "gearport_control": "UNMAPPED",
+          "confidence": "unmapped",
+          "modifiers": [
+            "m1",
+            "shifted"
+          ],
+          "reason": "нет 1:1 ButtonId; на G502 X это физическая кнопка поверх OS-hook-поверхности"
+        },
+        {
+          "slotId": "g502x-lightspeed_g5_m1",
+          "cardId": "0f82f693-5b78-4cf5-867e-040300000000",
+          "card_in_db": false,
+          "gearport_control": "UNMAPPED",
+          "confidence": "unmapped",
+          "modifiers": [
+            "m1"
+          ],
+          "reason": "нет 1:1 ButtonId; на G502 X это физическая кнопка поверх OS-hook-поверхности"
+        },
+        {
+          "slotId": "g502x-lightspeed_scroll2_m1_shifted",
+          "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+          "card_in_db": false,
+          "gearport_control": "WheelTilt/Scroll (кандидат)",
+          "confidence": "inferred",
+          "modifiers": [
+            "m1",
+            "shifted"
+          ],
+          "reason": "направление зависит от геометрии модели"
+        },
+        {
+          "slotId": "g502x-lightspeed_g6_m1",
+          "cardId": "0f82f693-5b78-4cf5-867e-020500000000",
+          "card_in_db": false,
+          "gearport_control": "ButtonId::G6",
+          "confidence": "verified",
+          "modifiers": [
+            "m1"
+          ]
+        },
+        {
+          "slotId": "g502x-lightspeed_g1_m1_shifted",
+          "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+          "card_in_db": false,
+          "gearport_control": "UNMAPPED",
+          "confidence": "unmapped",
+          "modifiers": [
+            "m1",
+            "shifted"
+          ],
+          "reason": "нет 1:1 ButtonId; на G502 X это физическая кнопка поверх OS-hook-поверхности"
+        },
+        {
+          "slotId": "g502x-lightspeed_scroll2_m1",
+          "cardId": "0f82f693-5b78-4cf5-867e-040a00000000",
+          "card_in_db": false,
+          "gearport_control": "WheelTilt/Scroll (кандидат)",
+          "confidence": "inferred",
+          "modifiers": [
+            "m1"
+          ],
+          "reason": "направление зависит от геометрии модели"
+        },
+        {
+          "slotId": "g502x-lightspeed_g11_m1",
+          "cardId": "0f82f693-5b78-4cf5-867e-040200000000",
+          "card_in_db": false,
+          "gearport_control": "UNMAPPED",
+          "confidence": "unmapped",
+          "modifiers": [
+            "m1"
+          ],
+          "reason": "нет 1:1 ButtonId"
+        },
+        {
+          "slotId": "g502x-lightspeed_g10_m1",
+          "cardId": "0f82f693-5b78-4cf5-867e-040100000000",
+          "card_in_db": false,
+          "gearport_control": "UNMAPPED",
+          "confidence": "unmapped",
+          "modifiers": [
+            "m1"
+          ],
+          "reason": "нет 1:1 ButtonId"
+        },
+        {
+          "slotId": "g502x-lightspeed_g2_m1",
+          "cardId": "0f82f693-5b78-4cf5-867e-020200000000",
+          "card_in_db": false,
+          "gearport_control": "UNMAPPED",
+          "confidence": "unmapped",
+          "modifiers": [
+            "m1"
+          ],
+          "reason": "нет 1:1 ButtonId; на G502 X это физическая кнопка поверх OS-hook-поверхности"
+        },
+        {
+          "slotId": "g502x-lightspeed_g10_m1_shifted",
+          "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+          "card_in_db": false,
+          "gearport_control": "UNMAPPED",
+          "confidence": "unmapped",
+          "modifiers": [
+            "m1",
+            "shifted"
+          ],
+          "reason": "нет 1:1 ButtonId"
+        },
+        {
+          "slotId": "g502x-lightspeed_g8_m1_shifted",
+          "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+          "card_in_db": false,
+          "gearport_control": "ButtonId::G8",
+          "confidence": "verified",
+          "modifiers": [
+            "m1",
+            "shifted"
+          ]
+        },
+        {
+          "slotId": "g502x-lightspeed_g7_m1_shifted",
+          "cardId": "0f82f693-5b78-4cf5-867e-090700000000",
+          "card_in_db": false,
+          "gearport_control": "ButtonId::G7",
+          "confidence": "verified",
+          "modifiers": [
+            "m1",
+            "shifted"
+          ]
+        }
+      ]
+    }
+  ],
+  "unmapped_assignments": [],
+  "notes": [
+    "read-only: settings.db открывается только на чтение; ничего не пишется",
+    "значения секретных ключей не раскрываются",
+    "маппинг на ButtonId: см. openlogi-core bindings/button.rs; UNPARSED = слот не распознан"
+  ]
+}
+exit: 0  (allowed: 0 2)
+
