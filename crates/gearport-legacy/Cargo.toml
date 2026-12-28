@@ -2,7 +2,8 @@
 # The G710+ answers no HID++ 1.0/2.0 request; its configuration lives in vendor
 # reports on the second USB interface (usage page 0xff00). See
 # docs/specs/g710-protocol.md and docs/specs/g710-hidpp10-ids.md. This crate
-# never writes to a device; every call is pure byte decoding.
+# never writes to a device; every call is pure: the decode side decodes bytes,
+# the write side (src/writer.rs) forms write packets against a simulated device.
 
 [package]
 name = "gearport-legacy"
