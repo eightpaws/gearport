@@ -26,9 +26,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     match &pre.mapping {
         Some(payload) => {
             let table = gearport_legacy::decode_gkey_mapping(payload)?;
-            let restore = gearport_legacy::apply_live(&[gearport_legacy::WriteIntent::Remap(
-                table,
-            )])?;
+            let restore =
+                gearport_legacy::apply_live(&[gearport_legacy::WriteIntent::Remap(table)])?;
             println!("{restore}");
         }
         None => println!("feature 9 was not readable; no remap restore is possible"),

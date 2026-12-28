@@ -11,9 +11,7 @@
 
 use anyhow::{Context, Result, anyhow};
 use clap::{Args, Subcommand, ValueEnum};
-use gearport_legacy::{
-    self, G710LiveError, GameModeState, WriteIntent, decode_gkey_mapping, profile_intent,
-};
+use gearport_legacy::{self, G710LiveError, GameModeState, WriteIntent, profile_intent};
 
 /// One `gearport g710` invocation: a subcommand per setting.
 #[derive(Debug, Subcommand)]
@@ -69,7 +67,8 @@ pub struct ProfileArgs {
 
 #[derive(Debug, Args)]
 pub struct RemapArgs {
-    /// The usages, one per G key from G1, e.g. `0x0049 0x004a ...`.
+    /// The usages, one per G key from G1, as 16-bit values, e.g.
+    /// `0x003a 0x003b 0x003c 0x003d 0x003e 0x003f` (F1..F6).
     usages: Vec<String>,
 }
 
@@ -100,16 +99,16 @@ impl G710Cmd {
                 report(&[intent])
             }
             Self::Remap(args) => {
-                let mut payload = Vec::new();
+                // Feature 9 carries two little-endian bytes per G key
+                // (`g710-hidpp10-ids.md`, row 6): every usage is a 16-bit
+                // value, and the table layout belongs to the crate that
+                // owns the wire format, not to this wrapper.
+                let mut usages = Vec::new();
                 for usage in &args.usages {
-                    let value = parse_hex(usage, "usage")?;
-                    payload.extend_from_slice(&value.to_le_bytes());
+                    usages.push(parse_hex16(usage, "usage")?);
                 }
-                let table = decode_gkey_mapping(&payload)
-                    .context("the remap table is not 2 bytes per key")?;
-                if table.is_empty() {
-                    return Err(anyhow!("the remap table is empty: nothing to write"));
-                }
+                let table = gearport_legacy::remap_table_from_usages(&usages)
+                    .context("the remap table does not carry a G key")?;
                 report(&[WriteIntent::Remap(table)])
             }
         }
@@ -158,6 +157,17 @@ fn parse_hex(text: &str, what: &str) -> Result<u8> {
     u8::from_str_radix(trimmed, 16).with_context(|| format!("`{text}` is not a valid {what}"))
 }
 
+/// Parse a 16-bit hex usage: optional `0x` prefix, up to four digits.
+/// The remap usages are the full `u16` values of `g710-protocol.md`
+/// section 4 (`0x003a..=0x003f` are F1..F6).
+fn parse_hex16(text: &str, what: &str) -> Result<u16> {
+    let trimmed = text
+        .strip_prefix("0x")
+        .or_else(|| text.strip_prefix("0X"))
+        .unwrap_or(text);
+    u16::from_str_radix(trimmed, 16).with_context(|| format!("`{text}` is not a valid {what}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -168,6 +178,52 @@ mod tests {
         assert_eq!(parse_hex("30", "test").expect("bare"), 0x30);
         assert_eq!(parse_hex("0X0F", "test").expect("upper"), 0x0f);
         parse_hex("zz", "test").expect_err("invalid hex must fail");
+    }
+
+    #[test]
+    fn hex16_parsing_keeps_the_full_usage_width() {
+        // The remap usages are 16-bit values (`g710-protocol.md` §4):
+        // the parser must not truncate them to a byte.
+        assert_eq!(parse_hex16("0x0349", "test").expect("prefixed"), 0x0349);
+        assert_eq!(parse_hex16("003a", "test").expect("bare"), 0x003a);
+        assert_eq!(parse_hex16("0X003f", "test").expect("upper"), 0x003f);
+        parse_hex16("10000", "test").expect_err("over 16 bits must fail");
+        parse_hex16("zz", "test").expect_err("invalid hex must fail");
+    }
+
+    #[test]
+    fn the_remap_table_carries_two_bytes_per_usage() {
+        // The regression this guards: the old wrapper packed one byte per
+        // usage, so even argument counts silently produced a corrupted
+        // table (e.g. `0x003a 0x003b` as one entry `0x3b3a`). The payload
+        // the session sends must hold every usage as two little-endian
+        // bytes in order.
+        let usages = ["0x003a", "0x003b", "0x003c"];
+        let mut parsed = Vec::new();
+        for usage in usages {
+            parsed.push(parse_hex16(usage, "usage").expect("usage parses"));
+        }
+        let table = gearport_legacy::remap_table_from_usages(&parsed).expect("table builds");
+        assert_eq!(table.len(), 3, "one entry per usage");
+        let expected: Vec<u16> = vec![0x003a, 0x003b, 0x003c];
+        for (entry, usage) in table.iter().zip(&expected) {
+            assert_eq!(entry.usage(), *usage);
+        }
+        // The wire bytes match the documented feature 9 layout.
+        let payload = gearport_legacy::encode_gkey_mapping(&table).expect("encode");
+        assert_eq!(payload, vec![0x3a, 0x00, 0x3b, 0x00, 0x3c, 0x00]);
+    }
+
+    #[test]
+    fn an_empty_remap_is_refused_before_any_write() {
+        // No usages: the table carrier refuses, no session starts.
+        let usages: [u16; 0] = [];
+        let error = gearport_legacy::remap_table_from_usages(&usages)
+            .expect_err("an empty list must be refused");
+        assert!(matches!(
+            error,
+            gearport_legacy::LegacyError::BadLength { .. }
+        ));
     }
 
     #[test]
