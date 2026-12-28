@@ -480,8 +480,14 @@ pub fn plan(db_path: &Path) -> MigrationPlan {
                 "plan_type".to_string(),
                 Value::String(if kind == "MOUSE" {
                     "MOUSE (lightspeed)".to_string()
-                } else {
+                } else if kind.is_empty() {
                     "unknown".to_string()
+                } else {
+                    // Прочие классы (KEYBOARD, ...) не теряются: класс
+                    // разъезжается дословно, иначе клавиатура приедет
+                    // как "unknown" и потеряет узнаваемость (WP7
+                    // roundtrip, G710).
+                    kind.to_string()
                 }),
             );
             dev.insert(
