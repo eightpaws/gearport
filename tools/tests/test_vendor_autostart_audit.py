@@ -393,6 +393,38 @@ class TestPlanMode(unittest.TestCase):
         self.assertIn("Применение (текст)", md)
         self.assertIn("План не применён", md)
 
+    def test_plan_writes_json_file(self):
+        # --plan OUT.json: файл с валидным JSON, тот же состав, что stdout
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "plan.json"
+            proc = subprocess.run(
+                [sys.executable, str(TOOLS / "vendor_autostart_audit.py"),
+                 "--mock", "--plan", str(out)],
+                capture_output=True, text=True, cwd=str(TOOLS))
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            d = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(d["kind"], "gearport-autostart-block-plan")
+            self.assertFalse(d["applied"])
+            self.assertGreater(d["summary"]["items_total"], 0)
+
+    def test_collect_errors_become_plan_notes(self):
+        # ошибки сбора данных не валят план: фиксируются заметкой
+        import tempfile
+        import unittest.mock as mock
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "plan.json"
+            with mock.patch.object(
+                    vaa, "collect_host_data",
+                    return_value={"registry": {}, "deny_list": [],
+                                  "tasks": [],
+                                  "errors": ["schtasks: доступ запрещён"]}):
+                rc = vaa.main(["--plan", str(out)])
+            self.assertEqual(rc, 0)
+            blob = out.read_text(encoding="utf-8")
+            self.assertIn("schtasks: доступ запрещён", blob)
+            self.assertIn("ошибка сбора (план неполон)", blob)
+
 
 if __name__ == "__main__":
     unittest.main()
