@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""WP5 (72h-E-w4c) · тесты tools/usbpcap_g710_parse.py на синтетическом pcap.
+"""WP5 (72h-E-w4c, волна 15/W3) · тесты tools/usbpcap_g710_parse.py
+на синтетическом pcap, включая режим сборки фикстуры (--fixture).
 
 Запуск: python tools/tests/test_usbpcap_g710_parse.py -v
-Файлы - в tempfile, вне реальных захватов.
+Файлы - в tempfile, вне реальных захватов и вне фикстур репозитория.
 """
 
 from __future__ import annotations
 
+import json
 import struct
 import subprocess
 import sys
@@ -351,6 +353,238 @@ class TestCliEndToEnd(unittest.TestCase):
             self.assertIn("Всего записей: 2.", r.stdout)
         finally:
             Path(name).unlink()
+
+
+# --- режим сборки фикстуры (волна 15/W3) --------------------------------------
+
+
+def _feature_packet(device: int, wvalue: int, data: bytes) -> bytes:
+    """CTRL-пакет с данными фичи (wValue + данные)."""
+    return usbpcap_packet(device, 0x02, 2, struct.pack("<H", wvalue) + data)
+
+
+def full_capture_bodies() -> list[bytes]:
+    """Полный синтетический захват: дескриптор + все типы отчётов."""
+    return [
+        descriptor_packet(9),
+        # INT: репорт 3, G1 (id + тело)
+        usbpcap_packet(9, 0x81, 1, b"\x03\x01\x00\x00\x00"),
+        # INT: репорт 3, M2
+        usbpcap_packet(9, 0x81, 1, b"\x03\x12\x00\x00\x00"),
+        # INT: репорт 5, игровой режим ВКЛ (полный кадр с id)
+        usbpcap_packet(9, 0x81, 1, b"\x05\x01\x19\x49\x51\xff\xff"),
+        # INT: NKRO - справочный, в фикстуру не берётся
+        usbpcap_packet(9, 0x81, 1, b"\x01" + b"\x00" * 8),
+        # чужое устройство - не должно попасть
+        usbpcap_packet(4, 0x81, 1, b"\x03\x01\x00\x00\x00"),
+        # CTRL: фича 6 (LED), фича 8 (подсветка),
+        # фича 9 (маппинг и зеркало Off)
+        _feature_packet(9, 0x0306, b"\x30"),
+        _feature_packet(9, 0x0308, b"\x02"),
+        _feature_packet(9, 0x0309, bytes.fromhex("3a003b003c003d003e003f00")),
+        _feature_packet(9, 0x0309, b"\x00" * 13),
+    ]
+
+
+class TestExpectForReport(unittest.TestCase):
+    def test_report3_kinds(self):
+        self.assertEqual(up.expect_for_report(3, b"\x01\x00\x00\x00"),
+                         {"kind": "g-key", "index": 1})
+        self.assertEqual(up.expect_for_report(3, b"\x06\x00\x00\x00"),
+                         {"kind": "g-key", "index": 6})
+        self.assertEqual(up.expect_for_report(3, b"\x11\x00\x00\x00"),
+                         {"kind": "m-key", "index": 1})
+        self.assertEqual(up.expect_for_report(3, b"\x13\x00\x00\x00"),
+                         {"kind": "m-key", "index": 3})
+        self.assertEqual(up.expect_for_report(3, b"\x21\x00\x00\x00"),
+                         {"kind": "record-start"})
+
+    def test_report3_unknown_code_raises(self):
+        with self.assertRaises(up.FixtureBuildError):
+            up.expect_for_report(3, b"\x07\x00\x00\x00")
+
+    def test_report3_bad_length_raises(self):
+        with self.assertRaises(up.FixtureBuildError):
+            up.expect_for_report(3, b"\x01\x00\x00")
+
+    def test_game_mode(self):
+        self.assertEqual(
+            up.expect_for_report(5, b"\x05\x01\x19\x49\x51\xff\xff"),
+            {"kind": "game-mode", "on": True})
+        self.assertEqual(
+            up.expect_for_report(5, b"\x05\x00\x19\x49\x51\xff\xff"),
+            {"kind": "game-mode", "on": False})
+
+    def test_leds_and_backlight(self):
+        self.assertEqual(up.expect_for_report(6, b"\x30"),
+                         {"kind": "leds", "bits": 3})
+        self.assertEqual(up.expect_for_report(8, b"\x02"),
+                         {"kind": "backlight", "brightness": 2})
+
+    def test_feature9_variants(self):
+        self.assertEqual(
+            up.expect_for_report(
+                9, bytes.fromhex("3a003b003c003d003e003f00")),
+            {"kind": "gkey-mapping",
+             "usages": [0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F]})
+        self.assertEqual(up.expect_for_report(9, b"\x00" * 13),
+                         {"kind": "mirror-disabled"})
+
+    def test_report9_zero12_is_mapping_not_mirror(self):
+        # 12 нулей - валидный маппинг, НЕ зеркало Off (как в Rust QA)
+        got = up.expect_for_report(9, b"\x00" * 12)
+        self.assertEqual(got["kind"], "gkey-mapping")
+        self.assertEqual(got["usages"], [0, 0, 0, 0, 0, 0])
+
+    def test_unsupported_id_raises(self):
+        with self.assertRaises(up.FixtureBuildError):
+            up.expect_for_report(7, b"\x00")
+
+
+class TestFixtureBuild(unittest.TestCase):
+    def test_full_capture_steps(self):
+        packets = list(up.iter_packets(build_pcap(full_capture_bodies())))
+        doc = up.build_fixture(packets, source="synthetic.pcap")
+        self.assertEqual(doc["schema_version"], 1)
+        self.assertEqual(doc["specimen"], "g710-001")
+        self.assertEqual(len(doc["cases"]), 1)
+        steps = doc["cases"][0]["steps"]
+        # 2 x репорт 3 + репорт 5 + NKRO пропущен + фичи 6/8/9/9
+        self.assertEqual(len(steps), 7)
+        kinds = [s["expect"]["kind"] for s in steps]
+        self.assertEqual(
+            kinds,
+            ["g-key", "m-key", "game-mode", "leds", "backlight",
+             "gkey-mapping", "mirror-disabled"])
+        by_kind = {s["expect"]["kind"]: s for s in steps}
+        # репорт 3: тело без id; репорт 5: полный кадр с 0x05
+        self.assertEqual(by_kind["g-key"]["payload"], "01000000")
+        self.assertEqual(by_kind["game-mode"]["payload"],
+                         "0501194951ffff")
+        # только DUT-пакеты, чужие отфильтрованы
+        self.assertTrue(all(s["expect"]["kind"] for s in steps))
+
+    def test_explicit_dut_address(self):
+        packets = list(up.iter_packets(
+            build_pcap(full_capture_bodies()),))
+        doc = up.build_fixture(packets, dut_address=9)
+        self.assertEqual(len(doc["cases"][0]["steps"]), 7)
+
+    def test_no_descriptor_raises(self):
+        bodies = [usbpcap_packet(4, 0x81, 1, b"\x01" + b"\x00" * 8)]
+        packets = list(up.iter_packets(build_pcap(bodies)))
+        with self.assertRaises(up.FixtureBuildError):
+            up.build_fixture(packets)
+
+    def test_empty_dut_raises(self):
+        bodies = [descriptor_packet(9)]
+        packets = list(up.iter_packets(build_pcap(bodies)))
+        with self.assertRaises(up.FixtureBuildError):
+            up.build_fixture(packets)
+
+    def test_unknown_int_report_raises(self):
+        bodies = [descriptor_packet(9),
+                  usbpcap_packet(9, 0x81, 1, b"\x42" + b"\x00")]
+        packets = list(up.iter_packets(build_pcap(bodies)))
+        with self.assertRaises(up.FixtureBuildError):
+            up.build_fixture(packets)
+
+    def test_bad_game_mode_raises(self):
+        bodies = [descriptor_packet(9),
+                  usbpcap_packet(9, 0x81, 1, b"\x05\x01\x19\x48\x51\xff\xff")]
+        packets = list(up.iter_packets(build_pcap(bodies)))
+        with self.assertRaises(up.FixtureBuildError):
+            up.build_fixture(packets)
+
+
+class TestFixtureInterop(unittest.TestCase):
+    """Сгенерированный документ должен читаться tools/differential_runner."""
+
+    def test_differential_runner_loads(self):
+        sys.path.insert(0, str(TOOLS))
+        import differential_runner as dr
+        packets = list(up.iter_packets(build_pcap(full_capture_bodies())))
+        doc = up.build_fixture(packets, source="interop")
+        tmp = Path(tempfile.mkdtemp(prefix="w3-"))
+        try:
+            path = tmp / "records.json"
+            path.write_text(json.dumps(doc), encoding="utf-8")
+            loaded = dr.load_raw_records(path)
+            self.assertEqual(loaded["specimen"], "g710-001")
+            steps = [s for c in loaded["cases"] for s in c["steps"]]
+            self.assertEqual(len(steps), 7)
+        finally:
+            import shutil
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+class TestFixtureCli(unittest.TestCase):
+    """CLI: --fixture пишет файл; --force разрешает перезапись."""
+
+    def _write_pcap(self) -> str:
+        f = tempfile.NamedTemporaryFile(suffix=".pcap", delete=False)
+        f.write(build_pcap(full_capture_bodies()))
+        f.close()
+        return f.name
+
+    def test_cli_fixture_writes_file(self):
+        pcap = self._write_pcap()
+        out = Path(pcap + ".records.json")
+        try:
+            r = subprocess.run(
+                [sys.executable, str(TOOLS / "usbpcap_g710_parse.py"),
+                 pcap, "--fixture", str(out)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r.returncode, 0, r.stderr)
+            doc = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(doc["specimen"], "g710-001")
+            self.assertEqual(len(doc["cases"][0]["steps"]), 7)
+        finally:
+            Path(pcap).unlink(missing_ok=True)
+            out.unlink(missing_ok=True)
+
+    def test_cli_refuses_existing_without_force(self):
+        pcap = self._write_pcap()
+        out = Path(pcap + ".records.json")
+        out.write_text("placeholder", encoding="utf-8")
+        try:
+            r = subprocess.run(
+                [sys.executable, str(TOOLS / "usbpcap_g710_parse.py"),
+                 pcap, "--fixture", str(out)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r.returncode, 2)
+            self.assertEqual(out.read_text(encoding="utf-8"),
+                             "placeholder")
+            r2 = subprocess.run(
+                [sys.executable, str(TOOLS / "usbpcap_g710_parse.py"),
+                 pcap, "--fixture", str(out), "--force"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r2.returncode, 0, r2.stderr)
+            doc = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(doc["specimen"], "g710-001")
+        finally:
+            Path(pcap).unlink(missing_ok=True)
+            out.unlink(missing_ok=True)
+
+    def test_cli_fixture_error_exit_3(self):
+        f = tempfile.NamedTemporaryFile(suffix=".pcap", delete=False)
+        f.write(build_pcap([usbpcap_packet(4, 0x81, 1, b"\x01" + b"\x00" * 8)]))
+        f.close()
+        out = Path(f.name + ".records.json")
+        try:
+            r = subprocess.run(
+                [sys.executable, str(TOOLS / "usbpcap_g710_parse.py"),
+                 f.name, "--fixture", str(out)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r.returncode, 3)
+            self.assertIn("фикстур", r.stderr)
+        finally:
+            Path(f.name).unlink(missing_ok=True)
+            out.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
