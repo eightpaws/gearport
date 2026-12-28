@@ -127,6 +127,12 @@ fn glance_readout(battery: &BatteryInfo, pal: Palette) -> impl IntoElement {
         .gap_2()
         .text_caption()
         .child(battery_glyph(battery, pal, GlyphSize::Compact, pal.panel))
+        .child(
+            gpui::div()
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(pal.text_primary)
+                .child(value_label(battery)),
+        )
     // The number is hidden for now — the glyph's fill carries it, and
     // [`glance_hint`] repeats it on hover. Re-enable if the glyph alone
     // proves too coarse.

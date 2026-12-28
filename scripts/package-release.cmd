@@ -44,6 +44,10 @@ if not exist "%DIST%\openlogi-desktop.exe" (
     echo       MISSING: %DIST%\openlogi-desktop.exe
     set MISSING=1
 )
+if not exist "%DIST%\openlogi-agent.exe" (
+    echo       MISSING: %DIST%\openlogi-agent.exe
+    set MISSING=1
+)
 if not exist "%DIST%\MANIFEST.txt" (
     echo       MISSING: %DIST%\MANIFEST.txt
     set MISSING=1
@@ -52,7 +56,7 @@ if "!MISSING!"=="1" (
     echo package-release FAILED: run scripts\build-release.cmd first.
     exit /b 1
 )
-echo       prerequisites OK: gearport.exe, openlogi-desktop.exe, MANIFEST.txt.
+echo       prerequisites OK: gearport.exe, openlogi-desktop.exe, openlogi-agent.exe, MANIFEST.txt.
 
 echo [2/5] staging artifacts in %STAGE%\
 if exist "%STAGE%" rd /s /q "%STAGE%"
@@ -60,6 +64,8 @@ mkdir "%STAGE%"
 copy /y "%DIST%\gearport.exe" "%STAGE%\" >nul
 if errorlevel 1 goto :fail
 copy /y "%DIST%\openlogi-desktop.exe" "%STAGE%\" >nul
+if errorlevel 1 goto :fail
+copy /y "%DIST%\openlogi-agent.exe" "%STAGE%\" >nul
 if errorlevel 1 goto :fail
 copy /y "%DIST%\MANIFEST.txt" "%STAGE%\" >nul
 if errorlevel 1 goto :fail
@@ -78,7 +84,7 @@ if errorlevel 1 goto :fail
 
 echo [5/5] verifying the archive and writing the sidecar hash
 set "VERIFYPATH=%CD%\%VERIFYDIR%"
-powershell -NoProfile -NoLogo -Command "$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; $expected = @('gearport.exe','openlogi-desktop.exe','MANIFEST.txt','SHA256SUMS.txt'); $zip = [IO.Compression.ZipFile]::OpenRead($env:ZIPPATH); $names = @($zip.Entries | ForEach-Object { $_.FullName }); $zip.Dispose(); $missing = @($expected | Where-Object { $names -notcontains $_ }); if ($missing.Count -gt 0) { throw ('zip entries missing: ' + ($missing -join ', ')) }; if (Test-Path -LiteralPath $env:VERIFYPATH) { Remove-Item -Recurse -Force $env:VERIFYPATH }; [IO.Compression.ZipFile]::ExtractToDirectory($env:ZIPPATH, $env:VERIFYPATH); $sums = @{}; Get-Content -LiteralPath (Join-Path $env:VERIFYPATH 'SHA256SUMS.txt') | ForEach-Object { $parts = $_ -split '  ', 2; $sums[$parts[1]] = $parts[0] }; $bad = @(); Get-ChildItem -LiteralPath $env:VERIFYPATH -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | ForEach-Object { $actual = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash; if (-not $sums.ContainsKey($_.Name) -or $sums[$_.Name] -ne $actual) { $bad += $_.Name } }; if ($bad.Count -gt 0) { throw ('hash mismatch: ' + ($bad -join ', ')) }; Write-Output ('entries: ' + ($names -join ', ')); $hash = (Get-FileHash -LiteralPath $env:ZIPPATH -Algorithm SHA256).Hash; Set-Content -LiteralPath ($env:ZIPPATH + '.sha256') -Value ($hash + '  ' + $env:ZIPNAME) -Encoding ascii; Write-Output ('sha256: ' + $hash)"
+powershell -NoProfile -NoLogo -Command "$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; $expected = @('gearport.exe','openlogi-desktop.exe','openlogi-agent.exe','MANIFEST.txt','SHA256SUMS.txt'); $zip = [IO.Compression.ZipFile]::OpenRead($env:ZIPPATH); $names = @($zip.Entries | ForEach-Object { $_.FullName }); $zip.Dispose(); $missing = @($expected | Where-Object { $names -notcontains $_ }); if ($missing.Count -gt 0) { throw ('zip entries missing: ' + ($missing -join ', ')) }; if (Test-Path -LiteralPath $env:VERIFYPATH) { Remove-Item -Recurse -Force $env:VERIFYPATH }; [IO.Compression.ZipFile]::ExtractToDirectory($env:ZIPPATH, $env:VERIFYPATH); $sums = @{}; Get-Content -LiteralPath (Join-Path $env:VERIFYPATH 'SHA256SUMS.txt') | ForEach-Object { $parts = $_ -split '  ', 2; $sums[$parts[1]] = $parts[0] }; $bad = @(); Get-ChildItem -LiteralPath $env:VERIFYPATH -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | ForEach-Object { $actual = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash; if (-not $sums.ContainsKey($_.Name) -or $sums[$_.Name] -ne $actual) { $bad += $_.Name } }; if ($bad.Count -gt 0) { throw ('hash mismatch: ' + ($bad -join ', ')) }; Write-Output ('entries: ' + ($names -join ', ')); $hash = (Get-FileHash -LiteralPath $env:ZIPPATH -Algorithm SHA256).Hash; Set-Content -LiteralPath ($env:ZIPPATH + '.sha256') -Value ($hash + '  ' + $env:ZIPNAME) -Encoding ascii; Write-Output ('sha256: ' + $hash)"
 if errorlevel 1 goto :fail
 
 rd /s /q "%STAGE%" 2>nul

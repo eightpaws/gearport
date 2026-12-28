@@ -255,7 +255,10 @@ fn device_card(
                                             .text_subheading()
                                             .child(record.display_name.clone()),
                                     )
-                                    .child(kind_badge(record.kind, pal)),
+                                    .child(kind_badge(record.kind, pal))
+                                    .when_some(record.battery.as_ref(), |row, battery| {
+                                        row.child(BatteryIndicator::inline(battery))
+                                    }),
                             )
                             .when_some(custom_model_subtitle(record), |column, model| {
                                 column.child(

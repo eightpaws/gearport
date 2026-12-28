@@ -41,9 +41,9 @@ set DIST=dist
 set MANIFEST=%DIST%\MANIFEST.txt
 set FAIL=0
 
-echo [1/4] cargo build --release -p openlogi-cli -p openlogi-desktop
+echo [1/4] cargo build --release -p openlogi-cli -p openlogi-desktop -p openlogi-agent
 echo       in %CD%
-call "%MSVC%" build --release -p openlogi-cli -p openlogi-desktop
+call "%MSVC%" build --release -p openlogi-cli -p openlogi-desktop -p openlogi-agent
 if errorlevel 1 (
     echo build-release FAILED: cargo build --release is red.
     exit /b 1
@@ -59,7 +59,7 @@ if not exist "%DIST%" mkdir "%DIST%"
 rem Stale staged binaries are removed first: the manifest must only vouch for
 rem what THIS build produced.
 del /q "%DIST%\*.exe" >nul 2>&1
-for %%N in (gearport openlogi-desktop) do (
+for %%N in (gearport openlogi-desktop openlogi-agent) do (
     if exist "%RELEASE_DIR%\%%N.exe" (
         copy /y "%RELEASE_DIR%\%%N.exe" "%DIST%\" >nul
         echo       staged %%N.exe
@@ -108,7 +108,7 @@ for /f "tokens=3 delims= " %%V in ('findstr /b /c:"version = " Cargo.toml') do s
 >> "%MANIFEST%" echo version:   %VERSION%
 >> "%MANIFEST%" echo toolchain: %TOOLCHAIN%
 >> "%MANIFEST%" echo profile:   release (workspace lto=fat, codegen-units=1)
->> "%MANIFEST%" echo built:     -p openlogi-cli -p openlogi-desktop
+>> "%MANIFEST%" echo built:     -p openlogi-cli -p openlogi-desktop -p openlogi-agent
 >> "%MANIFEST%" echo (no host/checkout paths: the manifest travels with the binaries)
 >> "%MANIFEST%" echo(
 >> "%MANIFEST%" echo format: name size_bytes sha256
