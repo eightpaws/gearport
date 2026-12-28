@@ -6160,6 +6160,7 @@ dependencies = [
  "objc2-io-kit",
  "openlogi-device-registry",
  "serde",
+ "serde_json",
  "thiserror 2.0.18",
  "tracing",
  "v4l",
