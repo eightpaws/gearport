@@ -369,3 +369,140 @@ fn corrupt_reports_are_rejected() {
         "empty report frame must be rejected"
     );
 }
+
+/// Fixed seed for the corruption lane: the same bytes on every run, on
+/// every platform (any distinct non-zero constant would do).
+const CORRUPT_LANES_SEED: u64 = 0x9E37_79B9_7F4A_7C15;
+
+/// Mutations per recorded step: bounded so the whole lane stays fast.
+const CORRUPT_CASES_PER_STEP: usize = 64;
+
+/// Deterministic xorshift64 PRNG. Pure integer arithmetic: same seed,
+/// same bytes, on every platform and run - no library dependency, no
+/// platform entropy.
+struct Rng(u64);
+
+impl Rng {
+    fn new(seed: u64) -> Self {
+        // xorshift must never start at zero: every state would stay zero.
+        assert_ne!(seed, 0, "the xorshift64 state must not be zero");
+        Self(seed)
+    }
+
+    fn next_u64(&mut self) -> u64 {
+        let mut x = self.0;
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        self.0 = x;
+        x
+    }
+
+    fn byte(&mut self) -> u8 {
+        // The mask keeps the cast lossless: no truncation expectation.
+        (self.next_u64() & 0xff) as u8
+    }
+
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "bounded by CORRUPT_CASES_PER_STEP, fits usize on every supported target"
+    )]
+    fn below(&mut self, bound: usize) -> usize {
+        debug_assert!(bound > 0);
+        (self.next_u64() % (bound as u64)) as usize
+    }
+}
+
+/// One recorded frame corrupted up to three times: a bit flip anywhere
+/// (including the report id), a truncation that keeps the id byte
+/// (possibly down to an empty payload), an append, or an overwrite.
+fn corrupt_frame(rng: &mut Rng, id: u8, payload: &[u8]) -> (u8, Vec<u8>) {
+    let mut frame = vec![id];
+    frame.extend_from_slice(payload);
+    for _ in 0..=rng.below(3) {
+        match rng.below(4) {
+            0 => {
+                // Flip one bit at a random position, id included.
+                let index = rng.below(frame.len());
+                frame[index] ^= 1u8 << rng.below(8);
+            }
+            1 if frame.len() > 1 => {
+                // Truncate; an empty payload is a legal corruption.
+                frame.truncate(1 + rng.below(frame.len() - 1));
+            }
+            2 => frame.push(rng.byte()),
+            _ => {
+                // Overwrite one byte.
+                let index = rng.below(frame.len());
+                frame[index] = rng.byte();
+            }
+        }
+    }
+    (frame[0], frame[1..].to_vec())
+}
+
+/// Every recorded g710 frame, corrupted deterministically, must never
+/// panic the production decoders: each outcome is either a stable
+/// [`LegacyError`] of the documented variants or a valid record, and
+/// the envelope decoder must agree with the payload decoder on every
+/// case.
+#[test]
+fn corrupted_recorded_steps_never_panic_the_legacy_decoders() {
+    let mut rng = Rng::new(CORRUPT_LANES_SEED);
+    let records = fixture();
+    let cases = steps_of(&records);
+    let mut errors_seen = 0;
+    let mut checked = 0;
+    for (name, steps) in &cases {
+        for (report, payload, _expect) in steps {
+            for _ in 0..CORRUPT_CASES_PER_STEP {
+                let (id, corrupted) = corrupt_frame(&mut rng, *report, payload);
+                let direct = decode_record(id, &corrupted);
+                let mut envelope = vec![id];
+                envelope.extend_from_slice(&corrupted);
+                assert_eq!(
+                    decode_report(&envelope),
+                    direct,
+                    "{name}: record {id:#04x} {corrupted:02x?}: the envelope decoder must \
+                     agree with the payload decoder"
+                );
+                assert_eq!(
+                    decode_record(id, &corrupted),
+                    direct,
+                    "{name}: record {id:#04x} {corrupted:02x?}: decoding must be stable"
+                );
+                match &direct {
+                    Ok(record) => {
+                        if let G710Record::GKeyMapping(entries) = record {
+                            // Two bytes per entry, one mapping per G key.
+                            assert_eq!(
+                                entries.len(),
+                                corrupted.len() / 2,
+                                "{name}: record {id:#04x}: mapping entries"
+                            );
+                        }
+                    }
+                    Err(LegacyError::BadLength { .. } | LegacyError::UnknownCode { .. }) => {
+                        errors_seen += 1;
+                    }
+                    Err(other) => panic!(
+                        "{name}: record {id:#04x} {corrupted:02x?}: unexpected error variant \
+                         {other:?}"
+                    ),
+                }
+                checked += 1;
+            }
+        }
+    }
+    // The lane starts from frames that really decode; a lane that never
+    // produced an error would be blind to the rejection path.
+    assert!(
+        errors_seen > 0,
+        "the corruption lane never produced an error"
+    );
+    assert_eq!(
+        checked,
+        19 * CORRUPT_CASES_PER_STEP,
+        "every recorded step corrupts through the lane"
+    );
+}
