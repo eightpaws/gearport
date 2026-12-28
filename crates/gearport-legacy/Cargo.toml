@@ -1,9 +1,13 @@
-# Read-only decode of the Logitech G710+ (046d:c24d) legacy LGS raw-HID protocol.
+# Read-only decode of the Logitech G710+ (046d:c24d) legacy LGS raw-HID protocol,
+# plus a live read-only probe of the connected keyboard.
 # The G710+ answers no HID++ 1.0/2.0 request; its configuration lives in vendor
 # reports on the second USB interface (usage page 0xff00). See
-# docs/specs/g710-protocol.md and docs/specs/g710-hidpp10-ids.md. This crate
-# never writes to a device; every call is pure: the decode side decodes bytes,
-# the write side (src/writer.rs) forms write packets against a simulated device.
+# docs/specs/g710-protocol.md and docs/specs/g710-hidpp10-ids.md. The decode
+# side ([src/modules except live]) is pure: it decodes bytes that already
+# arrived. The write side (src/writer.rs) forms write packets against a
+# simulated device and never touches hardware. The live side (src/live.rs)
+# opens the device read-only on Windows - GET feature reports only, never a
+# set - and closes the handle; every other platform answers `Unsupported`.
 
 [package]
 name = "gearport-legacy"
@@ -13,11 +17,18 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "Read-only decode of the Logitech G710+ legacy raw-HID (LGS) protocol."
+description = "Read-only decode and live read-only probe of the Logitech G710+ legacy raw-HID (LGS) protocol."
 publish = false
 
 [dependencies]
 thiserror = { workspace = true }
+
+# Live read-only transport (src/live.rs): enumeration and feature GETs go
+# through async-hid, which owns the Windows HID handles; this crate adds no
+# FFI of its own. futures-lite drives the futures without an async runtime.
+[target.'cfg(target_os = "windows")'.dependencies]
+async-hid = { workspace = true }
+futures-lite = { workspace = true }
 
 [lints]
 workspace = true

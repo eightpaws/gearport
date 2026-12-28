@@ -2516,6 +2516,8 @@ dependencies = [
 name = "gearport-legacy"
 version = "0.9.0"
 dependencies = [
+ "futures-lite",
+ "openlogi-async-hid",
  "thiserror 2.0.18",
 ]
 
