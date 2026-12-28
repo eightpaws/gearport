@@ -7,9 +7,16 @@ rem  Builds the gearport CLI from THIS checkout (never the main tree) through
 rem  D:\work\gearport\cargo-msvc.cmd (VsDevCmd + RUSTUP_TOOLCHAIN=stable-x86_64-
 rem  pc-windows-msvc), then runs the read-only demo surface:
 rem
-rem    openlogi devices --json        (devinfo-contract: serials suppressed)
-rem    openlogi migrate detect --json (read-only probe, no secret values)
-rem    openlogi migrate plan --json   (read-only plan, no secret values)
+rem    openlogi devices --json          (devinfo-contract: serials suppressed)
+rem    openlogi receiver slots --json   (receiver pairing slots, read-only)
+rem    openlogi migrate detect --json   (read-only probe, no secret values)
+rem    openlogi migrate plan --json     (read-only plan, G HUB settings.db)
+rem    openlogi migrate plan --source lgs --json (read-only plan, LGS dir)
+rem    openlogi list                    (finders: the device-discovery surface)
+rem
+rem  The "finders" step is the discovery surface: openlogi list reads the
+rem  running agent's inventory when one responds, otherwise enumerates the
+rem  host directly; read-only, exit codes 0 (found) / 2 (nothing found).
 rem
 rem  Everything lands in docs\reports\demo-dry-run.log: the command line, its
 rem  exit code, and stdout/stderr. Only --json read paths run: apply/write
@@ -27,7 +34,7 @@ set MSVC=D:\work\gearport\cargo-msvc.cmd
 set EXE=target\debug\openlogi.exe
 set LOG=docs\reports\demo-dry-run.log
 
-echo [1/4] building openlogi (this worktree, MSVC toolchain)
+echo [1/7] building openlogi (this worktree, MSVC toolchain)
 call "%MSVC%" build -p openlogi --bin openlogi
 if errorlevel 1 (
     echo demo-dry-run FAILED: build step is red.
@@ -42,9 +49,12 @@ for /f %%i in ('git rev-parse --short HEAD') do >> "%LOG%" echo commit: %%i
 
 set FAIL=0
 set n=1
-call :step "devices --json"      || set FAIL=1
-call :step "migrate detect --json" || set FAIL=1
-call :step "migrate plan --json"   || set FAIL=1
+call :step "devices --json"                   || set FAIL=1
+call :step "receiver slots --json"            || set FAIL=1
+call :step "migrate detect --json"            || set FAIL=1
+call :step "migrate plan --json"              || set FAIL=1
+call :step "migrate plan --source lgs --json" || set FAIL=1
+call :step "list"                             || set FAIL=1
 
 echo.
 if "%FAIL%"=="1" (
@@ -57,7 +67,7 @@ exit /b 0
 
 :step
 rem %1 = command words for %EXE% (quoted). Runs it, logs output + exit code.
-echo [%n%/4] %EXE% %~1
+echo [%n%/7] %EXE% %~1
 >> "%LOG%" echo ----- [%~1] -----
 "%EXE%" %~1 >> "%LOG%" 2>&1
 set RC=!ERRORLEVEL!
