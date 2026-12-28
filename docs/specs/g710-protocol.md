@@ -69,6 +69,15 @@ G710+ отдаёт два HID-интерфейса:
 - M-клавиши аппаратно работают как модификаторы слоёв: G-клавиши покрывают
   6 клавиш x 3 режима = 18 назначений.
 
+Замечание о байтовых кодах событий (по g710-code-review.md, E1):
+спеки называют только семейства `KEY_MACRO1-6` / `KEY_MACRO_PRESET1-3` /
+`KEY_MACRO_RECORD_START`; конкретные байты в `gearport-legacy/src/events.rs`
+(`0x01..=0x06` -> G1-G6, `0x11..=0x13` -> M1-M3, `0x21` -> M-R) - гипотеза
+крейта, ничем не подтверждённая: ни одна из спеков их не фиксирует.
+Предыдущий обзор (g710-spec-review.md, Q3) гипотезировал диапазон M как
+`0x10..0x12`, код использует `0x11..0x13` - расхождение двух гипотез
+не решено, закрывает его только захват (сценарий 2), см. § 7.
+
 В LGS G-клавиши назначаются программно (LogitechGkey API /
 `GkeyAPI`), то есть переключение слоёв M1-M3 срабатывает на стороне
 клавиатуры, а LGS лишь показывает состояние. [гипотеза] Встроенной
@@ -97,12 +106,27 @@ G710+ отдаёт два HID-интерфейса:
   (и у нас в профиле). `HID_QUIRK_NOGET` обязателен - у клавиатуры
   некорректный `GET_REPORT`, таймауты.
 - **Feature 9** - G-клавиши маппинг (2 байта/клавиша), 13 нулевых байт -
-  выкл. зеркаление цифрового ряда.
+  выкл. зеркаление цифрового ряда. Асимметрия крейта (g710-code-review.md,
+  E3): `decode_gkey_mapping` принимает любой чётный payload (включая более
+  6 записей), а `encode_gkey_mapping` отвергает более 6 - декодер «прощает»
+  то, что энкодер не произведёт; проверка обратимости для маппинга
+  опирается на энкодерную границу (`g710-write-plan.md` § 3.4).
 - Игровой режим: вhid-lg-g15 патч - состояние игрового режима читается
-  репорт-опросом `0x0305` (`0x05 [game mode] 0x19 0x49 0x51 0xff 0xff 0xff`
-  по README K900/g710) - это Windows-путь ([гипотеза], подтвердить
-  захватом). На Linux-стороне игровой режим - просто отключение
-  Win-клавиша на уровне драйвера.
+  репорт-опросом `0x0305` (по README K900/g710) - это Windows-путь
+  ([гипотеза], подтвердить захватом). На Linux-стороне игровой режим -
+  просто отключение Win-клавиша на уровне драйвера.
+  Кадр саморечив (g710-code-review.md, E2): K900-строка `05 [game mode]
+  19 49 51 ff ff ff` перечисляет 8 токенов, хотя называется 7-байтовой;
+  `gearport-legacy/src/game_mode.rs` выбирает 7байтовый кадр
+  `05 [state] 19 49 51 ff ff` (суффикс `49 51 ff ff`), 8-байговое чтение
+  не исключено. Отдельно: `0x0305` истолкован как однобайтный report id 5
+  с самофрейминговым payload; если это 16-битный id, u8-диспатч record.rs
+  его не выразит. Обе развилки закрывает только захват (сценарий 5).
+- Кэш яркости: `BacklightCache::record_led_nibble` записывает ниббл
+  feature 6 (LED M-кнопок) как яркость - смешивает фичи 6 и 8; спека
+  описывает кэш только для feature 8, использование ниббла 6 - авторская
+  эвристика `[hypothesis]` крейта (g710-code-review.md, E4); проверить
+  связностью величин на захвате (сценарий 3).
 
 ## 7. План снятия USBPcap (USBPcapCMD)
 
@@ -130,26 +154,67 @@ USBPcap установлен: `C:\Program Files\USBPcap\USBPcapCMD.exe` (не в
 
 ## 8. Формат фикстуры `fixtures/devices/g710-001`
 
-Как и остальные - каталог с `manifest.json`, `profile.json`, `cases/`.
-Схема `openlogi-fixture` уже поддерживает `DeviceRoute::RawHid`
-(`generate.rs`, `manifest.rs`), поэтому фикстура объявляется через
-результат `generate`/`manifest`:
+Каталог с `manifest.json` и `profile.json` (без `cases/` - фикстура
+profile-only; сырые записи реплея лежат отдельно в
+`fixtures/raw-hid/g710-001/records.json`). Схема `openlogi-fixture`
+уже поддерживает `DeviceRoute::RawHid` (`generate.rs`, `manifest.rs`);
+`FixtureManifest` объявляет `deny_unknown_fields`, поэтому нижеследующий
+пример - реальное содержимое `fixtures/devices/g710-001/manifest.json`
+(исправено по g710-code-review.md, E7 / g710-spec-review.md, E8):
 
 ```json
 {
   "schema_version": 1,
   "id": "g710-001",
-  "profile_id": "g710-001",
-  "cases": ["feature-table", "report-events", ...],
-  "identity_ledger": [{ "principal": "RawHidRouteIdentity", "kind": "RawHidRouteIdentity", "kind_value": "g710-001" }]
+  "profile_id": "g710-001-profile",
+  "cases": [],
+  "identity_ledger": [
+    {
+      "principal": {
+        "kind": "device",
+        "id": "device-1",
+        "route": {
+          "kind": "raw_hid",
+          "vendor_id": 1133,
+          "product_id": 49741,
+          "usage_page": 65280,
+          "usage_id": 0
+        }
+      },
+      "representations": [
+        {
+          "kind": "raw_hid_profile_identity",
+          "value": "OPENLOGI-FIXTURE-RAWHID-001",
+          "occurrences": [
+            {
+              "location": { "asset": "profile", "field": "raw_hid_address_identity" },
+              "count": 1
+            },
+            {
+              "location": { "asset": "profile", "field": "raw_hid_route_identity" },
+              "count": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }
 ```
 
-`RawHid`-роут содержит `vendor_id: 0x046d`, `product_id: 0xc24d`,
-`usage_page: 0xff00`, `usage_id: <подтвердить захватом>`. Ограничение
-корпуса (`fixtures/README.md`): профиль `RawHid` corpus replay
+В `profile.json` - `standalone[0].address`: `vendor_id 1133 (0x046d)`,
+`product_id 49741 (0xc24d)`, `usage_page 65280 (0xff00)`,
+`usage_id: 0` (плейсхолдер до захвата, см. g710-hidpp10-ids.md § 1,
+строка 8), `identity: "OPENLOGI-FIXTURE-RAWHID-001"`; `driver_id:
+"g710-legacy"` - нигде не зарегистрирован в `openlogi-device-registry`
+(нет `matches_g710`/`G710_DRIVER_ID`) - известный пробел плана § 9
+(g710-code-review.md, E6); верификация корпуса driver_id против реестра
+не сверяет.
+
+Ограничение корпуса (`fixtures/README.md`): профиль `RawHid` corpus replay
 пока отвергает - `g710-001` остаётся standalone-фикстурой до поддержки
-raw-HID в реплее.
+raw-HID в реплее; сырые записи при этом реплеятся в `gearport-legacy`
+и `gearport-qa` (19 шагов фикстуры, g710-code-review.md).
 
 ## 9. Интеграция (задел, код не меняем)
 
