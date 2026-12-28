@@ -34,6 +34,7 @@
 #![deny(missing_docs)]
 
 mod backlight;
+mod control;
 mod encode;
 mod error;
 mod events;
@@ -46,6 +47,10 @@ mod session;
 mod writer;
 
 pub use backlight::{BacklightCache, DEFAULT_BRIGHTNESS};
+pub use control::{
+    G710ControlError, G710PreState, LiveStep, LiveWriteReport, PRE_STATE_IDS, apply_live,
+    backup_live, profile_intent, profile_nibble,
+};
 pub use encode::{
     MIRROR_DISABLE_PAYLOAD, encode_backlight, encode_game_mode, encode_gkey_mapping,
     encode_leds_value,
