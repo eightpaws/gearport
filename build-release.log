@@ -9,6 +9,7 @@ warning: unused field `description` in `workspace.package`
    = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
 help: consider removing the field `workspace.package.description`
 warning: workspace (manifest) generated 1 warning
+   Compiling openlogi-ipc v0.9.0 (D:\work\gearport-wt\w8\crates\openlogi-ipc)
    Compiling gearport-legacy v0.9.0 (D:\work\gearport-wt\w8\crates\gearport-legacy)
    Compiling openlogi-desktop v0.9.0 (D:\work\gearport-wt\w8\crates\openlogi-desktop)
    Compiling openlogi-cli v0.9.0 (D:\work\gearport-wt\w8\crates\openlogi-cli)
@@ -42,7 +43,7 @@ warning: unused dependency `openlogi-permissions`
    = note: `cargo::unused_dependencies` is set to `warn` by default
 help: consider removing the dependency on `openlogi-permissions`
 warning: `openlogi-desktop` (manifest) generated 1 warning
-    Finished `release` profile [optimized] target(s) in 8m 42s
+    Finished `release` profile [optimized] target(s) in 9m 02s
 [2/4] staging artifacts in dist\
       staged gearport.exe
       staged openlogi-desktop.exe
@@ -50,8 +51,8 @@ warning: `openlogi-desktop` (manifest) generated 1 warning
       smoke OK: process alive after 8 s, terminated.
 [4/4] writing dist\MANIFEST.txt
 Gearport release manifest
-generated: 2026-12-28 14:37:18
-commit:    121565fa  (wave27/w8)
+generated: 2026-12-28 15:17:01
+commit:    0d0f1132  (wave28/w8)
 version:   0.9.0
 toolchain: cargo 1.101.0 (6b5fa4792 2026-12-16)
 profile:   release (workspace lto=fat, codegen-units=1)
@@ -60,11 +61,12 @@ built:     -p openlogi-cli -p openlogi-desktop
 
 format: name size_bytes sha256
 
-gearport.exe 13439488 3E1AA956064EF857C97071210F26E7EECA27AD5BA12A88D32DF7D8D974B94F41
-openlogi-desktop.exe 43406336 5DA3EF11B6FCD5C96C16F3388EB8589CF49CAE717109B929973DD2787A01A566
+gearport.exe 13467648 A38B5882B5A34BD9F8D0ADDF34808CD1BCE23A3B1312BA4EE6C0655A445ABD5C
+openlogi-desktop.exe 43722240 0B7E6B724689A51A1C753AF71C261A4D43865A9E676ABC9A74118A1F6A95F6AD
 
 sha256 computed with PowerShell Get-FileHash (SHA256).
 sizes are bytes.
 dist\ is build output; rebuild with scripts\build-release.cmd.
 
 build-release OK: artifacts staged in dist\, manifest in dist\MANIFEST.txt.
+EXIT=0
