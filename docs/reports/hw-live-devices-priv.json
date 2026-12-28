@@ -1,0 +1,304 @@
+{
+  "camera_audio": {
+    "cameras": [
+      {
+        "controls": [
+          {
+            "control": "exposure",
+            "current": -6,
+            "default": -6,
+            "max": 0,
+            "min": -13
+          },
+          {
+            "control": "power_line_frequency",
+            "current": 2,
+            "default": 2,
+            "max": 2,
+            "min": 0
+          },
+          {
+            "control": "low_light_compensation",
+            "current": 1,
+            "default": 1,
+            "max": 1,
+            "min": 0
+          },
+          {
+            "control": "brightness",
+            "current": 128,
+            "default": 128,
+            "max": 255,
+            "min": 0
+          },
+          {
+            "control": "contrast",
+            "current": 32,
+            "default": 32,
+            "max": 255,
+            "min": 0
+          },
+          {
+            "control": "saturation",
+            "current": 32,
+            "default": 32,
+            "max": 255,
+            "min": 0
+          },
+          {
+            "control": "sharpness",
+            "current": 24,
+            "default": 24,
+            "max": 255,
+            "min": 0
+          },
+          {
+            "control": "gain",
+            "current": 0,
+            "default": 0,
+            "max": 255,
+            "min": 0
+          },
+          {
+            "control": "backlight_compensation",
+            "current": 1,
+            "default": 1,
+            "max": 1,
+            "min": 0
+          },
+          {
+            "control": "white_balance",
+            "current": 4000,
+            "default": 4000,
+            "max": 10000,
+            "min": 0
+          }
+        ],
+        "max_fps": null,
+        "max_resolution": null,
+        "name": "Logi C310 HD WebCam",
+        "product_id": 2075,
+        "serial": null,
+        "unique_id": "\\\\?\\usb#vid_046d&pid_081b&mi_00#7&17733897&0&0000#{65e8773d-8f56-11d0-a3b9-00a0c9223196}\\global",
+        "usb_link": {
+          "speed": "USB 2.0 (480 Mbps)",
+          "super_speed_capable": false
+        },
+        "vendor_id": 1133
+      }
+    ],
+    "headsets": [],
+    "microphones": [
+      {
+        "class": "AudioEndpoint",
+        "device_path": "USB\\VID_1532&PID_0577&MI_00\\7&1BBC43E8&0&0000",
+        "direction": "capture",
+        "id": "{0.0.1.00000000}.{0053abdd-7141-44b9-9065-d6a106474efc}",
+        "is_default": false,
+        "kind": "microphone",
+        "muted": false,
+        "name": "Микрофон (BlackShark V3 Pro - Chat)",
+        "state": "active",
+        "volume_pct": 87
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0892&SUBSYS_1462EC56&REV_1003\\5&D49E336&0&0001",
+        "direction": "capture",
+        "id": "{0.0.1.00000000}.{36e26a56-f0f3-46d8-be58-8cf0dcbe6d1f}",
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": "Микрофон (High Definition Audio Device)",
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0892&SUBSYS_1462EC56&REV_1003\\5&D49E336&0&0001",
+        "direction": "capture",
+        "id": "{0.0.1.00000000}.{3c015a47-7560-453b-b830-e3cf2175551d}",
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": "Side (Realtek(R) Audio)",
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0892&SUBSYS_1462EC56&REV_1003\\5&D49E336&0&0001",
+        "direction": "capture",
+        "id": "{0.0.1.00000000}.{5a2c5259-507e-4f6e-93b2-5f5d0c832bff}",
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": "Front (Realtek(R) Audio)",
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0892&SUBSYS_1462EC56&REV_1003\\5&D49E336&0&0001",
+        "direction": "capture",
+        "id": "{0.0.1.00000000}.{6bfe6f2d-d310-4103-a74b-6cd32f6dbc36}",
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": "Center (Realtek(R) Audio)",
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0892&SUBSYS_1462EC56&REV_1003\\5&D49E336&0&0001",
+        "direction": "capture",
+        "id": "{0.0.1.00000000}.{989d8aa3-13ce-4be4-8016-f5edc2dc4704}",
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": "Subwoofer (Realtek(R) Audio)",
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0892&SUBSYS_1462EC56&REV_1003\\5&D49E336&0&0001",
+        "direction": "capture",
+        "id": "{0.0.1.00000000}.{9b3005ba-5bb7-4bb1-a155-dd592b344673}",
+        "is_default": false,
+        "kind": "microphone",
+        "muted": false,
+        "name": "Стерео микшер (Realtek(R) Audio)",
+        "state": "disabled",
+        "volume_pct": 54
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0892&SUBSYS_1462EC56&REV_1003\\5&D49E336&0&0001",
+        "direction": "capture",
+        "id": "{0.0.1.00000000}.{b36fa124-5ce7-46d3-8709-dc4801c0a662}",
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": "Rear (Realtek(R) Audio)",
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0892&SUBSYS_1462EC56&REV_1003\\5&D49E336&0&0001",
+        "direction": "capture",
+        "id": "{0.0.1.00000000}.{b4611709-8c83-4e02-a6ea-1fc1e0532379}",
+        "is_default": false,
+        "kind": "microphone",
+        "muted": false,
+        "name": "Микрофон (Realtek(R) Audio)",
+        "state": "unplugged",
+        "volume_pct": 71
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0892&SUBSYS_1462EC56&REV_1003\\5&D49E336&0&0001",
+        "direction": "capture",
+        "id": "{0.0.1.00000000}.{bd28c9fb-95d9-45cf-90a8-c65ccaf9bef4}",
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": "Лин. вход (High Definition Audio Device)",
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": "USB\\VID_046D&PID_081B&MI_02\\7&17733897&0&0002",
+        "direction": "capture",
+        "id": "{0.0.1.00000000}.{e4eef700-6b1a-4a76-abc8-c0106c7e79f5}",
+        "is_default": true,
+        "kind": "microphone",
+        "muted": false,
+        "name": "Микрофон (Logi C310 HD WebCam)",
+        "state": "active",
+        "volume_pct": 76
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0892&SUBSYS_1462EC56&REV_1003\\5&D49E336&0&0001",
+        "direction": "capture",
+        "id": "{0.0.1.00000000}.{ef9f53c5-f8c5-4731-a60c-b9281465d35a}",
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": "Микрофон (High Definition Audio Device)",
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": "HDAUDIO\\FUNC_01&VEN_10EC&DEV_0892&SUBSYS_1462EC56&REV_1003\\5&D49E336&0&0001",
+        "direction": "capture",
+        "id": "{0.0.1.00000000}.{f809e1fe-4a36-46c8-b2ec-68ab10ba3b28}",
+        "is_default": false,
+        "kind": "microphone",
+        "muted": false,
+        "name": "Лин. вход (Realtek(R) Audio)",
+        "state": "unplugged",
+        "volume_pct": 54
+      }
+    ]
+  },
+  "count": 3,
+  "devices": [
+    {
+      "battery": null,
+      "category": "receiver",
+      "features_count": 0,
+      "firmware": null,
+      "kind": "unknown",
+      "pid": "c547",
+      "product": "Lightspeed Receiver",
+      "serial": "9F136DFE",
+      "slots": {
+        "capacity": null,
+        "slots": [
+          {
+            "online": false,
+            "product": "G502 X LS",
+            "slot": 1
+          }
+        ]
+      },
+      "transport": "lightspeed",
+      "vid": "046d"
+    },
+    {
+      "battery": null,
+      "category": "paired",
+      "features_count": 0,
+      "firmware": null,
+      "kind": "mouse",
+      "pid": "409f",
+      "product": "G502 X LS",
+      "serial": null,
+      "slots": null,
+      "transport": "unknown",
+      "vid": "046d"
+    },
+    {
+      "battery": null,
+      "category": "camera",
+      "features_count": 0,
+      "firmware": null,
+      "kind": "camera",
+      "pid": "081b",
+      "product": "Logi C310 HD WebCam",
+      "serial": null,
+      "slots": null,
+      "transport": "uvc",
+      "vid": "046d"
+    }
+  ],
+  "private_suppressed": false,
+  "schema_version": 1,
+  "source": "direct"
+}
