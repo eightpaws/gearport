@@ -9,48 +9,52 @@
 
 ## 1. Раскладка фикстур
 
-Каталог `fixtures/devices/<device-slug>/`, в репозитории 20 каталогов. Три артефакта:
+Каталог `fixtures/devices/<device-slug>/`, в репозитории 21 каталог.
+Три артефакта:
 
 1. `manifest.json` — человекочитаемый паспорт устройства для реплея.
-2. `profile.json` — `DeviceProfile`: состояние `usecase` (модули, маршруты по
-   `device_unit_id`, настройки), без транспорта и протокола.
+2. `profile.json` — `DeviceProfile`: состояние `usecase` (модули, маршруты
+   в `settings[].route`, настройки), без транспорта и протокола.
 3. `cases/*.json` — кассеты (`HidCassette`), по одной на каждый
-   `manifest.cases[].name`; у каждого устройства в выборке — 7 кассет
-   (`backlight-state`, `dpi-info`, `feature-table`, `raw-battery`,
+   `manifest.cases[].name`; у каждого инвентарного устройства в выборке —
+   7 кассет (`backlight-state`, `dpi-info`, `feature-table`, `raw-battery`,
    `reprogrammable-controls`, `smartshift-status`, `wheel-mode`).
+   `g710-001` — profile-only: `cases: []`, без кассет.
 
 ### 1.1 `manifest.json`
 
 - `schema_version: 1`, `deny_unknown_fields` — неизвестное поле = ошибка (строгий
-  парсинг через `openlogi_fixture::schema::validate_*`).
+  парсинг через `openlogi_fixture::schema::validate_*`). Состав по
+  `openlogi-fixture/src/manifest.rs`: `schema_version`, `id`, `profile_id`,
+  `cases`, `identity_ledger` — других полей нет.
 - `id`, `profile_id` — имя каталога и `profile.json` (= `<id>-profile`).
 - `cases[]` — `{ name, channel, relationship }`; `relationship`
-  (`device` / `receiver` + `device`) описывает, к какому узлу `inventory`
-  привязана кассета.
-- `inventory[]` — граф узлов: `device-1`, `receiver-1`, `crystal-1`; тип
-  узла задаёт маршрут, вид `DeviceId` в реестре, покрытие реестра
-  (`identity_ledger`) и возврат из `receiver` без `device`.
-- `region_lock` (опц.) — регион (`AC/AC26`, `CN/HK`, `KR/TW/JP`); `privacy_domain`
-  (опц.) — `synthetic_test_identity`; на `profile.json` не переносится (см. `fs.rs`).
-- `identity_ledger[]` — ассерты реестра: `principal` (`kind`, `id`, `route` —
-  `FixtureDeviceRoute`, serde `kind` в snake_case: `bolt {receiver, slot}`,
-  `unifying {receiver, slot}`, `direct {vendor_id, product_id}`,
-  `raw_hid {vendor_id, product_id, usage_page, usage_id}` — standalone
-  raw-HID, прецедент G600; целевой G710+. Для G710 `usage_id` не
-  зафиксирован до захвата волны «G710» — ledger-запись G710 до захвата
-  невозможна, см. `devinfo-contract.md` §3)
-  и `representations`
-  (`device_unit_id` / `host_hidpp`) с `occurrences[]` (локализация
-  `asset`/`field`, `count`). Обязательное правило: каждый случай кассеты
-  должен быть покрыт записью реестра, иначе `validate` падает.
+  (`device` / `receiver` + `device`) описывает, к какому `principal`
+  `identity_ledger` привязана кассета.
+- `identity_ledger[]` — `IdentityLedgerEntry { principal, representations }`:
+  `principal` — `FixturePrincipal` (`device` с `route: FixtureDeviceRoute`
+  или `receiver`), `route` с `kind` в snake_case:
+  `bolt {receiver, slot}`, `unifying {receiver, slot}`,
+  `direct {vendor_id, product_id}`,
+  `raw_hid {vendor_id, product_id, usage_page, usage_id}` (standalone
+  raw-HID, прецедент G600; целевой G710+). Для G710 `usage_id` в живой
+  системе не зафиксирован до захвата волны «G710» — фикстура `g710-001`
+  держит `usage_id: 0` как placeholder; см. `devinfo-contract.md` §3.
+- `representations[]` — `IdentityRepresentation` с `kind`:
+  `bolt_receiver_uid`, `unifying_receiver_serial`, `device_unit_id`,
+  `device_serial_number`, `raw_hid_profile_identity` (каждая с
+  `occurrences[]`/`binary_occurrences`/`route_occurrences`, где
+  `location` — `profile {field}` или `cassette {case, channel}`, и
+  `count`). Обязательное правило: каждый случай кассеты должен быть
+  покрыт записью реестра, иначе `validate` падает.
 
 ### 1.2 `profile.json`
 
 Пример g512-001: маршрут `Direct { vendor_id: 1133, product_id: 49980 }`;
 `fn_lock` и `report_rate` (`current: 1000`, `supported: [125..1000]`) поддержаны;
 `dpi`, `smartshift`, `wheel`, `backlight` — `unsupported`; `hidpp10: false`.
-`route` (`Direct`/`Receiver`/`Bluetooth*Dongle`) задаёт транспорт для
-`record`/`replay`-цепочки.
+`settings[].route` (`Bolt`/`Unifying`/`Direct`/`RawHid` — `DeviceRoute`,
+`openlogi-core/src/hid/route.rs`) задаёт транспорт для `record`/`replay`-цепочки.
 
 ## 2. Формат кассеты (`cases/<name>.json`)
 
@@ -74,11 +78,12 @@
   `"remote_device"`; `@{target,remote_device}` = `dual` — только для парного
   реплея).
 - `report_support` — `short_and_long` (короткая 7-байтная форма) | `long_only`
-  (длинная 20-байтная); это же поле журнал (`metadata`) для описания записи
-  (`write_oids`).
+  (длинная 20-байтная); описывает ширину репортов канала реплея и
+  валидируется против `request`/`response` кассеты.
 - `exchanges[]` — упорядоченная последовательность: `request`/`response` —
-  нижний регистр, только `0-9a-f`; `required` (по умолчанию `true`) —
-  обязательность для `require_complete()`.
+  нижний регистр, только `0-9a-f`; `response` — опциональный (`None` для
+  записываемого обмена); `required` — обязательное поле (без дефолта),
+  управляет `require_complete()`.
 
 `request_match`:
 - `exact` — точное совпадение байтов (HID++ 1.0 или любой точный запрос);
@@ -102,6 +107,13 @@
 5. Изменение кассеты/`report_support` обязательно для критического пути записи
    (`write_oids`) — иначе `ReplayRawWriter` вернёт `InvalidState "writes disabled"`.
 
+> Примечание 72h-C-w7b: в текущем коде `ReplayRawWriter` не имеет
+> `write_oids`/`allow_writes` и не возвращает `InvalidState "writes disabled"`;
+> запись фиксируется через `RawWriter::write_output_report`, журнал —
+> `ReplayRawWriterHandle::written_reports()`. Правило «кассета
+> `report_support` обязан описывать ширину записываемых репортов»
+> остаётся в силе (валидация `HidCassette::validate`).
+
 ## 4. Как работает Replay
 
 ### 4.1 Путь сопоставления
@@ -112,32 +124,41 @@
 → `ReplayCompletion::require_complete()`.
 
 1. Точный запрос (`0x10…`, `0x11…`) сначала сопоставляется с `exact`-ключом
-   7-байтной записи (при совпадении по байтам).
-2. Иначе — `Hidpp20`-нормализация: `byte[3] & 0xF0` (нубл `sw_id`); если ключ
-   совпал, ответ дублируется через `rebind_software_id(response, request)`:
-   байт `[3] & 0xF0` копируется из запроса в ответ, затем валидация
-   корреляции (номер функции, `sw_id`) — иначе
-   `ReplayError::UnmatchedRequest { actual, normalized }`
-   ( пребывание `RequestMatch` и `UnmatchedRequest` дают две управляющие
-   строки: `actual` и `normalized` —`10ff83b503…` против `…030000` → видно,
-   какой нубл `sw_id` различается).
+   (полные байты, `RequestKey::Exact`).
+2. Иначе — `Hidpp20`-нормализация: `normalized = request.clone()`,
+   `normalized[3] &= 0xf0` (обнуляется нижняя полуноба байта 3 —
+   `sw_id`/`correlation`; если длина < 4 или первый байт не `0x10`/`0x11`,
+   ответ не нормализуется). Если ключ совпал, ответ перепривязывается:
+   `rebind_software_id(response, actual[3] & 0x0f)` — нижняя полуноба
+   байта 3 запроса вставляется в байт 3 ответа (`& 0xf0 | nibble`), либо
+   в байт 4, если `response[2] == 0xff`. Затем валидация корреляции —
+   иначе `ReplayError::UnmatchedRequest { actual, normalized }`
+   (обе строки — `hex` нижнего регистра; `actual` и `normalized`
+   различаются только обнулённой полунобой).
 3. Написанный ответ: `barrier` (`ReplayResponseBarrier`) учитывает кассету
    (`register`, `reorder`, `hold`).
-4. `require_complete()`: весь kассетный набор (`known_ticket_indices`) должен
-   быть израсходован, иначе `UnconsumedExchanges { requests }`
+4. `require_complete()`: весь кассетный набор (обязательные, `required`)
+   должен быть израсходован, иначе `UnconsumedExchanges { requests }`
    (нормализованные ключи).
 
 ### 4.2 Пишущие записи
 
-`ReplayRawWriter { write_oids, allow_writes }`: `write_reports(report_id, payload)`
-проходит только по `write_oids` из `report_support`; при `allow_writes: false` —
-`ReplayError::InvalidState { asset: "writes", message: "writes disabled" }`.
+`ReplayRawWriter` (создаётся через `ReplayBackend::open_raw_writer`;
+доступность — `RawWriterAvailability` узла топологии) реализует
+`RawWriter::write_output_report` и фиксирует каждый успешный write в
+журнал; `ReplayRawWriterHandle::written_reports()` -> `Vec<Vec<u8>>` —
+инспекция. Ошибки записи — `BackendError`/`ReplayError` раннера, не
+отдельный класс «writes disabled»: в коде нет полей `write_oids`/
+`allow_writes` и варианта `InvalidState { asset: "writes", .. }`.
 
 ### 4.3 Раннер и потребители
 
-- `ReplayCompletion::require_complete()` — булева полнота + `UnconsumedExchanges`.
-- `ReplayMismatch` — структурированный контекст ошибки (`request_index`,
-  `request`, `normalized`, `candidates`, `matching_keys`) — готовый дельта-отчёт.
+- `ReplayCompletion::require_complete()` — булева полнота + `UnmatchedRequest`
+  + `UnconsumedExchanges { requests }` (нормализованные ключи
+  обязательных обменов).
+- `ReplayMismatch` — структурированный контекст ошибки: только
+  `{ actual, normalized }` (обе — `hex` нижнего регистра); готовый
+  дельта-отчёт.
 - CLI (`crates/openlogi-cli/src/cmd/fixture.rs`): `fixture contribute <slug>`
   (`contribute.rs`), `fixture record` (`record_case.rs`: `--corpus`,
   `--only`, `--profile VID/PID:SERIAL`, `record_profile.rs`),
@@ -146,7 +167,15 @@
   inventory}/replay_tests.rs`, `hardware/*`, `flow/test_support.rs` (воспроизведение
   через `openlogi-device::replay`).
 
-## 5. Что нужно для дельта-раннера (сравнение исходящих записей)
+## 5. Дельта-раннер (сравнение исходящих записей)
+
+> Обновление 72h-C-w7b: дельта-раннер реализован вне реплея —
+> `crates/gearport-qa/src/differential.rs` (`trace_fixture`,
+> `OutgoingRecord[]`, `diff_traces`, `DiffReport` с побайтовым сравнением
+> и `CROSS-DEVICE`-режимом; тесты `corpus_cross_device_diff_diverges_byte_level`,
+> `self_comparison_of_a_fixture_converges`). Ниже — изначальный
+> реплей-контур как проектная заметка; в текущем коде `ReplaySession`
+> не существует.
 
 Дельта-раннер: один и тот же агент-код (или два: текущий и эталонный) проигрывает
 одну и ту же кассету; сравниваются исходящие записи (`written_reports()`)

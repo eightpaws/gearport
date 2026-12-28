@@ -201,6 +201,16 @@ PATH).
 
 ## 8. Источники
 
+> Статус `72h-C-w7b` (28.12.2026, `wave10/w7`): сверено с текущим
+> кодом — `g600.rs` (`G600_PRODUCT_ID=0xc24a`, `G600_USAGE_PAGE=0xff80`,
+> `G600_USAGE_ID=0x0080`, `matches_g600(vendor, pid, usage_page,
+> usage_id)`) и `hid_only.rs` (0xc24d фигурирует только в тестах)
+> подтверждают строки 1-2 § 1. Фикстура `fixtures/devices/g710-001`
+> уже существует: `cases: []`, `route: raw_hid {vendor_id: 1133,
+> product_id: 49741, usage_page: 65280 (0xff00), usage_id: 0}` —
+> `usage_id: 0` есть placeholder до USBPcap-захвата (§ 9), не
+> подтверждённое значение.
+
 - `C:\Program Files\Logitech Gaming Software\Resources\G710\
   Manifest\Device_Manifest.xml` (LGS 9.04.49, `LCore.exe`)
 - `C:\Program Files\Logitech Gaming Software\SDK\G-key\{x86,x64}\
