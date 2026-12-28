@@ -8,12 +8,15 @@
 /// Byte length of the game-mode report frame (g710-hidpp10-ids.md, row 7).
 pub const GAME_MODE_REPORT_LEN: usize = 7;
 /// Fixed prefix of the frame: `0x05`, one byte of state, `0x19`.
-const PREFIX: [u8; 3] = [0x05, 0x00, 0x19];
+/// Shared with the write side (`crate::encode`) so decoder and encoder
+/// build and validate the same bytes.
+pub(crate) const PREFIX: [u8; 3] = [0x05, 0x00, 0x19];
 /// Fixed suffix of the frame: `0x49 0x51 0xff 0xff`. Per
 /// g710-hidpp10-ids.md, row 7 the frame is 7 bytes; the enumeration
 /// there carries one extra trailing `0xff`, which the spec text itself
-/// contradicts. [hypothesis] Capture decides the final suffix.
-const SUFFIX: [u8; 4] = [0x49, 0x51, 0xff, 0xff];
+/// contradicts. [hypothesis] Capture decides the final suffix. Shared with
+/// the write side (`crate::encode`).
+pub(crate) const SUFFIX: [u8; 4] = [0x49, 0x51, 0xff, 0xff];
 
 /// Whether game mode is engaged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
