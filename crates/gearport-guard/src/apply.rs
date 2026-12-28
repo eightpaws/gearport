@@ -104,28 +104,23 @@ mod tests {
             .find(|e| e.name == "ExcludeWUDriversInQualityUpdate")
             .expect("entry");
         assert_eq!(update_entry.previous, Some(0));
-        assert!(journal
-            .entries
-            .iter()
-            .any(|e| e.previous.is_none()));
+        assert!(journal.entries.iter().any(|e| e.previous.is_none()));
         // Целевые значения применены.
         assert_eq!(
-            backend
-                .peek(
-                    r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
-                    "ExcludeWUDriversInQualityUpdate"
-                ),
+            backend.peek(
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
+                "ExcludeWUDriversInQualityUpdate"
+            ),
             Some(1)
         );
 
         // Откат: EXACT-возврат, включая удаление необычно новой записи.
         rollback_journal(&mut backend, &journal).expect("rollback");
         assert_eq!(
-            backend
-                .peek(
-                    r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
-                    "ExcludeWUDriversInQualityUpdate"
-                ),
+            backend.peek(
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
+                "ExcludeWUDriversInQualityUpdate"
+            ),
             Some(0)
         );
         assert_eq!(
@@ -148,12 +143,14 @@ mod tests {
         // прохода... но второй проход заполнит те же пути, поэтому
         // сначала откатываем первый.
         rollback_journal(&mut backend, &journal1).expect("rollback1");
-        assert!(backend
-            .peek(
-                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\Device Metadata",
-                "PreventDeviceMetadataFromNetwork"
-            )
-            .is_none());
+        assert!(
+            backend
+                .peek(
+                    r"HKLM\SOFTWARE\Policies\Microsoft\Windows\Device Metadata",
+                    "PreventDeviceMetadataFromNetwork"
+                )
+                .is_none()
+        );
     }
 
     /// Ошибка бэкенда прерывает применение; журнал честно
@@ -162,7 +159,11 @@ mod tests {
     fn backend_failure_stops_apply_with_partial_journal() {
         struct FailingAfterFirst;
         impl RegistryBackend for FailingAfterFirst {
-            fn get(&mut self, _k: &str, _n: &str) -> Result<Option<u32>, crate::backend::SetValueError> {
+            fn get(
+                &mut self,
+                _k: &str,
+                _n: &str,
+            ) -> Result<Option<u32>, crate::backend::SetValueError> {
                 Ok(None)
             }
             fn set(

@@ -26,11 +26,7 @@ pub struct SetValueError {
 
 impl Display for SetValueError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{}\\{}: {}",
-            self.key, self.name, self.reason
-        )
+        write!(f, "{}\\{}: {}", self.key, self.name, self.reason)
     }
 }
 

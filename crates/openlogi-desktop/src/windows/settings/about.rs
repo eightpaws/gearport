@@ -1,9 +1,9 @@
 //! About settings page.
 
 use super::{
-    App, Button, ButtonVariants, ClipboardItem, Entity, FontWeight, APP_NAME, HELP_URL, Icon, IconName,
-    ParentElement, RELEASES_URL, REPO_URL, SettingGroup, SettingItem, SettingPage, SettingsView,
-    SharedString, Sizable, Styled, div, h_flex, img, px, v_flex,
+    APP_NAME, App, Button, ButtonVariants, ClipboardItem, Entity, FontWeight, HELP_URL, Icon,
+    IconName, ParentElement, RELEASES_URL, REPO_URL, SettingGroup, SettingItem, SettingPage,
+    SettingsView, SharedString, Sizable, Styled, div, h_flex, img, px, v_flex,
 };
 use crate::app::menu::open_config_folder;
 use crate::ui::theme::Typography as _;

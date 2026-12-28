@@ -140,36 +140,39 @@ pub(crate) fn project_private_fields(
 /// list_headsets}`, projected under the caller's [`SerialPolicy`].
 /// Empty sections serialize as empty arrays, never `null`, matching the
 /// contract for enumerations.
-#[must_use]
 pub(crate) fn camera_audio_sections(
     cameras: &[openlogi_camera::CameraInfo],
     microphones: &[openlogi_camera::AudioEndpointInfo],
     headsets: &[openlogi_camera::HeadsetInfo],
     policy: SerialPolicy,
-) -> serde_json::Value {
-    json!({
+) -> Result<serde_json::Value> {
+    fn row<T: Serialize>(name: &str, value: &T) -> Result<serde_json::Value> {
+        serde_json::to_value(value)
+            .map_err(|error| anyhow::anyhow!("{name} serialization failed: {error}"))
+    }
+    Ok(serde_json::json!({
         "cameras": cameras
             .iter()
             .map(|camera| {
-                let value = serde_json::to_value(camera).expect("CameraInfo serializes");
-                project_private_fields(value, CAMERA_PRIVATE_FIELDS, policy)
+                row("CameraInfo", camera)
+                    .map(|value| project_private_fields(value, CAMERA_PRIVATE_FIELDS, policy))
             })
-            .collect::<Vec<_>>(),
+            .collect::<Result<Vec<_>>>()?,
         "microphones": microphones
             .iter()
             .map(|endpoint| {
-                let value = serde_json::to_value(endpoint).expect("AudioEndpointInfo serializes");
-                project_private_fields(value, ENDPOINT_PRIVATE_FIELDS, policy)
+                row("AudioEndpointInfo", endpoint)
+                    .map(|value| project_private_fields(value, ENDPOINT_PRIVATE_FIELDS, policy))
             })
-            .collect::<Vec<_>>(),
+            .collect::<Result<Vec<_>>>()?,
         "headsets": headsets
             .iter()
             .map(|headset| {
-                let value = serde_json::to_value(headset).expect("HeadsetInfo serializes");
-                project_private_fields(value, HEADSET_PRIVATE_FIELDS, policy)
+                row("HeadsetInfo", headset)
+                    .map(|value| project_private_fields(value, HEADSET_PRIVATE_FIELDS, policy))
             })
-            .collect::<Vec<_>>(),
-    })
+            .collect::<Result<Vec<_>>>()?,
+    }))
 }
 
 /// One pairing slot of a receiver: its slot number, the product the receiver
@@ -268,7 +271,7 @@ pub async fn run(args: DevicesArgs) -> Result<ExitCode> {
             &openlogi_camera::list_microphones(),
             &openlogi_camera::list_headsets(),
             policy,
-        );
+        )?;
         let mut stdout = std::io::stdout().lock();
         serde_json::to_writer_pretty(
             &mut stdout,
@@ -1177,7 +1180,8 @@ mod tests {
             &[endpoint_info()],
             &[headset_info()],
             SerialPolicy::Include,
-        );
+        )
+        .expect("section serializes");
         assert_eq!(section["cameras"][0]["name"], "Logi C310 HD WebCam");
         assert_eq!(section["microphones"][0]["kind"], "microphone");
         // `--include-private` is the diagnostic escape hatch: names ride
@@ -1203,7 +1207,8 @@ mod tests {
             &[endpoint_info()],
             &[headset_info()],
             SerialPolicy::Suppress,
-        );
+        )
+        .expect("section serializes");
         assert_eq!(section["cameras"][0]["serial"], serde_json::Value::Null);
         assert_eq!(section["cameras"][0]["unique_id"], serde_json::Value::Null);
         // The friendly name rides with the endpoint's private fields: it
@@ -1232,7 +1237,8 @@ mod tests {
             &[endpoint_info()],
             &[headset_info()],
             SerialPolicy::Redact,
-        );
+        )
+        .expect("section serializes");
         assert_eq!(section["cameras"][0]["serial"], REDACTED);
         assert_eq!(section["microphones"][0]["name"], REDACTED);
         assert_eq!(section["microphones"][0]["device_path"], REDACTED);
@@ -1255,7 +1261,8 @@ mod tests {
 
     #[test]
     fn empty_camera_audios_stay_empty_arrays_not_null() {
-        let section = camera_audio_sections(&[], &[], &[], SerialPolicy::Suppress);
+        let section = camera_audio_sections(&[], &[], &[], SerialPolicy::Suppress)
+            .expect("section serializes");
         assert_eq!(section["cameras"], serde_json::json!([]));
         assert_eq!(section["microphones"], serde_json::json!([]));
         assert_eq!(section["headsets"], serde_json::json!([]));

@@ -319,12 +319,7 @@ impl G710Session {
                 // the cache return to the snapshot; the log keeps the
                 // failed step with what the device answered.
                 self.restore(&snapshot);
-                if let WriteError::ReadbackMismatch {
-                    id,
-                    written,
-                    read,
-                } = &error
-                {
+                if let WriteError::ReadbackMismatch { id, written, read } = &error {
                     self.log.push(SessionLogEntry {
                         id: *id,
                         payload: written.clone(),
@@ -583,7 +578,11 @@ mod tests {
     fn a_successful_run_keeps_the_device_at_the_new_state() {
         let mut session = G710Session::new(0);
         let snapshot = session.snapshot();
-        assert_eq!(session.device().snapshot(), snapshot.device, "pristine device");
+        assert_eq!(
+            session.device().snapshot(),
+            snapshot.device,
+            "pristine device"
+        );
         session
             .apply(&[
                 WriteIntent::GameMode(GameModeState::On),
