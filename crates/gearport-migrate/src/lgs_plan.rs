@@ -286,6 +286,22 @@ fn build(lgs_dir: &Path, detection: &LgsDetection) -> LgsPlanOutput {
             .errors
             .push(format!("дублирующиеся id в плане: {list:?}"));
     }
+    // --- duplicate targets: `sandbox::apply` отклоняет план, когда две
+    // цели пишут в один файл; строим защиту на стороне построителя, а не
+    // песочницы (ошибка видна до применения).
+    let mut seen_targets = std::collections::BTreeSet::new();
+    let mut dup_targets = std::collections::BTreeSet::new();
+    for item in &items {
+        if !seen_targets.insert(item.target.path.clone()) {
+            dup_targets.insert(item.target.path.clone());
+        }
+    }
+    if !dup_targets.is_empty() {
+        let list: Vec<String> = dup_targets.into_iter().collect();
+        diagnostics
+            .errors
+            .push(format!("дублирующиеся цели в плане: {list:?}"));
+    }
 
     let mut plan = empty_plan(detection);
     plan.items = items;
@@ -357,6 +373,9 @@ fn build_settings_items(json: &Value, sj_sha: &str, items: &mut Vec<PlanItem>) {
         }
     }
     // gameApplets[*].launch.type: deterministic id from the app key.
+    // Each applet gets its own target path: several applets must not share
+    // one target, or `sandbox::apply` rejects the plan as a duplicate
+    // target (the real LGS shape has 6+ applets).
     if let Some(ga) = json.get("gameApplets").and_then(Value::as_object) {
         let mut keys: Vec<&String> = ga.keys().collect();
         keys.sort();
@@ -367,15 +386,16 @@ fn build_settings_items(json: &Value, sj_sha: &str, items: &mut Vec<PlanItem>) {
             if json_get(&ga[appkey], "launch.type").is_none() {
                 continue;
             }
+            let tag = sha_prefix8(appkey.as_bytes());
             items.push(PlanItem {
-                id: format!("lgs-gameapplet-{}", sha_prefix8(appkey.as_bytes())),
+                id: format!("lgs-gameapplet-{tag}"),
                 source_ref: SourceRef {
                     kind: "lgs-json-path",
                     path: format!("settings.json:gameApplets[{appkey:?}].launch.type"),
                 },
                 target: TargetRef {
                     kind: "gearport-profile",
-                    path: "profile.json#game-applets".to_string(),
+                    path: format!("profile.json#game-applets/{tag}"),
                 },
                 shift_states: None,
                 sha256: sj_sha.to_string(),
@@ -490,7 +510,17 @@ fn build_profile_items(
         } else {
             &p.devicemodel
         };
+        // Each mode needs its own target path: the real G600 shape has
+        // modes with shiftstate 1/2/3, and sharing `dpi/{model}/reportrate`
+        // makes `sandbox::apply` reject the plan as duplicate targets.
+        let mut mode_idx = 0usize;
         for m in &p.modes {
+            mode_idx += 1;
+            let mode_key = if m.shiftstate.is_empty() {
+                format!("mode{mode_idx}")
+            } else {
+                m.shiftstate.clone()
+            };
             if !m.reportrate.is_empty() {
                 items.push(PlanItem {
                     id: format!("lgs-reportrate-{model}-{}", m.shiftstate),
@@ -503,7 +533,7 @@ fn build_profile_items(
                     },
                     target: TargetRef {
                         kind: "gearport-dpi",
-                        path: format!("dpi/{model}/reportrate"),
+                        path: format!("dpi/{model}/{mode_key}/reportrate"),
                     },
                     shift_states: None,
                     sha256: xsha.clone(),
@@ -521,7 +551,7 @@ fn build_profile_items(
                     },
                     target: TargetRef {
                         kind: "gearport-dpi",
-                        path: format!("dpi/{model}/levels"),
+                        path: format!("dpi/{model}/{mode_key}/levels"),
                     },
                     shift_states: None,
                     sha256: xsha.clone(),
@@ -1319,5 +1349,114 @@ mod tests {
         let value: Value = serde_json::from_str(&out.plan.to_json().unwrap()).unwrap();
         assert_eq!(sandbox::validate_plan(&value), Vec::<String>::new());
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    // Форма реального G710/G600-профиля (`docs/reports/e2e-migrate.log`,
+    // волна 19): 6 `gameApplets` + pointer с тремя `shiftstate`. Раньше
+    // план дублировал цели (`profile.json#game-applets` x6,
+    // `dpi/{model}/reportrate` x3, `dpi/{model}/levels` x3) и
+    // `sandbox::apply` отклонял его как `DuplicateTarget`.
+    const REAL_SETTINGS: &str = r#"{
+      "current_profile_id": "{00000000-0000-0000-0000-000000000001}",
+      "gameApplets": {
+        "C:|Program Files|Logitech Gaming Software|ArxApplets|Assetto Corsa|AssettoCorsaArxApplet.exe": { "id": "1", "launch": { "type": "never" } },
+        "C:|Program Files|Logitech Gaming Software|ArxApplets|Audio Visualizer|Audio_Visualizer_Arx_Applet.exe": { "id": "2", "launch": { "type": "always" } },
+        "C:|Program Files|Logitech Gaming Software|ArxApplets|Counter Strike - GO|CS_GO_Arx_Applet.exe": { "id": "3", "launch": { "type": "always" } },
+        "C:|Program Files|Logitech Gaming Software|ArxApplets|Discord|logitechg_discord.exe": { "id": "4", "launch": { "type": "always" } },
+        "C:|Program Files|Logitech Gaming Software|ArxApplets|Dota 2|Dota2ArxApplet.exe": { "id": "5", "launch": { "type": "always" } },
+        "C:|Program Files|Logitech Gaming Software|ArxApplets|Screen Sampler|ScreenSampler.exe": { "id": "6", "launch": { "type": "always" } }
+      },
+      "mainapp": { "autostart": true },
+      "profiler": { "defaultProfile": "{00000000-0000-0000-0000-000000000001}" }
+    }"#;
+
+    const REAL_XML: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+<profiles xmlns="http://www.logitech.com/Cassandra/2010.7/Profile">
+  <profile name="Real Profile" guid="{00000000-0000-0000-0000-000000000001}">
+    <pointers>
+      <pointer devicemodel="Logitech.Gaming.Mouse.G600">
+        <mode shiftstate="1">
+          <reportrate rate="500"/>
+          <dpitable syncxy="true">
+            <dpi x="400" y="400" enabled="true"/>
+          </dpitable>
+        </mode>
+        <mode shiftstate="2">
+          <reportrate rate="500"/>
+          <dpitable syncxy="true">
+            <dpi x="800" y="800" enabled="true"/>
+          </dpitable>
+        </mode>
+        <mode shiftstate="3">
+          <reportrate rate="1000"/>
+          <dpitable syncxy="true">
+            <dpi x="1600" y="1600" enabled="true"/>
+          </dpitable>
+        </mode>
+      </pointer>
+    </pointers>
+  </profile>
+</profiles>"#;
+
+    #[test]
+    fn real_lgs_shape_has_unique_targets_and_applies() {
+        let dir = std::env::temp_dir().join(format!(
+            "gearport-migrate-lgsplan-realshape-{}",
+            std::process::id()
+        ));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(dir.join("profiles")).expect("dirs");
+        std::fs::write(dir.join("settings.json"), REAL_SETTINGS).expect("settings");
+        std::fs::write(
+            dir.join("profiles")
+                .join("{00000000-0000-0000-0000-000000000001}.xml"),
+            REAL_XML,
+        )
+        .expect("xml");
+
+        let detection = LgsDetection {
+            version: Some("9.04.49".to_string()),
+            ..LgsDetection::not_probed()
+        };
+        let out = build(&dir, &detection);
+        assert!(
+            out.diagnostics.errors.is_empty(),
+            "{:?}",
+            out.diagnostics.errors
+        );
+
+        // Каждая цель уникальна: дубли отклоняет `sandbox::apply`.
+        let targets: std::collections::BTreeSet<&str> = out
+            .plan
+            .items
+            .iter()
+            .map(|i| i.target.path.as_str())
+            .collect();
+        assert_eq!(targets.len(), out.plan.items.len(), "дубли целей");
+        let ids: std::collections::BTreeSet<&str> =
+            out.plan.items.iter().map(|i| i.id.as_str()).collect();
+        assert_eq!(ids.len(), out.plan.items.len(), "дубли id");
+
+        // План проходит валидацию §3 и реально применяется песочницей.
+        let value: Value = serde_json::from_str(&out.plan.to_json().unwrap()).unwrap();
+        assert_eq!(sandbox::validate_plan(&value), Vec::<String>::new());
+        let sandbox_dir = std::env::temp_dir().join(format!(
+            "gearport-migrate-lgsplan-realshape-sandbox-{}",
+            std::process::id()
+        ));
+        std::fs::remove_dir_all(&sandbox_dir).ok();
+        let plan_file = dir.join("plan.json");
+        std::fs::write(&plan_file, out.plan.to_json().unwrap()).expect("plan file");
+        let report =
+            sandbox::apply_sandbox(&plan_file, &sandbox_dir, &sandbox::ApplyOptions::default())
+                .expect("apply real-shape plan");
+        assert!(report.ok, "{report:?}");
+        assert!(report.failed.is_empty(), "{:?}", report.failed);
+        assert_eq!(
+            report.written.len() + report.skipped.len(),
+            out.plan.items.len()
+        );
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::remove_dir_all(&sandbox_dir).ok();
     }
 }
