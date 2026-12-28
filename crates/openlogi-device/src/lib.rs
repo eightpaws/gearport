@@ -28,6 +28,7 @@ pub mod pairing;
 pub mod replay;
 pub mod reprog_controls;
 pub mod session;
+pub mod slots;
 pub mod thumbwheel;
 pub mod write;
 
@@ -74,6 +75,7 @@ pub use session::keyboard::{
     GamingWanted, KeyboardWanted, RESERVED_KEYBOARD_CONTROLS, is_reserved_keyboard_control,
     run_keyboard_capture_session,
 };
+pub use slots::{ReceiverSlot, SlotsError, list_receiver_slots};
 pub use write::{
     ButtonSpyError, ButtonSpyWatch, DisableKeysMask, DisableKeysState, Dpi, DpiCapabilities,
     DpiInfo, DpiLed, DpiTarget, EasySwitchHosts, EasySwitchSlot, FeatureEntry, FirmwareEntity,
