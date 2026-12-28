@@ -19,9 +19,13 @@
 //! payload bytes for the set directions of features 6, 8, 9 and the `0x0305`
 //! report, and a simulated session that plans and verifies those bytes against
 //! an in-memory stand-in - so a call site can log, inspect, or test what it
-//! would send without sending anything. Nothing here opens a HID handle,
-//! queues a write, or otherwise touches the device; the layouts
-//! stay `[hypothesis]` until the USBPcap capture (g710-hidpp10-ids.md,
+//! would send without sending anything.
+//!
+//! [`crate::live`] is the one piece that touches hardware, and it is read-only:
+//! [`crate::probe_g710_live`] opens the connected G710+ on Windows, GETs the
+//! LED, backlight and game-mode feature reports, and closes the handle - no
+//! write, ever. Everything else here queues no write and opens no handle; the
+//! layouts stay `[hypothesis]` until the USBPcap capture (g710-hidpp10-ids.md,
 //! section 5) confirms them.
 //!
 //! Types marked `[hypothesis]` in their docs carry a documented guess
@@ -34,6 +38,7 @@ mod encode;
 mod error;
 mod events;
 mod game_mode;
+pub mod live;
 mod led;
 mod mapping;
 mod record;
@@ -49,6 +54,7 @@ pub use error::LegacyError;
 pub use events::{Key3Event, Report3};
 pub use game_mode::{GAME_MODE_REPORT_LEN, GameModeState, decode_game_mode};
 pub use led::{LedBits, MKeyState, decode_leds};
+pub use live::{G710LiveError, G710LiveFrame, G710LiveSnapshot, probe_g710_live};
 pub use mapping::{GKeyMapping, MIRROR_DISABLE_LEN, decode_gkey_mapping, is_mirror_disabled};
 pub use record::{
     FEATURE_ID_BACKLIGHT, FEATURE_ID_GKEY_MAPPING, FEATURE_ID_LEDS, G710Record,
