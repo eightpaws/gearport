@@ -15,6 +15,7 @@ mod input_monitoring;
 pub mod light;
 pub mod list;
 pub mod migrate;
+pub mod receiver;
 pub mod snapshot;
 
 #[derive(Debug, Subcommand)]
@@ -47,6 +48,9 @@ pub enum Command {
     /// Read-only detection of the Logitech sources Gearport migrates from.
     #[command(subcommand)]
     Migrate(migrate::MigrateCmd),
+    /// Inspect the receivers: their live pairing slots, read-only.
+    #[command(subcommand)]
+    Receiver(receiver::ReceiverCmd),
 }
 
 impl Command {
@@ -70,6 +74,7 @@ impl Command {
             Self::Fixture(cmd) => cmd.run().await?,
             Self::Light(cmd) => cmd.run().await?,
             Self::Migrate(cmd) => return cmd.run(),
+            Self::Receiver(cmd) => cmd.run().await?,
         }
         Ok(ExitCode::SUCCESS)
     }
