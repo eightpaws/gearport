@@ -111,13 +111,12 @@ fn run(cli: &Cli) -> anyhow::Result<ExitCode> {
             }
         }
         Command::Plan { db, json } => {
-            let db = match db {
-                Some(path) => path.clone(),
-                None => {
-                    let local = std::env::var_os("LOCALAPPDATA")
-                        .context("LOCALAPPDATA is not set; G HUB exists only on Windows")?;
-                    PathBuf::from(local).join("LGHUB").join("settings.db")
-                }
+            let db = if let Some(path) = db {
+                path.clone()
+            } else {
+                let local = std::env::var_os("LOCALAPPDATA")
+                    .context("LOCALAPPDATA is not set; G HUB exists only on Windows")?;
+                PathBuf::from(local).join("LGHUB").join("settings.db")
             };
             let plan = plan::plan(&db);
             if *json {

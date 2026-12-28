@@ -240,11 +240,7 @@ impl ApplyReport {
     /// Код выхода §7: 0 - успех, 5 - частичная запись.
     #[must_use]
     pub const fn exit_code(&self) -> u8 {
-        if self.failed.is_empty() {
-            0
-        } else {
-            5
-        }
+        if self.failed.is_empty() { 0 } else { 5 }
     }
 }
 
@@ -284,11 +280,7 @@ impl VerifyReport {
     /// Код выхода §7: 0 - успех, 6 - sha256 не совпал.
     #[must_use]
     pub const fn exit_code(&self) -> u8 {
-        if self.ok {
-            0
-        } else {
-            6
-        }
+        if self.ok { 0 } else { 6 }
     }
 }
 
@@ -337,11 +329,7 @@ impl RollbackReport {
     /// Код выхода §7: 0 - успех, 6 - бэкап не совпал.
     #[must_use]
     pub const fn exit_code(&self) -> u8 {
-        if self.ok {
-            0
-        } else {
-            6
-        }
+        if self.ok { 0 } else { 6 }
     }
 }
 
@@ -377,12 +365,9 @@ struct PlanItem<'a> {
 /// Пункт плана, извлечённый из валидированного JSON (ошибка - только
 /// если [`validate_plan`] пропустил структурный брак).
 fn extracted_items(plan: &Value) -> Result<Vec<PlanItem<'_>>, SandboxError> {
-    let arr = plan
-        .get("items")
-        .and_then(Value::as_array)
-        .ok_or_else(|| {
-            SandboxError::InvalidPlan(vec!["нет items[] (внутренняя ошибка)".to_owned()])
-        })?;
+    let arr = plan.get("items").and_then(Value::as_array).ok_or_else(|| {
+        SandboxError::InvalidPlan(vec!["нет items[] (внутренняя ошибка)".to_owned()])
+    })?;
     let mut out = Vec::with_capacity(arr.len());
     for (n, value) in arr.iter().enumerate() {
         let id = value
@@ -390,7 +375,9 @@ fn extracted_items(plan: &Value) -> Result<Vec<PlanItem<'_>>, SandboxError> {
             .and_then(Value::as_str)
             .map(str::to_owned)
             .ok_or_else(|| {
-                SandboxError::InvalidPlan(vec![format!("items[{n}]: нет поля id (внутренняя ошибка)")])
+                SandboxError::InvalidPlan(vec![format!(
+                    "items[{n}]: нет поля id (внутренняя ошибка)"
+                )])
             })?;
         let target_path = value
             .get("target")
@@ -436,7 +423,14 @@ pub fn validate_plan(plan: &Value) -> Vec<String> {
         "backup",
         "crosschecks",
     ];
-    const REQUIRED_TOP: [&str; 6] = ["schema_version", "kind", "built_at", "source", "items", "backup"];
+    const REQUIRED_TOP: [&str; 6] = [
+        "schema_version",
+        "kind",
+        "built_at",
+        "source",
+        "items",
+        "backup",
+    ];
     let mut errs = vec![];
     let Some(obj) = plan.as_object() else {
         return vec!["план не JSON-объект".to_owned()];
@@ -463,11 +457,7 @@ pub fn validate_plan(plan: &Value) -> Vec<String> {
         errs.push(format!("Нет обязательных полей: {sorted:?}"));
         return errs;
     }
-    if obj
-        .get("schema_version")
-        .and_then(Value::as_u64)
-        != Some(u64::from(PLAN_SCHEMA_VERSION))
-    {
+    if obj.get("schema_version").and_then(Value::as_u64) != Some(u64::from(PLAN_SCHEMA_VERSION)) {
         errs.push(format!("schema_version != {PLAN_SCHEMA_VERSION}"));
     }
     if obj["kind"].as_str() != Some(PLAN_KIND) {
@@ -504,7 +494,11 @@ pub fn validate_plan(plan: &Value) -> Vec<String> {
                 }
                 _ => errs.push(format!("{prefix}: id - непустая строка")),
             }
-            match item.get("source_ref").and_then(|s| s.get("kind")).and_then(Value::as_str) {
+            match item
+                .get("source_ref")
+                .and_then(|s| s.get("kind"))
+                .and_then(Value::as_str)
+            {
                 Some(k) if SOURCE_REF_KINDS.contains(&k) => {}
                 _ => errs.push(format!(
                     "{prefix}: source_ref.kind - одно из {SOURCE_REF_KINDS:?}"
@@ -518,7 +512,11 @@ pub fn validate_plan(plan: &Value) -> Vec<String> {
             {
                 errs.push(format!("{prefix}: source_ref.path - строка"));
             }
-            match item.get("target").and_then(|t| t.get("kind")).and_then(Value::as_str) {
+            match item
+                .get("target")
+                .and_then(|t| t.get("kind"))
+                .and_then(Value::as_str)
+            {
                 Some(k) if TARGET_KINDS.contains(&k) => {}
                 _ => errs.push(format!("{prefix}: target.kind - одно из {TARGET_KINDS:?}")),
             }
@@ -715,7 +713,7 @@ pub(crate) fn resolve_target(sandbox: &Path, rel: &str) -> Result<PathBuf, Sandb
             Component::CurDir => {}
             Component::Normal(part) => current.push(part),
             Component::Prefix(_) | Component::RootDir => {
-                return Err(SandboxError::BadTarget(rel.to_owned()))
+                return Err(SandboxError::BadTarget(rel.to_owned()));
             }
         }
     }
@@ -760,7 +758,9 @@ pub(crate) fn sha256_file(path: &Path) -> Result<String, SandboxError> {
 }
 
 fn is_sha256(s: &str) -> bool {
-    s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    s.len() == 64
+        && s.bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
 }
 
 /// Детерминированное содержимое целевого файла из данных плана
@@ -770,10 +770,7 @@ fn item_content(item: &PlanItem<'_>, plan_sha: &str) -> Vec<u8> {
     target.insert("item_id".to_owned(), Value::String(item.id.clone()));
     target.insert(
         "source_ref".to_owned(),
-        item.value
-            .get("source_ref")
-            .cloned()
-            .unwrap_or(Value::Null),
+        item.value.get("source_ref").cloned().unwrap_or(Value::Null),
     );
     target.insert(
         "target_kind".to_owned(),
@@ -783,12 +780,14 @@ fn item_content(item: &PlanItem<'_>, plan_sha: &str) -> Vec<u8> {
             .cloned()
             .unwrap_or(Value::Null),
     );
-    target.insert("source_sha256".to_owned(), Value::String(item.sha256.clone()));
+    target.insert(
+        "source_sha256".to_owned(),
+        Value::String(item.sha256.clone()),
+    );
     target.insert("plan_sha256".to_owned(), Value::String(plan_sha.to_owned()));
     let mut doc = serde_json::Map::new();
     doc.insert("gearport-sandbox-target".to_owned(), Value::Object(target));
-    let text = serde_json::to_string_pretty(&Value::Object(doc))
-        .unwrap_or_default();
+    let text = serde_json::to_string_pretty(&Value::Object(doc)).unwrap_or_default();
     format!("{text}\n").into_bytes()
 }
 
@@ -812,8 +811,8 @@ pub(crate) fn write_state(sandbox: &Path, state: &StateFile) -> Result<(), Sandb
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    let text = serde_json::to_string_pretty(state)
-        .map_err(|e| SandboxError::Serialize(e.to_string()))?;
+    let text =
+        serde_json::to_string_pretty(state).map_err(|e| SandboxError::Serialize(e.to_string()))?;
     fs::write(path, format!("{text}\n")).map_err(SandboxError::Io)?;
     Ok(())
 }
@@ -824,9 +823,8 @@ pub(crate) fn read_state(sandbox: &Path) -> Result<StateFile, SandboxError> {
         return Err(SandboxError::MissingState(path));
     }
     let bytes = fs::read(&path)?;
-    serde_json::from_slice(&bytes).map_err(|e| {
-        SandboxError::BadState(format!("{}: {e}", path.display()))
-    })
+    serde_json::from_slice(&bytes)
+        .map_err(|e| SandboxError::BadState(format!("{}: {e}", path.display())))
 }
 
 /// Бэкап существующего файла (байт-в-байт) или `.absent`-маркер.
@@ -836,10 +834,9 @@ fn backup_existing(
     bdir: &Path,
     n: usize,
 ) -> Result<(Option<PathBuf>, bool), SandboxError> {
-    let name = target.file_name().map_or_else(
-        || format!("item-{n}"),
-        |s| s.to_string_lossy().into_owned(),
-    );
+    let name = target
+        .file_name()
+        .map_or_else(|| format!("item-{n}"), |s| s.to_string_lossy().into_owned());
     fs::create_dir_all(bdir)?;
     if target.is_file() {
         let dst = bdir.join(format!("{n}-{name}"));
@@ -873,8 +870,8 @@ pub fn apply_sandbox(
         path: plan_file.display().to_string(),
         source: e,
     })?;
-    let plan: Value = serde_json::from_slice(&plan_bytes)
-        .map_err(|e| SandboxError::NotJson(e.to_string()))?;
+    let plan: Value =
+        serde_json::from_slice(&plan_bytes).map_err(|e| SandboxError::NotJson(e.to_string()))?;
     let errs = validate_plan(&plan);
     if !errs.is_empty() {
         return Err(SandboxError::InvalidPlan(errs));
@@ -982,10 +979,7 @@ pub fn apply_sandbox(
                     path: item.target_path.clone(),
                     sha256: content_sha.clone(),
                 });
-                let backup_sha = backup
-                    .as_ref()
-                    .map(|b| sha256_file(b))
-                    .transpose()?;
+                let backup_sha = backup.as_ref().map(|b| sha256_file(b)).transpose()?;
                 state_items.insert(
                     item.id.clone(),
                     StateItem {
@@ -1019,7 +1013,11 @@ pub fn apply_sandbox(
         }
     }
 
-    let status = if failed.is_empty() { "applied" } else { "partial" };
+    let status = if failed.is_empty() {
+        "applied"
+    } else {
+        "partial"
+    };
     let state = StateFile {
         kind: "gearport-sandbox-apply-state".to_owned(),
         plan_sha256: plan_sha.clone(),
@@ -1076,8 +1074,8 @@ fn write_report(sandbox: &Path, report: &ApplyReport) -> Result<(), SandboxError
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    let text = serde_json::to_string_pretty(report)
-        .map_err(|e| SandboxError::Serialize(e.to_string()))?;
+    let text =
+        serde_json::to_string_pretty(report).map_err(|e| SandboxError::Serialize(e.to_string()))?;
     fs::write(path, format!("{text}\n")).map_err(SandboxError::Io)?;
     Ok(())
 }
@@ -1389,11 +1387,7 @@ mod tests {
 
     fn demo_paths(tag: &str) -> (PathBuf, PathBuf, PathBuf) {
         let root = temp_root(tag);
-        (
-            root.join("plan.json"),
-            root.join("sandbox"),
-            root,
-        )
+        (root.join("plan.json"), root.join("sandbox"), root)
     }
 
     fn write_demo_plan(path: &Path) {
@@ -1567,10 +1561,9 @@ mod tests {
         for entry in &report.written {
             assert!(sandbox.join(&entry.path).is_file(), "файл {}", entry.path);
         }
-        let state: StateFile = serde_json::from_slice(
-            &fs::read(state_path(&sandbox)).expect("прочитать состояние"),
-        )
-        .expect("десериализовать состояние");
+        let state: StateFile =
+            serde_json::from_slice(&fs::read(state_path(&sandbox)).expect("прочитать состояние"))
+                .expect("десериализовать состояние");
         assert_eq!(state.status, "applied");
         assert!(report_path(&sandbox).is_file());
     }
@@ -1581,13 +1574,18 @@ mod tests {
         write_demo_plan(&plan_file);
         apply_sandbox(&plan_file, &sandbox, &fresh_options()).expect("первый apply");
         let read_targets = |sandbox: &Path| -> Vec<Vec<u8>> {
-            ["profiles/main/profile.json", "profiles/main/dpi.json", "settings/autostart.json"]
-                .iter()
-                .map(|p| fs::read(sandbox.join(p)).expect("целевой файл"))
-                .collect()
+            [
+                "profiles/main/profile.json",
+                "profiles/main/dpi.json",
+                "settings/autostart.json",
+            ]
+            .iter()
+            .map(|p| fs::read(sandbox.join(p)).expect("целевой файл"))
+            .collect()
         };
         let before = read_targets(&sandbox);
-        let report = apply_sandbox(&plan_file, &sandbox, &fresh_options()).expect("повторный apply");
+        let report =
+            apply_sandbox(&plan_file, &sandbox, &fresh_options()).expect("повторный apply");
         assert!(report.ok);
         assert!(report.written.is_empty());
         assert_eq!(report.skipped.len(), 3);
@@ -1605,11 +1603,7 @@ mod tests {
         assert!(report.ok);
         assert_eq!(report.checked, 3);
         assert_eq!(report.exit_code(), 0);
-        fs::write(
-            sandbox.join("profiles/main/profile.json"),
-            "garbage",
-        )
-        .expect("испортить файл");
+        fs::write(sandbox.join("profiles/main/profile.json"), "garbage").expect("испортить файл");
         let report = verify_sandbox(&sandbox).expect("verify после порчи");
         assert!(!report.ok);
         assert_eq!(report.exit_code(), 6);
@@ -1644,15 +1638,12 @@ mod tests {
     fn duplicate_target_paths_rejected() {
         let (plan_file, sandbox, _root) = demo_paths("dup");
         let mut plan = demo_plan();
-        plan["items"]
-            .as_array_mut()
-            .unwrap()
-            .push(json!({
-                "id": "dup",
-                "source_ref": { "kind": "ghub-json-path", "path": "profiles.profiles[0]" },
-                "target": { "kind": "gearport-profile", "path": "profiles/main/profile.json" },
-                "sha256": sha256_bytes(b"dup"),
-            }));
+        plan["items"].as_array_mut().unwrap().push(json!({
+            "id": "dup",
+            "source_ref": { "kind": "ghub-json-path", "path": "profiles.profiles[0]" },
+            "target": { "kind": "gearport-profile", "path": "profiles/main/profile.json" },
+            "sha256": sha256_bytes(b"dup"),
+        }));
         fs::write(
             &plan_file,
             serde_json::to_vec_pretty(&plan).expect("сериализовать"),
@@ -1706,7 +1697,10 @@ mod tests {
         write_demo_plan(&plan_file);
         apply_sandbox(&plan_file, &sandbox, &fresh_options()).expect("apply");
         let plan_sha = plan_sha_of(&plan_file);
-        let bdir = sandbox.join(SANDBOX_SUBDIR).join(BACKUPS_SUBDIR).join(plan_sha);
+        let bdir = sandbox
+            .join(SANDBOX_SUBDIR)
+            .join(BACKUPS_SUBDIR)
+            .join(plan_sha);
         let markers = fs::read_dir(&bdir)
             .expect("каталог бэкапов")
             .filter_map(Result::ok)
@@ -1717,7 +1711,10 @@ mod tests {
 
     #[test]
     fn iso8601_roundtrip_and_offsets() {
-        assert_eq!(parse_iso8601_epoch("2026-12-28T00:00:00Z").unwrap(), 1_798_416_000);
+        assert_eq!(
+            parse_iso8601_epoch("2026-12-28T00:00:00Z").unwrap(),
+            1_798_416_000
+        );
         assert_eq!(
             parse_iso8601_epoch("2026-12-28T03:00:00+03:00").unwrap(),
             1_798_416_000
@@ -1728,10 +1725,7 @@ mod tests {
         );
         assert!(parse_iso8601_epoch("2026-13-28T00:00:00Z").is_none());
         assert!(parse_iso8601_epoch("2026-12-28T25:00:00Z").is_none());
-        assert_eq!(
-            epoch_to_iso8601(1_798_416_000),
-            "2026-12-28T00:00:00Z"
-        );
+        assert_eq!(epoch_to_iso8601(1_798_416_000), "2026-12-28T00:00:00Z");
     }
 
     #[test]

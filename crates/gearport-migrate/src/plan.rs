@@ -317,10 +317,10 @@ pub fn parse_slot(slot_id: &str) -> Option<(String, String, Vec<String>)> {
         .map(str::to_string)
         .collect();
     // The regex permits only [a-z0-9_] in the modifiers tail.
-    if modifiers
-        .iter()
-        .any(|m| !m.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()))
-    {
+    if modifiers.iter().any(|m| {
+        !m.chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+    }) {
         return None;
     }
     Some((device.to_string(), control.to_string(), modifiers))
@@ -400,7 +400,8 @@ pub fn plan(db_path: &Path) -> MigrationPlan {
     let mut db = match Db::open(db_path) {
         Ok(db) => db,
         Err(e) => {
-            plan.errors.push(format!("не удалось открыть read-only: {e}"));
+            plan.errors
+                .push(format!("не удалось открыть read-only: {e}"));
             return plan;
         }
     };
@@ -425,10 +426,10 @@ pub fn plan(db_path: &Path) -> MigrationPlan {
         .cloned()
         .collect();
     not_whitelisted.sort();
-    plan.tables_used = used.clone();
+    let has_data = used.iter().any(|t| t == "data");
+    plan.tables_used = used;
     plan.tables_not_whitelisted = not_whitelisted;
-
-    if !used.iter().any(|t| t == "data") {
+    if !has_data {
         plan.errors.push("в БД нет таблицы 'data'".to_string());
         return plan;
     }
@@ -445,142 +446,156 @@ pub fn plan(db_path: &Path) -> MigrationPlan {
         }
     };
 
-    let doc: Value = match serde_json::from_slice(&blob) {
-        Ok(doc) => doc,
-        Err(_) => {
-            plan.errors
-                .push("data.file не JSON, план не строится".to_string());
-            return plan;
-        }
+    let Ok(doc) = serde_json::from_slice::<Value>(&blob) else {
+        plan.errors
+            .push("data.file не JSON, план не строится".to_string());
+        return plan;
     };
 
     // devices/known -> device plans, secrets masked (never copied verbatim).
-    if let Some(known) = doc
-        .get("devices/known")
-        .and_then(|v| v.get("knownList"))
-        .and_then(Value::as_array)
-    {
-        for entry in known {
-            let Some(obj) = entry.as_object() else {
-                continue;
-            };
-            let mut dev = DevicePlan::new();
-            for field in DEVICE_FIELD_WHITELIST {
-                let Some(value) = obj.get(field) else {
-                    continue;
-                };
-                if name_is_secret(field) {
-                    dev.insert(field.to_string(), Value::String(mask_value(value)));
-                } else {
-                    dev.insert(field.to_string(), value.clone());
-                }
-            }
-            let kind = obj.get("type").and_then(Value::as_str).unwrap_or("");
-            dev.insert(
-                "plan_type".to_string(),
-                Value::String(if kind == "MOUSE" {
-                    "MOUSE (lightspeed)".to_string()
-                } else if kind.is_empty() {
-                    "unknown".to_string()
-                } else {
-                    // Прочие классы (KEYBOARD, ...) не теряются: класс
-                    // разъезжается дословно, иначе клавиатура приедет
-                    // как "unknown" и потеряет узнаваемость (WP7
-                    // roundtrip, G710).
-                    kind.to_string()
-                }),
-            );
-            dev.insert(
-                "gearport_device_hint".to_string(),
-                obj.get("modelId").cloned().unwrap_or(Value::Null),
-            );
-            plan.devices.push(dev);
-        }
-    }
+    plan.devices = device_plans(&doc);
 
     // profiles -> profile plans + assignment mapping.
     let cards_index: Vec<String> = doc
         .get("cards")
         .and_then(|v| v.get("cards"))
         .and_then(Value::as_array)
-        .map(|cards| {
+        .map_or_default(|cards| {
             cards
                 .iter()
                 .filter_map(|c| c.get("id").and_then(Value::as_str).map(str::to_string))
                 .collect()
-        })
-        .unwrap_or_default();
+        });
+    let (profiles, unmapped) = profile_plans(&doc, &cards_index);
+    plan.profiles = profiles;
+    plan.unmapped_assignments = unmapped;
 
-    if let Some(profiles) = doc
+    plan.ok = true;
+    plan
+}
+
+/// `devices/known.knownList` entries -> [`DevicePlan`]s with secrets masked
+/// (never copied verbatim).
+fn device_plans(doc: &Value) -> Vec<DevicePlan> {
+    let mut devices = Vec::new();
+    let Some(known) = doc
+        .get("devices/known")
+        .and_then(|v| v.get("knownList"))
+        .and_then(Value::as_array)
+    else {
+        return devices;
+    };
+    for entry in known {
+        let Some(obj) = entry.as_object() else {
+            continue;
+        };
+        let mut dev = DevicePlan::new();
+        for field in DEVICE_FIELD_WHITELIST {
+            let Some(value) = obj.get(field) else {
+                continue;
+            };
+            if name_is_secret(field) {
+                dev.insert(field.to_string(), Value::String(mask_value(value)));
+            } else {
+                dev.insert(field.to_string(), value.clone());
+            }
+        }
+        let kind = obj.get("type").and_then(Value::as_str).unwrap_or("");
+        dev.insert(
+            "plan_type".to_string(),
+            Value::String(if kind == "MOUSE" {
+                "MOUSE (lightspeed)".to_string()
+            } else if kind.is_empty() {
+                "unknown".to_string()
+            } else {
+                // Прочие классы (KEYBOARD, ...) не теряются: класс
+                // разъезжается дословно, иначе клавиатура приедет
+                // как "unknown" и потеряет узнаваемость (WP7
+                // roundtrip, G710).
+                kind.to_string()
+            }),
+        );
+        dev.insert(
+            "gearport_device_hint".to_string(),
+            obj.get("modelId").cloned().unwrap_or(Value::Null),
+        );
+        devices.push(dev);
+    }
+    devices
+}
+
+/// `profiles.profiles` entries -> [`ProfilePlan`]s plus the slot ids that
+/// could not be mapped onto Gearport controls.
+fn profile_plans(doc: &Value, cards_index: &[String]) -> (Vec<ProfilePlan>, Vec<String>) {
+    let mut profiles = Vec::new();
+    let mut unmapped = Vec::new();
+    let Some(profile_list) = doc
         .get("profiles")
         .and_then(|v| v.get("profiles"))
         .and_then(Value::as_array)
-    {
-        for p in profiles {
-            let mut entry = ProfilePlan {
-                id: p.get("id").and_then(Value::as_str).map(str::to_string),
-                name: p.get("name").and_then(Value::as_str).map(str::to_string),
-                application_id: p
-                    .get("applicationId")
-                    .and_then(Value::as_str)
-                    .map(str::to_string),
-                active_for_application: p.get("activeForApplication").and_then(Value::as_bool),
-                assignments: Vec::new(),
-            };
-            if let Some(assignments) = p.get("assignments").and_then(Value::as_array) {
-                for a in assignments {
-                    let slot = a.get("slotId").and_then(Value::as_str).map(str::to_string);
-                    let card_id = a.get("cardId").and_then(Value::as_str).map(str::to_string);
-                    let card_in_db = card_id.as_ref().is_some_and(|id| cards_index.contains(id));
-                    let parsed = slot.as_deref().and_then(parse_slot);
-                    let mut item = AssignmentPlan {
-                        slot_id: slot.clone(),
-                        card_id,
-                        card_in_db,
-                        gearport_control: String::new(),
-                        confidence: String::new(),
-                        modifiers: None,
-                        reason: None,
-                    };
-                    if let Some((_device, control, mods)) = parsed {
-                        if !mods.is_empty() {
-                            item.modifiers = Some(mods.clone());
+    else {
+        return (profiles, unmapped);
+    };
+    for p in profile_list {
+        let mut entry = ProfilePlan {
+            id: p.get("id").and_then(Value::as_str).map(str::to_string),
+            name: p.get("name").and_then(Value::as_str).map(str::to_string),
+            application_id: p
+                .get("applicationId")
+                .and_then(Value::as_str)
+                .map(str::to_string),
+            active_for_application: p.get("activeForApplication").and_then(Value::as_bool),
+            assignments: Vec::new(),
+        };
+        if let Some(assignments) = p.get("assignments").and_then(Value::as_array) {
+            for a in assignments {
+                let slot = a.get("slotId").and_then(Value::as_str).map(str::to_string);
+                let card_id = a.get("cardId").and_then(Value::as_str).map(str::to_string);
+                let card_in_db = card_id.as_ref().is_some_and(|id| cards_index.contains(id));
+                let parsed = slot.as_deref().and_then(parse_slot);
+                let mut item = AssignmentPlan {
+                    slot_id: slot.clone(),
+                    card_id,
+                    card_in_db,
+                    gearport_control: String::new(),
+                    confidence: String::new(),
+                    modifiers: None,
+                    reason: None,
+                };
+                if let Some((_device, control, mods)) = parsed {
+                    if !mods.is_empty() {
+                        item.modifiers = Some(mods.clone());
+                    }
+                    if let Some((_, mapping)) = SLOT_BUTTON_MAP.iter().find(|(k, _)| *k == control)
+                    {
+                        item.gearport_control = mapping.target.to_string();
+                        item.confidence = mapping.confidence.to_string();
+                        if !mapping.reason.is_empty() {
+                            item.reason = Some(mapping.reason.to_string());
                         }
-                        if let Some((_, mapping)) =
-                            SLOT_BUTTON_MAP.iter().find(|(k, _)| *k == control)
-                        {
-                            item.gearport_control = mapping.target.to_string();
-                            item.confidence = mapping.confidence.to_string();
-                            if !mapping.reason.is_empty() {
-                                item.reason = Some(mapping.reason.to_string());
-                            }
-                        } else if control == "mouse" && mods == ["settings"] {
-                            item.gearport_control =
-                                "NOT-A-BINDING (настройка устройства)".to_string();
-                            item.confidence = "settings".to_string();
-                        } else {
-                            item.gearport_control = "UNPARSED".to_string();
-                            item.confidence = "unparsed".to_string();
-                            if let Some(slot) = &slot {
-                                plan.unmapped_assignments.push(slot.clone());
-                            }
-                        }
+                    } else if control == "mouse" && mods == ["settings"] {
+                        item.gearport_control = "NOT-A-BINDING (настройка устройства)".to_string();
+                        item.confidence = "settings".to_string();
                     } else {
                         item.gearport_control = "UNPARSED".to_string();
                         item.confidence = "unparsed".to_string();
                         if let Some(slot) = &slot {
-                            plan.unmapped_assignments.push(slot.clone());
+                            unmapped.push(slot.clone());
                         }
                     }
-                    entry.assignments.push(item);
+                } else {
+                    item.gearport_control = "UNPARSED".to_string();
+                    item.confidence = "unparsed".to_string();
+                    if let Some(slot) = &slot {
+                        unmapped.push(slot.clone());
+                    }
                 }
+                entry.assignments.push(item);
             }
-            plan.profiles.push(entry);
         }
+        profiles.push(entry);
     }
-
-    plan.ok = true;
-    plan
+    (profiles, unmapped)
 }
 
 /// Decode `SELECT file FROM data ORDER BY _id LIMIT 1` through the read-only
@@ -604,7 +619,7 @@ fn read_data_file(db: &mut Db) -> Result<Option<Vec<u8>>, crate::sqlite_ro::DbEr
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
 
     use serde_json::Value;
 
@@ -664,7 +679,7 @@ mod tests {
         .to_vec()
     }
 
-    fn write_db(dir: &PathBuf, blob: &[u8]) -> PathBuf {
+    fn write_db(dir: &Path, blob: &[u8]) -> PathBuf {
         let path = dir.join("settings.db");
         let db = test_db::build_db(512, blob);
         std::fs::write(&path, db).expect("write db");

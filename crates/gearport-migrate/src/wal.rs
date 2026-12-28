@@ -114,7 +114,10 @@ impl WalLog {
             });
             off += frame_len;
         }
-        Ok(Some(WalLog { frames, last_commit }))
+        Ok(Some(WalLog {
+            frames,
+            last_commit,
+        }))
     }
 
     /// Latest committed content of page `pgno`, when the WAL holds one.
@@ -252,7 +255,10 @@ mod tests {
         // Without a commit frame, no page is resolved (a reader sees only
         // committed transactions).
         let wal = test_wal(&[(2, 0, &page(7))], 4096, MAGIC_LE);
-        let dir = std::env::temp_dir().join(format!("gearport-migrate-wal-nocommit-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!(
+            "gearport-migrate-wal-nocommit-{}",
+            std::process::id()
+        ));
         std::fs::create_dir_all(&dir).expect("dir");
         let path = dir.join("settings.db-wal");
         std::fs::write(&path, &wal).expect("write wal");
@@ -272,7 +278,8 @@ mod tests {
         // after the 32-byte header plus one 24+4096 frame; salt-1 is at +8).
         let off = WAL_HEADER_LEN + (FRAME_HEADER_LEN + 4096) + 8;
         stale[off..off + 4].copy_from_slice(&0xdead_beefu32.to_be_bytes());
-        let dir = std::env::temp_dir().join(format!("gearport-migrate-wal-stale-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("gearport-migrate-wal-stale-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
         let path = dir.join("settings.db-wal");
         std::fs::write(&path, &stale).expect("write wal");
@@ -298,7 +305,8 @@ mod tests {
     fn bad_header_checksum_is_none() {
         let mut wal = test_wal(&[(2, 0, &page(1)), (1, 5, &page(2))], 4096, MAGIC_BE);
         wal[24] ^= 0xff;
-        let dir = std::env::temp_dir().join(format!("gearport-migrate-wal-badck-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("gearport-migrate-wal-badck-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
         let path = dir.join("settings.db-wal");
         std::fs::write(&path, &wal).expect("write wal");
@@ -310,7 +318,8 @@ mod tests {
     #[test]
     fn page_size_mismatch_is_an_error() {
         let wal = test_wal(&[(2, 0, &page(1)), (1, 5, &page(2))], 4096, MAGIC_LE);
-        let dir = std::env::temp_dir().join(format!("gearport-migrate-wal-ps-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("gearport-migrate-wal-ps-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
         let path = dir.join("settings.db-wal");
         std::fs::write(&path, &wal).expect("write wal");
@@ -324,7 +333,8 @@ mod tests {
         // The checksum word order follows the magic: build with BE magic and
         // read back the same pages.
         let wal = test_wal(&[(2, 0, &page(1)), (1, 5, &page(2))], 4096, MAGIC_BE);
-        let dir = std::env::temp_dir().join(format!("gearport-migrate-wal-be-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("gearport-migrate-wal-be-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
         let path = dir.join("settings.db-wal");
         std::fs::write(&path, &wal).expect("write wal");
