@@ -696,7 +696,10 @@ mod tests {
             slot_detail(&anonymous, SerialPolicy::Include),
             "device unit 287454020"
         );
-        assert_eq!(slot_detail(&anonymous, SerialPolicy::Redact), "device unit <redacted>");
+        assert_eq!(
+            slot_detail(&anonymous, SerialPolicy::Redact),
+            "device unit <redacted>"
+        );
     }
 
     /// The JSON projection masks `device_id` and `name` per policy: the
