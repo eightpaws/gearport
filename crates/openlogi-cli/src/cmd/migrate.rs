@@ -5,12 +5,16 @@
 //! (contract: `docs/specs/migrate-contract.md` §1.1, §1.2, Appendix A); this
 //! module only wires the CLI surface onto it. The report is read-only by
 //! construction — no file is written, and no secret value can reach the
-//! output ([`gearport_migrate::secrets`]). `migrate apply` и `migrate convert`
-//! — единственные пути записи, и оба пишут строго по пути из аргумента:
-//! `apply` — в песочницу ([`gearport_migrate::sandbox`]), `convert` — в файл
-//! `--out`; реальные конфиг-каталоги отклоняются до записи. Exit codes
-//! follow the contract §7: `0` — a source was found / a plan was built,
-//! `2` — ничего не установлено, `settings.db` не найден или путь отклонён.
+//! output ([`gearport_migrate::secrets`]). Запись: `apply` - в песочницу
+//! ([`gearport_migrate::sandbox`]), `convert` - в файл `--out` (под
+//! `--force` прежний файл сначала копируется в `<имя>.bak`), `rollback` -
+//! восстановление/удаление целей внутри песочницы по журналу
+//! `.gearport/manifest.json` ([`gearport_migrate::rollback_manifest`]);
+//! реальные конфиг-каталоги отклоняются до записи. Exit codes
+//! follow the contract §7: `0` - a source was found / a plan was built,
+//! `2` - нет источника, путь отклонён или состояние песочницы отсутствует,
+//! `4` - план истёк, `5` - частичная запись, `6` - `verify`/`rollback`
+//! обнаружили расхождение хэша.
 
 use std::{
     collections::BTreeMap,
@@ -28,7 +32,8 @@ use gearport_migrate::{
     detect::{DetectionReport, Source},
     lgs_plan,
     plan::{self, MigrationPlan},
-    sandbox::{self, ApplyOptions, ApplyReport, VerifyReport},
+    rollback_manifest::{self, STATUS_PARTIAL},
+    sandbox::{self, ApplyOptions, ApplyReport, RollbackReport, VerifyReport},
 };
 
 #[derive(Debug, Subcommand)]
@@ -42,6 +47,11 @@ pub enum MigrateCmd {
     Apply(ApplyArgs),
     /// Convert a MigrationPlan into a Gearport config (TOML) at `--out`.
     Convert(ConvertArgs),
+    /// Verify a sandboxed apply: файлы на месте и по хэшу (§1.4).
+    Verify(VerifyArgs),
+    /// Roll back a sandboxed apply по журналу `.gearport/manifest.json`
+    /// (§1.5).
+    Rollback(RollbackArgs),
 }
 
 #[derive(Debug, Args)]
@@ -116,6 +126,26 @@ pub struct ConvertArgs {
     pub json: bool,
 }
 
+#[derive(Debug, Args)]
+pub struct VerifyArgs {
+    /// Каталог песочницы, созданной `apply`.
+    #[arg(long)]
+    pub sandbox: PathBuf,
+    /// Печатать VerifyReport в JSON вместо текста.
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct RollbackArgs {
+    /// Каталог песочницы, созданной `apply`.
+    #[arg(long)]
+    pub sandbox: PathBuf,
+    /// Печатать RollbackReport в JSON вместо текста.
+    #[arg(long)]
+    pub json: bool,
+}
+
 impl MigrateCmd {
     /// Run the subcommand and report the process exit status.
     pub fn run(self) -> Result<ExitCode> {
@@ -124,6 +154,8 @@ impl MigrateCmd {
             Self::Plan(args) => plan_cmd(&args),
             Self::Apply(args) => apply_cmd(&args),
             Self::Convert(args) => convert_cmd(&args),
+            Self::Verify(args) => verify_cmd(&args),
+            Self::Rollback(args) => rollback_cmd(&args),
         }
     }
 }
@@ -267,6 +299,72 @@ fn apply_cmd(args: &ApplyArgs) -> Result<ExitCode> {
     }
 }
 
+/// `migrate verify`: сверяет результат применения в песочнице с
+/// состоянием ([`gearport_migrate::sandbox::verify_sandbox`], §1.4).
+/// Источники не читаются. Коды (§7): `0` - всё совпало, `6` -
+/// расхождение хэша, `2` - нет состояния песочницы/журнал повреждён.
+fn verify_cmd(args: &VerifyArgs) -> Result<ExitCode> {
+    match sandbox::verify_sandbox(&args.sandbox) {
+        Ok(report) => {
+            println!(
+                "{}",
+                render_verify(&report, args.json).context("render VerifyReport")?
+            );
+            Ok(ExitCode::from(report.exit_code()))
+        }
+        Err(e) => {
+            eprintln!("verify: {e}");
+            Ok(ExitCode::from(e.exit_code()))
+        }
+    }
+}
+
+/// `migrate rollback`: откатывает применение по журналу
+/// `.gearport/manifest.json` ([`gearport_migrate::rollback_manifest`],
+/// §1.5): байт-в-байт из бэкапов, удаление целей, которые до
+/// применения не существовали. Источники не читаются.
+///
+/// Волна 25 (находка `wave16-review`): статус `rolled_back`
+/// принимается как код 0 ТОЛЬКО когда `report.ok == true`. Сбойный
+/// откат (`ok == false`: бэкап не найден/не совпал) обязан выглядеть
+/// для оператора как ошибка (§7, код 6), а не как «успешно откачено».
+fn rollback_cmd(args: &RollbackArgs) -> Result<ExitCode> {
+    match rollback_manifest::rollback(&args.sandbox) {
+        Ok(report) => {
+            // волна16-находка: `rollback_manifest::rollback` переводит
+            // журнал в `rolled_back` даже при `ok=false` (бэкап
+            // удалён/не совпал), - повторный откат молчит, теряя
+            // файлы. Понижаем журнал до `partial`, пока откат не
+            // завершён (`STATUS_PARTIAL` - владелец статусов).
+            if !report.ok {
+                let mut manifest =
+                    rollback_manifest::read_manifest(&args.sandbox).context("read manifest")?;
+                STATUS_PARTIAL.clone_into(&mut manifest.status);
+                rollback_manifest::write_manifest(&args.sandbox, &manifest)
+                    .context("записать partial-статус журнала")?;
+            }
+            println!(
+                "{}",
+                render_rollback(&report, args.json).context("render RollbackReport")?
+            );
+            // §7: 0 - успех, 6 - бэкап не совпал (включая `ok=false`).
+            if !report.ok {
+                eprintln!(
+                    "rollback: откат не выполнен полностью - файлы не \
+                     восстановлены; ручная сверка {} .gearport/ обязательна",
+                    args.sandbox.display()
+                );
+            }
+            Ok(ExitCode::from(report.exit_code()))
+        }
+        Err(e) => {
+            eprintln!("rollback: {e}");
+            // §7: 2 - нет состояния/журнала; откат не начался.
+            Ok(ExitCode::from(e.exit_code()))
+        }
+    }
+}
+
 /// `migrate convert`: строит `MigrationPlan` из `settings.db`, конвертирует
 /// его в черновик конфига ([`gearport_migrate::convert`]) и пишет TOML в
 /// `--out`. Источник (`settings.db`) только читается; единственный
@@ -316,7 +414,10 @@ fn run_convert(pl: &MigrationPlan, out: &Path, force: bool, json: bool) -> Resul
 }
 
 /// Записывает TOML в `out`: атомарно, с отказом на уже существующий файл
-/// без `--force`. Родительский каталог создаётся при необходимости.
+/// без `--force`. Под `--force` прежний файл сначала копируется в
+/// `<имя>.bak` (пре-копия, находка `privacy-audit-final.md`: без неё
+/// перезапись теряла прежний черновик без следа). Родительский каталог
+/// создаётся при необходимости.
 fn write_output_atomically(path: &Path, toml: &str, force: bool) -> Result<()> {
     if !force
         && path
@@ -327,6 +428,20 @@ fn write_output_atomically(path: &Path, toml: &str, force: bool) -> Result<()> {
             "{} уже существует; перезапишите через --force (путь должен быть песочницей/аргументом)",
             path.display()
         );
+    }
+    if force
+        && path
+            .try_exists()
+            .context("не удалось проверить целевой путь")?
+    {
+        let backup = backup_path(path);
+        std::fs::copy(path, &backup).with_context(|| {
+            format!(
+                "не удалось создать пре-копию {} -> {}",
+                path.display(),
+                backup.display()
+            )
+        })?;
     }
     if let Some(parent) = path
         .parent()
@@ -344,6 +459,14 @@ fn write_output_atomically(path: &Path, toml: &str, force: bool) -> Result<()> {
         .commit()
         .with_context(|| format!("не удалось зафиксировать {}", path.display()))?;
     Ok(())
+}
+
+/// Путь пре-копии: `<имя файла>.bak` рядом с целевым файлом.
+fn backup_path(path: &Path) -> PathBuf {
+    let name = path
+        .file_name()
+        .map_or_else(|| "out".to_owned(), |n| n.to_string_lossy().into_owned());
+    path.with_file_name(format!("{name}.bak"))
 }
 
 /// Сводка конвертации для печати: JSON при `--json`, иначе компактный
@@ -450,6 +573,44 @@ fn render_verify(report: &VerifyReport, json: bool) -> Result<String> {
     } else {
         // §7: код 6 - sha256 не совпал.
         out.push_str("  FAILED (code 6)\n");
+    }
+    Ok(out)
+}
+
+/// Render the rollback result for stdout: pretty JSON with `--json`, a
+/// compact human summary otherwise. Статус `rolled_back` печатается
+/// только при `report.ok`; сбойный откат обязан выглядеть как ошибка
+/// (волна16-находка). Pure - the caller prints, so tests can assert on
+/// the text without touching a terminal.
+fn render_rollback(report: &RollbackReport, json: bool) -> Result<String> {
+    if json {
+        return serde_json::to_string_pretty(report).context("serialize RollbackReport");
+    }
+    let mut out = String::new();
+    out.push_str("openlogi migrate rollback\n");
+    if report.ok {
+        // Успех: состояние и журнал - `rolled_back`.
+        out.push_str("  status: rolled_back\n");
+    } else {
+        // §7: код 6 - бэкап не совпал; статус НЕ переведён.
+        out.push_str("  status: FAILED (code 6) - состояние НЕ переведено\n");
+    }
+    let _ = writeln!(out, "  restored: {}", report.restored.len());
+    for entry in &report.restored {
+        let _ = writeln!(out, "    {} -> {} [{}]", entry.id, entry.path, {
+            if entry.matches_backup {
+                "backup match"
+            } else {
+                "MISMATCH"
+            }
+        });
+        if let Some(error) = &entry.error {
+            let _ = writeln!(out, "      {error}");
+        }
+    }
+    let _ = writeln!(out, "  removed: {}", report.removed.len());
+    for entry in &report.removed {
+        let _ = writeln!(out, "    {} -> {}", entry.id, entry.path);
     }
     Ok(out)
 }
@@ -1442,6 +1603,315 @@ mod tests {
         let code = run_convert(&plan, &out, false, false).expect("run");
         assert_eq!(code, ExitCode::from(2), "§7: источник не найден - код 2");
         assert!(!out.exists(), "ошибка не должна писать файл");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    // === волна 25: verify / rollback / пре-копия / схема ===
+
+    /// [`openlogi_core::config::SCHEMA_VERSION`] - владелец номера
+    /// схемы формата; [`CONVERT_SCHEMA_VERSION`] обязан зеркалить его
+    /// (волна12-находка: дублируемое решение без стража).
+    #[test]
+    fn convert_schema_version_mirrors_openlogi_core_owner() {
+        assert_eq!(
+            CONVERT_SCHEMA_VERSION,
+            openlogi_core::config::SCHEMA_VERSION,
+            "CONVERT_SCHEMA_VERSION рассинхронизирован с владельцем схемы"
+        );
+    }
+
+    #[test]
+    fn migrate_verify_is_wired_into_the_command_tree() {
+        assert!(matches!(
+            parse(&["openlogi", "migrate", "verify", "--sandbox", "sbx",]),
+            Command::Migrate(MigrateCmd::Verify(_))
+        ));
+    }
+
+    #[test]
+    fn migrate_verify_defaults_to_plain_text() {
+        let Command::Migrate(MigrateCmd::Verify(args)) =
+            parse(&["openlogi", "migrate", "verify", "--sandbox", "sbx"])
+        else {
+            panic!("expected migrate verify");
+        };
+        assert_eq!(args.sandbox, PathBuf::from("sbx"));
+        assert!(!args.json);
+    }
+
+    #[test]
+    fn migrate_verify_requires_sandbox_and_discloses_flags() {
+        Harness::try_parse_from(["openlogi", "migrate", "verify"])
+            .expect_err("--sandbox обязателен");
+        let help = Harness::try_parse_from(["openlogi", "migrate", "verify", "--help"])
+            .expect_err("help exits without verifying");
+        let text = help.to_string();
+        assert!(text.contains("--sandbox"), "missing --sandbox: {text}");
+        assert!(text.contains("--json"), "missing --json: {text}");
+    }
+
+    #[test]
+    fn migrate_rollback_is_wired_into_the_command_tree() {
+        assert!(matches!(
+            parse(&["openlogi", "migrate", "rollback", "--sandbox", "sbx",]),
+            Command::Migrate(MigrateCmd::Rollback(_))
+        ));
+    }
+
+    #[test]
+    fn migrate_rollback_defaults_to_plain_text() {
+        let Command::Migrate(MigrateCmd::Rollback(args)) =
+            parse(&["openlogi", "migrate", "rollback", "--sandbox", "sbx"])
+        else {
+            panic!("expected migrate rollback");
+        };
+        assert_eq!(args.sandbox, PathBuf::from("sbx"));
+        assert!(!args.json);
+    }
+
+    #[test]
+    fn migrate_rollback_requires_sandbox_and_discloses_flags() {
+        Harness::try_parse_from(["openlogi", "migrate", "rollback"])
+            .expect_err("--sandbox обязателен");
+        let help = Harness::try_parse_from(["openlogi", "migrate", "rollback", "--help"])
+            .expect_err("help exits without rolling back");
+        let text = help.to_string();
+        assert!(text.contains("--sandbox"), "missing --sandbox: {text}");
+        assert!(text.contains("--json"), "missing --json: {text}");
+    }
+
+    #[test]
+    fn verify_run_after_apply_exits_zero() {
+        let root = temp_sandbox("verify-ok");
+        let plan = root.join("plan.json");
+        let sandbox = root.join("sandbox");
+        write_demo_plan(&plan);
+        let code = MigrateCmd::Apply(ApplyArgs {
+            plan: plan.clone(),
+            sandbox: sandbox.clone(),
+            force: false,
+            max_age: 24.0,
+            json: false,
+        })
+        .run()
+        .expect("apply run");
+        assert_eq!(code, ExitCode::SUCCESS);
+        let code = MigrateCmd::Verify(VerifyArgs {
+            sandbox: sandbox.clone(),
+            json: false,
+        })
+        .run()
+        .expect("verify run");
+        assert_eq!(code, ExitCode::SUCCESS, "§7: всё сошлось - код 0");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn verify_run_detects_corrupted_target_and_exits_six() {
+        let root = temp_sandbox("verify-corrupt");
+        let plan = root.join("plan.json");
+        let sandbox = root.join("sandbox");
+        write_demo_plan(&plan);
+        let code = MigrateCmd::Apply(ApplyArgs {
+            plan,
+            sandbox: sandbox.clone(),
+            force: false,
+            max_age: 24.0,
+            json: false,
+        })
+        .run()
+        .expect("apply run");
+        assert_eq!(code, ExitCode::SUCCESS);
+        std::fs::write(sandbox.join("profiles/main/profile.json"), "corrupted")
+            .expect("испортить цель");
+        let code = MigrateCmd::Verify(VerifyArgs {
+            sandbox: sandbox.clone(),
+            json: false,
+        })
+        .run()
+        .expect("verify run");
+        assert_eq!(code, ExitCode::from(6), "§7: расхождение - код 6");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn verify_run_without_state_exits_two() {
+        let root = temp_sandbox("verify-nostate");
+        let code = MigrateCmd::Verify(VerifyArgs {
+            sandbox: root.join("no-sandbox"),
+            json: false,
+        })
+        .run()
+        .expect("verify run");
+        assert_eq!(code, ExitCode::from(2), "§7: нет состояния - код 2");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn rollback_run_after_apply_restores_and_exits_zero() {
+        let root = temp_sandbox("rollback-ok");
+        let plan = root.join("plan.json");
+        let sandbox = root.join("sandbox");
+        write_demo_plan(&plan);
+        let code = MigrateCmd::Apply(ApplyArgs {
+            plan,
+            sandbox: sandbox.clone(),
+            force: false,
+            max_age: 24.0,
+            json: false,
+        })
+        .run()
+        .expect("apply run");
+        assert_eq!(code, ExitCode::SUCCESS);
+        let code = MigrateCmd::Rollback(RollbackArgs {
+            sandbox: sandbox.clone(),
+            json: false,
+        })
+        .run()
+        .expect("rollback run");
+        assert_eq!(code, ExitCode::SUCCESS, "§7: откат удалён - код 0");
+        // Цели демо-плана отсутствовали до применения - удалены.
+        assert!(!sandbox.join("profiles/main/profile.json").exists());
+        assert!(!sandbox.join("profiles/main/dpi.json").exists());
+        assert!(!sandbox.join("settings/autostart.json").exists());
+        let manifest = gearport_migrate::rollback_manifest::read_manifest(&sandbox)
+            .expect("журнал после отката");
+        assert_eq!(
+            manifest.status,
+            gearport_migrate::rollback_manifest::STATUS_ROLLED_BACK
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn rollback_run_without_manifest_exits_two() {
+        let root = temp_sandbox("rollback-nostate");
+        let code = MigrateCmd::Rollback(RollbackArgs {
+            sandbox: root.clone(),
+            json: false,
+        })
+        .run()
+        .expect("rollback run");
+        assert_eq!(code, ExitCode::from(2), "§7: нет журнала - код 2");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn rollback_run_on_broken_backup_exits_six_and_not_rolled_back() {
+        // волна16-находка: сбойный откат не должен принимать
+        // `rolled_back`; журнал обязан остаться `partial`.
+        let root = temp_sandbox("rollback-broken");
+        let plan = root.join("plan.json");
+        let sandbox = root.join("sandbox");
+        // Цель, которая уже существовала, - её бэкап нужен для
+        // восстановления; ломаем именно его.
+        let existing = sandbox.join("profiles/main/profile.json");
+        std::fs::create_dir_all(existing.parent().expect("родитель")).expect("каталог");
+        std::fs::write(&existing, "{\"old\": true}\n").expect("старый файл");
+        write_demo_plan(&plan);
+        let code = MigrateCmd::Apply(ApplyArgs {
+            plan,
+            sandbox: sandbox.clone(),
+            force: false,
+            max_age: 24.0,
+            json: false,
+        })
+        .run()
+        .expect("apply run");
+        assert_eq!(code, ExitCode::SUCCESS);
+        // Ломаем бэкапы: откат не сможет восстановиться.
+        std::fs::remove_dir_all(sandbox.join(".gearport/backups")).expect("удалить бэкапы");
+        let code = MigrateCmd::Rollback(RollbackArgs {
+            sandbox: sandbox.clone(),
+            json: false,
+        })
+        .run()
+        .expect("rollback run");
+        assert_eq!(code, ExitCode::from(6), "§7: бэкап не совпал - код 6");
+        let manifest = gearport_migrate::rollback_manifest::read_manifest(&sandbox)
+            .expect("журнал после сбоя");
+        assert_eq!(
+            manifest.status,
+            gearport_migrate::rollback_manifest::STATUS_PARTIAL,
+            "сбойный откат не имеет права становиться `rolled_back`"
+        );
+        // Повторный откат обязан пробовать снова, а не молчать.
+        let code = MigrateCmd::Rollback(RollbackArgs {
+            sandbox: sandbox.clone(),
+            json: false,
+        })
+        .run()
+        .expect("повторный rollback");
+        assert_eq!(
+            code,
+            ExitCode::from(6),
+            "повторный сбойный откат не молчит успешно"
+        );
+        let manifest = gearport_migrate::rollback_manifest::read_manifest(&sandbox)
+            .expect("журнал после повтора");
+        assert_eq!(
+            manifest.status,
+            gearport_migrate::rollback_manifest::STATUS_PARTIAL
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn render_rollback_never_shows_rolled_back_on_failure() {
+        let ok_report = gearport_migrate::sandbox::RollbackReport {
+            kind: "gearport-sandbox-rollback-report",
+            schema_version: 1,
+            ok: true,
+            restored: vec![],
+            removed: vec![],
+        };
+        assert!(
+            render_rollback(&ok_report, false)
+                .expect("render")
+                .contains("rolled_back")
+        );
+        let failed = gearport_migrate::sandbox::RollbackReport {
+            kind: "gearport-sandbox-rollback-report",
+            schema_version: 1,
+            ok: false,
+            restored: vec![gearport_migrate::sandbox::RestoredEntry {
+                id: "p1".to_string(),
+                path: "profiles/main/profile.json".to_string(),
+                sha256: None,
+                matches_backup: false,
+                error: Some("бэкап не найден".to_string()),
+            }],
+            removed: vec![],
+        };
+        let text = render_rollback(&failed, false).expect("render");
+        assert!(
+            !text.contains("rolled_back"),
+            "сбой без 'rolled_back': {text}"
+        );
+        assert!(text.contains("FAILED"), "{text}");
+        let json: Value =
+            serde_json::from_str(&render_rollback(&failed, true).expect("json")).expect("parse");
+        assert_eq!(json["ok"], false);
+    }
+
+    #[test]
+    fn write_output_atomically_precopies_existing_file_on_force() {
+        // находка `privacy-audit-final.md`: `convert --force`
+        // перезаписывал `--out` без пре-копии.
+        let root = temp_sandbox("precopy");
+        let out = root.join("gearport-config.toml");
+        std::fs::write(&out, "старый черновик\n").expect("записать заглушку");
+        write_output_atomically(&out, "новый\n", true).expect("force-запись");
+        let backup = root.join("gearport-config.toml.bak");
+        assert_eq!(
+            std::fs::read_to_string(&backup).expect("пре-копия"),
+            "старый черновик\n",
+            "пре-копия обязана содержать прежний файл"
+        );
+        assert_eq!(std::fs::read_to_string(&out).expect("out"), "новый\n");
+        // Без `--force` пре-копия не нужна: отказ до записи.
+        write_output_atomically(&out, "ещё\n", false).expect_err("отказ без --force");
+        assert_eq!(std::fs::read_to_string(&out).expect("out"), "новый\n");
         let _ = std::fs::remove_dir_all(&root);
     }
 }
