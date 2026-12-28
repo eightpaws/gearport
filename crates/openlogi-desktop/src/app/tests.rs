@@ -2322,9 +2322,7 @@ fn the_unified_list_selects_a_device_and_updates_the_inspector(cx: &mut gpui::Te
         .debug_bounds("home-list-row-1")
         .expect("the second device has a list row");
     assert_eq!(
-        cx.update(|_, cx| {
-            AppState::try_read(cx).and_then(AppState::selected_device_index)
-        }),
+        cx.update(|_, cx| { AppState::try_read(cx).and_then(AppState::selected_device_index) }),
         Some(0)
     );
 
@@ -2332,9 +2330,7 @@ fn the_unified_list_selects_a_device_and_updates_the_inspector(cx: &mut gpui::Te
     cx.update(|window, cx| window.draw(cx).clear(cx));
 
     assert_eq!(
-        cx.update(|_, cx| {
-            AppState::try_read(cx).and_then(AppState::selected_device_index)
-        }),
+        cx.update(|_, cx| { AppState::try_read(cx).and_then(AppState::selected_device_index) }),
         Some(1),
         "clicking a row selects that device"
     );

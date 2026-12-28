@@ -141,9 +141,7 @@ pub(crate) fn unified_sections(state: &AppState) -> Vec<UnifiedSection> {
             }
             DeviceGroup::Microphone => {
                 let microphones = state.camera_audio().microphones();
-                items.extend(
-                    (0..microphones.len()).map(|index| UnifiedItem::Microphone { index }),
-                );
+                items.extend((0..microphones.len()).map(|index| UnifiedItem::Microphone { index }));
             }
             DeviceGroup::Headset => {
                 let record_names: Vec<String> = device_indices
@@ -186,9 +184,7 @@ pub(crate) fn receiver_title(receiver: &ReceiverSlots) -> String {
         Some(openlogi_core::hid::ReceiverBrand::Unifying) => {
             tr!("device.unifying_receiver").to_string()
         }
-        Some(openlogi_core::hid::ReceiverBrand::Nano) => {
-            tr!("device.nano_receiver").to_string()
-        }
+        Some(openlogi_core::hid::ReceiverBrand::Nano) => tr!("device.nano_receiver").to_string(),
         Some(openlogi_core::hid::ReceiverBrand::Lightspeed) => {
             tr!("device.lightspeed_receiver").to_string()
         }
@@ -347,7 +343,10 @@ mod tests {
         let UnifiedItem::Device { index } = &sections[1].items[0] else {
             panic!("keyboard section holds a device row");
         };
-        assert_eq!(state.devices()[*index].display_name, "Logitech G710 Keyboard");
+        assert_eq!(
+            state.devices()[*index].display_name,
+            "Logitech G710 Keyboard"
+        );
         assert_eq!(state.devices()[*index].kind, DeviceKind::Keyboard);
 
         assert_eq!(sections[2].items, [UnifiedItem::Receiver { index: 0 }]);

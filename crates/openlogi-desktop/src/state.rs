@@ -25,6 +25,7 @@ use tokio::sync::mpsc;
 use tracing::warn;
 
 pub use backlight::DurationSteps;
+pub(crate) use camera_audio::CameraAudio;
 pub use config::ConfigPersistence;
 pub(crate) use device_key::DeviceKey;
 pub(crate) use device_session::ObservedConnection;
@@ -44,7 +45,6 @@ pub use load::{
     BacklightLoad, DisableKeysLoad, DpiLoad, EasySwitchLoad, FnLockLoad, ForceSensingLoad,
     OnboardLoad, PointerSpeedLoad, ReportRateLoad, SidetoneLoad, SmartShiftLoad,
 };
-pub(crate) use camera_audio::CameraAudio;
 pub(crate) use receivers::{ReceiverSlot, ReceiverSlots, SlotOccupant};
 
 /// Result of confirming a SmartShift write by reading the value back.

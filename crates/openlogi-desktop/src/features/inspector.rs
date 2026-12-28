@@ -133,16 +133,17 @@ fn vid_pid(record: &DeviceRecord) -> Option<String> {
             if record.kind == DeviceKind::Camera {
                 // Cameras carry their USB product id in the model key (the
                 // registry's 4-hex pid); the vendor is Logitech.
-                u16::from_str_radix(&record.model_key, 16)
-                    .ok()
-                    .map(format)
+                u16::from_str_radix(&record.model_key, 16).ok().map(format)
             } else {
-                record.wpid.or_else(|| {
-                    record
-                        .model_info
-                        .as_ref()
-                        .and_then(|info| info.model_ids.iter().copied().find(|pid| *pid != 0))
-                }).map(format)
+                record
+                    .wpid
+                    .or_else(|| {
+                        record
+                            .model_info
+                            .as_ref()
+                            .and_then(|info| info.model_ids.iter().copied().find(|pid| *pid != 0))
+                    })
+                    .map(format)
             }
         }
     }
@@ -291,10 +292,7 @@ fn slots_of(receiver: &ReceiverSlots, state: &AppState) -> Vec<InspectorSlot> {
             let occupied = slot.occupant != SlotOccupant::Empty;
             InspectorSlot {
                 number: slot.slot,
-                name: slot
-                    .occupant
-                    .display_name(state.devices())
-                    .to_string(),
+                name: slot.occupant.display_name(state.devices()).to_string(),
                 occupied,
             }
         })
@@ -331,10 +329,12 @@ fn headset_names(state: &AppState) -> Vec<String> {
 /// The inspector sidebar for the main window's right edge.
 pub(crate) fn inspector_panel(cx: &mut Context<AppView>) -> impl IntoElement {
     let pal = theme::palette(cx);
-    let data = AppState::try_read(cx).map_or_else(InspectorData::default, InspectorData::from_state);
-    let title = data.name.clone().unwrap_or_else(|| {
-        tr!("inspector.no_device").to_string()
-    });
+    let data =
+        AppState::try_read(cx).map_or_else(InspectorData::default, InspectorData::from_state);
+    let title = data
+        .name
+        .clone()
+        .unwrap_or_else(|| tr!("inspector.no_device").to_string());
 
     v_flex()
         .debug_selector(|| "device-inspector".into())
@@ -391,25 +391,32 @@ pub(crate) fn inspector_panel(cx: &mut Context<AppView>) -> impl IntoElement {
                             .child(tr!("inspector.no_device")),
                     )
                 })
-                .when(data.has_device(), |column| column.child(identity_section(&data, pal)))
-                .when(data.has_device(), |column| column.child(connection_section(&data, pal)))
-                .when(data.has_device(), |column| column.child(capabilities_section(&data, pal)))
-                .when(data.has_device(), |column| column.child(slots_section(&data, pal)))
+                .when(data.has_device(), |column| {
+                    column.child(identity_section(&data, pal))
+                })
+                .when(data.has_device(), |column| {
+                    column.child(connection_section(&data, pal))
+                })
+                .when(data.has_device(), |column| {
+                    column.child(capabilities_section(&data, pal))
+                })
+                .when(data.has_device(), |column| {
+                    column.child(slots_section(&data, pal))
+                })
                 .child(camera_audio_section(&data, pal))
                 .child(raw_hint(pal)),
         )
 }
 
-fn section(title: SharedString, pal: Palette, rows: impl IntoIterator<Item = (String, String)>) -> impl IntoElement {
+fn section(
+    title: SharedString,
+    pal: Palette,
+    rows: impl IntoIterator<Item = (String, String)>,
+) -> impl IntoElement {
     v_flex()
         .w_full()
         .gap_2()
-        .child(
-            div()
-                .text_caption()
-                .text_color(pal.text_muted)
-                .child(title),
-        )
+        .child(div().text_caption().text_color(pal.text_muted).child(title))
         .children(rows.into_iter().map(move |(label, value)| {
             h_flex()
                 .w_full()
@@ -423,13 +430,7 @@ fn section(title: SharedString, pal: Palette, rows: impl IntoIterator<Item = (St
                         .text_color(pal.text_muted)
                         .child(label),
                 )
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .text_body()
-                        .child(value),
-                )
+                .child(div().flex_1().min_w_0().text_body().child(value))
         }))
 }
 
@@ -509,11 +510,7 @@ fn capabilities_section(data: &InspectorData, pal: Palette) -> impl IntoElement 
                 .text_color(pal.text_muted)
                 .child(tr!("inspector.capabilities")),
         )
-        .child(
-            div()
-                .text_body()
-                .child(list),
-        )
+        .child(div().text_body().child(list))
 }
 
 fn slots_section(data: &InspectorData, pal: Palette) -> impl IntoElement {
@@ -639,7 +636,10 @@ mod tests {
         assert!(data.name.is_some());
         assert_eq!(data.vid_pid.as_deref(), Some("046d:b023"));
         assert_eq!(data.firmware, None, "the snapshot carries no firmware");
-        assert!(data.slots.is_empty(), "a direct device has no receiver slots");
+        assert!(
+            data.slots.is_empty(),
+            "a direct device has no receiver slots"
+        );
         assert!(data.capabilities.contains(&"buttons"));
         assert!(data.capabilities.contains(&"pointer"));
         assert!(data.source.is_some());

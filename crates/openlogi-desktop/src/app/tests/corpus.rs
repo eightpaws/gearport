@@ -67,6 +67,11 @@ fn contributed_corpus_projects_identity_battery_capabilities_and_detail_tabs() {
                 device.online = false;
             }
         }
+        // A standalone device sleeps in its own snapshot section, too: the
+        // raw-HID G710 has an inventory-less profile whose only record is one.
+        for device in &mut snapshot.standalone {
+            device.online = false;
+        }
         state.apply_agent_snapshot(&snapshot, &resolver, &[]);
         assert!(state.devices().iter().all(|record| !record.is_online()));
         assert_eq!(

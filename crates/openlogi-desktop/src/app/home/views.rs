@@ -177,15 +177,12 @@ fn device_grid(window: &Window, cx: &mut Context<AppView>) -> impl IntoElement {
                     match item {
                         UnifiedItem::Device { index } => {
                             let idx = *index;
-                            let card = device_card_element(
-                                state,
-                                idx,
-                                active_idx,
-                                view.clone(),
-                                pal,
-                            )
-                            .debug_selector(move || format!("home-grid-card-{item_position}"))
-                            .context_menu(device_menu(&state.devices()[idx]));
+                            let card =
+                                device_card_element(state, idx, active_idx, view.clone(), pal)
+                                    .debug_selector(move || {
+                                        format!("home-grid-card-{item_position}")
+                                    })
+                                    .context_menu(device_menu(&state.devices()[idx]));
                             cards.push(card.into_any_element());
                         }
                         UnifiedItem::Receiver { index } => {
@@ -656,13 +653,7 @@ fn receiver_row(
                         .child(usage),
                 ),
         )
-        .child(
-            h_flex()
-                .w_full()
-                .flex_wrap()
-                .gap_2()
-                .children(slots),
-        )
+        .child(h_flex().w_full().flex_wrap().gap_2().children(slots))
 }
 
 fn receiver_slot(
