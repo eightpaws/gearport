@@ -60,10 +60,10 @@ use openlogi_ipc::{
     ConfigReloadError, FlowEdgeOff, FlowIdentity, FlowLinkState, FlowPairTarget,
     FlowPairingCommandError, FlowPairingFailure, FlowPairingPeer, FlowPairingPhase, FlowPeerStatus,
     FlowPlatform, FlowStatus, ForegroundApps, FoundDevice, Identity, InventoryHealth,
-    LockKeyChange, LockKeyObservation, MonitorEvent, Notice, NoticeKind, NoticeObservation,
-    Observation, ObservedLight, PROTOCOL_VERSION, PairingCommandError, PairingFailure,
-    PairingPhase, PairingUpdate, RingObservation, SavedConfig, SavedConfigVerdict, SecureInput,
-    VirtualKeyboardStatus,
+    LockKeyChange, LockKeyObservation, MigrateRequest, MigrateResponse, MigrateSource,
+    MonitorEvent, Notice, NoticeKind, NoticeObservation, Observation, ObservedLight,
+    PROTOCOL_VERSION, PairingCommandError, PairingFailure, PairingPhase, PairingUpdate,
+    RingObservation, SavedConfig, SavedConfigVerdict, SecureInput, VirtualKeyboardStatus,
 };
 use succession::{Compat, Run};
 
@@ -1517,5 +1517,114 @@ fn disable_keys_requests_are_appended() {
             desired: DisableKeysMask::CAPS_LOCK,
         },
         "2d000846303044434146450101",
+    );
+}
+
+/// The G HUB/LGS import wizard's `run_migrate` RPC and its `Migrate*` payload
+/// types. The `MigrateSource` variant order and `MigrateRequest` variant order
+/// are wire format, so this pins each source and each step as the import
+/// wizard sends them and the agent answers. `run_migrate` is the last trait
+/// method, so it encodes as the 0x3a request/response variant; a reorder of
+/// `MigrateRequest` or its fields changes these bytes and fails here instead
+/// of silently corrupting the wizard step across an agent/GUI version skew.
+#[test]
+fn migrate_requests_and_responses() {
+    // The source is one variant index; the wizard names G HUB or LGS.
+    assert_wire(&MigrateSource::Ghub, "00");
+    assert_wire(&MigrateSource::Lgs, "01");
+
+    assert_wire(&MigrateRequest::DetectBoth, "01");
+    assert_wire(
+        &MigrateRequest::Detect {
+            source: MigrateSource::Ghub,
+        },
+        "0000",
+    );
+    assert_wire(
+        &MigrateRequest::Detect {
+            source: MigrateSource::Lgs,
+        },
+        "0001",
+    );
+    assert_wire(
+        &MigrateRequest::Plan {
+            source: MigrateSource::Ghub,
+        },
+        "0200",
+    );
+    // The apply step carries the source, the sandbox path, and whether an
+    // expired plan is forced; the sandbox crosses as a length-prefixed string.
+    assert_wire(
+        &MigrateRequest::Apply {
+            source: MigrateSource::Ghub,
+            sandbox: "sbx".to_string(),
+            force: false,
+        },
+        "03000373627800",
+    );
+    assert_wire(
+        &MigrateRequest::Apply {
+            source: MigrateSource::Lgs,
+            sandbox: "sbx".to_string(),
+            force: true,
+        },
+        "03010373627801",
+    );
+    assert_wire(
+        &MigrateRequest::Verify {
+            sandbox: "sbx".to_string(),
+        },
+        "0403736278",
+    );
+    assert_wire(
+        &MigrateRequest::Rollback {
+            sandbox: "sbx".to_string(),
+        },
+        "0503736278",
+    );
+    assert_wire(
+        &MigrateRequest::Status {
+            sandbox: "sbx".to_string(),
+        },
+        "0603736278",
+    );
+
+    // The response pairs the contract §7 exit code with the JSON report and an
+    // optional human error; `exit_code` is a zigzag varint (4 -> 08).
+    assert_wire(
+        &MigrateResponse {
+            ok: true,
+            exit_code: 0,
+            json: "{}".to_string(),
+            error: None,
+        },
+        "0100027b7d00",
+    );
+    assert_wire(
+        &MigrateResponse {
+            ok: false,
+            exit_code: 4,
+            json: String::new(),
+            error: Some("expired".to_string()),
+        },
+        "000800010765787069726564",
+    );
+
+    // `run_migrate` is the last `Agent` method, so it sits at the end of the
+    // request/response enums; the payload is the `MigrateRequest`/`MigrateResponse` above.
+    assert_wire(
+        &AgentRequest::RunMigrate {
+            request: MigrateRequest::DetectBoth,
+        },
+        "3a01",
+    );
+    assert_wire(
+        &AgentResponse::RunMigrate(MigrateResponse {
+            ok: true,
+            exit_code: 0,
+            json: "{}".to_string(),
+            error: None,
+        }),
+        "3a0100027b7d00",
     );
 }
