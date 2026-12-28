@@ -1,164 +1,136 @@
-# Acceptance-map: критерии готовности против факта
+# Acceptance-map 0.1: критерии готовности против факта
 
-Дата: 28.12.2026. Worktree: `D:\work\gearport-wt\w6`, ветка `wave23/w6`,
-HEAD `2c41568d` (merge wave22: wave22/w9) - точка после волны 22
-(включая `f7e08293 wave22: gui-stack-overflow`, `2ceb6043
-wave22: e2e-real-lgs`, `bbedf57b wave22: cli-fmt-clippy`).
-База критериев: `plan-72h.md` (v3) раздел "Критерии готовности 40-часового
-окна", строки 121-129 (доступен по пути
-`C:\Users\Greensneak\Documents\Gearport\plan-72h.md`).
-Все прогоны в этом документе - свежие, 28.12.2026, на HEAD `2c41568d`,
-только через `D:\work\gearport\cargo-msvc.cmd`. Код не менялся.
-Предыдущая редакция: волна 21 (`9b69985a`).
-Подробности живых прогонов волн 22 - в `docs/reports/72h-H-w1e.md`
-(GUI stack overflow), `72h-H-w2b.md` (e2e на реальном LGS),
-`72h-D-w3b.md` (fmt/clippy), `72h-E-w4b.md` (diag legacy),
-`72h-E-w8b.md` (fuzz декодера), `privacy-audit-final.md`.
+Дата: 28.12.2026 (RTZ 2). Worktree: `D:\work\gearport-wt\w9`, ветка `wave28/w9`,
+HEAD `0d0f1132` (`merge wave27: wave27/w9`). Инструментарий:
+`D:\work\gearport\cargo-msvc.cmd` (`stable-x86_64-pc-windows-msvc`,
+rust 1.101.0). Код не менялся; этот документ - карта приёмки 0.1.
 
-## 1. Таблица: критерий против факта
+Основание: `plan-0.1.md` (DoD §1, 8 критериев; железо §10; команды приёмки §6;
+обязательные экраны §9). Предыдущая редакция: волна 23 (`2c41568d`), волна 27
+(`121565fa`). Все прогоны ниже - свежие, 28.12.2026, на `0d0f1132`.
 
-| # | Критерий (plan-72h.md §Критерии) | Файл / команда | Результат (факт) | Статус |
+## 1. Таблица критериев 0.1 (план §1, 8 строк)
+
+| # | Критерий (план-0.1 §1) | Команда / доказательство | Факт (свежий прогон, `0d0f1132`) | Статус |
 |---|---|---|---|---|
-| 1 | `check --workspace` имеет зафиксированный результат; `test -p openlogi-core` зелёный | `cargo-msvc.cmd check --workspace`; `cargo-msvc.cmd test -p openlogi-core` | test EXIT 0, 529 passed, 0 failed (свежий прогон 28.12.2026 на `2c41568d`) | ЗАКРЫТО |
-| 2 | WP0 (минимальное переименование), WP0.1 (карта v2), WP1 (replay, feature flags, фазц, прототип differential runner) закрыты | `crates/openlogi-cli/Cargo.toml` (`[[bin]] name = "gearport"`); `docs/GEARPORT-CODE-MAP.md`; `cargo-msvc.cmd test -p gearport-qa` | Бинарь `target/debug/gearport.exe` существует и запускается; карта кода на месте; QA: 35 + 3 + 2 = 40 passed, 0 failed (свежий прогон) | ЗАКРЫТО (с оговорками: `.wxs` пакует `openlogi.exe`; хардкод пути `D:\work\gearport\cargo-msvc.cmd` в `scripts/demo-dry-run.cmd`, `e2e-migrate.cmd`, `build-release.cmd` - приёмка MSI вынесена за 72 ч) |
-| 3 | WP2: `gearport devices --json` работает на этом ПК, read-only | `./target/debug/gearport.exe devices --json` | живой прогон (волна 20, `72h-J-w6.md` §3): 3 устройства - Lightspeed Receiver 046d:c547, G502 X LS (paired), Logi C310; все `serial: null`, `private_suppressed: true`, `source: "direct"`. На текущем HEAD бинарь не пересобирался в этой сессии - результат зафиксирован по волне 20 | ЗАКРЫТО (read-only) |
-| 4 | WP4: PR #2230 перебазирован, тесты на фикстуре зелёные; живая проверка G502 X - по чек-листу | `72h-B-w4.md` (PR #2230 перенесён как `dbc4c77b`); `cargo-msvc.cmd test -p openlogi-cli`; `docs/specs/g502x-live-checklist.md` | `openlogi-cli` 318 passed, 0 failed (свежий прогон; 311 было, +7 тестов `diag::legacy` из волны 22, `6f91fdf4`); чек-лист `g502x-live-checklist.md` §8 - 0 из 8 чекбоксов закрыты | ЧАСТИЧНО: ребейз+тесты да; живая проверка - ручная (см. §4, §6) |
-| 5 | WP5: фикстура g710-001 и скелет `gearport-legacy` с чтением; запись - только если успеем и безопасно | `fixtures/devices/g710-001`; `cargo-msvc.cmd test -p gearport-legacy` | Фикстуры на месте; `gearport-legacy`: 68 (lib) + 5 (fuzz `decode_corrupt`, волна 22 `46507ef6`) + 3 (replay) = 76 passed, 0 failed; `writer.rs` - только симуляция; запись на живое устройство по-прежнему запрещена (нет байт-в-байт эталона, USBPcap не установлен); `diag legacy` в CLI читает фикстуру (волна 22, `6f91fdf4`) | ЗАКРЫТО (чтение/симуляция; запись - осознанно не закрыта) |
-| 6 | WP7: detect, бэкап, план на реальных G HUB и LGS; секретов в отчётах нет; в конфиг не пишет | `./target/debug/gearport.exe migrate detect --json`; `docs/reports/72h-H-w2b.md`; `docs/reports/e2e-migrate.log` | `gearport-migrate`: 103/103; живой e2e на реальных G HUB + LGS 9.04.49 выполнен в волне 22 (`2ceb6043`, `72h-H-w2b.md`): RC=0, план 122 пункта, `apply` ok/122 записи/0 failed, внутренняя `verify` чистая, `settings.db` sha256 до/после идентичен (read-only) | ЗАКРЫТО (оговорка волны 21 про живой e2e снята - прогон выполнен) |
-| 7 | Нет открытых critical после ревью; отчёты 72h-A..J и итог в `docs/reports/` | `cargo-msvc.cmd fmt --all -- --check`; `cargo-msvc.cmd clippy -p gearport-migrate -p openlogi-cli -p openlogi-device --all-targets -- -D warnings` | `fmt --check` - EXIT 1: 22 блока «Diff in» (было 111; волна 22 `bbedf57b` закрыла 89: `gearport-migrate`, `openlogi-cli/src/cmd/receiver.rs`); остаток: `gearport-guard` 9, `gearport-qa` 7, `gearport-legacy` 3, `openlogi-core` 1, `openlogi-desktop` 2. `clippy`: `gearport-migrate` - чисто (EXIT 0, было 28 ошибок), `openlogi-device` - чисто; `openlogi-cli` - 3 ошибки `expect_used` (`cmd/devices.rs:154,161,168`, пред-существующие, вне зоны волны 22); `72h-G*` и `72h-I*` не заведены | ЧАСТИЧНО: гейты fmt/clippy ещё красные (остаток 22/3), отчёты G/I отсутствуют |
+| 1 | `dist\gearport.exe` (~13.4 МБ) и `dist\openlogi-desktop.exe` (~43.4 МБ) - рабочие, не ~28/21 МБ; `MANIFEST.txt` без имени хоста, пути и пользователя; `smoke-launch` | `dist\MANIFEST.txt`; `release-verify-3.md`; `smoke-launch.py` | `dist\MANIFEST.txt`: `commit: 121565fa (wave27/w9)`, `gearport.exe` 13 439 488 B / `B1E201E4...`, `openlogi-desktop.exe` 43 406 336 B / `90EBFD75...`. Артефакты застейжены на `121565fa` и НЕ пересобраны на текущем дереве (между `121565fa` и `0d0f1132` добавлены `g710.rs` +394, `import_wizard.rs` +1104, `IPC 48`); `smoke-launch` на застейженном `dist\openlogi-desktop.exe` - `PASS: process alive after 8 s` (`release-verify-3.md`) | ЧАСТИЧНО: артефакты валидны на `121565fa`; пересборка `dist\` на `0d0f1132` - не сделана |
+| 2 | `gearport devices --json` показывает HID-устройства, слоты C547, камеры, микрофоны; `receiver slots --json`; `diag legacy --fixture`; приватные поля по умолчанию замаскированы | `gearport devices --json`; `g710 status`; `hw-matrix-status.md`; `hw-g710-verify.md`; `0.1-g710-cli.md` | `devices --json` - RC=0, `count: 4`, `source: direct`, `private_suppressed: true`: C547 (ресивер), G502 X LS (`paired`), C310 (`camera/uvc`), G710+ (`standalone`, `kind: keyboard`, `transport: raw`, живой зонд `leds: 0x02`, `m_keys_lit: 1`, `game_mode: null`); `receiver slots --json` - RC=0, `count: 0`, stderr: `slot read failed: no pairing slot could be read` (известный конфликт `lghub_agent` за 0xB5, `hw-matrix-status.md` §4); `g710 status` - RC=0, живой legacy-read | ЗАКРЫТО: чтение и отдача JSON работают (0xB5-слоты - ограничение окружения, не код) |
+| 3 | GUI: единый список устройств, read-only инспектор, панель/мастер импорта (план + статус песочницы); `dist\-smoke` | `app/home/unified.rs`; `features/inspector.rs`; `windows/import_wizard.rs`; `0.1-ui-*.md`; `0.1-g710-cli.md` | Все три экрана на месте: инспектор (этап 2, `features/inspector.rs`), единый сгруппированный список (этап 3, `app/home/unified.rs`), мастер импорта (этап 4, `windows/import_wizard.rs`, 1104 строки, `IPC v48`, кнопки `apply`/`verify`/`rollback` + статус песочницы, `windows.rs`-реестр, кнопка `Import` в `home.rs`). Скриншоты живого окна - не сделаны. `dist\` не пересобран под `0d0f1132` (см. №1) | ЧАСТИЧНО: код всех экранов есть; скриншоты/`dist`-сборка - не сделаны |
+| 4 | `migrate detect/plan` read-only; `apply --sandbox`; `verify`/`rollback` на Rust-манифесте; `migrate convert --json` | `0.1-verify-rollback.md`; `0.1-e2e-real.md`; `e2e-migrate.log` | `gearport-migrate` 103/103 (свежий прогон); `migrate verify`/`migrate rollback` - Rust-реализация, устранена находка `STATUS_ROLLED_BACK` (`0.1-verify-rollback.md`); `migrate convert --json` - есть; `e2e-migrate.log` - RC=0, 122 пункта, `source` не изменялся | ЗАКРЫТО |
+| 5 | `fmt --all -- --check` чист; `clippy -D warnings` чист; все тесты зелёные; нет открытых HIGH; 4 MEDIUM privacy закрыты | `fmt`/`clippy`/`test` - §3 | `fmt --check` - КРАСНЫЙ (RC 1, 44 блока, `0.1-gates.md` на `121565fa` зафиксировал 27; на `0d0f1132` добавился `windows/import_wizard.rs` - 14); `clippy` 8 крейтов - RC 0, чисто; `clippy -p openlogi-desktop` - RC 101, 11 ошибок (расширено с 5: новый `import_wizard.rs`); `test` 8 крейтов - 0 failed (2140 passed, 3 ignored); `check --workspace` - RC 0; открытых HIGH - нет; 4 MEDIUM privacy закрыты (`0.1-privacy-fixes.md`) | ЧАСТИЧНО: тесты и 8-крейневый `clippy` зелёные; `fmt` красный (44), `openlogi-desktop` `clippy` - 11 |
+| 6 | `docs/reports/acceptance.md` + `72h-итог.md` пересчитаны под факт; `0.1-release.md` со сборкой/артефактами/ограничениями; `demo-dry-run` актуален | этот файл; `0.1-release.md`; `72h-итог.md`; `demo-dry-run.md` | Этот документ и `0.1-release.md` обновлены под `0d0f1132`; `72h-итог.md` и `demo-dry-run` - в зоне волн 25-27 и актуальны там | ЗАКРЫТО (объём волны 28: этот файл + `0.1-release.md`) |
+| 7 | `OpenLogi.wxs` пакует `gearport.exe` вместо `openlogi.exe`; сборка/проверка состава MSI | `packaging/windows/OpenLogi.wxs`; `0.1-msi.md` | В `OpenLogi.wxs` уже `gearport.exe` (строка 167, `Name="gearport.exe"`, `KeyPath="yes"`); WiX/candle/light на этом ПК - не найдены, MSI не собран, зафиксировано в `0.1-msi.md`; альтернатива - `dist\gearport-0.1.zip` (20 298 240 B, `29DE1BDF...` + `.sha256`-сайдкар) | ЧАСТИЧНО: `wxs` корректен; сборка MSI - требует WiX (отсутствует) |
+| 8 | Железо Logitech (план §10): G502 X LS + C547, G710+ (`046d:c24d`), Logi C310 + микрофон, виртуальные `C231/C232` | `hw-matrix-status.md`; `hw-g710-verify.md`; `hw-g502-*`; `hw-c310-mic.md` | Матрица построчно в §4 ниже: C310+микрофон - ЗАКРЫТО; `c231/c232` - ЗАКРЫТО (не выдаются за физические); G710+ - живой `g710`-зонд, фикс `remap` (волна 27), запись `9` - USBPcap-эталон; G502 X - детект/слоты, чек-лист 0/8 (мышь в спячке, `lghub_agent` держит 0xB5) | ЧАСТИЧНО: 2 строки приняты, 3 - частично (ручной чек-лист) |
 
-## 2. Что закрыто (свежий прогон 28.12.2026, HEAD `2c41568d`)
+Итог: ЗАКРЫТО 3 (2, 4, 6); ЧАСТИЧНО 5 (1, 3, 5, 7, 8); открытых HIGH - нет;
+все шаги, блокирующие «живую 0.1», перечислены в §6.
 
-- Критерий 1: `test -p openlogi-core` - 529/529.
-- Критерий 2: WP0 (`gearport`-бинарь), WP1 (QA: 35 + 3 + 2 = 40 тестов -
-  реплей фикстур, манифесты, фазц, differential runner) - всё зелёное.
-- Критерий 3: `devices --json` живьём (волна 20) - 3 устройства, сериалы
-  подавлены (`private_suppressed: true`), `source: "direct"`.
-- Критерий 4 (часть): `openlogi-cli` 318/318 (+7 тестов `diag::legacy`
-  волны 22), фикстура `g502-x-lightspeed-001` загружается (тесты QA
-  зелёные).
-- Критерий 5: фикстура `g710-001` + `gearport-legacy` 76/76
-  (68+5+3), чтение, симулированная запись с откатом и новый
-  property/fuzz-харнес декодера (`46507ef6`: 24576 кейсов, 0 паник).
-- Критерий 6: `migrate detect` живьём на реальном G HUB + LGS
-  (9.04.49); `gearport-migrate` 103/103; живой e2e на реальном LGS
-  выполнен (волна 22, `72h-H-w2b.md`): RC=0, `apply` 122/122,
-  `verify` чистый, источник не изменялся.
+## 2. Тесты - свежий прогон на `0d0f1132`
 
-Сводка свежих прогонов (все - 0 failed):
-`openlogi-core` 529, `gearport-qa` 40 (35+3+2), `gearport-migrate` 103,
-`gearport-legacy` 76 (68+5+3), `openlogi-cli` 318, `openlogi-camera` 82,
-`openlogi-device` 907, `gearport-guard` 10. Итого 2065 тестов.
-Числа волны 21 устарели: `openlogi-cli` 311 -> 318,
-`gearport-legacy` 71 -> 76.
+`cargo-msvc.cmd test -p openlogi-core -p gearport-qa -p gearport-migrate
+-p gearport-legacy -p openlogi-cli -p openlogi-camera -p openlogi-device
+-p gearport-guard` - 0 failed:
 
-## 3. Гейты - остаток красный на текущем HEAD (факт)
+| Крейт | Линк (юнит) | Интеграц. | Итого |
+|---|---|---|---|
+| `openlogi-core` | 530 | 0/0 | 530 |
+| `gearport-qa` | 35 | 9 (3+3+3) | 44 |
+| `gearport-migrate` | 103 | 0 | 103 |
+| `gearport-legacy` | 86 | 8 (+2 `#ignore` живые G710) | 94 |
+| `openlogi-cli` | 368 | 0 | 368 |
+| `openlogi-camera` | 84 (1 `#ignore`) | 0 | 84 |
+| `openlogi-device` | 907 | 0 | 907 |
+| `gearport-guard` | 10 | 0 | 10 |
 
-- `cargo fmt --all -- --check` - EXIT 1: 22 блока «Diff in»
-  (волна 21 фиксировала 111; волна 22 `bbedf57b` отформатировала
-  `gearport-migrate/**` и `openlogi-cli/src/cmd/receiver.rs`,
-  раскладка остатка, свежий прогон):
-  `gearport-guard` 9, `gearport-qa` 7, `gearport-legacy` 3,
-  `openlogi-core` 1, `openlogi-desktop` 2.
-- `cargo clippy -p gearport-migrate -p openlogi-cli -p openlogi-device
-  --all-targets -- -D warnings` - волна 22 `bbedf57b` изолировала
-  28 ошибок `gearport-migrate` (`convert.rs`, `plan.rs`,
-  `sqlite_ro.rs`): `gearport-migrate` и `openlogi-device` теперь
-  чистые. Осталось 3 ошибки `expect_used` в `openlogi-cli`
-  (`cmd/devices.rs:154,161,168`) - пред-существующие, зафиксированы
-  в `72h-D-w3b.md` как вне зоны волны.
+Сумма: 2140 пройдено, 0 провалено, 3 проигнорировано.
 
-## 4. Известные HIGH
+Поправка к заданиям приёмки: «`core 529`» - число волн 21/22 (`2c41568d`);
+свежий прогон на `0d0f1132` даёт 530. Остальные числа задания совпадают:
+`qa 35`, `migrate 103`, `legacy 86`, `cli 368`, `camera 84`, `device 907`,
+`guard 10`. Волна 27 (`121565fa`) давала `cli 359`, `legacy 86` (+3
+`remap_table_from_usages`), `qa 35+3+3+3` - изменения только тестовые.
 
-Открыт:
+## 3. Гейты - сводка на `0d0f1132` (свежие прогоны)
 
-1. Красные гейты `fmt` (22 блока, было 111) и `clippy` (3 ошибки
-   `openlogi-cli`, было 28) - помечены как HIGH-операционные в
-   `wave17-review.md`; волна 22 довела долг, но не закрыла его
-   полностью (остаток: `gearport-guard`, `gearport-qa`,
-   `gearport-legacy`, `openlogi-core`, `openlogi-desktop` - fmt;
-   `cmd/devices.rs` - clippy).
+| Гейт | Команда | RC | Итог |
+|---|---|---|---|
+| `fmt` | `fmt --all -- --check` | 1 | КРАСНЫЙ: 44 блока «Diff in» (`0.1-gates.md` на `121565fa`: 27; прирост - `windows/import_wizard.rs` 14, `openlogi-agent*` 4) |
+| `clippy` (8 крейтов приёмки) | `clippy -p openlogi-cli -p gearport-migrate -p gearport-legacy -p gearport-qa -p openlogi-camera -p openlogi-device -p gearport-guard -p openlogi-core --all-targets -- -D warnings` | 0 | ЧИСТО |
+| `clippy` (доп.) | `clippy -p openlogi-desktop --all-targets -- -D warnings` | 101 | 11 ошибок (`inspector.rs:122` `unnested_or_patterns`; `views.rs:484` `too_many_lines` 106/100, `:488`,`:606`,`import_wizard.rs:221` `needless_pass_by_value`; `import_wizard.rs:249`, `app.rs:404` `match_same_arms`; `import_wizard.rs:446-447` `redundant_closure`; `import_wizard.rs:824` `needless_pass_by_ref`; `import_wizard.rs:968` `unwrap_or_default`); на `121565fa` было 5 |
+| `test` (8 крейтов) | `test -p <8>` | 0 | 2140/0 (3 `#ignore`) |
+| `check` | `check --workspace` | 0 | RC 0 (манифест-предупреждения не фатальны) |
 
-Закрыто в волне 22:
+## 4. Матрица железа (план §10)
 
-1. GUI stack overflow: прямой запуск `openlogi-desktop.exe` из консоли
-   падал с `0xC00000FD` (находка `72h-H-w1.md`, волна 18). Причина -
-   инициализация `rust_i18n::t!` (~23 000 вставок в кадре) при резерве
-   стека MSVC 1 МиБ. Фикс (`f7e08293`, `72h-H-w1e.md`): линкерный
-   аргумент `/STACK:8388608` (MSVC) / `-Wl,--stack,8388608` (GNU) в
-   `build.rs`; регрессия - `scripts/smoke-launch.py` (PASS, процесс
-   жив 6 с; до фикса - `0xC00000FD`).
-2. `lgs_plan` (HIGH волны 21, `9fee639c`): живой e2e на реальном
-   каталоге LGS выполнен в волне 22 (`2ceb6043`, `72h-H-w2b.md`):
-   план 122 пункта, `apply` ok, 0 failed, `settings.db` идентичен
-   до/после - оговорка «живой e2e не повторялся» снята.
+| Строка §10 | Что обязательно в 0.1 | Факт (свежие прогоны, `0d0f1132`) | Статус | Доказательство |
+|---|---|---|---|---|
+| G502 X LS + C547 (`046d:409f`) | детект, слоты, категория `mouse`; `diag features/mouse-buttons/battery/dpi`; чтение; маскировка приватных | Детект (`paired`, `mouse`); слот 1 в `slots`; `battery/firmware/features_count` - `null`/`0` (мышь в спячке, честное состояние); приватные поля маскированы (`serial: null`, `private_suppressed: true`); живой `diag *`/`dpi` - ручной чек-лист 0/8 | ЧАСТИЧНО | `hw-g502-fields.md`, `hw-g502-live-check.md`, `hw-matrix-status.md` §2 |
+| G710+ (`046d:c24d`) | детект в `devices --json` и UI как `keyboard`/`legacy`; живое чтение (LED, game mode); запись с `verify`/`rollback` | Строка есть (`standalone`, `keyboard`, `c24d`); живой `g710`-зонд (`leds: 0x02`, `m_keys_lit: 1`, `backlight_report: 0`, `game_mode: null` - 8-байтный кадр); `g710 status/leds/backlight/game-mode/profile/remap` - живые сессии (`hw-g710-verify.md`); фикс `remap` (`821c2dab`); запись фичи 9 не верифицируема по `read-back` - USBPcap-эталон; запись в UI - нет | ЧАСТИЧНО | `hw-g710-verify.md`, `0.1-g710-cli.md` |
+| Logi C310 HD WebCam + микрофон | камера в `devices --json` с контролами (чтение/базовый `set`); `microphones` не пуст; `list_microphones` не возвращает пусто | Камера `046d:081b`, UVC-контролы (exposure, brightness, ...); `microphones` - 13 эндпоинтов, C310 `active`, `is_default: true`, `volume_pct: 76`; живой `set` - ручной шаг | ЗАКРЫТО (в объёме 0.1) | `hw-c310-mic.md`, `hw-live-audio-verify.md` |
+| C547 ресивер | слоты/paired в CLI/UI; `pair`/`unpair` - `dry-run`; `c231/c232` - виртуальные | Слот 1 (`G502 X LS`) из инвентаря; живой `0xB5` блокируется `lghub_agent` (RC=0, пометка в stderr); `pair`/`unpair` - `--dry-run` | ЧАСТИЧНО | `hw-matrix-status.md` §2.2, §4 |
+| Виртуальные `C231/C232` | не показывать как физические; не влиять на слоты/инвентарь | В `devices --json` не присутствуют; PnP-ноды `LGHUBDEVICE\...\C231/C232` - виртуальные | ЗАКРЫТО | `hw-live-audio-verify.md` §3.5 |
 
-## 5. Что осталось (проверено на дереве 28.12.2026)
+Итог §10: приняты C310+микрофон и `c231/c232`; частично - G502 X LS
+(детект/слоты, чек-лист 0/8), C547 (инвентарные слоты, живой `0xB5` -
+G HUB), G710+ (чтение + `remap`-фикс, запись фичи 9 - USBPcap).
 
-- `packaging/windows/OpenLogi.wxs:166` - по-прежнему `openlogi.exe`;
-  `gearport.exe` в MSI не попадает (вынесено за 72 ч, план-ревью L5).
-- Хардкод пути `D:\work\gearport\cargo-msvc.cmd` в
-  `scripts/demo-dry-run.cmd`, `scripts/e2e-migrate.cmd`,
-  `scripts/build-release.cmd`.
-- G710 на этом ПК не подключён: живое чтение и запись не
-  проверялись; USBPcap не установлен (фолбэк волны 9).
-- Живая проверка G502 X по `g502x-live-checklist.md` §8: 0 из 8
-  чекбоксов закрыты; G502 X LS подключён (paired 409f) - проверка
-  возможна, ручная.
-- Запись на живое G710 по-прежнему запрещена: `encode_*` не сверен
-  байт-в-байт против LGS.
-- `list` печатает серийник приёмника открытым текстом (находка
-  `72h-H-w8`); маскировка есть только в `demo-dry-run`-логе
-  (`4181d8ae`).
-- `verify`/`rollback` отсутствуют в CLI-поверхности; e2e ходит через
-  контрактный двойник `tools/sandbox_apply.py` (`72h-H-w4.md`
-  находка 3).
-- `privacy-audit-final.md` (волна 22): 4 MEDIUM - `receiver slots`
-  печатает `device_id`/имя слота без маскировки (контракт
-  `devinfo-contract.md:163-172`); `camera get` печатает `unique_id`
-  без маскировки; `migrate convert --force` перезаписывает `--out`
-  без пре-копии; `diag dpi` не восстанавливает DPI на путях ошибки.
-- Medium, открытые: сбойный `rollback` пишется как
-  `STATUS_ROLLED_BACK` (`wave16-review`); `CONVERT_SCHEMA_VERSION`
-  зеркалит `SCHEMA_VERSION` (`wave12-review`); `slot_device_id`
-  - хрупкость (`wave13-review`); `discover_receivers` прерывает обзор
-  на первой ошибке `open_hidpp` (`wave17-review`); `gearport-guard`:
-  частичный журнал теряется при ошибке и `deny_device_ids` не
-  кодируется в политику (`wave20-review`, Medium 3-4).
-- Отчёты `72h-G*` и `72h-I*` не заведены (блоки G/I окна не
-  выполнялись как отдельные отчёты; часть поглощена `72h-итог.md`).
+## 5. UI 0.1 - статус (план §9)
 
-## 6. Ручные проверки, которые нужны
+| Экран | Файл | Статус |
+|---|---|---|
+| Инспектор устройства (read-only) | `features/inspector.rs` | готов (этап 2, волна 25/w6) |
+| Единый сгруппированный список устройств | `app/home/unified.rs` | готов (этап 3, волна 26/w6) |
+| Мастер импорта (план, `apply`/`verify`/`rollback`, статус песочницы) | `windows/import_wizard.rs` | готов (этап 4, волна 27/w6, `IPC v48`; окно в `windows.rs`-реестре, кнопка `Import` в `home.rs`); приёмка: `0.1-ui-import.md` |
+| Скриншоты живого окна (`ui-0.1-*.png`) | - | не сделаны (0 файлов `docs/reports/*.png`) - ручной шаг владельца |
 
-1. G502 X по `g502x-live-checklist.md` §8 (живой, подключён):
-   `diag mouse-buttons` (ожидать `slots: 11`), `diag features`
-   (сверить с кассетой `g502-x-lightspeed-001`), `diag dpi`
-   (round-trip), `diag battery`, G-Shift (G8 при зажатом G7), останов
-   спая с откатом.
-2. G710: подключить устройство, установить USBPcap, снять лог
-   M1-M3/G1-G6/подсветка/игровой режим, прогнать
-   `tools/usbpcap_g710_parse.py --fixture`, затем живое чтение через
-   `gearport-legacy` (запись - только после байт-в-байт эталона).
-3. MSI-пакет: заменить `openlogi.exe` на `gearport.exe` в
-   `OpenLogi.wxs`, пересобрать, проверить `gearport.exe` внутри.
-4. Сценарий `--sandbox`: поведение `apply -> verify -> rollback` на
-   копии `settings.db`; находка `wave16-review`: сбойный откат
-   пишется как `STATUS_ROLLED_BACK` - проверить, что не воспроизводится.
-5. Закрыть остаток fmt/clippy-долга (`22` блока fmt,
-   `3` ошибки `expect_used` в `cmd/devices.rs`) - отдельная задача,
-   зона вне волн 20-22.
+Ограничения мастера импорта (из `0.1-ui-import.md`): `--force` в UI всегда
+`false`; кнопка `Open log` - без риски; `Apply` строит план заново.
 
-## 7. Вердикт
+## 6. Открытые пункты (этот прогон)
 
-Критерии 1, 2, 3, 5, 6 - закрыты (свежие прогоны на `2c41568d`,
-раздел 2). Критерий 4 - частично: кодовая часть зелёная (318/318),
-живая проверка G502 X не выполнена (ручная). Критерий 7 - частично:
-0 критических находок в ревью, оба открытых HIGH волны 21 закрыты
-в волне 22 (GUI stack overflow - `f7e08293`; `lgs_plan`/живой e2e -
-`2ceb6043`), но гейты `fmt` (22 блока) и `clippy` (3 ошибки
-`openlogi-cli`) ещё красные, отчёты G/I не заведены.
+1. `fmt --check` красный: 44 блока («в работе» по заданию): `openlogi-desktop`
+   (33: `import_wizard.rs` 14, `inspector.rs` 9, `app/home/views.rs` 2,
+   `app/tests.rs` 2, `app/home/unified.rs` 2, `state.rs` 2, `runtime.rs` 1,
+   `services/ipc.rs` 1), `openlogi-cli/src/cmd/g710.rs` 6,
+   `openlogi-agent-core/src/migrate.rs` 3, `openlogi-agent/src/server.rs` 1,
+   `openlogi-agent/src/bin/mock_agent.rs` 1. Закрывается `fmt --all`
+   (отдельная волна, код не меняется в этой).
+2. `clippy -p openlogi-desktop` - 11 ошибок (см. §3) - в зоне UI 0.1.
+3. Корпус-тест `openlogi-desktop`: `app::tests::corpus::contributed_corpus_projects_identity_battery_capabilities_and_detail_tabs`
+   - `FAILED` (`corpus.rs:71`, `assert!(state.devices().iter().all(|record|
+   !record.is_online()))`), 961/1 на свежем прогоне; воспроизводится на
+   чистом HEAD, волной не является (зафиксирован в `72h-B-w8c`,
+   `0.1-ui-import.md`, `0.1-gates.md`).
+4. `dist\` не пересобран на `0d0f1132` (застейжены артефакты `121565fa`;
+   нет `g710`-подкоманд, нет `import_wizard`, `IPC 47`).
+5. Скриншоты живого окна (`ui-0.1-*.png`) - не сделаны.
+6. Живые `0xB5`-слоты C547 - блокируются `lghub_agent` (окружение);
+   запись в G710 - USBPcap-эталон (план 0.2).
+7. MSI - без WiX (альтернатива `gearport-0.1.zip`).
+8. G502 X чек-лист - 0/8 (мышь в спячке; ручной шаг владельца).
 
-## 8. Откат
+## 7. Ручные шаги (владелец, не блокируют альфу)
 
-`git revert` коммита `wave23: acceptance-wave22` (затрагивает этот
-файл и `72h-итог.md`).
+- Чек-лист G502 X (`docs/specs/g502x-live-checklist.md` §8): `diag
+  mouse-buttons` (ожидать `slots: 11`), `diag features`, `diag dpi`
+  (round-trip), `diag battery`; жёсткие команды - только после подтверждения.
+- Живой `gearport receiver slots --json` после остановки `lghub_agent`.
+- Пересборка `dist\` на `0d0f1132` + `smoke-launch`.
+- Скриншоты: `ui-0.1-home.png`, `ui-0.1-g502-detail.png`,
+  `ui-0.1-g710-detail.png`, `ui-0.1-c310-detail.png`,
+  `ui-0.1-inspector-*.png`, `ui-0.1-import-wizard.png`, `ui-0.1-manifest.png`.
+
+## 8. Вердикт
+
+Критерии 2 (CLI/чтение), 4 (миграция/`verify`/`rollback`), 6 (отчёты) -
+закрыты. Критерии 1 (`dist\` на `0d0f1132`), 3 (скриншоты), 5 (`fmt`
+красный 44, `clippy` в `openlogi-desktop` 11), 7 (MSI без WiX), 8
+(живые `0xB5`/запись G710 - ручные) - частично, со списком открытых
+пунктов (§6). Открытых HIGH - нет. Предыдущий срез: код всех
+обязательных экранов и 8-крейневые гейты зелёные; «живая 0.1» на этом
+ПК требует пересборки `dist\`, закрытия `fmt`/`clippy`-долга в
+`openlogi-desktop`, скриншотов и ручного чек-листа G502 X.
+
+## 9. Откат
+
+`git revert <коммит волны 28>` (этот файл + `0.1-release.md`).
