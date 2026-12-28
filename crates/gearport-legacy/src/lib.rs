@@ -39,8 +39,8 @@ mod encode;
 mod error;
 mod events;
 mod game_mode;
-pub mod live;
 mod led;
+pub mod live;
 mod mapping;
 mod record;
 mod session;
@@ -60,7 +60,10 @@ pub use events::{Key3Event, Report3};
 pub use game_mode::{GAME_MODE_REPORT_LEN, GameModeState, decode_game_mode};
 pub use led::{LedBits, MKeyState, decode_leds};
 pub use live::{G710LiveError, G710LiveFrame, G710LiveSnapshot, probe_g710_live};
-pub use mapping::{GKeyMapping, MIRROR_DISABLE_LEN, decode_gkey_mapping, is_mirror_disabled};
+pub use mapping::{
+    GKeyMapping, MIRROR_DISABLE_LEN, decode_gkey_mapping, is_mirror_disabled,
+    remap_table_from_usages,
+};
 pub use record::{
     FEATURE_ID_BACKLIGHT, FEATURE_ID_GKEY_MAPPING, FEATURE_ID_LEDS, G710Record,
     REPORT_ID_GAME_MODE, REPORT_ID_KEY_EVENTS, decode_record, decode_report,

@@ -206,8 +206,8 @@ pub(crate) fn decode_live_record(
 #[cfg(target_os = "windows")]
 mod imp {
     use super::{
-        G710LiveError, G710LiveSnapshot, snapshot_from, FEATURE_ID_BACKLIGHT, FEATURE_ID_LEDS,
-        REPORT_ID_GAME_MODE,
+        FEATURE_ID_BACKLIGHT, FEATURE_ID_LEDS, G710LiveError, G710LiveSnapshot,
+        REPORT_ID_GAME_MODE, snapshot_from,
     };
     use crate::{LOGITECH_VENDOR_ID, PRODUCT_ID, USAGE_PAGE};
     use async_hid::{AsyncHidFeatureHandle, HidBackend};
@@ -351,10 +351,7 @@ mod tests {
         // Windows GET feature response: the id arrives separately, the payload
         // starts at the state byte.
         assert!(matches!(
-            decode_live_record(
-                REPORT_ID_GAME_MODE,
-                &[0x01, 0x19, 0x49, 0x51, 0xff, 0xff]
-            ),
+            decode_live_record(REPORT_ID_GAME_MODE, &[0x01, 0x19, 0x49, 0x51, 0xff, 0xff]),
             Ok(record::G710Record::GameMode(GameModeState::On))
         ));
     }

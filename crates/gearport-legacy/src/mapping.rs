@@ -81,6 +81,31 @@ pub fn is_mirror_disabled(payload: &[u8]) -> bool {
     payload.len() == MIRROR_DISABLE_LEN && payload.iter().all(|&byte| byte == 0x00)
 }
 
+/// Build a G-key mapping table from usage codes: one entry per usage,
+/// in order, with the 2-bytes-per-key little-endian layout feature 9
+/// carries on the wire (`g710-hidpp10-ids.md`, row 6). The bytes are
+/// produced the same way [`crate::encode::encode_gkey_mapping`] ships
+/// them, so a caller that hands usages here never re-derives the
+/// feature 9 payload layout on its own.
+///
+/// # Errors
+///
+/// [`LegacyError::BadLength`] when the usage list is empty: a feature 9
+/// table always carries at least one G key.
+pub fn remap_table_from_usages(usages: &[u16]) -> Result<Vec<GKeyMapping>, LegacyError> {
+    if usages.is_empty() {
+        return Err(LegacyError::BadLength {
+            expected: MAPPING_ENTRY_LEN,
+            got: 0,
+        });
+    }
+    let mut payload = Vec::with_capacity(usages.len() * MAPPING_ENTRY_LEN);
+    for usage in usages {
+        payload.extend_from_slice(&usage.to_le_bytes());
+    }
+    decode_gkey_mapping(&payload)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -154,5 +179,51 @@ mod tests {
         assert!(!is_mirror_disabled(
             &[0x00; 12].into_iter().chain([0x01]).collect::<Vec<_>>()
         ));
+    }
+
+    #[test]
+    fn remap_table_from_usages_builds_two_byte_entries() {
+        // G1..G6 -> F1..F6 per g710-protocol.md section 4: every usage
+        // lands as its full 16-bit value, little-endian.
+        let table = remap_table_from_usages(&[0x003a, 0x003b, 0x003c, 0x003d, 0x003e, 0x003f])
+            .expect("six usages build a table");
+        assert_eq!(table.len(), 6);
+        assert_eq!(table[0].key(), 1);
+        assert_eq!(table[0].usage(), 0x003a);
+        assert_eq!(table[5].key(), 6);
+        assert_eq!(table[5].usage(), 0x003f);
+        // The wire payload matches the documented default table byte
+        // for byte: two bytes per key, little-endian.
+        let payload = crate::encode::encode_gkey_mapping(&table).expect("encode");
+        assert_eq!(
+            payload,
+            vec![
+                0x3a, 0x00, 0x3b, 0x00, 0x3c, 0x00, 0x3d, 0x00, 0x3e, 0x00, 0x3f, 0x00,
+            ]
+        );
+    }
+
+    #[test]
+    fn remap_table_from_usages_round_trips_through_the_decoder() {
+        let usages = [0x0049u16, 0x004a, 0x0349];
+        let table = remap_table_from_usages(&usages).expect("table");
+        assert_eq!(table.len(), 3);
+        // The decoder sees the same usages the caller handed in: no
+        // byte-truncation, no shifted pairing.
+        for (entry, usage) in table.iter().zip(&usages) {
+            assert_eq!(entry.usage(), *usage);
+        }
+    }
+
+    #[test]
+    fn remap_table_from_usages_rejects_an_empty_list() {
+        // A feature 9 table always carries at least one G key.
+        assert_eq!(
+            remap_table_from_usages(&[]),
+            Err(LegacyError::BadLength {
+                expected: MAPPING_ENTRY_LEN,
+                got: 0
+            })
+        );
     }
 }
