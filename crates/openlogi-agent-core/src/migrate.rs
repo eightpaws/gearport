@@ -217,7 +217,8 @@ mod tests {
 
     #[test]
     fn missing_sandbox_manifest_is_a_typed_failure() {
-        let dir = std::env::temp_dir().join(format!("gearport-ui-no-manifest-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("gearport-ui-no-manifest-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let reply = execute(MigrateRequest::Status {
             sandbox: dir.display().to_string(),
@@ -230,10 +231,7 @@ mod tests {
 
     #[test]
     fn status_reads_a_written_rollback_manifest() {
-        let dir = std::env::temp_dir().join(format!(
-            "gearport-ui-manifest-{}",
-            std::process::id()
-        ));
+        let dir = std::env::temp_dir().join(format!("gearport-ui-manifest-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let manifest = gearport_migrate::rollback_manifest::RollbackManifest {
             kind: gearport_migrate::rollback_manifest::ROLLBACK_MANIFEST_KIND.to_string(),
@@ -258,10 +256,7 @@ mod tests {
 
     #[test]
     fn verify_without_apply_state_is_exit_two() {
-        let dir = std::env::temp_dir().join(format!(
-            "gearport-ui-no-state-{}",
-            std::process::id()
-        ));
+        let dir = std::env::temp_dir().join(format!("gearport-ui-no-state-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let reply = execute(MigrateRequest::Verify {
             sandbox: dir.display().to_string(),

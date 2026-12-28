@@ -401,9 +401,12 @@ impl AppView {
                 .is_some_and(status::Attention::depends_on_key_bindings)
         };
         match event {
+            // Agent, inventory and selection repaint home; the inspector
+            // sidebar is a root-level panel shown on every route.
             StateEvent::AgentChanged
             | StateEvent::InventoryChanged
-            | StateEvent::DeviceSelected(_) => true,
+            | StateEvent::DeviceSelected(_)
+            | StateEvent::InspectorChanged => true,
             StateEvent::ForegroundChanged => !on_home,
             StateEvent::BindingsChanged(key) => {
                 footer_tracks_bindings()
@@ -453,8 +456,6 @@ impl AppView {
             | StateEvent::CameraPermissionChanged
             | StateEvent::DiagnosticsChanged
             | StateEvent::LanguageChanged => false,
-            // The inspector sidebar is a root-level panel shown on every route.
-            StateEvent::InspectorChanged => true,
             // App-wide settings render in their own window. The root only
             // cares when a persistence/reload failure opens or closes its
             // fail-closed configuration-error screen.

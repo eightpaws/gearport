@@ -210,7 +210,7 @@ impl ImportWizardView {
                 error: Some("agent_unavailable".to_string()),
             });
             this.update(cx, |view, cx| {
-                view.finish(op, response, cx);
+                view.finish(op, &response, cx);
                 cx.notify();
             })
             .ok();
@@ -218,7 +218,7 @@ impl ImportWizardView {
         .detach();
     }
 
-    fn finish(&mut self, op: Op, response: MigrateResponse, cx: &mut Context<Self>) {
+    fn finish(&mut self, op: Op, response: &MigrateResponse, cx: &mut Context<Self>) {
         self.busy = false;
         self.status = Status::Finished {
             ok: response.ok,
@@ -238,7 +238,7 @@ impl ImportWizardView {
             Op::Plan => {
                 if response.ok {
                     if let Some(value) = parsed.as_ref() {
-                        self.plan = Some(parse_plan(&self.source, value));
+                        self.plan = Some(parse_plan(self.source, value));
                         self.plan_json = Some(response.json.clone());
                     }
                 } else {
@@ -246,15 +246,7 @@ impl ImportWizardView {
                     self.plan_json = None;
                 }
             }
-            Op::Apply => {
-                if let Some(value) = parsed.as_ref() {
-                    self.report = Some(parse_report(value));
-                }
-                if response.ok {
-                    self.refresh_status(&self.sandbox_value(cx), cx);
-                }
-            }
-            Op::Verify | Op::Rollback => {
+            Op::Apply | Op::Verify | Op::Rollback => {
                 if let Some(value) = parsed.as_ref() {
                     self.report = Some(parse_report(value));
                 }
@@ -443,8 +435,8 @@ fn source_button(
     control_button(id)
         .label(label)
         .disabled(disabled)
-        .when(selected, |b| b.primary())
-        .when(!selected, |b| b.outline())
+        .when(selected, Button::primary)
+        .when(!selected, Button::outline)
         .on_click(cx.listener(move |view, _, _, cx| {
             let source = match id {
                 "import-source-lgs" => MigrateSource::Lgs,
@@ -831,7 +823,7 @@ fn parse_detection(value: &serde_json::Value) -> Detection {
 
 /// Summarize either plan shape (G HUB `profiles`/`devices`/`unmapped_assignments`
 /// or LGS `items[]`) for the preview card.
-fn parse_plan(source: &MigrateSource, value: &serde_json::Value) -> PlanSummary {
+fn parse_plan(source: MigrateSource, value: &serde_json::Value) -> PlanSummary {
     let mut summary = PlanSummary::default();
     match source {
         MigrateSource::Ghub => {
@@ -984,8 +976,9 @@ fn parse_manifest(value: &serde_json::Value) -> Option<ManifestSummary> {
             let sha = entry
                 .get("sha256")
                 .and_then(serde_json::Value::as_str)
-                .map(|sha| sha.chars().take(12).collect::<String>())
-                .unwrap_or_default();
+                .map_or(String::new(), |sha| {
+                    sha.chars().take(12).collect::<String>()
+                });
             entries.push((id, target, sha));
         }
     }
@@ -1043,7 +1036,7 @@ mod tests {
             }"#,
         )
         .unwrap();
-        let summary = parse_plan(&MigrateSource::Ghub, &value);
+        let summary = parse_plan(MigrateSource::Ghub, &value);
         assert_eq!(summary.devices, 1);
         assert_eq!(summary.profiles, 1);
         assert_eq!(summary.assignments, 2);
@@ -1063,7 +1056,7 @@ mod tests {
             }"#,
         )
         .unwrap();
-        let summary = parse_plan(&MigrateSource::Lgs, &value);
+        let summary = parse_plan(MigrateSource::Lgs, &value);
         assert_eq!(summary.profiles, 1);
         assert_eq!(summary.assignments, 2);
         assert_eq!(summary.unmapped, 1);
