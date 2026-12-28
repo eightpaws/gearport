@@ -119,15 +119,17 @@ impl InspectorData {
 fn vid_pid(record: &DeviceRecord) -> Option<String> {
     let format = |pid: u16| format!("{LOGITECH_VENDOR_ID:04x}:{pid:04x}");
     match record.route.as_ref() {
-        Some(DeviceRoute::Direct {
-            vendor_id,
-            product_id,
-        })
-        | Some(DeviceRoute::RawHid {
-            vendor_id,
-            product_id,
-            ..
-        }) => Some(format!("{vendor_id:04x}:{product_id:04x}")),
+        Some(
+            DeviceRoute::Direct {
+                vendor_id,
+                product_id,
+            }
+            | DeviceRoute::RawHid {
+                vendor_id,
+                product_id,
+                ..
+            },
+        ) => Some(format!("{vendor_id:04x}:{product_id:04x}")),
         Some(DeviceRoute::Bolt { .. } | DeviceRoute::Unifying { .. }) => record.wpid.map(format),
         None => {
             if record.kind == DeviceKind::Camera {

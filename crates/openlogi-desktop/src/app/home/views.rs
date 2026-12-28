@@ -186,9 +186,7 @@ fn device_grid(window: &Window, cx: &mut Context<AppView>) -> impl IntoElement {
                             cards.push(card.into_any_element());
                         }
                         UnifiedItem::Receiver { index } => {
-                            extra.push(
-                                receiver_row(state, *index, view.clone(), pal).into_any_element(),
-                            );
+                            extra.push(receiver_row(state, *index, &view, pal).into_any_element());
                         }
                         UnifiedItem::Microphone { index } => {
                             let name = state.camera_audio().microphones()[*index].name.clone();
@@ -266,19 +264,12 @@ fn device_list(cx: &mut Context<AppView>) -> impl IntoElement {
                     let row = match item {
                         UnifiedItem::Device { index } => {
                             let idx = *index;
-                            device_list_row(
-                                state,
-                                idx,
-                                active_idx,
-                                view.clone(),
-                                pal,
-                                item_position,
-                            )
-                            .context_menu(device_menu(&state.devices()[idx]))
-                            .into_any_element()
+                            device_list_row(state, idx, active_idx, &view, pal, item_position)
+                                .context_menu(device_menu(&state.devices()[idx]))
+                                .into_any_element()
                         }
                         UnifiedItem::Receiver { index } => {
-                            receiver_row(state, *index, view.clone(), pal).into_any_element()
+                            receiver_row(state, *index, &view, pal).into_any_element()
                         }
                         UnifiedItem::Microphone { index } => {
                             let name = state.camera_audio().microphones()[*index].name.clone();
@@ -482,7 +473,7 @@ fn device_list_row(
     state: &AppState,
     idx: usize,
     active_idx: usize,
-    view: gpui::Entity<AppView>,
+    view: &gpui::Entity<AppView>,
     pal: Palette,
     position: usize,
 ) -> BaseButton {
@@ -495,8 +486,6 @@ fn device_list_row(
         record.kind == DeviceKind::Light && state.light_enabled_for(&record.device_key());
     let light_settings = state.light_for(&record.device_key());
     let glow = keyboard_glow(state, record);
-    let record_key = record.record_key();
-    let details_view = view.clone();
 
     let row = BaseButton::new((ElementId::from("device-list-row"), record.record_key()))
         .debug_selector(move || format!("home-list-row-{position}"))
@@ -562,37 +551,54 @@ fn device_list_row(
                     state.offline_connection(record),
                 )),
         )
-        .child(
-            v_flex()
-                .min_w(rems(8.25))
-                .flex_none()
-                .items_end()
-                .gap_2()
-                .when_some(record.battery.as_ref(), |this, battery| {
-                    this.child(battery_reading(
-                        BatteryIndicator::status(battery, record.is_online()),
-                        connectivity,
-                    ))
-                })
-                .when(record.persistent, |this| {
-                    this.child(device_menu_button(record, pal))
-                })
-                .child(
-                    Button::new((ElementId::from("device-list-details"), record_key.clone()))
-                        .ghost()
-                        .small()
-                        .label(tr!("device_list.details"))
-                        .debug_selector(move || format!("home-list-details-{position}"))
-                        .on_click(move |_, _, cx| {
-                            cx.stop_propagation();
-                            let record_key = record_key.clone();
-                            details_view.update(cx, |this, cx| {
-                                this.open_device(record_key, cx);
-                            });
-                        }),
-                ),
-        );
+        .child(device_list_trailing(
+            record,
+            connectivity,
+            view,
+            position,
+            pal,
+        ));
     device_list_interaction(row, record, connectivity, active, enabled, pal)
+}
+
+/// Right column of a device-list row: battery reading, the device menu and
+/// the details button that opens the inspector for this device.
+fn device_list_trailing(
+    record: &DeviceRecord,
+    connectivity: Connectivity,
+    view: &gpui::Entity<AppView>,
+    position: usize,
+    pal: Palette,
+) -> impl IntoElement {
+    let record_key = record.record_key();
+    let details_view = (*view).clone();
+    v_flex()
+        .min_w(rems(8.25))
+        .flex_none()
+        .items_end()
+        .gap_2()
+        .when_some(record.battery.as_ref(), |this, battery| {
+            this.child(battery_reading(
+                BatteryIndicator::status(battery, record.is_online()),
+                connectivity,
+            ))
+        })
+        .when(record.persistent, |this| {
+            this.child(device_menu_button(record, pal))
+        })
+        .child(
+            Button::new((ElementId::from("device-list-details"), record_key.clone()))
+                .ghost()
+                .small()
+                .label(tr!("device_list.details"))
+                .debug_selector(move || format!("home-list-details-{position}"))
+                .on_click(move |_, _, cx| {
+                    cx.stop_propagation();
+                    details_view.update(cx, |this, cx| {
+                        this.open_device(record_key.clone(), cx);
+                    });
+                }),
+        )
 }
 
 /// A receiver card: identity, capacity and every pairing slot. Occupied slots
@@ -600,7 +606,7 @@ fn device_list_row(
 fn receiver_row(
     state: &AppState,
     index: usize,
-    view: gpui::Entity<AppView>,
+    view: &gpui::Entity<AppView>,
     pal: Palette,
 ) -> impl IntoElement {
     let receiver = &state.receivers()[index];
@@ -618,7 +624,7 @@ fn receiver_row(
     let slots: Vec<AnyElement> = receiver
         .slots
         .iter()
-        .map(|slot| receiver_slot(state, index, slot, view.clone(), pal).into_any_element())
+        .map(|slot| receiver_slot(state, index, slot, (*view).clone(), pal).into_any_element())
         .collect();
     v_flex()
         .debug_selector(move || format!("device-receiver-{index}"))
