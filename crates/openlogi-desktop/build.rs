@@ -31,6 +31,18 @@ fn main() {
     // unrelated change happens to recompile this crate.
     println!("cargo:rerun-if-changed=../openlogi-ui/locales");
 
+    // The embedded i18n catalog registers ~23k keys in one generated debug
+    // initializer. On Windows the default main-thread reserve is 1 MiB, so the
+    // first `t!` call overflowed the stack (0xC00000FD) right at startup.
+    // Reserve 8 MiB like Linux/macOS so startup and deep GPUI frames fit.
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+            println!("cargo:rustc-link-arg=/STACK:8388608");
+        } else {
+            println!("cargo:rustc-link-arg=-Wl,--stack,8388608");
+        }
+    }
+
     embed_windows_resources();
 
     let out = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));
