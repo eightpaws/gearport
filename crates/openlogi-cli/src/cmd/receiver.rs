@@ -14,6 +14,11 @@
 //! reads happen under [`lock_receiver_registers`], like every other
 //! receiver-register consumer: a node another OpenLogi process still holds
 //! is passed over instead of reading into its replies.
+//!
+//! Slot `device_id`s (unit ids) and stored names are private
+//! (`docs/specs/devinfo-contract.md` §4): the default masks them, and
+//! `--include-private` / `--redact-serial` are the explicit choices, matching
+//! what `devices` does for the same fields.
 
 use std::io::Write as _;
 
@@ -31,6 +36,8 @@ use openlogi_hid::{
     pairing::requests::{ReceiverRequest, RequestPayload},
     slots::MAX_SLOTS,
 };
+
+use crate::cmd::devices::{SerialPolicy, mask_serial, project_private_fields};
 
 /// How long a discovery / lock window stays open, in seconds, when the
 /// caller does not say. Mirrors the pairing flow's own window default.
@@ -78,6 +85,29 @@ pub struct SlotsArgs {
     /// Emit the slot tables as one JSON document on stdout.
     #[arg(long)]
     pub json: bool,
+    /// Print slot unit ids and stored device names as reported, instead of
+    /// masking them. Diagnostics only; off by default.
+    #[arg(long, conflicts_with = "redact_serial")]
+    pub include_private: bool,
+    /// Mask slot unit ids and stored names with "RED" instead of hiding
+    /// them, so a reader can tell "withheld" from "empty".
+    #[arg(long, conflicts_with = "include_private")]
+    pub redact_serial: bool,
+}
+
+impl SlotsArgs {
+    /// How this command masks the slot's private fields. Mirrors
+    /// [`crate::cmd::devices`]' choice for the same slots it reports.
+    #[must_use]
+    pub(crate) fn serial_policy(&self) -> SerialPolicy {
+        if self.include_private {
+            SerialPolicy::Include
+        } else if self.redact_serial {
+            SerialPolicy::Redact
+        } else {
+            SerialPolicy::Suppress
+        }
+    }
 }
 
 /// Which receiver family a dry run addresses: chosen on the command line,
@@ -190,6 +220,59 @@ fn hex_id(value: u16) -> String {
     format!("{value:04x}")
 }
 
+/// The slot fields [`SerialPolicy`] masks: the unit id and the device name
+/// the receiver stores for the slot, the same pair `cmd::devices` hides for
+/// its receiver rows (`devinfo-contract.md` §4).
+const SLOT_PRIVATE_FIELDS: [&str; 2] = ["device_id", "name"];
+
+/// The marker `--redact-serial` prints in place of a masked value, the same
+/// string `cmd::devices` uses.
+const REDACTED: &str = "<redacted>";
+
+/// One slot's table line under a [`SerialPolicy`]: the stored name and the
+/// unit id print as reported only under `Include`; `Redact` marks their
+/// presence, and the default `Suppress` hides the slot's identity entirely —
+/// `paired` alone says whether the slot is occupied.
+#[must_use]
+fn slot_detail(slot: &ReceiverSlot, policy: SerialPolicy) -> String {
+    if policy == SerialPolicy::Suppress {
+        return if slot.paired {
+            "(private)".to_string()
+        } else {
+            "empty".to_string()
+        };
+    }
+    let name = mask_serial(slot.name.clone(), policy);
+    let unit = match policy {
+        SerialPolicy::Include => slot.device_id.map(|id| id.to_string()),
+        SerialPolicy::Redact => slot.device_id.is_some().then(|| REDACTED.to_string()),
+        SerialPolicy::Suppress => None,
+    };
+    match (name, slot.paired, unit) {
+        (Some(name), true, _) => name,
+        (Some(name), false, _) => format!("{name} (offline)"),
+        (None, true, Some(unit)) => format!("device unit {unit}"),
+        (None, true, None) => "device unit unknown".to_string(),
+        (None, false, _) => "empty".to_string(),
+    }
+}
+
+/// One receiver's slot table as the JSON document's element: the typed
+/// projection, then each slot's private fields rewritten under the
+/// caller's [`SerialPolicy`] through the same projectors `devices` uses.
+fn project_json(report: &ReceiverReport, policy: SerialPolicy) -> Result<serde_json::Value> {
+    let mut value = serde_json::to_value(project(*report.descriptor, &report.slots))?;
+    if let Some(slots) = value
+        .get_mut("slots")
+        .and_then(serde_json::Value::as_array_mut)
+    {
+        for slot in slots {
+            *slot = project_private_fields(slot.clone(), &SLOT_PRIVATE_FIELDS, policy);
+        }
+    }
+    Ok(value)
+}
+
 /// The registry's brand as the lowercase label this command reports, the
 /// same vocabulary `devices` uses for receiver rows.
 #[must_use]
@@ -254,9 +337,13 @@ async fn discover_receivers() -> Result<Vec<ReceiverReport>> {
     Ok(out)
 }
 
-/// Print the receivers, as a table or as JSON with `--json`.
+/// Print the receivers, as a table or as JSON with `--json`. The slot
+/// unit ids and stored names are private (`devinfo-contract.md` §4): the
+/// default masks them, `--include-private` and `--redact-serial` are the
+/// explicit choices.
 async fn run(args: SlotsArgs) -> Result<()> {
     let receivers = discover_receivers().await?;
+    let policy = args.serial_policy();
 
     if args.json {
         let mut stdout = std::io::stdout().lock();
@@ -265,10 +352,13 @@ async fn run(args: SlotsArgs) -> Result<()> {
             &json!({
                 "schema_version": 1,
                 "count": receivers.len(),
+                // `false` only when the document really carries the private
+                // fields (`--include-private`); redaction still hides them.
+                "private_suppressed": !matches!(policy, SerialPolicy::Include),
                 "receivers": receivers
                     .iter()
-                    .map(|receiver| project(*receiver.descriptor, &receiver.slots))
-                    .collect::<Vec<_>>(),
+                    .map(|receiver| project_json(receiver, policy))
+                    .collect::<Result<Vec<_>>>()?,
             }),
         )?;
         writeln!(stdout)?;
@@ -276,15 +366,16 @@ async fn run(args: SlotsArgs) -> Result<()> {
         println!("No Logitech receiver found.");
     } else {
         for receiver in &receivers {
-            print_receiver(receiver);
+            print_receiver(receiver, policy);
         }
     }
     Ok(())
 }
 
 /// The table form of one receiver: its registry name and capacity, then one
-/// line per slot the receiver reported.
-fn print_receiver(report: &ReceiverReport) {
+/// line per slot the receiver reported. The slot's private fields follow
+/// the caller's [`SerialPolicy`].
+fn print_receiver(report: &ReceiverReport, policy: SerialPolicy) {
     let capacity = report.descriptor.pairing_slots().map_or_else(
         || "capacity unknown".to_string(),
         |capacity| format!("capacity {capacity}"),
@@ -297,14 +388,7 @@ fn print_receiver(report: &ReceiverReport) {
         capacity
     );
     for slot in &report.slots {
-        let detail = match (&slot.name, slot.paired, slot.device_id) {
-            (Some(name), true, _) => name.clone(),
-            (Some(name), false, _) => format!("{name} (offline)"),
-            (None, true, Some(id)) => format!("device unit {id}"),
-            (None, true, None) => "device unit unknown".to_string(),
-            (None, false, _) => "empty".to_string(),
-        };
-        println!("  slot {}: {detail}", slot.index);
+        println!("  slot {}: {}", slot.index, slot_detail(slot, policy));
     }
 }
 
@@ -520,6 +604,124 @@ mod tests {
             };
             assert_eq!(slots.get_flag("json"), json_flag);
         }
+    }
+
+    /// The privacy flags parse on their own, and each rejects the other:
+    /// `--include-private` and `--redact-serial` are opposite choices.
+    #[test]
+    fn slots_parses_the_privacy_flags_exclusively() {
+        for flag in ["--include-private", "--redact-serial"] {
+            let matches = slots_command()
+                .try_get_matches_from(["receiver", "slots", flag])
+                .expect("each privacy flag parses alone");
+            let Some((_name, slots)) = matches.subcommand() else {
+                panic!("the slots subcommand must be present");
+            };
+            let expected = flag == "--include-private";
+            assert_eq!(slots.get_flag("include_private"), expected);
+            assert_eq!(slots.get_flag("redact_serial"), !expected);
+        }
+        slots_command()
+            .try_get_matches_from(["receiver", "slots", "--include-private", "--redact-serial"])
+            .expect_err("the two privacy flags conflict");
+    }
+
+    /// The default policy suppresses; each flag selects its own.
+    #[test]
+    fn slots_maps_the_privacy_flags_to_a_serial_policy() {
+        let default = SlotsArgs {
+            json: false,
+            include_private: false,
+            redact_serial: false,
+        };
+        assert_eq!(default.serial_policy(), SerialPolicy::Suppress);
+        let include = SlotsArgs {
+            json: false,
+            include_private: true,
+            redact_serial: false,
+        };
+        assert_eq!(include.serial_policy(), SerialPolicy::Include);
+        let redact = SlotsArgs {
+            json: false,
+            include_private: false,
+            redact_serial: true,
+        };
+        assert_eq!(redact.serial_policy(), SerialPolicy::Redact);
+    }
+
+    /// The table line under the default policy shows occupancy only: a
+    /// paired slot prints `(private)`, never the stored name or unit id.
+    #[test]
+    fn the_table_line_suppresses_slot_identity_by_default() {
+        let paired = ReceiverSlot {
+            index: 1,
+            paired: true,
+            device_id: Some(0x1122_3344),
+            name: Some("G502 X LIGHTSPEED".to_string()),
+        };
+        assert_eq!(slot_detail(&paired, SerialPolicy::Suppress), "(private)");
+        let empty = ReceiverSlot {
+            index: 2,
+            paired: false,
+            device_id: None,
+            name: None,
+        };
+        assert_eq!(slot_detail(&empty, SerialPolicy::Suppress), "empty");
+    }
+
+    /// `--include-private` prints the stored name; `--redact-serial` marks
+    /// presence without the value.
+    #[test]
+    fn the_table_line_honors_include_and_redact() {
+        let paired = ReceiverSlot {
+            index: 1,
+            paired: true,
+            device_id: Some(0x1122_3344),
+            name: Some("G502 X LIGHTSPEED".to_string()),
+        };
+        assert_eq!(
+            slot_detail(&paired, SerialPolicy::Include),
+            "G502 X LIGHTSPEED"
+        );
+        assert_eq!(slot_detail(&paired, SerialPolicy::Redact), "<redacted>");
+        // Without a stored name, the unit id prints under Include and
+        // marks under Redact.
+        let anonymous = ReceiverSlot {
+            index: 1,
+            paired: true,
+            device_id: Some(0x1122_3344),
+            name: None,
+        };
+        assert_eq!(
+            slot_detail(&anonymous, SerialPolicy::Include),
+            "device unit 287454020"
+        );
+        assert_eq!(slot_detail(&anonymous, SerialPolicy::Redact), "device unit <redacted>");
+    }
+
+    /// The JSON projection masks `device_id` and `name` per policy: the
+    /// default nulls both, `Redact` marks them, `Include` keeps them.
+    #[test]
+    fn the_json_projection_masks_slot_fields_per_policy() {
+        let descriptor = find_receiver(0x046d, 0xc548).expect("C548 is in the registry");
+        let report = ReceiverReport {
+            descriptor,
+            slots: vec![ReceiverSlot {
+                index: 1,
+                paired: true,
+                device_id: Some(0x1122_3344),
+                name: Some("G502 X LIGHTSPEED".to_string()),
+            }],
+        };
+        let suppressed = project_json(&report, SerialPolicy::Suppress).unwrap();
+        assert_eq!(suppressed["slots"][0]["device_id"], serde_json::Value::Null);
+        assert_eq!(suppressed["slots"][0]["name"], serde_json::Value::Null);
+        let redacted = project_json(&report, SerialPolicy::Redact).unwrap();
+        assert_eq!(redacted["slots"][0]["device_id"], "<redacted>");
+        assert_eq!(redacted["slots"][0]["name"], "<redacted>");
+        let included = project_json(&report, SerialPolicy::Include).unwrap();
+        assert_eq!(included["slots"][0]["device_id"], 0x1122_3344);
+        assert_eq!(included["slots"][0]["name"], "G502 X LIGHTSPEED");
     }
 
     #[test]

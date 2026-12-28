@@ -60,8 +60,42 @@ pub async fn run(args: DpiArgs) -> Result<()> {
     }
 
     println!("  writing DPI: {target}");
-    let after = match openlogi_hid::set_dpi(&route, target).await {
-        Ok(()) => openlogi_hid::get_dpi(&route)
+    match verify_round_trip(&route, before, target, &info.capabilities).await {
+        Ok(()) => {
+            println!("  restoring DPI: {before}");
+            openlogi_hid::set_dpi(&route, before)
+                .await
+                .context("restore DPI")?;
+            println!("✓ DPI round-trip OK");
+            Ok(())
+        }
+        Err(error) => {
+            // Every error path after the write attempt restores the
+            // original DPI: the device must not be left holding the test
+            // value. The restore is best effort — a failure there is
+            // reported but never replaces the original error.
+            println!("  restoring DPI: {before}");
+            if let Err(restore_error) = openlogi_hid::set_dpi(&route, before).await {
+                eprintln!("  (restore also failed: {restore_error})");
+            }
+            Err(error)
+        }
+    }
+}
+
+/// Write `target`, read the value back, and judge the result. Returns
+/// `Ok(())` when the device honoured the write — possibly snapped to
+/// another supported value (`target == before` is refused earlier by
+/// `run`, so a no-op write is a fault here); `Err` otherwise, and the
+/// caller restores `before` on every such exit.
+async fn verify_round_trip(
+    route: &openlogi_hid::DeviceRoute,
+    before: openlogi_hid::Dpi,
+    target: openlogi_hid::Dpi,
+    capabilities: &DpiCapabilities,
+) -> Result<()> {
+    let after = match openlogi_hid::set_dpi(route, target).await {
+        Ok(()) => openlogi_hid::get_dpi(route)
             .await
             .context("read DPI after write")?,
         // The write path already re-wrote once and reports the value the
@@ -71,31 +105,31 @@ pub async fn run(args: DpiArgs) -> Result<()> {
         Err(error) => return Err(error).context("write DPI"),
     };
     println!("  read-back DPI: {after}");
+    if after != target && capabilities.contains(after) {
+        println!("  note: device snapped {target} → {after}");
+    }
+    judge_round_trip(before, after, target, capabilities)
+}
 
-    // `target` is always a device-reported value, so a mismatch means the
-    // device adjusted it — fine if it landed on another supported value, but a
-    // no-op write (`after == before`) or an off-list read-back is a real fault.
-    // (`target != before` is guaranteed by the early return above.)
+/// The read-back check as a pure decision: the device honoured the write
+/// when it reports `target` or snapped to another value in its supported
+/// list; a no-op write (`after == before`) or an off-list read-back is a
+/// fault. (`target != before` is guaranteed by the caller.)
+fn judge_round_trip(
+    before: openlogi_hid::Dpi,
+    after: openlogi_hid::Dpi,
+    target: openlogi_hid::Dpi,
+    capabilities: &DpiCapabilities,
+) -> Result<()> {
     if after == before {
         anyhow::bail!("DPI write failed: requested {target}, device still reports {before}");
     }
-    if after != target {
-        if info.capabilities.contains(after) {
-            println!("  note: device snapped {target} → {after}");
-        } else {
-            anyhow::bail!(
-                "DPI write failed: requested {target}, device reports {after} \
-                 which is not in its supported list"
-            );
-        }
+    if after != target && !capabilities.contains(after) {
+        anyhow::bail!(
+            "DPI write failed: requested {target}, device reports {after} \
+             which is not in its supported list"
+        );
     }
-
-    println!("  restoring DPI: {before}");
-    openlogi_hid::set_dpi(&route, before)
-        .await
-        .context("restore DPI")?;
-
-    println!("✓ DPI round-trip OK");
     Ok(())
 }
 
@@ -150,5 +184,48 @@ mod summarize_dpi_tests {
             DpiSummaryDisplay(&caps).to_string(),
             "100..1300 (step ≈ 100, 13 values)"
         );
+    }
+}
+
+#[cfg(test)]
+mod judge_tests {
+    use openlogi_hid::{Dpi, DpiCapabilities};
+
+    use super::judge_round_trip;
+
+    /// The capabilities the judge accepts a snapped value against.
+    fn caps() -> DpiCapabilities {
+        DpiCapabilities::new(vec![400, 800, 1600]).expect("non-empty list")
+    }
+
+    /// A read-back equal to the target is a success.
+    #[test]
+    fn an_exact_readback_passes() {
+        judge_round_trip(Dpi::new(400), Dpi::new(800), Dpi::new(800), &caps()).unwrap();
+    }
+
+    /// A device that snapped to another supported value is a success —
+    /// `run` restores the original afterwards.
+    #[test]
+    fn a_snap_to_a_supported_value_passes() {
+        judge_round_trip(Dpi::new(400), Dpi::new(1600), Dpi::new(800), &caps()).unwrap();
+    }
+
+    /// A no-op write — the device still reports `before` — is a fault the
+    /// caller must recover from by restoring.
+    #[test]
+    fn a_noop_write_fails() {
+        let error = judge_round_trip(Dpi::new(400), Dpi::new(400), Dpi::new(800), &caps())
+            .expect_err("a no-op write must fail");
+        assert!(error.to_string().contains("device still reports 400"));
+    }
+
+    /// A read-back outside the supported list is a fault — again one the
+    /// caller restores from, never a silent pass.
+    #[test]
+    fn an_off_list_readback_fails() {
+        let error = judge_round_trip(Dpi::new(400), Dpi::new(1234), Dpi::new(800), &caps())
+            .expect_err("an off-list read-back must fail");
+        assert!(error.to_string().contains("not in its supported list"));
     }
 }
