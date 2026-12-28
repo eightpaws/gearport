@@ -5,7 +5,7 @@
 //! Per `docs/specs/g710-protocol.md` and `docs/specs/g710-hidpp10-ids.md`,
 //! the reports that matter are:
 //!
-//! - report 3: G1-G6 / M1-M3 / M-R key events (4 bytes),
+//! - report id `3`: G1-G6 / M1-M3 / M-R key events (4 bytes),
 //! - feature 6: LED state for M1-M3 and M-R (`leds << 4` in value 0),
 //! - feature 8: backlight brightness, whose GET response always returns the
 //!   firmware default - the effective brightness must be cached host-side,
@@ -13,16 +13,22 @@
 //!   G-key to number-row mirroring,
 //! - the `0x0305` report: game-mode state (Windows path).
 //!
-//! This crate is decode-only: it takes bytes that arrived from the device and
-//! returns typed values. Nothing here opens a HID handle, queues a write, or
-//! otherwise touches the device; the write side stays out of scope until the
-//! USBPcap capture (g710-hidpp10-ids.md, section 5) confirms the exact byte
-//! layouts. Types marked `[hypothesis]` in their docs carry a documented guess
+//! The read side is decode-only: it takes bytes that arrived from the device
+//! and returns typed values. The write side is encoder-only ([`crate::encode`]):
+//! pure functions that build the payload bytes for the set directions of
+//! features 6, 8, 9 and the `0x0305` report, so a call site can log, inspect,
+//! or test what it would send without sending anything. Nothing here opens a
+//! HID handle, queues a write, or otherwise touches the device; the layouts
+//! stay `[hypothesis]` until the USBPcap capture (g710-hidpp10-ids.md,
+//! section 5) confirms them.
+//!
+//! Types marked `[hypothesis]` in their docs carry a documented guess
 //! whose confirmation is tracked in the spec.
 
 #![deny(missing_docs)]
 
 mod backlight;
+mod encode;
 mod error;
 mod events;
 mod game_mode;
@@ -31,6 +37,10 @@ mod mapping;
 mod record;
 
 pub use backlight::{BacklightCache, DEFAULT_BRIGHTNESS};
+pub use encode::{
+    MIRROR_DISABLE_PAYLOAD, encode_backlight, encode_game_mode, encode_gkey_mapping,
+    encode_leds_value,
+};
 pub use error::LegacyError;
 pub use events::{Key3Event, Report3};
 pub use game_mode::{GAME_MODE_REPORT_LEN, GameModeState, decode_game_mode};

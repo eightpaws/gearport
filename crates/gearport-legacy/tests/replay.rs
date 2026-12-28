@@ -11,6 +11,14 @@
 //! with a small parser covering the shapes the fixture uses: objects, arrays,
 //! strings, non-negative integers, booleans, and null.
 
+// The parser helpers below are free code outside any `#[test]` fn, so the
+// test-only `allow-expect-in-tests` in `.cargo/clippy.toml` does not reach
+// them: their `expect` calls fail `expect_used` at `-D warnings`.
+#![expect(
+    clippy::expect_used,
+    reason = "the fixture parser must fail loudly on malformed input, not silently"
+)]
+
 use std::fs;
 use std::path::PathBuf;
 
