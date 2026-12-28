@@ -102,6 +102,10 @@ pub fn convert(plan: &MigrationPlan) -> Result<ConvertedConfig, ConvertError> {
     }
 
     let mut devices: BTreeMap<String, MigratedDevice> = BTreeMap::new();
+    // Конфликты (одна и та же ButtonId в двух профилях с разными
+    // картами) не молча перезаписываются: первое значение остаётся
+    // в привязке, а о съёмленном фиксируется заметка.
+    let mut conflicts: Vec<String> = Vec::new();
     for dev in &plan.devices {
         let hint = dev
             .get("gearport_device_hint")
@@ -148,13 +152,29 @@ pub fn convert(plan: &MigrationPlan) -> Result<ConvertedConfig, ConvertError> {
                 kind: "unknown".to_string(),
                 bindings: BTreeMap::new(),
             });
-            entry.bindings.insert(
-                button.to_string(),
-                MigratedBinding {
-                    slot: assignment.slot_id.clone().unwrap_or_default(),
-                    card: assignment.card_id.clone(),
-                },
-            );
+            match entry.bindings.get(&button.to_string()) {
+                // Первое значение побеждает; съёмемое фиксируется заметкой.
+                Some(existing) if existing.card != assignment.card_id => {
+                    conflicts.push(format!(
+                        "конфликт {button} на {slot_device}: сохранено {} (карты {} и {})",
+                        existing
+                            .card
+                            .as_deref()
+                            .unwrap_or("без карты"),
+                        existing.card.as_deref().unwrap_or("нет"),
+                        assignment.card_id.as_deref().unwrap_or("нет"),
+                    ));
+                }
+                _ => {
+                    entry.bindings.insert(
+                        button.to_string(),
+                        MigratedBinding {
+                            slot: assignment.slot_id.clone().unwrap_or_default(),
+                            card: assignment.card_id.clone(),
+                        },
+                    );
+                }
+            }
         }
     }
 
@@ -168,6 +188,7 @@ pub fn convert(plan: &MigrationPlan) -> Result<ConvertedConfig, ConvertError> {
             plan.unmapped_assignments.len()
         ));
     }
+    notes.extend(conflicts);
 
     Ok(ConvertedConfig {
         schema_version: CONVERT_SCHEMA_VERSION,
@@ -353,6 +374,131 @@ mod tests {
             Err(ConvertError::PlanNotBuilt(vec![
                 "намеренная ошибка".to_string()
             ]))
+        );
+    }
+
+    /// Двух-устройствоальная БД: G502 X (мышь) + G710 (клавиатура),
+    /// два профиля с пересечением G6 и один verified-слот без карточки.
+    fn dual_device_blob() -> Vec<u8> {
+        br#"{
+          "devices/known": {
+            "knownList": [
+              {
+                "modelId": "g502x_lightspeed",
+                "baseModelId": "g502x",
+                "type": "MOUSE",
+                "signature": "SIG-A"
+              },
+              {
+                "modelId": "g710_keyboard",
+                "baseModelId": "g710",
+                "type": "KEYBOARD",
+                "signature": "SIG-B"
+              }
+            ]
+          },
+          "profiles": {
+            "profiles": [
+              {
+                "id": "p-1",
+                "name": "Default",
+                "activeForApplication": true,
+                "assignments": [
+                  {"cardId": "card-m-g6", "slotId": "g502x-lightspeed_g6_m1"},
+                  {"cardId": "card-m-g7", "slotId": "g502x-lightspeed_g7"},
+                  {"cardId": "card-m-scroll2", "slotId": "g502x-lightspeed_scroll2"},
+                  {"cardId": "card-m-g1", "slotId": "g502x-lightspeed_g1"},
+                  {"slotId": "g502x-lightspeed_g8"},
+                  {"cardId": "card-kb-g6", "slotId": "g710-keyboard_g6"},
+                  {"cardId": "card-kb-g9", "slotId": "g710-keyboard_g9"}
+                ]
+              },
+              {
+                "id": "p-2",
+                "name": "Game",
+                "activeForApplication": false,
+                "assignments": [
+                  {"cardId": "card-m-g6-second-profile", "slotId": "g502x-lightspeed_g6_m1"},
+                  {"slotId": "g710-keyboard_g1"},
+                  {"cardId": "card-bad", "slotId": "weird slot"}
+                ]
+              }
+            ]
+          }
+        }"#
+        .to_vec()
+    }
+
+    fn dual_device_plan(dir: &std::path::Path) -> MigrationPlan {
+        let path = dir.join("settings.db");
+        std::fs::write(&path, test_db::build_db(512, &dual_device_blob())).expect("write db");
+        let plan = plan::plan(&path);
+        assert!(plan.ok, "errors: {:?}", plan.errors);
+        plan
+    }
+
+    #[test]
+    fn dual_device_roundtrip_keeps_every_field() {
+        let dir = temp_dir("dual-roundtrip");
+        let plan = dual_device_plan(&dir);
+        std::fs::remove_dir_all(&dir).ok();
+
+        let converted = convert(&plan).expect("convert");
+        let toml = converted.to_toml().expect("to_toml");
+        let parsed = ConvertedConfig::from_toml(&toml).expect("from_toml");
+        assert_eq!(parsed, converted, "поля потеряны при парсинге");
+
+        // G502 X: класс и verified-привязки доживают до разбора.
+        let mouse = &parsed.devices["g502x-lightspeed"];
+        assert_eq!(mouse.model_id, "g502x_lightspeed");
+        assert_eq!(mouse.kind, "MOUSE (lightspeed)");
+        for key in ["G6", "G7", "G8"] {
+            assert!(
+                mouse.bindings.contains_key(key),
+                "потеряна привязка {key} у G502 X"
+            );
+        }
+        // Слот без карточки: None сохраняется, ключ не выдумывается.
+        assert_eq!(mouse.bindings["G8"].card, None);
+        assert_eq!(mouse.bindings["G6"].card.as_deref(), Some("card-m-g6"));
+
+        // G710: клавиатурный класс доживает (не "unknown").
+        let keyboard = &parsed.devices["g710-keyboard"];
+        assert_eq!(keyboard.model_id, "g710_keyboard");
+        assert_eq!(keyboard.kind, "KEYBOARD");
+        assert!(keyboard.bindings.contains_key("G6"));
+        assert!(keyboard.bindings.contains_key("G9"));
+
+        // Неперенесённое видно в отчёте: unmapped и заметки.
+        assert!(parsed.notes.iter().any(|n| n.contains("unmapped")));
+        assert_eq!(
+            parsed.unmapped_assignments,
+            converted.unmapped_assignments,
+            "unmapped-список потерялся"
+        );
+    }
+
+    #[test]
+    fn verified_binding_conflict_is_reported_not_dropped() {
+        let dir = temp_dir("dual-conflict");
+        let plan = dual_device_plan(&dir);
+        std::fs::remove_dir_all(&dir).ok();
+
+        // p-1 и p-2 оба биндят G6 на G502 X, но разными картами:
+        // карта второй не может исчезнуть без следа.
+        let converted = convert(&plan).expect("convert");
+        assert_eq!(
+            converted.devices["g502x-lightspeed"].bindings["G6"].card.as_deref(),
+            Some("card-m-g6"),
+            "первая карта остаётся значением"
+        );
+        assert!(
+            converted
+                .notes
+                .iter()
+                .any(|n| n.contains("card-m-g6-second-profile")),
+            "конфликт молча съеден; notes: {}",
+            converted.notes.join(" | ")
         );
     }
 }
