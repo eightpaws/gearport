@@ -2,6 +2,8 @@ use super::*;
 
 mod receiver_selection;
 
+use super::registers::{BOLT_PAIRING, UNIFYING_PAIRING};
+
 use std::{
     error::Error,
     io,

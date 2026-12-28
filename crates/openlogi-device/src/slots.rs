@@ -18,10 +18,6 @@ use thiserror::Error;
 /// How many pairing slots a receiver of either family exposes.
 pub const MAX_SLOTS: u8 = openlogi_device_registry::receiver::BOLT_PAIRING_SLOTS;
 
-/// The pairing register ([`bolt::Register::ReceiverInfo`]) addresses slots
-/// by `0x50 | (slot & 0x0f)`.
-const PAIRING_SUB_REGISTER_BASE: u8 = 0x50;
-
 /// One pairing slot reported by the receiver.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReceiverSlot {
@@ -119,12 +115,13 @@ const UNIFYING_CODENAME_BASE: u8 = 0x40;
 pub async fn list_receiver_slots(channel: &HidppChannel) -> Result<Vec<ReceiverSlot>, SlotsError> {
     let mut slots = Vec::with_capacity(MAX_SLOTS as usize);
     for index in 1..=MAX_SLOTS {
+        let (sub_register, parameters) = crate::pairing::requests::slot_read(index);
         let reply = channel
             .read_long_sub_register(
                 RECEIVER_DEVICE_INDEX,
                 u8::from(bolt::Register::ReceiverInfo),
-                PAIRING_SUB_REGISTER_BASE | (index & 0x0f),
-                [0x00, 0x00],
+                sub_register,
+                parameters,
             )
             .await;
         let Ok(reply) = reply else {
