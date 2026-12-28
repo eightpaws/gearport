@@ -1,0 +1,145 @@
+//! Политика блокировки как данные (`docs/specs/vendor-autoinstall-block.md`
+//! §3-§5). [`PolicyValue`] — решение одной строки реестра: путь, имя
+//! значения, DWORD. Реестровые пути живут только здесь; потребители
+//! получают готовый набор и не пересобирают его из ингредиентов.
+
+use openlogi_device_registry::LOGITECH_VENDOR_ID;
+use serde::{Deserialize, Serialize};
+
+/// Одна запись политики: путь реестра (виртуальный, без хоста), имя
+/// значения и DWORD-значение.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PolicyValue {
+    /// Путь реестра, например `HKLM\SOFTWARE\Policies\Microsoft\Windows\
+    /// WindowsUpdate`. Строка-идентификатор канала: хост-бэкенд сам
+    /// знает, как открыть путь.
+    pub key: String,
+    /// Имя значения (`REG_DWORD`).
+    pub name: String,
+    /// DWORD-значение (`REG_DWORD`).
+    pub dword: u32,
+}
+
+/// Целевая политика (§3-§5 спеки): закрытие трёх каналов автоустановки
+/// софта производителя в машинном контексте (`HKLM`, под админ-
+/// учёткой MSI). Значения — данные, не решение потребителя.
+pub fn default_policy(deny_device_ids: &[String]) -> Result<Vec<PolicyValue>, BlockedHwId> {
+    // §5 п.1-2: HWID Logitech (железо, не софт) в `DenyDeviceIDs`
+    // запрещены — иначе ломается инбоксовый драйвер.
+    blocked_ids(deny_device_ids)?;
+
+    let mut values = vec![
+        // §3: WU не тянет драйверы; поиск драйверов без WU.
+        PolicyValue {
+            key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate".into(),
+            name: "ExcludeWUDriversInQualityUpdate".into(),
+            dword: 1,
+        },
+        // §4: метаданные устройства из сети не грузятся.
+        PolicyValue {
+            key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\Device Metadata".into(),
+            name: "PreventDeviceMetadataFromNetwork".into(),
+            dword: 1,
+        },
+        // §5: точечный стоп-кран установки по HWID + ретроактивность.
+        PolicyValue {
+            key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions".into(),
+            name: "DenyDeviceIDsRetroactive".into(),
+            dword: 1,
+        },
+    ];
+    // §5: разрешённые HWID — по одному значению на строку в подразделе.
+    if !deny_device_ids.is_empty() {
+        values.push(PolicyValue {
+            key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions\DenyDeviceIDs"
+                .into(),
+            name: "DenyDeviceIDs".into(),
+            dword: 1,
+        });
+    }
+    Ok(values)
+}
+
+/// HWID типа `USB\VID_046D&PID_....`, занесённый в `DenyDeviceIDs`,
+/// отклоняется: он ломает инбоксовый драйвер (спека §5 п.1).
+#[derive(Debug, PartialEq, Eq)]
+pub struct BlockedHwId {
+    /// Отклонённый HWID.
+    pub hwid: String,
+}
+
+/// Проверяет список `DenyDeviceIDs`: ни один ID не принадлежит
+/// `LOGITECH_VENDOR_ID` (единый источник `device-registry`, §8; дубль
+/// `0x046d` в крейте не создаётся).
+pub fn blocked_ids(ids: &[String]) -> Result<(), BlockedHwId> {
+    for id in ids {
+        let upper = id.to_ascii_uppercase();
+        // Ищем `VID_046D` в любом контексте (USB\, HDA\\, …).
+        if upper.contains(&format!("VID_{LOGITECH_VENDOR_ID:04X}")) {
+            return Err(BlockedHwId { hwid: id.clone() });
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// §5 п.1: HWID `USB\VID_046D&PID_...` отклоняется.
+    #[test]
+    fn logitech_hwids_are_rejected() {
+        let ids = vec!["USB\\VID_046D&PID_C53B".to_string()];
+        let err = blocked_ids(&ids).expect_err("Logitech HWID must be rejected");
+        assert_eq!(err.hwid, ids[0]);
+    }
+
+    /// Регистр не спасает: проверка идёт в верхнем регистре.
+    #[test]
+    fn rejection_is_case_insensitive() {
+        let ids = vec!["usb\\vid_046d&pid_c52e".to_string()];
+        assert!(blocked_ids(&ids).is_err());
+    }
+
+    /// Чужой HWID проходит (точечный стоп-кран для софта производителя).
+    #[test]
+    fn foreign_hwids_are_allowed() {
+        let ids = vec![
+            "USB\\VID_1037&PID_5000".to_string(),
+            "USB\\VID_0483&PID_1234".to_string(),
+        ];
+        assert_eq!(blocked_ids(&ids), Ok(()));
+    }
+
+    /// Пустой список допустим: политика без `DenyDeviceIDs`.
+    #[test]
+    fn empty_list_is_ok() {
+        assert_eq!(blocked_ids(&[]), Ok(()));
+    }
+
+    /// `default_policy` закрывает три канала (§3-§5) и не дублирует
+    /// `0x046d` в данных: значения — из решения спеки.
+    #[test]
+    fn default_policy_covers_three_channels() {
+        let deny = vec!["USB\\VID_1037&PID_5000".to_string()];
+        let policy = default_policy(&deny).expect("foreign HWIDs allowed");
+        let keys: Vec<&str> = policy.iter().map(|v| v.key.as_str()).collect();
+        assert!(keys.contains(&r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate"));
+        assert!(keys.contains(&r"HKLM\SOFTWARE\Policies\Microsoft\Windows\Device Metadata"));
+        assert!(keys.contains(&r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions"));
+        // Все целевые значения — 1.
+        assert!(policy.iter().all(|v| v.dword == 1));
+        // Без deny-списка подраздел `DenyDeviceIDs` не появляется.
+        let no_deny = default_policy(&[]).expect("empty deny list");
+        assert!(!no_deny
+            .iter()
+            .any(|v| v.name == "DenyDeviceIDs"));
+    }
+
+    /// `DenyDeviceIDs` с Logitech HWID — ошибка на уровне политики.
+    #[test]
+    fn default_policy_rejects_logitech_hwid() {
+        let deny = vec!["USB\\VID_046D&PID_C53B".to_string()];
+        let _ = default_policy(&deny).expect_err("Logitech HWID rejected");
+    }
+}

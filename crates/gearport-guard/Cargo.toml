@@ -1,0 +1,22 @@
+# WP20: данные политики блокировки автоустановки софта производителя
+# (Device Metadata, WU-драйверы, DeviceInstall restrictions) и apply/rollback
+# строго через абстрактный `RegistryBackend`; реальный реестр не пишется.
+# Контракт — `docs/specs/vendor-autoinstall-block.md` (WP14).
+
+[package]
+name = "gearport-guard"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Vendor autoinstaller-block policy data and backend-abstracted apply/rollback (WP20)."
+publish = false
+
+[dependencies]
+openlogi-device-registry = { workspace = true }
+serde = { workspace = true }
+
+[lints]
+workspace = true
