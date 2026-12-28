@@ -104,6 +104,8 @@ pub(crate) enum StateEvent {
     /// on the accompanying refresh; this event is for localized text *cached
     /// in state*, which must be recomputed in the new locale.
     LanguageChanged,
+    /// The read-only device inspector was shown or hidden.
+    InspectorChanged,
 }
 
 impl StateEvent {
@@ -135,7 +137,8 @@ impl StateEvent {
             | Self::CameraPermissionChanged
             | Self::SettingsChanged
             | Self::FlowChanged
-            | Self::LanguageChanged => None,
+            | Self::LanguageChanged
+            | Self::InspectorChanged => None,
         }
     }
 }
@@ -268,7 +271,8 @@ impl AppState {
             StateEvent::InventoryChanged | StateEvent::DeviceSelected(_) => true,
             // A dialog, not panel content.
             StateEvent::DeviceRemovalFailed { .. }
-            | StateEvent::StalePairingRemovalFailed { .. } => false,
+            | StateEvent::StalePairingRemovalFailed { .. }
+            | StateEvent::InspectorChanged => false,
             StateEvent::AgentChanged
             | StateEvent::ForegroundChanged
             | StateEvent::DiagnosticsChanged

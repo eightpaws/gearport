@@ -152,9 +152,14 @@ pub(crate) fn spawn(startup: Startup, cx: &mut gpui::App) {
         let mut rt = Runtime::new(Vec::new(), sync_tx, swr, initial_resolver);
         // Kick off both initial camera discovery and disk asset-index loading
         // off the UI thread so neither delays window creation or blocks IPC.
-        let mut camera_probe: Option<Task<Vec<Camera>>> = Some(
+        let mut camera_probe: Option<Task<(Vec<Camera>, state::CameraAudio)>> = Some(
             cx.background_executor()
-                .spawn(async { openlogi_camera::enumerate_cameras() }),
+                .spawn(async {
+                    (
+                        openlogi_camera::enumerate_cameras(),
+                        state::CameraAudio::scan(),
+                    )
+                }),
         );
         let mut resolver_load: Option<Task<assets::AssetResolver>> = Some(
             cx.background_executor()
@@ -206,8 +211,12 @@ pub(crate) fn spawn(startup: Startup, cx: &mut gpui::App) {
                     // every window closed, and never overlap two scans.
                     if camera_probe.is_none() && !cx.update(|cx| cx.windows().is_empty()) {
                         camera_probe = Some(
-                            cx.background_executor()
-                                .spawn(async { openlogi_camera::enumerate_cameras() }),
+                            cx.background_executor().spawn(async {
+                                (
+                                    openlogi_camera::enumerate_cameras(),
+                                    state::CameraAudio::scan(),
+                                )
+                            }),
                         );
                     }
                 }
@@ -532,8 +541,12 @@ impl Runtime {
         }
     }
 
-    /// Fold a finished background camera enumeration into the UI state.
-    fn on_cameras_scanned(&mut self, scanned: Vec<Camera>, cx: &AsyncApp) {
+    /// Fold a finished background camera/audio enumeration into the UI state.
+    fn on_cameras_scanned(&mut self, scanned: (Vec<Camera>, state::CameraAudio), cx: &AsyncApp) {
+        let (scanned, audio) = scanned;
+        cx.update(|cx| {
+            AppState::apply(cx, |state| state.set_camera_audio(audio));
+        });
         // An empty scan gets a two-tick grace before it evicts anything: a USB
         // control seize (e.g. another process's CLI) blinks the camera out of
         // discovery for a moment, and one blink must not tear down the card —
