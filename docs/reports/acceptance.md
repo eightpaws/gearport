@@ -112,11 +112,9 @@ MEDIUM/открытые (по `0.1-security-status.md`, `wave28-review.md`, пе
    персонифицирующее поле.
 5. F15 - `list` печатает серийник приёмника открытым текстом
    (`cmd/list.rs`, поведение зафиксировано тестом).
-6. F17 - приватный серийник `9F136DFE` в трекаемых файлах:
-   `hw-live-devices-priv.json`, `hw-g502-live-check.md`, `72h-C-w2.md`,
-   `wave4-review.md`, `wave25-review.md`, `g502x-live-checklist.md`,
-   `legacy-import-map.md` (проверено `grep`, 7 файлов на HEAD).
-   Требуется решение мейнтейнера (плейсхолдер + чистка).
+6. F17 - приватный серийник (`<REDACTED_SERIAL>`) в трекаемых файлах:
+   заменён плейсхолдером в wave30 (`docs/reports/0.1-serial-redaction.md`);
+   упоминание в этом файле обезличено.
 7. F20 - вердикт-хрупкости (`CONVERT_SCHEMA_VERSION` отдельно от
    `SCHEMA_VERSION` - `convert.rs:31`; `slot_device_id`;
    `discover_receivers` - первая ошибка прерывает).

@@ -350,13 +350,19 @@ mod redact_home_tests {
     /// `C:\Users\ant` is a different user than `C:\Users\anton`.
     #[test]
     fn a_partial_account_prefix_is_not_redacted() {
-        assert_eq!(redact_prefix(r"C:\Users\anton\AppData", r"C:\Users\ant"), None);
+        assert_eq!(
+            redact_prefix(r"C:\Users\anton\AppData", r"C:\Users\ant"),
+            None
+        );
     }
 
     /// The home directory itself redacts to `~` alone.
     #[test]
     fn a_bare_home_redacts_to_tilde() {
-        assert_eq!(redact_prefix("/home/anton", "/home/anton"), Some("~".to_string()));
+        assert_eq!(
+            redact_prefix("/home/anton", "/home/anton"),
+            Some("~".to_string())
+        );
     }
 
     /// A path outside any home stays as printed.

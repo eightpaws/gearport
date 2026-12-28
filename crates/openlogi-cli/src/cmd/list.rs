@@ -710,9 +710,7 @@ mod privacy_tests {
             let top = list_command()
                 .try_get_matches_from(["openlogi", "list", flag])
                 .expect("each privacy flag parses alone");
-            let list = top
-                .subcommand_matches("list")
-                .expect("the list subcommand");
+            let list = top.subcommand_matches("list").expect("the list subcommand");
             let expected = flag == "--include-private";
             assert_eq!(
                 list.get_flag("include_private"),
@@ -752,9 +750,18 @@ mod privacy_tests {
     /// (F15).
     #[test]
     fn private_label_masks_under_the_default_policy() {
-        assert_eq!(private_label(Some("ABC123"), SerialPolicy::Suppress), "(private)");
-        assert_eq!(private_label(Some("ABC123"), SerialPolicy::Redact), "<redacted>");
-        assert_eq!(private_label(Some("ABC123"), SerialPolicy::Include), "ABC123");
+        assert_eq!(
+            private_label(Some("ABC123"), SerialPolicy::Suppress),
+            "(private)"
+        );
+        assert_eq!(
+            private_label(Some("ABC123"), SerialPolicy::Redact),
+            "<redacted>"
+        );
+        assert_eq!(
+            private_label(Some("ABC123"), SerialPolicy::Include),
+            "ABC123"
+        );
         assert_eq!(private_label(None, SerialPolicy::Suppress), "—");
     }
 }
