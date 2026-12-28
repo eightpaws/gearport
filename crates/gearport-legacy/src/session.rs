@@ -41,7 +41,7 @@ use crate::game_mode::GameModeState;
 use crate::mapping::GKeyMapping;
 use crate::record::G710Record;
 use crate::writer::{
-    SimulatedDevice, StepOutcome, StepVerdict, WriteError, WriteIntent, WritePlan,
+    DeviceSnapshot, SimulatedDevice, StepOutcome, StepVerdict, WriteError, WriteIntent, WritePlan,
 };
 
 /// One entry of the session log: the step, the device's read-back, the
@@ -87,6 +87,15 @@ impl SessionLogEntry {
     pub const fn at(&self) -> SystemTime {
         self.at
     }
+}
+
+/// A snapshot of one session's device state and brightness cache,
+/// taken before a write run: [`G710Session::snapshot`]. A failed
+/// run restores it (g710-write-plan.md, section 5).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct G710Snapshot {
+    device: DeviceSnapshot,
+    cache: BacklightCache,
 }
 
 /// The host-side state of one G710+ session: game mode, backlight cache,
@@ -191,6 +200,28 @@ impl G710Session {
         &self.log
     }
 
+    /// A snapshot of the device and the brightness cache, taken right
+    /// before a write run. [`G710Session::apply`] saves it; if the
+    /// read-back verification of any step fails, [`G710Session::restore`]
+    /// returns the device and the cache to it: rollback = a rewrite of
+    /// the previous state, from the copy saved in advance
+    /// (g710-write-plan.md, section 5).
+    #[must_use]
+    pub fn snapshot(&self) -> G710Snapshot {
+        G710Snapshot {
+            device: self.device.snapshot(),
+            cache: self.cache,
+        }
+    }
+
+    /// Return the device and the brightness cache to a snapshot. Frames
+    /// the device already sent stay in the send log: a rolled-back
+    /// session still shows what went out.
+    pub fn restore(&mut self, snapshot: &G710Snapshot) {
+        self.device.restore(&snapshot.device);
+        self.cache = snapshot.cache;
+    }
+
     /// Fold one decoded device record into the session state.
     ///
     /// A feature 8 record never overwrites the cache when it carries the
@@ -252,9 +283,11 @@ impl G710Session {
     /// simulated device with read-back verification (section 4), then
     /// fold the verified outcomes into the session state and log.
     ///
-    /// The session state changes only when the whole run verified: a
-    /// read-back mismatch leaves the pre-apply state and the session log
-    /// untouched; nothing retries.
+    /// Protocol: a snapshot is taken before the run; the device answers
+    /// every step whose GET is trusted; a read-back disagreement fails
+    /// the run, triggers a rollback to the snapshot (device and cache),
+    /// and records a `StepVerdict::Failed` entry in the session log.
+    /// Nothing retries.
     ///
     /// # Errors
     ///
@@ -263,21 +296,46 @@ impl G710Session {
     /// disagrees with the written payload.
     pub fn apply(&mut self, intents: &[WriteIntent]) -> Result<Vec<StepOutcome>, WriteError> {
         let plan = WritePlan::new(intents)?;
-        let outcomes = plan.run(&mut self.device, &mut self.cache)?;
-        // The whole run verified: fold every step into the state, from
-        // the plan's own round-trip record, and log it. `run` returns
-        // outcomes in step order, so the zip is exact.
-        for (step, outcome) in plan.steps().iter().zip(&outcomes) {
-            self.observe(step.record());
-            self.log.push(SessionLogEntry {
-                id: step.id(),
-                payload: step.payload().to_vec(),
-                readback: outcome.readback().to_vec(),
-                verdict: outcome.verdict(),
-                at: outcome.at(),
-            });
+        let snapshot = self.snapshot();
+        match plan.run(&mut self.device, &mut self.cache) {
+            Ok(outcomes) => {
+                // The whole run verified: fold every step into the state,
+                // from the plan's own round-trip record, and log it. `run`
+                // returns outcomes in step order, so the zip is exact.
+                for (step, outcome) in plan.steps().iter().zip(&outcomes) {
+                    self.observe(step.record());
+                    self.log.push(SessionLogEntry {
+                        id: step.id(),
+                        payload: step.payload().to_vec(),
+                        readback: outcome.readback().to_vec(),
+                        verdict: outcome.verdict(),
+                        at: outcome.at(),
+                    });
+                }
+                Ok(outcomes)
+            }
+            Err(error) => {
+                // Rollback (g710-write-plan.md, section 5): the device and
+                // the cache return to the snapshot; the log keeps the
+                // failed step with what the device answered.
+                self.restore(&snapshot);
+                if let WriteError::ReadbackMismatch {
+                    id,
+                    written,
+                    read,
+                } = &error
+                {
+                    self.log.push(SessionLogEntry {
+                        id: *id,
+                        payload: written.clone(),
+                        readback: read.clone(),
+                        verdict: StepVerdict::Failed,
+                        at: SystemTime::now(),
+                    });
+                }
+                Err(error)
+            }
         }
-        Ok(outcomes)
     }
 }
 
@@ -296,7 +354,7 @@ pub enum G710SessionError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::encode::MIRROR_DISABLE_PAYLOAD;
+    use crate::encode::{MIRROR_DISABLE_PAYLOAD, encode_game_mode};
     use crate::led::LedBits;
     use crate::record::{FEATURE_ID_BACKLIGHT, FEATURE_ID_GKEY_MAPPING, REPORT_ID_GAME_MODE};
 
@@ -453,7 +511,7 @@ mod tests {
     }
 
     #[test]
-    fn a_mismatched_readback_leaves_the_state_untouched() {
+    fn a_mismatched_readback_rolls_the_session_back() {
         let stale = [0x01, 0x00, 0x02, 0x00];
         // Prime the device's feature 9 GET with a stale payload (the
         // NVRAM-loss failure, g710-write-plan.md § 5) - the priming is
@@ -470,11 +528,77 @@ mod tests {
                 ..
             }
         ));
-        assert!(session.log().is_empty());
+        // Rollback (g710-write-plan.md § 5): the session state stays at
+        // its pre-apply values ...
         assert!(session.mapping().is_empty());
-        // The frame reached the device send log before verification
-        // failed; the state, not the telemetry, must stay untouched.
+        assert!(!session.mirror_disabled());
+        assert_eq!(session.game_mode(), GameModeState::Off);
+        // ... the log records the failed step with the device's answer,
+        // and the frames already sent stay visible as telemetry.
+        assert_eq!(session.log().len(), 1);
+        assert_eq!(session.log()[0].id(), FEATURE_ID_GKEY_MAPPING);
+        assert_eq!(session.log()[0].verdict(), StepVerdict::Failed);
+        assert_eq!(session.log()[0].readback(), stale);
         assert_eq!(session.device().frames().len(), 1);
+    }
+
+    #[test]
+    fn a_failed_run_restores_the_device_to_its_snapshot() {
+        // A stale feature 9 (the NVRAM-loss failure, g710-write-plan.md
+        // § 5) fails the run at the first step: the run stops before the
+        // game-mode frame goes out. Rollback must return the device and
+        // the cache to the snapshot taken before the run.
+        let stale = [0x01, 0x00, 0x02, 0x00];
+        let device = SimulatedDevice::new(0).with_stale(FEATURE_ID_GKEY_MAPPING, &stale);
+        let mut session = G710Session::with_device(device);
+        let snapshot = session.snapshot();
+        let error = session
+            .apply(&[
+                WriteIntent::GameMode(GameModeState::On),
+                WriteIntent::Remap(default_table()),
+            ])
+            .expect_err("stale readback must fail");
+        assert!(matches!(
+            error,
+            WriteError::ReadbackMismatch {
+                id: FEATURE_ID_GKEY_MAPPING,
+                ..
+            }
+        ));
+        // Device is back at the snapshot: the game-mode frame was never
+        // sent, so a read of it times out (never latched).
+        assert_eq!(session.device().snapshot(), snapshot.device);
+        assert!(matches!(
+            session.device().read(REPORT_ID_GAME_MODE),
+            Err(WriteError::GetTimeout {
+                id: REPORT_ID_GAME_MODE
+            })
+        ));
+        // Cache is back at the pre-apply state too.
+        assert!(!session.cache().set_seen());
+        assert_eq!(session.cache().brightness(), DEFAULT_BRIGHTNESS);
+    }
+
+    #[test]
+    fn a_successful_run_keeps_the_device_at_the_new_state() {
+        let mut session = G710Session::new(0);
+        let snapshot = session.snapshot();
+        assert_eq!(session.device().snapshot(), snapshot.device, "pristine device");
+        session
+            .apply(&[
+                WriteIntent::GameMode(GameModeState::On),
+                WriteIntent::Leds(nibble(0x09)),
+            ])
+            .expect("verified run");
+        // A clean run leaves the device past its pre-run snapshot.
+        assert_ne!(session.device().snapshot(), snapshot.device);
+        assert_eq!(
+            session
+                .device()
+                .read(REPORT_ID_GAME_MODE)
+                .expect("latched game mode"),
+            encode_game_mode(GameModeState::On).to_vec()
+        );
     }
 
     #[test]

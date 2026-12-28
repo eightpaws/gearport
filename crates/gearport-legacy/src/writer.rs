@@ -264,6 +264,9 @@ pub enum StepVerdict {
     /// Feature 8: its GET always answers the firmware default, so the value
     /// is only trusted through [`BacklightCache`].
     NotTrusted,
+    /// A trusted features read-back disagreed with the payload: the run
+    /// failed and the session rolled back (g710-write-plan.md, section 5).
+    Failed,
 }
 
 /// One session outcome: the intent, the bytes, the device's read-back, and
@@ -348,6 +351,16 @@ impl Frame {
     }
 }
 
+/// A pre-apply copy of the device state: the latched values and the primed
+/// read-back answers. Rollback = перезапись предыдущего состояния, от
+/// предварительно сохранённой копии (g710-write-plan.md, § 5); a
+/// [`SimulatedDevice`] is returned to it by [`SimulatedDevice::restore`].
+#[derive(Clone, Debug, PartialEq, Eq, Default)]
+pub struct DeviceSnapshot {
+    latched: BTreeMap<u8, Vec<u8>>,
+    primed: BTreeMap<u8, Vec<u8>>,
+}
+
 /// An in-memory stand-in for the G710+ second USB interface: it records the
 /// frames a write would carry, latches what each trusted feature holds, and
 /// answers reads the way g710-write-plan.md documents. It holds no HID
@@ -411,6 +424,26 @@ impl SimulatedDevice {
             at: SystemTime::now(),
         });
         self.latched.insert(step.id, step.payload.clone());
+    }
+
+    /// A snapshot of the device's latched and primed state, taken before any
+    /// write. [`G710Session::apply`] saves it, and if the read-back
+    /// verification of any step fails, [`SimulatedDevice::restore`] returns
+    /// the device to it: откат = перезапись предыдущего состояния, от
+    /// предварительно сохранённой копии (g710-write-plan.md, § 5).
+    #[must_use]
+    pub fn snapshot(&self) -> DeviceSnapshot {
+        DeviceSnapshot {
+            latched: self.latched.clone(),
+            primed: self.primed.clone(),
+        }
+    }
+
+    /// Return the latched and primed state to a snapshot. Frames in the
+    /// send log stay: a rolled-back session still shows the frames it sent.
+    pub fn restore(&mut self, snapshot: &DeviceSnapshot) {
+        self.latched = snapshot.latched.clone();
+        self.primed = snapshot.primed.clone();
     }
 
     /// Read one feature back, the way the plan documents it
