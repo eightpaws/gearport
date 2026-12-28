@@ -181,15 +181,38 @@ fn dpi_summary(load: DpiLoad) -> Option<String> {
 }
 
 /// Replace the home-directory prefix of `path` with `~` so the report doesn't leak the username.
+///
+/// `USERPROFILE` joins `HOME` as a home source: Windows does not set `HOME`,
+/// so there `C:\Users\<имя>` would ride into the report whole without it
+/// (F8, `docs/reports/privacy-readonly-review.md` §6.1).
 fn redact_home(path: &Path) -> String {
     let shown = path.display().to_string();
-    if let Some(home) = std::env::var_os("HOME") {
-        let home = home.to_string_lossy();
-        if let Some(rest) = shown.strip_prefix(home.as_ref()) {
-            return format!("~{rest}");
+    for var in ["USERPROFILE", "HOME"] {
+        let Some(home) = std::env::var_os(var) else {
+            continue;
+        };
+        if let Some(redacted) = redact_prefix(&shown, &home.to_string_lossy()) {
+            return redacted;
         }
     }
     shown
+}
+
+/// The masking core of [`redact_home`], split out so the Windows
+/// (`USERPROFILE`) and Unix (`HOME`) behavior can be tested without touching
+/// the process environment. A home that ends inside a longer path component
+/// (`C:\Users\ant` for `C:\Users\anton\...`) is a different account, not the
+/// home directory.
+#[must_use]
+fn redact_prefix(shown: &str, home: &str) -> Option<String> {
+    if home.is_empty() {
+        return None;
+    }
+    let rest = shown.strip_prefix(home)?;
+    if rest.is_empty() || rest.starts_with(['/', '\\']) {
+        return Some(format!("~{rest}"));
+    }
+    None
 }
 
 fn arch_label() -> &'static str {
@@ -297,5 +320,67 @@ mod collect_devices_tests {
                 "{rows:?}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod redact_home_tests {
+    use std::path::PathBuf;
+
+    use super::{redact_home, redact_prefix};
+
+    /// A path under the home directory redacts to `~` (F8: on Windows the
+    /// source is `USERPROFILE`, on Unix `HOME`).
+    #[test]
+    fn home_prefix_is_replaced_with_tilde() {
+        assert_eq!(
+            redact_prefix(
+                r"C:\Users\anton\AppData\Local\Temp\openlogi",
+                r"C:\Users\anton"
+            ),
+            Some(r"~\AppData\Local\Temp\openlogi".to_string())
+        );
+        assert_eq!(
+            redact_prefix("/home/anton/.config/openlogi", "/home/anton"),
+            Some("~/.config/openlogi".to_string())
+        );
+    }
+
+    /// A home that ends inside a longer account name must not redact:
+    /// `C:\Users\ant` is a different user than `C:\Users\anton`.
+    #[test]
+    fn a_partial_account_prefix_is_not_redacted() {
+        assert_eq!(redact_prefix(r"C:\Users\anton\AppData", r"C:\Users\ant"), None);
+    }
+
+    /// The home directory itself redacts to `~` alone.
+    #[test]
+    fn a_bare_home_redacts_to_tilde() {
+        assert_eq!(redact_prefix("/home/anton", "/home/anton"), Some("~".to_string()));
+    }
+
+    /// A path outside any home stays as printed.
+    #[test]
+    fn a_foreign_path_is_left_alone() {
+        assert_eq!(redact_prefix("/usr/share/openlogi", "/home/anton"), None);
+    }
+
+    /// An empty home source never masks anything.
+    #[test]
+    fn an_empty_home_is_not_a_prefix() {
+        assert_eq!(redact_prefix("anywhere", ""), None);
+    }
+
+    /// `redact_home` consults the process environment, where Windows sets
+    /// `USERPROFILE` and not `HOME` (F8).
+    #[test]
+    #[cfg(windows)]
+    fn redact_home_uses_userprofile_on_windows() {
+        let Some(profile) = std::env::var_os("USERPROFILE") else {
+            eprintln!("USERPROFILE is not set on this Windows host");
+            return;
+        };
+        let cache = PathBuf::from(profile).join("AppData").join("Local");
+        assert!(redact_home(&cache).starts_with('~'));
     }
 }

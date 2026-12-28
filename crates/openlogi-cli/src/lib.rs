@@ -32,7 +32,7 @@ pub async fn run() -> Result<ExitCode> {
     let cli = Cli::parse();
     let command = cli
         .cmd
-        .unwrap_or(cmd::Command::List(cmd::list::ListArgs {}));
+        .unwrap_or_else(|| cmd::Command::List(cmd::list::ListArgs::default()));
     command.run().await
 }
 
