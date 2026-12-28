@@ -1,13 +1,17 @@
 //! `gearport g710` — live control of the connected G710+ (046d:c24d).
 //!
 //! Read and write sessions over the legacy raw-HID channel owned by
-//! `gearport-legacy`: status (read-only probe), pre-state backup, and the
-//! documented set directions (LED, backlight, game mode, profile layer,
-//! G-key remap). Every write session backs the pre-state up first,
-//! verifies each trusted read-back, and rolls back on a mismatch —
-//! the contract lives in `gearport_legacy::apply_live`
-//! (g710-write-plan.md, sections 3-5). The layouts stay `[hypothesis]`
-//! until the USBPcap capture confirms them.
+//! `gearport-legacy`: status (read-only probe, also as JSON), pre-state
+//! backup, and the documented set directions (LED, backlight, game mode,
+//! profile layer, G-key remap). Every write session backs the pre-state
+//! up first, verifies each trusted read-back, and rolls back on a
+//! mismatch — the contract lives in `gearport_legacy::apply_live`
+//! (g710-write-plan.md, sections 3-5). Writes additionally go through an
+//! explicit `--yes` confirmation ([`confirm_write_gate`]): a command
+//! without the flag never reaches the transport. The layouts stay
+//! `[hypothesis]` until the USBPcap capture confirms them.
+
+use std::fmt::Write as _;
 
 use anyhow::{Context, Result, anyhow};
 use clap::{Args, Subcommand, ValueEnum};
@@ -18,33 +22,51 @@ use gearport_legacy::{
 /// One `gearport g710` invocation: a subcommand per setting.
 #[derive(Debug, Subcommand)]
 pub enum G710Cmd {
-    /// Read the live G710+ state without writing (LED, backlight, game mode).
-    Status,
+    /// Read the live G710+ state without writing (LED, backlight, game
+    /// mode), as text or with `--json` for machines.
+    Status(StatusArgs),
     /// Read and print the pre-state backup a write session would take.
     Backup,
-    /// Write the feature 6 LED nibble, verified, with rollback on mismatch.
+    /// Write the feature 6 LED nibble, verified, with rollback on
+    /// mismatch. Requires `--yes`.
     Leds(LedsArgs),
     /// Write the feature 8 backlight byte; the GET never verifies, the
-    /// host cache is the authority.
+    /// host cache is the authority. Requires `--yes`.
     Backlight(BacklightArgs),
-    /// Write the `0x0305` game-mode frame (Windows path).
+    /// Write the `0x0305` game-mode frame (Windows path). Requires
+    /// `--yes`.
     GameMode(GameModeArgs),
     /// Select a profile layer (M1..M3) by its LED nibble, verified.
+    /// Requires `--yes`.
     Profile(ProfileArgs),
     /// Remap the G keys (feature 9) as a table of usages, verified.
+    /// Requires `--yes`.
     Remap(RemapArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct StatusArgs {
+    /// Emit the state as a single JSON object instead of text.
+    #[arg(long)]
+    json: bool,
 }
 
 #[derive(Debug, Args)]
 pub struct LedsArgs {
     /// The LED nibble byte as written on the wire, e.g. `0x30` (nibble 3).
     value: String,
+    /// The explicit write confirmation: without it the command refuses.
+    #[arg(long)]
+    yes: bool,
 }
 
 #[derive(Debug, Args)]
 pub struct BacklightArgs {
     /// The brightness byte, `0..=0xff`.
     value: u8,
+    /// The explicit write confirmation: without it the command refuses.
+    #[arg(long)]
+    yes: bool,
 }
 
 #[derive(Debug, Clone, ValueEnum)]
@@ -59,36 +81,52 @@ pub enum GameModeArg {
 pub struct GameModeArgs {
     /// The game-mode state to write.
     state: GameModeArg,
+    /// The explicit write confirmation: without it the command refuses.
+    #[arg(long)]
+    yes: bool,
 }
 
 #[derive(Debug, Args)]
 pub struct ProfileArgs {
     /// The profile layer: 1, 2, or 3 (M1..M3).
     layer: u8,
+    /// The explicit write confirmation: without it the command refuses.
+    #[arg(long)]
+    yes: bool,
 }
 
 #[derive(Debug, Args)]
 pub struct RemapArgs {
     /// The usages, one per G key from G1, e.g. `0x0049 0x004a ...`.
     usages: Vec<String>,
+    /// The explicit write confirmation: without it the command refuses.
+    #[arg(long)]
+    yes: bool,
 }
 
 impl G710Cmd {
     /// Dispatch one subcommand; every write session reports its steps,
-    /// rollback, and notes.
+    /// rollback, and notes. Read-only subcommands never confirm; write
+    /// subcommands pass [`confirm_write_gate`] before anything reaches
+    /// the transport.
     pub fn run(self) -> Result<()> {
         match self {
-            Self::Status => status(),
+            Self::Status(args) => status(args.json),
             Self::Backup => backup(),
             Self::Leds(args) => {
+                confirm_write_gate(args.yes, "g710 leds")?;
                 let value = parse_hex(&args.value, "LED value")?;
                 report(&[WriteIntent::Leds(
                     gearport_legacy::decode_leds(&[value])
                         .context("the LED nibble byte does not decode")?,
                 )])
             }
-            Self::Backlight(args) => report(&[WriteIntent::Backlight(args.value)]),
+            Self::Backlight(args) => {
+                confirm_write_gate(args.yes, "g710 backlight")?;
+                report(&[WriteIntent::Backlight(args.value)])
+            }
             Self::GameMode(args) => {
+                confirm_write_gate(args.yes, "g710 game-mode")?;
                 let state = match args.state {
                     GameModeArg::Off => GameModeState::Off,
                     GameModeArg::On => GameModeState::On,
@@ -96,10 +134,12 @@ impl G710Cmd {
                 report(&[WriteIntent::GameMode(state)])
             }
             Self::Profile(args) => {
+                confirm_write_gate(args.yes, "g710 profile")?;
                 let intent = profile_intent(args.layer).context("the profile layer")?;
                 report(&[intent])
             }
             Self::Remap(args) => {
+                confirm_write_gate(args.yes, "g710 remap")?;
                 let mut payload = Vec::new();
                 for usage in &args.usages {
                     let value = parse_hex(usage, "usage")?;
@@ -116,10 +156,120 @@ impl G710Cmd {
     }
 }
 
-fn status() -> Result<()> {
+/// The write gate: the live transport is reached only when the operator
+/// passed the explicit `--yes` confirmation. A plain invocation is an
+/// error, never a write - the gate is the first check of every write
+/// subcommand, before any bytes are encoded or any handle is opened.
+pub fn confirm_write_gate(yes: bool, command: &str) -> Result<()> {
+    if !yes {
+        return Err(anyhow!(
+            "`{command}` writes to the device; rerun it with `--yes` to confirm the write"
+        ));
+    }
+    Ok(())
+}
+
+/// The live state as one JSON object: the device name, the decoded
+/// readings, every raw frame in read order, and the notes the probe
+/// collected. An empty execution reads as nulls - the machine sees the
+/// same honesty as a human.
+fn status_json(snapshot: &gearport_legacy::G710LiveSnapshot) -> String {
+    let mut text = String::new();
+    text.push_str("{\n");
+    let _ = writeln!(text, "  \"kind\": \"g710_live_status\",");
+    write_json_string(&mut text, "device_name", &snapshot.device_name);
+    let _ = writeln!(text, "  \"m1_m3_m_r_leds\": {},", led_json(snapshot.leds));
+    let _ = writeln!(text, "  \"m_keys_lit\": {},", opt_json(
+        snapshot.m_keys.map(gearport_legacy::MKeyState::lit_count)
+    ));
+    let _ = writeln!(text, "  \"backlight_report\": {},", opt_json(
+        snapshot.backlight_report
+    ));
+    let _ = writeln!(text, "  \"game_mode\": {},", game_mode_json(snapshot.game_mode));
+    text.push_str("  \"frames\": [");
+    for (index, frame) in snapshot.frames.iter().enumerate() {
+        if index > 0 {
+            text.push(',');
+        }
+        text.push('\n');
+        let _ = writeln!(
+            text,
+            "    {{\"id\": {}, \"payload_hex\": \"{}\"}}",
+            frame.id,
+            hex_payload(&frame.payload)
+        );
+    }
+    text.push_str("  ],\n");
+    text.push_str("  \"notes\": [");
+    for (index, note) in snapshot.notes.iter().enumerate() {
+        if index > 0 {
+            text.push(',');
+        }
+        text.push('\n');
+        text.push_str("    ");
+        write_json_quoted(&mut text, note);
+    }
+    text.push_str("\n  ]\n");
+    text.push_str("}\n");
+    text
+}
+
+fn write_json_string(text: &mut String, key: &str, value: &str) {
+    text.push_str("  ");
+    write_json_quoted(text, key);
+    text.push_str(": ");
+    write_json_quoted(text, value);
+    text.push_str(",\n");
+}
+
+/// Write one value already quoted and escaped.
+fn write_json_quoted(text: &mut String, value: &str) {
+    text.push('"');
+    for ch in value.chars() {
+        match ch {
+            '"' => text.push_str("\\\""),
+            '\\' => text.push_str("\\\\"),
+            '\n' => text.push_str("\\n"),
+            '\r' => text.push_str("\\r"),
+            '\t' => text.push_str("\\t"),
+            other => text.push(other),
+        }
+    }
+    text.push('"');
+}
+
+fn opt_json<T: std::fmt::Display>(value: Option<T>) -> String {
+    value.map_or_else(|| "null".to_owned(), |v| v.to_string())
+}
+
+fn led_json(leds: Option<gearport_legacy::LedBits>) -> String {
+    leds.map_or_else(|| "null".to_owned(), |leds| format!("\"0x{:02x}\"", leds.bits()))
+}
+
+fn game_mode_json(state: Option<GameModeState>) -> String {
+    match state {
+        Some(GameModeState::On) => "\"on\"".to_owned(),
+        Some(GameModeState::Off) => "\"off\"".to_owned(),
+        None => "null".to_owned(),
+    }
+}
+
+fn hex_payload(payload: &[u8]) -> String {
+    let mut text = String::new();
+    for byte in payload {
+        let _ = write!(text, "{byte:02x}");
+    }
+    text
+}
+
+fn status(json: bool) -> Result<()> {
     match gearport_legacy::probe_g710_live() {
         Ok(snapshot) => {
-            println!("{snapshot}");
+            if json {
+                println!("{}", status_json(&snapshot));
+            } else {
+                println!("{snapshot}");
+            }
             Ok(())
         }
         Err(G710LiveError::DeviceNotFound) => {
@@ -161,6 +311,7 @@ fn parse_hex(text: &str, what: &str) -> Result<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gearport_legacy::{G710LiveFrame, G710LiveSnapshot, MKeyState, decode_leds};
 
     #[test]
     fn hex_parsing_accepts_both_prefixes() {
@@ -171,12 +322,129 @@ mod tests {
     }
 
     #[test]
-    fn the_command_tree_is_well_formed() {
-        use clap::Subcommand;
-        // The derive tree (conflicts, value parsers) must stay valid. The
-        // top-level `Cli` tree test in the crate root covers the whole
-        // subcommand set; this checks the g710 subtree builds on its own.
-        let command = clap::Command::new("g710");
-        G710Cmd::augment_subcommands(command).build();
+    fn the_gate_refuses_a_plain_write_and_accepts_confirmation() {
+        // The refusal names the command and the flag, so the operator
+        // knows exactly how to proceed.
+        let error = confirm_write_gate(false, "g710 leds").expect_err("must refuse");
+        let message = error.to_string();
+        assert!(message.contains("--yes"), "must name the flag: {message}");
+        assert!(message.contains("g710 leds"), "must name the command: {message}");
+        // A confirmation lets the gate through.
+        confirm_write_gate(true, "g710 leds").expect("confirmed");
+    }
+
+    #[test]
+    fn the_write_subcommands_all_take_the_gate_flag() {
+        // The tree proves itself by parsing: every write subcommand takes
+        // its positional value plus `--yes`; `--yes` never hides mandatory
+        // values.
+        for argv in [
+            vec!["g710", "leds", "0x30", "--yes"],
+            vec!["g710", "backlight", "16", "--yes"],
+            vec!["g710", "game-mode", "on", "--yes"],
+            vec!["g710", "profile", "2", "--yes"],
+            vec!["g710", "remap", "0x0049", "0x004d", "--yes"],
+        ] {
+            G710Cmd::augment_subcommands(clap::Command::new("g710"))
+                .try_get_matches_from(&argv)
+                .unwrap_or_else(|e| panic!("{argv:?} must parse: {e}"));
+        }
+    }
+
+    #[test]
+    fn status_accepts_only_its_json_flag() {
+        // `status --json` parses; `status --yes` is a plain error: the
+        // read-only subcommands never confirm a write.
+        G710Cmd::augment_subcommands(clap::Command::new("g710"))
+            .try_get_matches_from(["g710", "status", "--json"])
+            .expect("status parses its json flag");
+        for argv in [["g710", "status", "--yes"], ["g710", "backup", "--yes"], ["g710", "status", "extra"]] {
+            G710Cmd::augment_subcommands(clap::Command::new("g710"))
+                .try_get_matches_from(argv)
+                .expect_err("read-only subcommands must refuse write flags");
+        }
+    }
+
+    #[test]
+    fn each_write_subcommand_refuses_without_confirmation() {
+        // The dispatch gate for every write path, freshly built, without
+        // touching the transport: the refusal fires before any bytes are
+        // encoded.
+        let calls: [(G710Cmd, &str); 5] = [
+            (G710Cmd::Leds(LedsArgs {
+                value: "0x30".to_owned(),
+                yes: false,
+            }), "g710 leds"),
+            (G710Cmd::Backlight(BacklightArgs {
+                value: 0x10,
+                yes: false,
+            }), "g710 backlight"),
+            (G710Cmd::GameMode(GameModeArgs {
+                state: GameModeArg::Off,
+                yes: false,
+            }), "g710 game-mode"),
+            (G710Cmd::Profile(ProfileArgs {
+                layer: 2,
+                yes: false,
+            }), "g710 profile"),
+            (G710Cmd::Remap(RemapArgs {
+                usages: vec!["0x0049".to_owned()],
+                yes: false,
+            }), "g710 remap"),
+        ];
+        for (cmd, name) in calls {
+            let message = format!("{}", cmd.run().expect_err("must refuse the write"));
+            assert!(message.contains("--yes"), "{name} must mention the flag");
+            assert!(message.contains(name), "{name} must name itself");
+        }
+    }
+
+    #[test]
+    fn the_status_json_keeps_machine_readability() {
+        let snapshot = G710LiveSnapshot {
+            device_name: "Logitech G710 Keyboard".to_owned(),
+            leds: decode_leds(&[0x30]).ok(),
+            m_keys: Some(MKeyState::from_bits(
+                decode_leds(&[0x30]).expect("the fixture nibble decodes"),
+            )),
+            backlight_report: Some(0x04),
+            game_mode: Some(GameModeState::On),
+            frames: vec![G710LiveFrame {
+                id: 0x06,
+                payload: vec![0x30],
+            }],
+            notes: vec!["feature 5: expected 7 bytes, got 8".to_owned()],
+        };
+        let json = status_json(&snapshot);
+        assert!(json.starts_with("{\n"));
+        assert!(json.ends_with("}\n"));
+        assert!(json.contains("Logitech G710 Keyboard"));
+        // The nibble 0x03 decodes from the wire byte 0x30 and prints as
+        // 0x03, not the raw wire byte.
+        assert!(json.contains("0x03"));
+        assert!(json.contains("\"id\": 6"));
+        assert!(json.contains("expected 7 bytes"));
+        assert!(json.contains("\"game_mode\": \"on\""));
+        // Empty execution stays honest: nulls, not guesses.
+        let empty = G710LiveSnapshot {
+            device_name: "G710".to_owned(),
+            leds: None,
+            m_keys: None,
+            backlight_report: None,
+            game_mode: None,
+            frames: Vec::new(),
+            notes: Vec::new(),
+        };
+        let json = status_json(&empty);
+        assert!(json.contains("\"m1_m3_m_r_leds\": null"));
+        assert!(json.contains("\"game_mode\": null"));
+        assert!(json.contains("  \"frames\": ["));
+    }
+
+    #[test]
+    fn json_escapes_the_payload_vocabulary() {
+        let mut text = String::new();
+        write_json_string(&mut text, "device", "a\"b\\c\nd");
+        assert_eq!(text, "  \"device\": \"a\\\"b\\\\c\\nd\",\n");
     }
 }
