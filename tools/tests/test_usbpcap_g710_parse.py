@@ -53,14 +53,20 @@ def record_header(ts_sec: int, ts_usec: int, length: int) -> bytes:
 
 
 def build_pcap(packets: list[bytes], *, nano: bool = False,
-               network: int = up.DLT_USBPCAP) -> bytes:
-    """Глобальный заголовок + записи (кожух libpcap)."""
+               network: int = up.DLT_USBPCAP, endian: str = "<") -> bytes:
+    """Глобальный заголовок + записи (кожух libpcap).
+
+    `endian=">"` строит BE-файл: магическое число - в BE-представлении,
+    поле заголовка (версия, snaplen, network) и record-заголовки - тоже BE.
+    """
+    fmt = {"<": "<I", ">": ">I"}[endian]
     magic = up.PCAP_NANOSEC_MAGIC if nano else up.LIBPCAP_MAGIC
-    out = struct.pack("<I", magic)
-    out += struct.pack(up.GLOBAL_STRUCT.format, 2, 0, 0, 0, 1500, network)
+    out = struct.pack(fmt, magic)
+    out += struct.pack(f"{endian}HHiIII", 2, 0, 0, 0, 1500, network)
+    rec_fmt = f"{endian}IIII"
     ts = 1000
     for i, body in enumerate(packets):
-        out += record_header(ts + i, 0, len(body))
+        out += struct.pack(rec_fmt, ts + i, 0, len(body), len(body))
         out += body
     return out
 
@@ -92,10 +98,23 @@ class TestGlobalHeader(unittest.TestCase):
         self.assertEqual(meta["snaplen"], 1500)
 
     def test_be_detected(self):
-        be = bytearray(build_pcap([]))
-        be[0:4] = b"\xa1\xb2\xc3\xd4"  # BE-представление магии
-        meta = up.parse_global_header(bytes(be))
+        data = build_pcap([], endian=">")
+        meta = up.parse_global_header(data)
         self.assertEqual(meta["endian"], ">")
+        # поля BE-файла читаются как BE
+        self.assertEqual(meta["version"], (2, 0))
+        self.assertEqual(meta["snaplen"], 1500)
+        self.assertEqual(meta["network"], up.DLT_USBPCAP)
+
+    def test_be_nano_detected(self):
+        data = build_pcap([], nano=True, endian=">")
+        meta = up.parse_global_header(data)
+        self.assertEqual(meta["endian"], ">")
+        self.assertTrue(meta["nano"])
+
+    def test_short_file_raises(self):
+        with self.assertRaises(up.PcapTruncatedError):
+            up.parse_global_header(b"\xd4\xc3\xb2\xa1" + bytes(10))
 
     def test_nano_magic(self):
         data = build_pcap([], nano=True)
@@ -152,6 +171,34 @@ class TestIterPackets(unittest.TestCase):
         data = build_pcap(bodies) + b"\x01\x02"
         packets = list(up.iter_packets(data))
         self.assertEqual(len(packets), 1)
+
+    def test_be_capture_roundtrip(self):
+        bodies = [
+            descriptor_packet(9),
+            usbpcap_packet(9, 0x81, 1, b"\x03\x01\x00\x00\x00"),
+        ]
+        data = build_pcap(bodies, endian=">")
+        packets = list(up.iter_packets(data))
+        self.assertEqual(len(packets), 2)
+        self.assertEqual(packets[0][1]["device"], 9)
+        self.assertAlmostEqual(packets[0][0], 1000.0, places=6)
+        records = up.extract_reports(packets)
+        self.assertTrue(any(r["report"] == "дескриптор" for r in records))
+        self.assertTrue(any(r["report"] == "репорт 3" for r in records))
+
+    def test_nano_scale(self):
+        body = usbpcap_packet(3, 0x81, 1, b"\x03\x01\x00\x00\x00")
+        head = struct.pack("<I", up.LIBPCAP_MAGIC) + struct.pack(
+            up.GLOBAL_STRUCT.format, 2, 0, 0, 0, 1500, up.DLT_USBPCAP
+        )
+        rec = struct.pack("<IIII", 1000, 500000, len(body), len(body)) + body
+        # мкс-магия: 1000 с + 500000 мкс = 1000.5
+        us = list(up.iter_packets(head + rec))
+        self.assertAlmostEqual(us[0][0], 1000.5, places=6)
+        # нс-магия: те же числа = 1000 с + 500000 нс
+        head_ns = struct.pack("<I", up.PCAP_NANOSEC_MAGIC) + head[4:]
+        ns = list(up.iter_packets(head_ns + rec))
+        self.assertAlmostEqual(ns[0][0], 1000.0005, places=6)
 
 
 class TestReport3Decode(unittest.TestCase):

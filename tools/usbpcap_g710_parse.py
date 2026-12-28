@@ -135,9 +135,10 @@ def parse_global_header(data: bytes) -> dict:
         nano = True
     else:
         raise PcapHeaderError(f"неизвестная магия .pcap: {data[:4].hex()}")
-    vmajor, vminor, _tz, _sig, snaplen, network = GLOBAL_STRUCT.unpack(
-        data[4:24]
-    )
+    endian_struct = {">": ">HHiIII", "<": "<HHiIII"}[endian]
+    vmajor, vminor, _tz, _sig, snaplen, network = struct.Struct(
+        endian_struct
+    ).unpack(data[4:24])
     if network != DLT_USBPCAP:
         raise PcapHeaderError(
             f"network={network} != {DLT_USBPCAP}: это не захват USBPcap"
@@ -205,8 +206,9 @@ def iter_packets(data: bytes):
     off = 24
     n = len(data)
     scale = 1_000_000_000 if header["nano"] else 1_000_000
+    record_struct = struct.Struct(header["endian"] + "IIII")
     while off + 16 <= n:
-        ts_sec, ts_usec, incl_len, orig_len = RECORD_STRUCT.unpack(
+        ts_sec, ts_usec, incl_len, orig_len = record_struct.unpack(
             data[off : off + 16]
         )
         off += 16
