@@ -40,6 +40,16 @@ bDescriptorType=0x01, VID на смещении 8/9, PID 10/11) среди
 IN-пакетов (сценарий A, --inject-descriptors), иначе - предупреждение
 и глобальный скан INT/CTRL.
 
+Режим сборки фикстуры (--fixture): из INT-репортов DUT строится
+документ records.json (schema 1: specimen g710-001, cases[].steps[]
+с report/payload/expect), совместимый с tools/differential_runner.py
+и QA-реплеем; для каждого payload выводится expect-тип
+(g-key/m-key/record-start/leds/backlight/gkey-mapping/mirror-disabled/
+game-mode). Не-INT и справочные репорты 1/2 (NKRO/Consumer) -
+пропускаются; неизвестный код или длина - ошибка сборки (код 3),
+а не молчаливый пропуск. Если --fixture указывает на уже
+закоммиченный фикс, не перезаписывай его без явного намерения.
+
 Только чтение и локальный разбор; USB-устройство, драйвер и
 команды USBPcap не трогаются.
 """
@@ -61,9 +71,11 @@ __all__ = [
     "G710_PID",
     "HEADER_STRUCT",
     "RECORD_STRUCT",
+    "FIXTURE_SPECIMEN",
     "PcapError",
     "PcapHeaderError",
     "PcapTruncatedError",
+    "FixtureBuildError",
     "parse_global_header",
     "parse_usbpcap_header",
     "iter_packets",
@@ -76,6 +88,8 @@ __all__ = [
     "decode_feature9",
     "classify_package",
     "extract_reports",
+    "expect_for_report",
+    "build_fixture",
     "reports_to_markdown",
     "main",
 ]
@@ -89,6 +103,9 @@ PCAP_NANOSEC_MAGIC = 0xA1B23C4D
 USBPCAP_HEADER_LEN = 27
 G710_VID = 0x046D
 G710_PID = 0xC24D
+
+# Идентичность фикстуры (fixtures/raw-hid/<specimen>/records.json).
+FIXTURE_SPECIMEN = "g710-001"
 
 RECORD3_LEN = 4
 GAME_MODE_LEN = 7
@@ -111,6 +128,10 @@ class PcapHeaderError(PcapError):
 
 class PcapTruncatedError(PcapError):
     """Обрезанный файл захвата."""
+
+
+class FixtureBuildError(PcapError):
+    """В захвате нет пригодного INT-репорта DUT для сборки фикстуры."""
 
 
 # --- глобальный заголовок ----------------------------------------------------
@@ -399,6 +420,186 @@ def extract_reports(packets, dut_address=None):
     return records
 
 
+# --- сборка фикстуры records.json ---------------------------------------------
+
+
+def expect_for_report(report: int, payload: bytes) -> dict:
+    """Ожидание (schema `expect`) по INT-репорту DUT.
+
+    Типы совпадают с QA-реплеем (`g710_replay.rs`):
+    3 -> g-key/m-key/record-start, 5 -> game-mode, 6 -> leds,
+    8 -> backlight, 9 -> gkey-mapping/mirror-disabled.
+    Невозможный код/длина - `FixtureBuildError` (падение), а не
+    «неизвестный» тип.
+    """
+    if report == 3:
+        if len(payload) != RECORD3_LEN:
+            raise FixtureBuildError(
+                f"репорт 3: длина {len(payload)} != {RECORD3_LEN}"
+            )
+        code = payload[0]
+        if 0x01 <= code <= 0x06:
+            return {"kind": "g-key", "index": code}
+        if 0x11 <= code <= 0x13:
+            return {"kind": "m-key", "index": code - 0x10}
+        if code == 0x21:
+            return {"kind": "record-start"}
+        raise FixtureBuildError(
+            f"репорт 3: неизвестный код 0x{code:02x}"
+        )
+    if report == 5:
+        if len(payload) != GAME_MODE_LEN:
+            raise FixtureBuildError(
+                f"репорт 5: длина {len(payload)} != {GAME_MODE_LEN}"
+            )
+        if payload[0] != 0x05 or payload[2] != 0x19:
+            raise FixtureBuildError(
+                f"репорт 5: неизвестный префикс {payload[:3].hex()}"
+            )
+        if payload[3:] != b"\x49\x51\xff\xff":
+            raise FixtureBuildError(
+                f"репорт 5: неизвестный хвост {payload[3:].hex()}"
+            )
+        return {"kind": "game-mode", "on": bool(payload[1])}
+    if report == 6:
+        if len(payload) != 1:
+            raise FixtureBuildError(
+                f"репорт 6: длина {len(payload)} != 1"
+            )
+        return {"kind": "leds", "bits": (payload[0] >> 4) & 0x0F}
+    if report == 8:
+        if len(payload) != 1:
+            raise FixtureBuildError(
+                f"репорт 8: длина {len(payload)} != 1"
+            )
+        return {"kind": "backlight", "brightness": payload[0]}
+    if report == 9:
+        if payload == b"\x00" * 13:
+            return {"kind": "mirror-disabled"}
+        if len(payload) == 12:
+            usages = [struct.unpack("<H", payload[i:i + 2])[0]
+                      for i in range(0, 12, 2)]
+            return {"kind": "gkey-mapping", "usages": usages}
+        raise FixtureBuildError(
+            f"репорт 9: длина {len(payload)} не 12 (mapping) "
+            "и не 13 (зеркало Off)"
+        )
+    raise FixtureBuildError(f"репорт {report}: не поддерживается сборщиком")
+
+
+def _feature_data(CTRL_PAYLOAD: bytes, wvalue: int) -> bytes | None:
+    """Данные фичи из CTRL-пакета по wValue (та же эвристика,
+    что в `classify_package`), либо None."""
+    wb = struct.pack("<H", wvalue)
+    pos = CTRL_PAYLOAD.find(wb)
+    if pos < 0:
+        return None
+    return CTRL_PAYLOAD[pos + 2:]
+
+
+# wValue -> (id репорта фикстуры, минимальная длина данных)
+_CTRL_FEATURES = {
+    0x0306: (6, 1),
+    0x0308: (8, 1),
+    0x0309: (9, 12),
+    0x0305: (5, 7),
+}
+
+
+def _steps_from_dut_packets(packets, dut_address):
+    """Шаги фикстуры из INT/CTRL-пакетов DUT (порядок захвата).
+
+    Payload-соглашение - как в `g710_replay.rs`:
+    - репорт 3: тело (4 байта, без id);
+    - репорт 5: полный кадр 7 байт с `0x05` первым байтом;
+    - фичи 6/8: один байт из CTRL-данных после wValue;
+    - фича 9: 12 или 13 байт из CTRL-данных.
+    """
+    steps = []
+    for _ts, pkt, _ in packets:
+        if pkt["device"] != dut_address:
+            continue
+        payload = pkt["payload"]
+        if not payload:
+            continue
+        if pkt["transfer"] == 1:  # INT - сырые репорты
+            report = payload[0]
+            if report in (1, 2):
+                continue  # NKRO/Consumer - справочно, не сырые
+            if report not in (3, 5):
+                raise FixtureBuildError(
+                    f"INT-репорт {report}: не описан в фикстур-схеме"
+                )
+            body = payload[1:] if report == 3 else payload
+            steps.append(
+                {
+                    "report": report,
+                    "payload": body.hex(),
+                    "expect": expect_for_report(report, body),
+                }
+            )
+            continue
+        # CTRL: фичи поиску по wValue в теле пакета
+        for wvalue, (report, min_len) in _CTRL_FEATURES.items():
+            data = _feature_data(payload, wvalue)
+            if data is None:
+                continue
+            if len(data) < min_len:
+                raise FixtureBuildError(
+                    f"CTRL фича 0x{wvalue:04x}: данных {len(data)} Б "
+                    f"< {min_len} Б"
+                )
+            if report == 9:
+                data = data[:13]
+            elif report == 5:
+                data = data[:7]
+            else:
+                data = data[:1]
+            steps.append(
+                {
+                    "report": report,
+                    "payload": data.hex(),
+                    "expect": expect_for_report(report, data),
+                }
+            )
+            break
+    return steps
+
+
+def build_fixture(packets, dut_address=None, source: str = "") -> dict:
+    """Документ records.json (schema 1) из пакетов захвата."""
+    if dut_address is None:
+        dut_address = find_device_address(packets)
+        if dut_address is None:
+            raise FixtureBuildError(
+                "дескриптор 046d:c24d в захвате не найден; нужен "
+                "--inject-descriptors при захвате или --device"
+            )
+    steps = _steps_from_dut_packets(packets, dut_address)
+    if not steps:
+        raise FixtureBuildError(
+            f"нет пригодных репортов DUT (адрес {dut_address}) для фикстуры"
+        )
+    return {
+        "schema_version": 1,
+        "specimen": FIXTURE_SPECIMEN,
+        "note": (
+            "Собрано usbpcap_g710_parse.py --fixture из USBPcap-захвата "
+            f"{source or 'pcap'}; правила декода - [гипотеза] до "
+            "подтверждения живым захватом."
+        ),
+        "source": [source] if source else [],
+        "cases": [
+            {
+                "name": "capture",
+                "description": "Последовательность отчётов/фич DUT "
+                "из захвата, в порядке пакетов.",
+                "steps": steps,
+            }
+        ],
+    }
+
+
 # --- markdown -----------------------------------------------------------------
 
 
@@ -449,7 +650,29 @@ def main(argv=None) -> int:
     ap.add_argument(
         "--json", action="store_true", help="JSON вместо markdown"
     )
+    ap.add_argument(
+        "--fixture",
+        metavar="PATH",
+        default=None,
+        help="собрать records.json (schema 1) и записать в PATH; "
+        "по умолчанию выход - markdown/JSON отчёта",
+    )
+    ap.add_argument(
+        "--force",
+        action="store_true",
+        help="разрешить перезапись существующего файла в --fixture "
+        "(по умолчанию отказ, если файл уже есть)",
+    )
     args = ap.parse_args(argv)
+    if args.fixture is not None:
+        dest = Path(args.fixture)
+        if dest.exists() and not args.force:
+            print(
+                f"ошибка: {dest} уже существует; перезапись только "
+                "с --force (закоммиченные фикстуры так не затирай)",
+                file=sys.stderr,
+            )
+            return 2
 
     try:
         data = Path(args.pcap).read_bytes()
@@ -462,6 +685,25 @@ def main(argv=None) -> int:
         return 1
 
     dut_address = resolve_dut_address(packets, args.device)
+    if args.fixture is not None:
+        try:
+            doc = build_fixture(
+                packets, dut_address=dut_address,
+                source=str(args.pcap),
+            )
+        except FixtureBuildError as exc:
+            print(f"ошибка сборки фикстуры: {exc}", file=sys.stderr)
+            return 3
+        Path(args.fixture).write_text(
+            json.dumps(doc, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        print(
+            f"записано {args.fixture}: {len(doc['cases'][0]['steps'])} "
+            "шагов (сверь с g710_replay и QA, не коммить вслепую)",
+            file=sys.stderr,
+        )
+        return 0
     records = extract_reports(packets, dut_address)
     if args.json:
         print(json.dumps(records, indent=2, ensure_ascii=False))
