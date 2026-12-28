@@ -16,6 +16,7 @@ pub mod ghub;
 pub mod lgs;
 pub mod lgs_plan;
 pub mod plan;
+pub mod rollback_manifest;
 pub mod sandbox;
 pub mod secrets;
 pub mod sqlite_hdr;

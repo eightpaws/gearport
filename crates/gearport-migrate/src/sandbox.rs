@@ -136,6 +136,12 @@ pub enum SandboxError {
     /// Состояние применения повреждено (код 2).
     #[error("состояние применения повреждено: {0}")]
     BadState(String),
+    /// Журнал отката (`.gearport/manifest.json`) не найден (код 2).
+    #[error("журнал отката не найден: {0}")]
+    MissingManifest(PathBuf),
+    /// Журнал отката повреждён (код 2).
+    #[error("журнал отката повреждён: {0}")]
+    BadManifest(String),
     /// Ошибка сериализации отчёта или состояния.
     #[error("ошибка сериализации JSON: {0}")]
     Serialize(String),
@@ -341,23 +347,23 @@ impl RollbackReport {
 
 /// Состояние применения в `.gearport/apply-state.json`.
 #[derive(Debug, Clone, Deserialize, Serialize)]
-struct StateFile {
-    kind: String,
-    plan_sha256: String,
-    status: String,
-    sandbox: String,
-    items: BTreeMap<String, StateItem>,
+pub(crate) struct StateFile {
+    pub(crate) kind: String,
+    pub(crate) plan_sha256: String,
+    pub(crate) status: String,
+    pub(crate) sandbox: String,
+    pub(crate) items: BTreeMap<String, StateItem>,
 }
 
 /// Одна запись состояния применения.
 #[derive(Debug, Clone, Deserialize, Serialize)]
-struct StateItem {
-    status: String,
-    target: String,
-    sha256: String,
-    was_absent: Option<bool>,
-    backup: Option<PathBuf>,
-    backup_sha256: Option<String>,
+pub(crate) struct StateItem {
+    pub(crate) status: String,
+    pub(crate) target: String,
+    pub(crate) sha256: String,
+    pub(crate) was_absent: Option<bool>,
+    pub(crate) backup: Option<PathBuf>,
+    pub(crate) backup_sha256: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -688,7 +694,7 @@ pub fn ensure_sandbox(dir: &Path, forbidden: Option<&[PathBuf]>) -> Result<PathB
 /// проходит через заранее подложенный симлинк, канонизированный
 /// родитель уходит из песочницы - тоже [`SandboxError::OutsideSandbox`]
 /// (до записи, а не после).
-fn resolve_target(sandbox: &Path, rel: &str) -> Result<PathBuf, SandboxError> {
+pub(crate) fn resolve_target(sandbox: &Path, rel: &str) -> Result<PathBuf, SandboxError> {
     if rel.is_empty() {
         return Err(SandboxError::BadTarget(rel.to_owned()));
     }
@@ -739,7 +745,7 @@ fn resolve_target(sandbox: &Path, rel: &str) -> Result<PathBuf, SandboxError> {
 
 const HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
 
-fn sha256_bytes(data: &[u8]) -> String {
+pub(crate) fn sha256_bytes(data: &[u8]) -> String {
     let digest = Sha256::digest(data);
     let mut out = String::with_capacity(64);
     for b in digest {
@@ -749,7 +755,7 @@ fn sha256_bytes(data: &[u8]) -> String {
     out
 }
 
-fn sha256_file(path: &Path) -> Result<String, SandboxError> {
+pub(crate) fn sha256_file(path: &Path) -> Result<String, SandboxError> {
     Ok(sha256_bytes(&fs::read(path)?))
 }
 
@@ -801,7 +807,7 @@ fn backups_dir(sandbox: &Path, plan_sha: &str) -> PathBuf {
         .join(plan_sha)
 }
 
-fn write_state(sandbox: &Path, state: &StateFile) -> Result<(), SandboxError> {
+pub(crate) fn write_state(sandbox: &Path, state: &StateFile) -> Result<(), SandboxError> {
     let path = state_path(sandbox);
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
@@ -812,7 +818,7 @@ fn write_state(sandbox: &Path, state: &StateFile) -> Result<(), SandboxError> {
     Ok(())
 }
 
-fn read_state(sandbox: &Path) -> Result<StateFile, SandboxError> {
+pub(crate) fn read_state(sandbox: &Path) -> Result<StateFile, SandboxError> {
     let path = state_path(sandbox);
     if !path.is_file() {
         return Err(SandboxError::MissingState(path));
@@ -1035,6 +1041,33 @@ pub fn apply_sandbox(
     };
     write_report(&sandbox, &report)?;
     write_state(&sandbox, &state)?;
+    // Журнал отката: пути и хэши фактически записанных/совпавших
+    // файлов; откат по нему - `rollback_manifest::rollback`.
+    let entries: Vec<crate::rollback_manifest::ManifestEntry> = state
+        .items
+        .iter()
+        .map(|(id, item)| crate::rollback_manifest::ManifestEntry {
+            id: id.clone(),
+            status: item.status.clone(),
+            target: item.target.clone(),
+            sha256: item.sha256.clone(),
+            was_absent: item.was_absent,
+            backup: item.backup.clone(),
+            backup_sha256: item.backup_sha256.clone(),
+        })
+        .collect();
+    crate::rollback_manifest::write_manifest(
+        &sandbox,
+        &crate::rollback_manifest::RollbackManifest {
+            kind: crate::rollback_manifest::ROLLBACK_MANIFEST_KIND.to_owned(),
+            schema_version: PLAN_SCHEMA_VERSION,
+            plan_sha256: report.plan_sha256.clone(),
+            sandbox: sandbox.display().to_string(),
+            created_at: epoch_to_iso8601(now_epoch()),
+            status: state.status.clone(),
+            entries,
+        },
+    )?;
     Ok(report)
 }
 
@@ -1174,6 +1207,9 @@ pub fn rollback_sandbox(dir: &Path) -> Result<RollbackReport, SandboxError> {
     }
     state.status = "rolled_back".into();
     write_state(&sandbox, &state)?;
+    // Журнал отката синхронизируется, если он есть (песочницы до WP7
+    // могут не иметь `manifest.json`).
+    crate::rollback_manifest::sync_status(&sandbox, "rolled_back")?;
     Ok(RollbackReport {
         kind: "gearport-sandbox-rollback-report",
         schema_version: PLAN_SCHEMA_VERSION,
@@ -1188,7 +1224,7 @@ fn backup_sha(item: &StateItem) -> Option<&str> {
 }
 
 /// Секунды epoch для сравнения возраста плана.
-fn now_epoch() -> i64 {
+pub(crate) fn now_epoch() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
