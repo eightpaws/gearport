@@ -289,7 +289,13 @@ impl ImportWizardView {
     }
 
     fn preview_plan(&mut self, cx: &mut Context<Self>) {
-        self.start(Op::Plan, MigrateRequest::Plan { source: self.source }, cx);
+        self.start(
+            Op::Plan,
+            MigrateRequest::Plan {
+                source: self.source,
+            },
+            cx,
+        );
     }
 
     fn apply(&mut self, cx: &mut Context<Self>) {
@@ -367,13 +373,7 @@ impl Render for ImportWizardView {
                     .overflow_y_scroll()
                     .gap_4()
                     .p_6()
-                    .child(source_section(
-                        &self.source,
-                        self.detection,
-                        busy,
-                        pal,
-                        cx,
-                    ))
+                    .child(source_section(&self.source, self.detection, busy, pal, cx))
                     .child(plan_section(self.plan.as_ref(), busy, pal, cx))
                     .child(sandbox_section(
                         &self.sandbox_path,
@@ -462,7 +462,11 @@ fn source_section(
     cx: &mut Context<ImportWizardView>,
 ) -> impl IntoElement {
     let card = section_card(pal)
-        .child(div().text_subheading().child(tr!("import_wizard.source_section")))
+        .child(
+            div()
+                .text_subheading()
+                .child(tr!("import_wizard.source_section")),
+        )
         .child(
             h_flex()
                 .gap_2()
@@ -539,22 +543,25 @@ fn plan_section(
     pal: Palette,
     cx: &mut Context<ImportWizardView>,
 ) -> impl IntoElement {
-    let card = section_card(pal)
-        .child(
-            h_flex()
-                .w_full()
-                .items_center()
-                .justify_between()
-                .gap_3()
-                .child(div().text_subheading().child(tr!("import_wizard.plan_section")))
-                .child(
-                    control_button("import-preview-plan")
-                        .outline()
-                        .disabled(busy)
-                        .label(tr!("import_wizard.preview_plan"))
-                        .on_click(cx.listener(|view, _, _, cx| view.preview_plan(cx))),
-                ),
-        );
+    let card = section_card(pal).child(
+        h_flex()
+            .w_full()
+            .items_center()
+            .justify_between()
+            .gap_3()
+            .child(
+                div()
+                    .text_subheading()
+                    .child(tr!("import_wizard.plan_section")),
+            )
+            .child(
+                control_button("import-preview-plan")
+                    .outline()
+                    .disabled(busy)
+                    .label(tr!("import_wizard.preview_plan"))
+                    .on_click(cx.listener(|view, _, _, cx| view.preview_plan(cx))),
+            ),
+    );
     match plan {
         None => card.child(hint(tr!("import_wizard.plan_rows_empty"), pal)),
         Some(plan) => card
@@ -580,22 +587,20 @@ fn plan_section(
                     )),
             )
             .when(plan.unmapped > 0, |card| {
-                card.child(div().text_caption().text_color(pal.text_muted).child(
-                    tr!("import_wizard.plan_unmapped_warning"),
-                ))
+                card.child(
+                    div()
+                        .text_caption()
+                        .text_color(pal.text_muted)
+                        .child(tr!("import_wizard.plan_unmapped_warning")),
+                )
             })
             .when(!plan.rows.is_empty(), |card| {
-                card.child(
-                    v_flex()
-                        .gap_1()
-                        .children(
-                            plan.rows
-                                .iter()
-                                .map(|row| div().text_caption().text_color(pal.text_muted).child(
-                                    SharedString::from(row.clone()),
-                                )),
-                        ),
-                )
+                card.child(v_flex().gap_1().children(plan.rows.iter().map(|row| {
+                    div()
+                        .text_caption()
+                        .text_color(pal.text_muted)
+                        .child(SharedString::from(row.clone()))
+                })))
             }),
     }
 }
@@ -614,7 +619,11 @@ fn sandbox_section(
 ) -> impl IntoElement {
     let _ = detection;
     section_card(pal)
-        .child(div().text_subheading().child(tr!("import_wizard.sandbox_section")))
+        .child(
+            div()
+                .text_subheading()
+                .child(tr!("import_wizard.sandbox_section")),
+        )
         .child(
             v_flex()
                 .gap_2()
@@ -653,20 +662,22 @@ fn result_section(
     manifest: Option<&ManifestSummary>,
     pal: Palette,
 ) -> impl IntoElement {
-    let card = section_card(pal).child(div().text_subheading().child(tr!("import_wizard.result_section")));
+    let card = section_card(pal).child(
+        div()
+            .text_subheading()
+            .child(tr!("import_wizard.result_section")),
+    );
     let card = match report {
         None => card.child(hint(tr!("import_wizard.result_empty"), pal)),
         Some(report) => card.child(
             v_flex()
                 .gap_1()
-                .child(
-                    div().text_body().child(tr!(
-                        "import_wizard.report_apply",
-                        written => report.written,
-                        skipped => report.skipped,
-                        failed => report.failed,
-                    )),
-                )
+                .child(div().text_body().child(tr!(
+                    "import_wizard.report_apply",
+                    written => report.written,
+                    skipped => report.skipped,
+                    failed => report.failed,
+                )))
                 .when_some(report.verify_ok, |col, ok| {
                     col.child(div().text_body().child(if ok {
                         tr!("import_wizard.report_verify_ok")
@@ -689,33 +700,37 @@ fn result_section(
                 }),
         ),
     };
-    card.child(div().text_subheading().child(tr!("import_wizard.manifest_section")))
-        .child(match manifest {
-            None => hint(tr!("import_wizard.manifest_none"), pal).into_any_element(),
-            Some(manifest) => v_flex()
-                .gap_1()
-                .child(div().text_body().child(tr!(
-                    "import_wizard.manifest_status",
-                    status => manifest.status.clone(),
-                )))
-                .child(div().text_caption().text_color(pal.text_muted).child(tr!(
-                    "import_wizard.manifest_created",
-                    created => manifest.created_at.clone(),
-                )))
-                .child(
-                    div()
-                        .text_caption()
-                        .text_color(pal.text_muted)
-                        .child(manifest.sandbox.clone()),
-                )
-                .children(manifest.entries.iter().map(|(id, target, sha)| {
-                    div()
-                        .text_caption()
-                        .text_color(pal.text_muted)
-                        .child(format!("{id} {target} {sha}"))
-                }))
-                .into_any_element(),
-        })
+    card.child(
+        div()
+            .text_subheading()
+            .child(tr!("import_wizard.manifest_section")),
+    )
+    .child(match manifest {
+        None => hint(tr!("import_wizard.manifest_none"), pal).into_any_element(),
+        Some(manifest) => v_flex()
+            .gap_1()
+            .child(div().text_body().child(tr!(
+                "import_wizard.manifest_status",
+                status => manifest.status.clone(),
+            )))
+            .child(div().text_caption().text_color(pal.text_muted).child(tr!(
+                "import_wizard.manifest_created",
+                created => manifest.created_at.clone(),
+            )))
+            .child(
+                div()
+                    .text_caption()
+                    .text_color(pal.text_muted)
+                    .child(manifest.sandbox.clone()),
+            )
+            .children(manifest.entries.iter().map(|(id, target, sha)| {
+                div()
+                    .text_caption()
+                    .text_color(pal.text_muted)
+                    .child(format!("{id} {target} {sha}"))
+            }))
+            .into_any_element(),
+    })
 }
 
 fn footer(
@@ -779,12 +794,7 @@ fn footer(
                         .child(status_text),
                 )
                 .when_some(error_text, |col, error| {
-                    col.child(
-                        div()
-                            .text_caption()
-                            .text_color(pal.text_muted)
-                            .child(error),
-                    )
+                    col.child(div().text_caption().text_color(pal.text_muted).child(error))
                 }),
         )
         .child(
@@ -836,8 +846,9 @@ fn parse_plan(source: &MigrateSource, value: &serde_json::Value) -> PlanSummary 
                         .get("name")
                         .and_then(serde_json::Value::as_str)
                         .unwrap_or("(profile)");
-                    if let Some(assignments) =
-                        profile.get("assignments").and_then(serde_json::Value::as_array)
+                    if let Some(assignments) = profile
+                        .get("assignments")
+                        .and_then(serde_json::Value::as_array)
                     {
                         summary.assignments += assignments.len();
                         for assignment in assignments.iter().take(20) {
@@ -855,9 +866,9 @@ fn parse_plan(source: &MigrateSource, value: &serde_json::Value) -> PlanSummary 
                                 .and_then(serde_json::Value::as_str)
                                 .unwrap_or("");
                             if summary.rows.len() < 12 {
-                                summary.rows.push(format!(
-                                    "{name}: {slot} -> {target} [{confidence}]"
-                                ));
+                                summary
+                                    .rows
+                                    .push(format!("{name}: {slot} -> {target} [{confidence}]"));
                             }
                         }
                     }
@@ -938,7 +949,12 @@ fn parse_report(value: &serde_json::Value) -> ReportSummary {
         verify_ok: value
             .get("mismatches")
             .and_then(serde_json::Value::as_array)
-            .map(|_| value.get("ok").and_then(serde_json::Value::as_bool).unwrap_or(false)),
+            .map(|_| {
+                value
+                    .get("ok")
+                    .and_then(serde_json::Value::as_bool)
+                    .unwrap_or(false)
+            }),
         mismatches: len("mismatches"),
         restored: len("restored"),
         removed: len("removed"),
@@ -1074,10 +1090,9 @@ mod tests {
 
     #[test]
     fn reports_map_apply_verify_and_rollback_shapes() {
-        let apply: serde_json::Value = serde_json::from_str(
-            r#"{"written":[{"id":"1"}],"skipped":[{"id":"2"}],"failed":[]}"#,
-        )
-        .unwrap();
+        let apply: serde_json::Value =
+            serde_json::from_str(r#"{"written":[{"id":"1"}],"skipped":[{"id":"2"}],"failed":[]}"#)
+                .unwrap();
         let report = parse_report(&apply);
         assert_eq!((report.written, report.skipped, report.failed), (1, 1, 0));
         assert!(report.verify_ok.is_none());

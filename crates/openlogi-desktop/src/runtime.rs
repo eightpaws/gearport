@@ -152,15 +152,13 @@ pub(crate) fn spawn(startup: Startup, cx: &mut gpui::App) {
         let mut rt = Runtime::new(Vec::new(), sync_tx, swr, initial_resolver);
         // Kick off both initial camera discovery and disk asset-index loading
         // off the UI thread so neither delays window creation or blocks IPC.
-        let mut camera_probe: Option<Task<(Vec<Camera>, state::CameraAudio)>> = Some(
-            cx.background_executor()
-                .spawn(async {
-                    (
-                        openlogi_camera::enumerate_cameras(),
-                        state::CameraAudio::scan(),
-                    )
-                }),
-        );
+        let mut camera_probe: Option<Task<(Vec<Camera>, state::CameraAudio)>> =
+            Some(cx.background_executor().spawn(async {
+                (
+                    openlogi_camera::enumerate_cameras(),
+                    state::CameraAudio::scan(),
+                )
+            }));
         let mut resolver_load: Option<Task<assets::AssetResolver>> = Some(
             cx.background_executor()
                 .spawn(async { assets::AssetResolver::new() }),
