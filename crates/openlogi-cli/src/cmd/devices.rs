@@ -8,9 +8,13 @@
 //!
 //! The JSON projection follows `docs/specs/devinfo-contract.md`: serials are
 //! suppressed by default and exposed only through the explicit `--include-private`
-//! or `--redact-serial` choice (§4); the `firmware` field is reserved and
-//! always `null` (§7).
+//! or `--redact-serial` choice (§4). `firmware` was reserved and always
+//! `null` (§7); wave24 (железо 0.1, `docs/reports/hw-g502-fields.md`) fills
+//! it live, read-only, for every online paired device the probe left empty.
+//! The feature count stays the probe's projection — a fresh feature-table
+//! walk would answer a different question than the field asks.
 
+use std::future::Future;
 use std::io::Write as _;
 use std::process::ExitCode;
 
@@ -22,6 +26,7 @@ use openlogi_core::device::{
     PairedDevice, StandaloneDevice,
 };
 use openlogi_hid::inventory::hid_only::HidOnlyProduct;
+use openlogi_hid::{DeviceRoute, FirmwareEntity, WriteError};
 use openlogi_ipc::AgentSnapshot;
 use serde::Serialize;
 use serde_json::json;
@@ -213,9 +218,9 @@ pub(crate) struct DeviceRow {
     /// same lowercase vocabulary the agent's envelope uses, and always
     /// present (`null` when the device is offline or reports none).
     battery: Option<openlogi_core::device::BatteryInfo>,
-    /// Firmware version. Reserved and always `null` today (`devinfo-contract.md`
-    /// §7): `DeviceModelInfo`/`AgentSnapshot` carry no firmware version yet, so
-    /// the field exists to keep the channel stable for a future reader.
+    /// Firmware version of the active `0x0003` entity, read live from an
+    /// online paired device the probe left empty; `null` when the device is
+    /// offline, the read failed, or nothing readable is active.
     firmware: Option<String>,
     /// How many capabilities the probe measured as present, or `0` for
     /// entries with no HID++ feature table (receivers, cameras, HID-only
@@ -258,7 +263,11 @@ pub async fn run(args: DevicesArgs) -> Result<ExitCode> {
         Vec::new()
     };
 
-    let rows = device_rows(&inventories, &standalone, &cameras, &hid_only);
+    let mut rows = device_rows(&inventories, &standalone, &cameras, &hid_only);
+    // wave24 (`железо` 0.1, `docs/reports/hw-g502-fields.md`): the probe's
+    // inventory carries no firmware version, so read it live, once, from
+    // every online paired device whose row is still empty.
+    enrich_firmware(&mut rows, &inventories).await;
 
     if args.json {
         eprintln!(
@@ -343,7 +352,7 @@ pub(crate) fn device_rows(
 }
 
 /// One row under a [`SerialPolicy`]: the serial is rewritten per the policy and
-/// `firmware` is passed through (reserved, always `null` today). The rest of the
+/// `firmware` (live, when the read filled it) is passed through. The rest of the
 /// row is copied so the table path keeps its untouched values.
 #[must_use]
 fn with_policy(row: &DeviceRow, policy: SerialPolicy) -> DeviceRow {
@@ -351,6 +360,73 @@ fn with_policy(row: &DeviceRow, policy: SerialPolicy) -> DeviceRow {
         serial: mask_serial(row.serial.clone(), policy),
         ..row.clone()
     }
+}
+
+/// Live, read-only firmware enrichment (wave24, `железо` 0.1): every online
+/// paired row whose `firmware` is still empty is read once from the device
+/// over its resolved route — `0x0003` `getFwInfo`
+/// ([`openlogi_hid::dump_firmware_entities`]). Nothing is written, and a
+/// failed read leaves the row at `None`: null beats a guess.
+pub(crate) async fn enrich_firmware(rows: &mut [DeviceRow], inventories: &[DeviceInventory]) {
+    enrich_firmware_with(rows, inventories, |route| async move {
+        openlogi_hid::dump_firmware_entities(&route).await
+    })
+    .await;
+}
+
+/// [`enrich_firmware`] against an injected reader, the seam the tests drive
+/// the routing and gating decisions through. The reader takes the route by
+/// value so its future stays `'static` — a borrowed route would tie the
+/// future to the loop's stack.
+async fn enrich_firmware_with<R, F>(
+    rows: &mut [DeviceRow],
+    inventories: &[DeviceInventory],
+    read: R,
+)
+where
+    R: Fn(DeviceRoute) -> F,
+    F: Future<Output = Result<Vec<FirmwareEntity>, WriteError>>,
+{
+    // `device_rows` emits one receiver row, then one row per paired device
+    // in order, so a paired row and its slot stay in lockstep with the
+    // cursor below.
+    let mut rows = rows.iter_mut();
+    for inventory in inventories {
+        // A receiver row carries no firmware of its own to fill.
+        rows.next();
+        for paired in &inventory.paired {
+            let Some(row) = rows.next() else { return };
+            // A sleeping device cannot answer; a HID++ 1.0 device has no
+            // `0x0003` feature table (`diag features` skips it for the
+            // same reason, #1554).
+            if !paired.online || paired.hidpp10 || row.firmware.is_some() {
+                continue;
+            }
+            // A route the device layer cannot resolve addresses no device
+            // (a receiver with no UID) — never fabricate one (#1554).
+            let Some(route) = DeviceRoute::for_slot(inventory, paired.slot) else {
+                continue;
+            };
+            if let Ok(entities) = read(route).await {
+                row.firmware = firmware_version(&entities);
+            }
+        }
+    }
+}
+
+/// The firmware version string from a `0x0003` dump: the active entity,
+/// rendered `{prefix}{number:02}.{revision:02}_B{build:04}` — the shape
+/// `diag features` prints. `None` when nothing readable is active: a
+/// dormant or unreadable entity is no version.
+#[must_use]
+pub(crate) fn firmware_version(entities: &[FirmwareEntity]) -> Option<String> {
+    entities.iter().find_map(|entity| match entity {
+        FirmwareEntity::Readable { info, .. } if info.active => Some(format!(
+            "{}{:02}.{:02}_B{:04}",
+            info.prefix, info.number, info.revision, info.build
+        )),
+        _ => None,
+    })
 }
 
 fn receiver_row(inventory: &DeviceInventory) -> DeviceRow {
@@ -1266,5 +1342,198 @@ mod tests {
         assert_eq!(section["cameras"], serde_json::json!([]));
         assert_eq!(section["microphones"], serde_json::json!([]));
         assert_eq!(section["headsets"], serde_json::json!([]));
+    }
+
+    use openlogi_hid::{
+        DeviceEntityType, DeviceRoute, FirmwareEntity, FirmwareEntityInfo, WriteError,
+    };
+
+    /// One `0x0003` entity as `diag features` renders it: the G502 X
+    /// LIGHTSPEED's main application, `MPM17.00_B0008`.
+    fn firmware_info(active: bool) -> FirmwareEntityInfo {
+        FirmwareEntityInfo {
+            kind: DeviceEntityType::MainApplication,
+            prefix: "MPM".to_owned(),
+            number: 17,
+            revision: 0,
+            build: 8,
+            active,
+            transport_pid: Some(0xc08d),
+            transport_specific_info: [0xc0, 0x8d, 0, 0, 0, 0, 0],
+        }
+    }
+
+    fn active_entity() -> FirmwareEntity {
+        FirmwareEntity::Readable {
+            index: 1,
+            info: firmware_info(true),
+        }
+    }
+
+    /// A G502 X LS over the C547 Lightspeed receiver, in the shape this PC
+    /// reports (wave24, `docs/reports/hw-g502-fields.md`).
+    fn g502_inventory(online: bool, hidpp10: bool) -> DeviceInventory {
+        DeviceInventory {
+            receiver: ReceiverInfo {
+                name: "Lightspeed Receiver".to_string(),
+                vendor_id: 0x046d,
+                product_id: 0xc547,
+                unique_id: Some("4F4C5201".to_string()),
+            },
+            paired: vec![PairedDevice {
+                slot: 1,
+                codename: Some("G502 X LS".to_string()),
+                wpid: Some(0x409f),
+                kind: DeviceKind::Mouse,
+                online,
+                battery: None,
+                model_info: None,
+                capabilities: None,
+                settings_revision: 0,
+                hidpp10,
+            }],
+        }
+    }
+
+    /// A reader that records every route it was addressed with and answers
+    /// the same canned result, so the tests assert both the gating and the
+    /// addressing without hardware.
+    struct FirmwareProbe {
+        calls: std::cell::RefCell<Vec<DeviceRoute>>,
+        answer: Result<Vec<FirmwareEntity>, WriteError>,
+    }
+
+    impl Default for FirmwareProbe {
+        fn default() -> Self {
+            // The tests always set `answer`; the default is an empty dump,
+            // which names no version.
+            Self {
+                calls: std::cell::RefCell::default(),
+                answer: Ok(Vec::new()),
+            }
+        }
+    }
+
+    impl FirmwareProbe {
+        fn read(&self, route: DeviceRoute) -> std::future::Ready<Result<Vec<FirmwareEntity>, WriteError>> {
+            self.calls.borrow_mut().push(route);
+            std::future::ready(self.answer.clone())
+        }
+    }
+
+    #[test]
+    fn the_active_firmware_entity_names_the_version() {
+        // A dormant bootloader must not win over the running application.
+        let entities = [
+            FirmwareEntity::Readable {
+                index: 0,
+                info: firmware_info(false),
+            },
+            active_entity(),
+        ];
+        assert_eq!(firmware_version(&entities).as_deref(), Some("MPM17.00_B0008"));
+    }
+
+    #[test]
+    fn a_dormant_or_unreadable_dump_reports_no_version() {
+        // Nothing active, or nothing readable: the row stays `null` rather
+        // than claiming a version the device did not name.
+        let dormant = [FirmwareEntity::Readable {
+            index: 0,
+            info: firmware_info(false),
+        }];
+        assert_eq!(firmware_version(&dormant), None);
+        let unreadable = [FirmwareEntity::Unreadable {
+            index: 0,
+            error: WriteError::FeatureUnsupported {
+                feature_hex: 0x0003,
+            },
+        }];
+        assert_eq!(firmware_version(&unreadable), None);
+        assert_eq!(firmware_version(&[]), None);
+    }
+
+    #[tokio::test]
+    async fn an_online_pair_with_a_resolvable_route_is_read_live_once() {
+        let inventory = g502_inventory(true, false);
+        // The C547 speaks the Unifying protocol, so the slot resolves to a
+        // receiver route with its UID.
+        assert!(matches!(
+            DeviceRoute::for_slot(&inventory, 1),
+            Some(DeviceRoute::Unifying { receiver_uid, slot: 1 })
+                if receiver_uid == "4F4C5201"
+        ));
+        let probe = FirmwareProbe {
+            answer: Ok(vec![active_entity()]),
+            ..Default::default()
+        };
+        let mut rows = device_rows(std::slice::from_ref(&inventory), &[], &[], &[]);
+        enrich_firmware_with(&mut rows, std::slice::from_ref(&inventory), |route| probe.read(route)).await;
+        assert_eq!(probe.calls.borrow().len(), 1);
+        assert_eq!(rows[1].firmware.as_deref(), Some("MPM17.00_B0008"));
+        // The receiver row is never addressed.
+        assert_eq!(rows[0].firmware, None);
+    }
+
+    #[tokio::test]
+    async fn an_offline_pair_is_never_read_live() {
+        // The row this PC reports for a sleeping G502 X: the read must not
+        // even be attempted, and the row stays `null`.
+        let probe = FirmwareProbe {
+            answer: Ok(vec![active_entity()]),
+            ..Default::default()
+        };
+        let inventory = g502_inventory(false, false);
+        let mut rows = device_rows(std::slice::from_ref(&inventory), &[], &[], &[]);
+        enrich_firmware_with(&mut rows, std::slice::from_ref(&inventory), |route| probe.read(route)).await;
+        assert!(probe.calls.borrow().is_empty());
+        assert_eq!(rows[1].firmware, None);
+    }
+
+    #[tokio::test]
+    async fn a_hidpp10_pair_is_never_read_live() {
+        // HID++ 1.0 has no `0x0003` feature table; a dump would only fail.
+        let probe = FirmwareProbe {
+            answer: Ok(vec![active_entity()]),
+            ..Default::default()
+        };
+        let inventory = g502_inventory(true, true);
+        let mut rows = device_rows(std::slice::from_ref(&inventory), &[], &[], &[]);
+        enrich_firmware_with(&mut rows, std::slice::from_ref(&inventory), |route| probe.read(route)).await;
+        assert!(probe.calls.borrow().is_empty());
+        assert_eq!(rows[1].firmware, None);
+    }
+
+    #[tokio::test]
+    async fn a_failed_live_read_keeps_the_row_null() {
+        // The read was attempted and answered "unsupported" — the row must
+        // not turn the failure into a version.
+        let probe = FirmwareProbe {
+            answer: Err(WriteError::FeatureUnsupported {
+                feature_hex: 0x0003,
+            }),
+            ..Default::default()
+        };
+        let inventory = g502_inventory(true, false);
+        let mut rows = device_rows(std::slice::from_ref(&inventory), &[], &[], &[]);
+        enrich_firmware_with(&mut rows, std::slice::from_ref(&inventory), |route| probe.read(route)).await;
+        assert_eq!(probe.calls.borrow().len(), 1);
+        assert_eq!(rows[1].firmware, None);
+    }
+
+    #[tokio::test]
+    async fn an_unresolvable_route_is_skipped_not_fabricated() {
+        // A receiver with no UID: `for_slot` resolves nothing, so no read is
+        // addressed (the #1554 lesson: never point a dump at the receiver).
+        let probe = FirmwareProbe {
+            answer: Ok(vec![active_entity()]),
+            ..Default::default()
+        };
+        let mut inventory = g502_inventory(true, false);
+        inventory.receiver.unique_id = None;
+        let mut rows = device_rows(std::slice::from_ref(&inventory), &[], &[], &[]);
+        enrich_firmware_with(&mut rows, std::slice::from_ref(&inventory), |route| probe.read(route)).await;
+        assert!(probe.calls.borrow().is_empty());
+        assert_eq!(rows[1].firmware, None);
     }
 }
