@@ -6,9 +6,13 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "Implementation library for the OpenLogi CLI (the `openlogi` binary)."
+description = "Implementation library for the OpenLogi CLI (the `openlogi` binary), plus the `gearport` binary."
 keywords = ["logitech", "hidpp", "hid", "mouse", "cli"]
 categories = ["command-line-utilities", "hardware-support"]
+
+[[bin]]
+name = "gearport"
+path = "src/main.rs"
 
 [dependencies]
 openlogi-core = { path = "../openlogi-core", version = "0.9.0", features = ["logging", "worker"] }
