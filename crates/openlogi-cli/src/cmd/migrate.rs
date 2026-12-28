@@ -13,6 +13,7 @@
 //! `2` — ничего не установлено, `settings.db` не найден или путь отклонён.
 
 use std::{
+    collections::BTreeMap,
     fmt::Write as _,
     io::Write as _,
     path::{Path, PathBuf},
@@ -21,10 +22,11 @@ use std::{
 
 use anyhow::{Context, Result};
 use atomic_write_file::AtomicWriteFile;
-use clap::{Args, Subcommand};
+use clap::{Args, Subcommand, ValueEnum};
 use gearport_migrate::{
     convert::{self, ConvertedConfig},
     detect::{DetectionReport, Source},
+    lgs_plan,
     plan::{self, MigrationPlan},
     sandbox::{self, ApplyOptions, ApplyReport, VerifyReport},
 };
@@ -33,7 +35,8 @@ use gearport_migrate::{
 pub enum MigrateCmd {
     /// Detect installed G HUB / LGS configuration sources (read-only).
     Detect(DetectArgs),
-    /// Build a read-only MigrationPlan from G HUB settings.db.
+    /// Build a read-only migration plan from G HUB settings.db or an LGS data
+    /// directory.
     Plan(PlanArgs),
     /// Apply a MigrationPlan into a sandbox folder (never real configs).
     Apply(ApplyArgs),
@@ -53,12 +56,27 @@ pub struct DetectArgs {
 
 #[derive(Debug, Args)]
 pub struct PlanArgs {
-    /// Path to settings.db (default: %LOCALAPPDATA%\\LGHUB\\settings.db).
+    /// Source to build the plan from.
+    #[arg(long, value_enum, default_value = "ghub")]
+    pub source: PlanSource,
+    /// Path to settings.db (`ghub`) or the LGS data directory (`lgs`); the
+    /// default is resolved per source at run time.
     #[arg(long)]
     pub db: Option<PathBuf>,
     /// Emit the MigrationPlan as JSON (no secret values by design).
     #[arg(long)]
     pub json: bool,
+}
+
+/// Source of a `migrate plan`: G HUB `settings.db` or the LGS 9.04 data
+/// directory. Unlike `detect`, planning is always single-source: the
+/// operator picks one and the plan is built from it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum PlanSource {
+    /// G HUB `settings.db` (default).
+    Ghub,
+    /// LGS 9.04 data directory.
+    Lgs,
 }
 
 #[derive(Debug, Args)]
@@ -131,6 +149,14 @@ fn found_any(report: &DetectionReport) -> bool {
 }
 
 fn plan_cmd(args: &PlanArgs) -> Result<ExitCode> {
+    match args.source {
+        PlanSource::Ghub => plan_ghub(args),
+        PlanSource::Lgs => plan_lgs_cmd(args),
+    }
+}
+
+/// `--source ghub` (default): `plan::plan` over `settings.db`.
+fn plan_ghub(args: &PlanArgs) -> Result<ExitCode> {
     let db = match &args.db {
         Some(path) => path.clone(),
         None => default_settings_db()?,
@@ -148,11 +174,51 @@ fn plan_cmd(args: &PlanArgs) -> Result<ExitCode> {
     }
 }
 
+/// `--source lgs`: `lgs_plan::plan_lgs` over the LGS data directory. The
+/// build is read-only; diagnostics (errors, notes) live outside the plan
+/// object (contract §3 `additionalProperties: false`).
+fn plan_lgs_cmd(args: &PlanArgs) -> Result<ExitCode> {
+    let lgs_dir = match &args.db {
+        Some(path) => path.clone(),
+        None => default_lgs_dir()?,
+    };
+    let out = lgs_plan::plan_lgs(&lgs_dir);
+    println!(
+        "{}",
+        render_lgs_plan(&out, args.json).context("serialize LGS plan")?
+    );
+    if args.json {
+        // Диагностика живёт вне плана (контракт §3), а в JSON-режиме план
+        // печатается как есть - ошибки всё равно обязан увидеть оператор.
+        for e in &out.diagnostics.errors {
+            eprintln!("lgs: {e}");
+        }
+    }
+    if out.diagnostics.errors.is_empty() {
+        Ok(ExitCode::SUCCESS)
+    } else {
+        // Contract §7: `2` — источник не найден / каталог LGS отсутствует.
+        Ok(ExitCode::from(2))
+    }
+}
+
 /// Default `settings.db` location: `%LOCALAPPDATA%\LGHUB\settings.db`.
 fn default_settings_db() -> Result<PathBuf> {
     let local = std::env::var_os("LOCALAPPDATA")
         .context("LOCALAPPDATA is not set; G HUB/settings.db is a Windows source")?;
     Ok(PathBuf::from(local).join("LGHUB").join("settings.db"))
+}
+
+/// Default LGS data directory:
+/// `%LOCALAPPDATA%\Logitech\Logitech Gaming Software`. Read-only source:
+/// `plan_lgs` builds the plan from `settings.json` and `profiles\*.xml`
+/// inside it.
+fn default_lgs_dir() -> Result<PathBuf> {
+    let local = std::env::var_os("LOCALAPPDATA")
+        .context("LOCALAPPDATA is not set; LGS is a Windows source")?;
+    Ok(PathBuf::from(local)
+        .join("Logitech")
+        .join("Logitech Gaming Software"))
 }
 
 /// `migrate apply`: the one write path. Applies the plan into the sandbox
@@ -416,6 +482,42 @@ fn render_plan(plan: &MigrationPlan, json: bool) -> Result<String> {
     Ok(out)
 }
 
+/// Render the LGS plan for stdout: the contract §3 JSON as-is with
+/// `--json`, a compact human summary otherwise. Diagnostics live outside
+/// the plan object (contract §3 `additionalProperties: false`), so the
+/// JSON mode prints errors to stderr instead — see `plan_lgs_cmd`.
+/// Pure — the caller prints, so tests can assert on the text.
+fn render_lgs_plan(out: &lgs_plan::LgsPlanOutput, json: bool) -> Result<String> {
+    if json {
+        return out.plan.to_json().context("serialize LgsPlan");
+    }
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for item in &out.plan.items {
+        *counts.entry(item.target.kind).or_insert(0) += 1;
+    }
+    let mut text = String::new();
+    text.push_str("openlogi migrate plan --source lgs\n");
+    if let Some(version) = &out.plan.source.version {
+        let _ = writeln!(text, "  LGS version: {version}");
+    }
+    for error in &out.diagnostics.errors {
+        let _ = writeln!(text, "  ERROR: {error}");
+    }
+    let _ = writeln!(text, "  items: {}", out.plan.items.len());
+    for (kind, count) in counts {
+        let _ = writeln!(text, "    {kind}: {count}");
+    }
+    for note in &out.diagnostics.notes {
+        let _ = writeln!(text, "  {note}");
+    }
+    if out.diagnostics.errors.is_empty() {
+        text.push_str("  (plan built; read-only)\n");
+    } else {
+        text.push_str("  (plan not built; see errors above)\n");
+    }
+    Ok(text)
+}
+
 /// Render the report for stdout: pretty JSON with `--json`, a compact
 /// human summary otherwise. Pure — the caller prints, so tests can assert
 /// on the text without touching a terminal.
@@ -637,11 +739,12 @@ mod tests {
     }
 
     #[test]
-    fn migrate_plan_defaults_to_the_standard_db_and_plain_text() {
+    fn migrate_plan_defaults_to_the_standard_db_ghub_source_and_plain_text() {
         let Command::Migrate(MigrateCmd::Plan(args)) = parse(&["openlogi", "migrate", "plan"])
         else {
             panic!("expected migrate plan");
         };
+        assert_eq!(args.source, PlanSource::Ghub, "дефолт - ghub");
         assert!(
             args.db.is_none(),
             "the default db path is resolved at run time"
@@ -650,26 +753,40 @@ mod tests {
     }
 
     #[test]
-    fn migrate_plan_accepts_db_and_json_flags() {
+    fn migrate_plan_source_is_a_single_source_choice() {
+        // `plan`, в отличие от `detect`, не принимает `both`: плана
+        // «по двум источникам сразу» не бывает.
+        assert!(PlanSource::value_variants().contains(&PlanSource::Ghub));
+        assert!(PlanSource::value_variants().contains(&PlanSource::Lgs));
+        assert_eq!(PlanSource::value_variants().len(), 2);
+        Harness::try_parse_from(["openlogi", "migrate", "plan", "--source", "both"])
+            .expect_err("`both` не значение `plan --source`");
+    }
+
+    #[test]
+    fn migrate_plan_accepts_source_db_and_json_flags() {
         let Command::Migrate(MigrateCmd::Plan(args)) = parse(&[
-            "openlogi",
-            "migrate",
-            "plan",
-            "--db",
-            "C:/db/settings.db",
-            "--json",
+            "openlogi", "migrate", "plan", "--source", "lgs", "--db", "C:/lgs", "--json",
         ]) else {
             panic!("expected migrate plan");
         };
-        assert_eq!(args.db, Some(PathBuf::from("C:/db/settings.db")));
+        assert_eq!(args.source, PlanSource::Lgs);
+        assert_eq!(args.db, Some(PathBuf::from("C:/lgs")));
         assert!(args.json);
     }
 
     #[test]
-    fn migrate_plan_help_discloses_the_db_and_json_flags() {
+    fn migrate_plan_rejects_an_unknown_source() {
+        Harness::try_parse_from(["openlogi", "migrate", "plan", "--source", "nope"])
+            .expect_err("неизвестный источник обязан быть отклонён");
+    }
+
+    #[test]
+    fn migrate_plan_help_discloses_the_source_db_and_json_flags() {
         let help = Harness::try_parse_from(["openlogi", "migrate", "plan", "--help"])
             .expect_err("help exits without planning");
         let text = help.to_string();
+        assert!(text.contains("--source"), "missing --source: {text}");
         assert!(text.contains("--db"), "missing --db: {text}");
         assert!(text.contains("--json"), "missing --json: {text}");
     }
@@ -707,12 +824,124 @@ mod tests {
     #[test]
     fn migrate_plan_run_on_a_missing_db_reports_exit_two() {
         let code = MigrateCmd::Plan(PlanArgs {
+            source: PlanSource::Ghub,
             db: Some(PathBuf::from("no/such/settings.db")),
             json: false,
         })
         .run()
         .expect("run");
         assert_eq!(code, ExitCode::from(2), "contract §7: 2 — нет источника");
+    }
+
+    /// Минимальный валидный LGS-каталог: `settings.json` + один профильный
+    /// XML (фикстуры - как в `lgs_plan::tests`, но сжимены до нужного).
+    fn sample_lgs_dir(tag: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!(
+            "gearport-cli-wp7-lgs-{tag}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs())
+        ));
+        std::fs::create_dir_all(root.join("profiles")).expect("каталог LGS");
+        std::fs::write(
+            root.join("settings.json"),
+            r#"{"current_profile_id":"{00000000-0000-0000-0000-000000000001}","profiler":{"defaultProfile":"{00000000-0000-0000-0000-000000000001}"},"mainapp":{"autostart":true}}"#,
+        )
+        .expect("settings.json");
+        std::fs::write(
+            root.join("profiles")
+                .join("{00000000-0000-0000-0000-000000000001}.xml"),
+            r#"<?xml version="1.0" encoding="utf-8"?>
+<profiles xmlns="http://www.logitech.com/Cassandra/2010.7/Profile">
+  <profile name="Test" guid="{00000000-0000-0000-0000-000000000001}">
+    <macros>
+      <macro name="One" guid="{11111111-1111-1111-1111-111111111111}" repeatmode="holdToRepeat">
+        <keystroke xmlns="http://www.logitech.com/Cassandra/2010.1/Macros/Keystroke">
+          <key value="A"/>
+        </keystroke>
+      </macro>
+    </macros>
+    <assignments devicecategory="Logitech.Gaming.Mouse">
+      <assignment shiftstate="1" contextid="G1" macroguid="{11111111-1111-1111-1111-111111111111}"/>
+    </assignments>
+  </profile>
+</profiles>"#,
+        )
+        .expect("profile xml");
+        root
+    }
+
+    #[test]
+    fn migrate_plan_lgs_run_builds_a_valid_plan_and_exits_zero() {
+        let root = sample_lgs_dir("ok");
+        let code = MigrateCmd::Plan(PlanArgs {
+            source: PlanSource::Lgs,
+            db: Some(root.clone()),
+            json: true,
+        })
+        .run()
+        .expect("run");
+        assert_eq!(
+            code,
+            ExitCode::SUCCESS,
+            "валидный LGS-каталог строит план - код 0"
+        );
+        // Плечо вывода не перехватываем; проверяем библиотекой - тот же
+        // путь, что и команда: каталог exists -> build читает только его.
+        let out = lgs_plan::plan_lgs(&root);
+        assert!(
+            out.diagnostics.errors.is_empty(),
+            "{:?}",
+            out.diagnostics.errors
+        );
+        assert!(!out.plan.items.is_empty(), "план непустой");
+        assert_eq!(out.plan.source.id, "lgs");
+        assert_eq!(out.plan.kind, "gearport-migration-plan");
+        // План проходит валидацию песочницы (форма §3).
+        let plan_json = out.plan.to_json().expect("plan to_json");
+        let json: serde_json::Value = serde_json::from_str(&plan_json).expect("json");
+        let errs = sandbox::validate_plan(&json);
+        assert!(errs.is_empty(), "форма плана невалидна: {errs:?}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn migrate_plan_lgs_run_on_a_missing_dir_reports_exit_two() {
+        let root = std::env::temp_dir().join(format!(
+            "gearport-cli-wp7-lgs-missing-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs())
+        ));
+        let code = MigrateCmd::Plan(PlanArgs {
+            source: PlanSource::Lgs,
+            db: Some(root),
+            json: false,
+        })
+        .run()
+        .expect("run");
+        assert_eq!(code, ExitCode::from(2), "§7: каталог LGS не найден - код 2");
+    }
+
+    #[test]
+    fn render_lgs_plan_human_lists_version_items_and_errors() {
+        let root = sample_lgs_dir("human");
+        let out = lgs_plan::plan_lgs(&root);
+        let text = render_lgs_plan(&out, false).expect("render");
+        assert!(
+            text.contains("openlogi migrate plan --source lgs"),
+            "{text}"
+        );
+        assert!(text.contains("items:"), "{text}");
+        assert!(out.diagnostics.errors.is_empty());
+        let mut bad = lgs_plan::plan_lgs(Path::new("no/such/lgs"));
+        bad.diagnostics.errors.push("тестовая ошибка".to_string());
+        let text = render_lgs_plan(&bad, false).expect("render");
+        assert!(text.contains("ERROR: тестовая ошибка"), "{text}");
+        assert!(text.contains("(plan not built"), "{text}");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     fn temp_sandbox(tag: &str) -> PathBuf {
