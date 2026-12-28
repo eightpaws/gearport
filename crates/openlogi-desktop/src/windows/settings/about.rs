@@ -1,7 +1,7 @@
 //! About settings page.
 
 use super::{
-    App, Button, ButtonVariants, ClipboardItem, Entity, FontWeight, HELP_URL, Icon, IconName,
+    App, Button, ButtonVariants, ClipboardItem, Entity, FontWeight, APP_NAME, HELP_URL, Icon, IconName,
     ParentElement, RELEASES_URL, REPO_URL, SettingGroup, SettingItem, SettingPage, SettingsView,
     SharedString, Sizable, Styled, div, h_flex, img, px, v_flex,
 };
@@ -62,7 +62,7 @@ fn about_hero(view: &Entity<SettingsView>, copied: bool, cx: &mut App) -> gpui::
                     h_flex()
                         .items_center()
                         .gap_2()
-                        .child(div().text_heading().child("Gearport"))
+                        .child(div().text_heading().child(APP_NAME))
                         .child(
                             div()
                                 .text_body()

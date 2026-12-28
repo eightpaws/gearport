@@ -8,7 +8,7 @@
 
 use gpui::{App, AppContext as _, Context, Pixels, Size, Styled as _, WindowOptions, px};
 use gpui_kit::component::{ActiveTheme as _, Root};
-use openlogi_core::brand::APP_ID;
+use openlogi_core::brand::{APP_ID, APP_NAME};
 use tracing::warn;
 
 use crate::app::AppView;
@@ -45,7 +45,7 @@ fn window_options(cx: &mut App) -> WindowOptions {
         // `TitleBar` (the compositor declines server-side decorations and gpui's
         // fallback is unpainted). Windows: transparent so the top bar carries
         // the window controls. macOS keeps its native titlebar.
-        titlebar: Some(main_titlebar_options("Gearport")),
+        titlebar: Some(main_titlebar_options(APP_NAME)),
         ..WindowOptions::from(fit)
     }
 }
@@ -86,7 +86,7 @@ pub fn open(cx: &mut App) {
     }
 }
 
-/// Open the main window as the session anchor when no window is currently open.
+/// Open the main window — or focus the one already open.
 ///
 /// The auxiliary windows are standalone, so opening one with no main window up
 /// would leave the app quitting the moment that window closes.
@@ -110,5 +110,27 @@ pub(crate) fn navigate(cx: &mut App, to: impl FnOnce(&mut AppView, &mut Context<
     });
     if let Err(error) = navigated {
         warn!(%error, "could not navigate the main window");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::window_options;
+    use gpui::{App, SharedString, TestAppContext};
+    use openlogi_core::brand::{self, APP_ID};
+
+    /// The main window must advertise the shared brand identity: the Wayland
+    /// `app_id` is `brand::APP_ID` (matching the desktop file's
+    /// `StartupWMClass`), and the window title is `brand::APP_NAME`. Rewiring
+    /// away from `brand::*` here would silently break compositor grouping.
+    #[gpui::test]
+    fn the_main_window_advertises_the_shared_brand_identity(cx: &mut TestAppContext) {
+        let options = cx.update(|cx: &mut App| window_options(cx));
+
+        assert_eq!(options.app_id.as_deref(), Some(APP_ID));
+        assert_eq!(
+            options.titlebar.as_ref().and_then(|bar| bar.title.as_ref()),
+            Some(&SharedString::from(brand::APP_NAME)),
+        );
     }
 }

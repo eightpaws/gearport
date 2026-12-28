@@ -32,7 +32,7 @@ pub(super) use gpui_kit::component::{
     v_flex,
 };
 pub(super) use gpui_updater::{UpdateStatus, Updater};
-pub(super) use openlogi_core::brand::{HELP_URL, RELEASES_URL, REPO_URL};
+pub(super) use openlogi_core::brand::{APP_NAME, HELP_URL, RELEASES_URL, REPO_URL};
 pub(super) use openlogi_core::config::{
     Appearance, AssetSourcePreference, ThumbwheelSensitivity, UiScale, VerticalScrollSensitivity,
 };

@@ -11,6 +11,7 @@ use gpui::{
 };
 use gpui_kit::component::h_flex;
 
+use openlogi_core::brand::APP_NAME;
 use crate::ui::theme::{CONTROL_H, HEADER_H, Palette, Typography as _};
 
 /// Ships with every supported Windows, unlike the newer Segoe Fluent Icons.
@@ -133,5 +134,5 @@ pub(crate) fn caption_row(pal: Palette) -> impl IntoElement {
         .text_caption()
         .text_color(pal.text_muted)
         .window_control_area(WindowControlArea::Drag)
-        .child("Gearport")
+        .child(APP_NAME)
 }

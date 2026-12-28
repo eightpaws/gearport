@@ -20,6 +20,7 @@ use crate::state::AppState;
 use crate::ui::components::control_button;
 use crate::ui::theme;
 use crate::windows::{self, AuxWindow};
+use openlogi_core::brand::APP_NAME;
 
 /// Standalone first-run update-consent window root view.
 pub struct UpdateConsentView {
@@ -54,7 +55,7 @@ impl AuxWindow for UpdateConsentView {
 pub fn open(cx: &mut App) {
     windows::open_or_focus(
         |reg| &mut reg.update_consent,
-        "Gearport",
+        APP_NAME,
         Size::new(px(380.), px(320.)),
         |window, cx| UpdateConsentView::new(crate::platform::updater::manifest_host(), window, cx),
         cx,
