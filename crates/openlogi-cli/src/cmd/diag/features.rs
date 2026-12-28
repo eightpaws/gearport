@@ -58,6 +58,12 @@ enum Read {
 }
 
 /// Every online paired device in `inventories`, in enumeration order.
+///
+/// A paired device whose route cannot be resolved (receiver UID unknown,
+/// non-direct slot) is skipped, mirroring `online_candidates` in
+/// `crate::cmd::diag`: the old `Direct`-route fallback addressed the
+/// *receiver* rather than the device, so the dump would read the wrong
+/// node.
 fn sections(inventories: &[DeviceInventory]) -> Vec<Section> {
     inventories
         .iter()
@@ -65,20 +71,27 @@ fn sections(inventories: &[DeviceInventory]) -> Vec<Section> {
             inv.paired
                 .iter()
                 .filter(|paired| paired.online)
-                .map(move |paired| Section {
-                    name: paired
-                        .codename
-                        .clone()
-                        .unwrap_or_else(|| format!("Slot {}", paired.slot)),
-                    route: DeviceRoute::for_slot(inv, paired.slot).unwrap_or(DeviceRoute::Direct {
-                        vendor_id: inv.receiver.vendor_id,
-                        product_id: inv.receiver.product_id,
-                    }),
-                    read: if paired.hidpp10 {
-                        Read::Hidpp10
-                    } else {
-                        Read::Tables
-                    },
+                .filter_map(move |paired| {
+                    let Some(route) = DeviceRoute::for_slot(inv, paired.slot) else {
+                        tracing::warn!(
+                            receiver = %inv.receiver.name,
+                            slot = paired.slot,
+                            "skipping online device without a resolvable route"
+                        );
+                        return None;
+                    };
+                    Some(Section {
+                        name: paired
+                            .codename
+                            .clone()
+                            .unwrap_or_else(|| format!("Slot {}", paired.slot)),
+                        route,
+                        read: if paired.hidpp10 {
+                            Read::Hidpp10
+                        } else {
+                            Read::Tables
+                        },
+                    })
                 })
         })
         .collect()
@@ -378,6 +391,57 @@ mod tests {
             settings_revision: 0,
             hidpp10: false,
         }
+    }
+
+    fn inventory(
+        product_id: u16,
+        unique_id: Option<&str>,
+        paired: Vec<PairedDevice>,
+    ) -> DeviceInventory {
+        DeviceInventory {
+            receiver: ReceiverInfo {
+                name: "Unifying Receiver".into(),
+                vendor_id: 0x046d,
+                product_id,
+                unique_id: unique_id.map(Into::into),
+            },
+            paired,
+        }
+    }
+
+    /// The receiver's UID unknown is not an excuse to address the receiver
+    /// itself: the old `Direct`-route fallback pointed a dump at the wrong
+    /// node. Such a device is skipped, like `online_candidates` does.
+    #[test]
+    fn an_unresolvable_route_is_skipped_not_fabricated() {
+        let inv = inventory(0xc52b, None, vec![online(2), online(3)]);
+
+        // `online(2)` has a normal slot with no receiver UID: `for_slot`
+        // returns `None`, so it must not appear as a section.
+        assert!(sections(&[inv]).is_empty());
+    }
+
+    /// A directly-attached device names its own PID: `for_slot` resolves
+    // the `DIRECT_DEVICE_INDEX` slot, so it stays a section.
+    #[test]
+    fn a_direct_device_stays_a_section() {
+        let inv = inventory(
+            0xc095,
+            None,
+            vec![PairedDevice {
+                slot: 0xff,
+                ..online(2)
+            }],
+        );
+        let sections_out = sections(&[inv]);
+        assert_eq!(sections_out.len(), 1);
+        assert_eq!(
+            sections_out[0].route,
+            DeviceRoute::Direct {
+                vendor_id: 0x046d,
+                product_id: 0xc095,
+            }
+        );
     }
 
     fn slot(slot: u8) -> DeviceRoute {

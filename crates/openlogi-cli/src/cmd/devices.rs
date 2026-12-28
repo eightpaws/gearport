@@ -18,8 +18,8 @@ use anyhow::Result;
 use clap::Args;
 use openlogi_camera::Camera;
 use openlogi_core::device::{
-    DeviceInventory, DeviceKind, DeviceModelInfo, DeviceTransports, ModelTransport, PairedDevice,
-    StandaloneDevice,
+    BatteryInfo, DeviceInventory, DeviceKind, DeviceModelInfo, DeviceTransports, ModelTransport,
+    PairedDevice, StandaloneDevice,
 };
 use openlogi_hid::inventory::hid_only::HidOnlyProduct;
 use openlogi_ipc::AgentSnapshot;
@@ -206,7 +206,12 @@ pub(crate) fn device_rows(
     let mut rows = Vec::new();
     for inventory in inventories {
         rows.push(receiver_row(inventory));
-        rows.extend(inventory.paired.iter().map(|paired| paired_row(inventory, paired)));
+        rows.extend(
+            inventory
+                .paired
+                .iter()
+                .map(|paired| paired_row(inventory, paired)),
+        );
     }
     rows.extend(standalone.iter().map(standalone_row));
     rows.extend(cameras.iter().map(camera_row));
@@ -258,7 +263,14 @@ fn paired_row(inventory: &DeviceInventory, paired: &PairedDevice) -> DeviceRow {
             .and_then(|model| model.serial_number.clone()),
         transport: paired_transport(paired, paired.model_info.as_ref()),
         driver: None,
-        battery: paired.battery.clone(),
+        // The row's own contract (`DeviceRow::battery`: "always present
+        // (`null` when the device is offline or reports none)") and
+        // `devinfo-contract.md` §3 (`online: false` ⇒ `null`) both require an
+        // offline device to carry no reading, but a last-good cache replay
+        // can pair a sleeping device with its previous battery. The gate
+        // keeps the projection honest without changing what the device
+        // layer reports.
+        battery: paired.online.then(|| paired.battery.clone()).flatten(),
         firmware: None,
         features_count: paired
             .capabilities
@@ -278,10 +290,7 @@ fn standalone_row(device: &StandaloneDevice) -> DeviceRow {
         driver: Some(device.driver_id.clone()).filter(|driver| !driver.is_empty()),
         battery: None,
         firmware: None,
-        features_count: device
-            .capabilities
-            .as_ref()
-            .map_or(0, capability_count),
+        features_count: device.capabilities.as_ref().map_or(0, capability_count),
     }
 }
 
@@ -342,10 +351,13 @@ pub(crate) fn paired_transport(paired: &PairedDevice, model: Option<&DeviceModel
     {
         return transport_name(transport).to_string();
     }
-    model.map_or_else(|| "unknown".to_string(), |model| {
-        transport_names(model.transports)
-            .map_or_else(|| "unknown".to_string(), |names| names.join("+"))
-    })
+    model.map_or_else(
+        || "unknown".to_string(),
+        |model| {
+            transport_names(model.transports)
+                .map_or_else(|| "unknown".to_string(), |names| names.join("+"))
+        },
+    )
 }
 
 fn transport_names(transports: DeviceTransports) -> Option<Vec<&'static str>> {
@@ -406,12 +418,23 @@ fn print_rows(rows: &[DeviceRow]) {
             row.vid,
             row.pid,
             row.transport,
-            row.battery.as_ref().map_or(String::new(), |battery| {
-                format!(", battery={:?}", battery.level)
-            }),
+            battery_note(row.battery.as_ref())
         );
     }
     println!("{} devices", rows.len());
+}
+
+/// The table's battery suffix, or an empty string when the device reports
+/// none. The level prints in the same lowercase vocabulary as the JSON
+/// projection (`devinfo-contract.md` §3) and `list` — `{:?}` alone would
+/// print `Good`, `Critical`, …
+fn battery_note(battery: Option<&BatteryInfo>) -> String {
+    battery.map_or_else(String::new, |battery| {
+        format!(
+            ", battery={}",
+            format!("{:?}", battery.level).to_lowercase()
+        )
+    })
 }
 
 #[cfg(test)]
@@ -516,13 +539,71 @@ mod tests {
             model_ids: [0, 0, 0],
             ..model()
         });
-        assert_eq!(paired_transport(&paired, paired.model_info.as_ref()), "unknown");
+        assert_eq!(
+            paired_transport(&paired, paired.model_info.as_ref()),
+            "unknown"
+        );
     }
 
     #[test]
     fn a_missing_model_reports_unknown() {
         let paired = paired();
         assert_eq!(paired_transport(&paired, None), "unknown");
+    }
+
+    #[test]
+    fn an_offline_paired_row_carries_no_battery_reading() {
+        // devinfo-contract.md §3: `online: false` ⇒ `battery: null`. A
+        // last-good cache replay can pair a sleeping device with its
+        // previous reading; the row must not present it as live.
+        let mut paired = paired();
+        paired.online = false;
+        paired.battery = Some(BatteryInfo {
+            percentage: Some(80),
+            level: openlogi_core::device::BatteryLevel::Good,
+            status: openlogi_core::device::BatteryStatus::Discharging,
+        });
+        let inventory = DeviceInventory {
+            receiver: receiver(),
+            paired: vec![paired],
+        };
+        let rows = device_rows(&[inventory], &[], &[], &[]);
+        assert_eq!(rows[1].battery, None);
+    }
+
+    #[test]
+    fn an_online_paired_row_keeps_its_battery_reading() {
+        let mut paired = paired();
+        paired.battery = Some(BatteryInfo {
+            percentage: Some(42),
+            level: openlogi_core::device::BatteryLevel::Low,
+            status: openlogi_core::device::BatteryStatus::Discharging,
+        });
+        let inventory = DeviceInventory {
+            receiver: receiver(),
+            paired: vec![paired],
+        };
+        let rows = device_rows(&[inventory], &[], &[], &[]);
+        assert_eq!(
+            rows[1]
+                .battery
+                .as_ref()
+                .and_then(|battery| battery.percentage),
+            Some(42)
+        );
+    }
+
+    #[test]
+    fn the_table_battery_suffix_is_lowercase_like_the_json() {
+        // The `list` command and the JSON projection both print `good`,
+        // `critical`, …; the table must not diverge into `Good`.
+        let battery = BatteryInfo {
+            percentage: Some(10),
+            level: openlogi_core::device::BatteryLevel::Critical,
+            status: openlogi_core::device::BatteryStatus::Discharging,
+        };
+        assert_eq!(battery_note(Some(&battery)), ", battery=critical");
+        assert_eq!(battery_note(None), "");
     }
 
     #[test]
@@ -591,7 +672,8 @@ mod tests {
             paired: vec![paired],
         };
         let rows = device_rows(&[inventory], &[], &[], &[]);
-        let row = serde_json::to_value(with_policy(&rows[1], SerialPolicy::Include)).expect("row serializes");
+        let row = serde_json::to_value(with_policy(&rows[1], SerialPolicy::Include))
+            .expect("row serializes");
         assert_eq!(row["category"], "paired");
         assert_eq!(row["kind"], "mouse");
         assert_eq!(row["vid"], "046d");
@@ -629,7 +711,9 @@ mod tests {
         assert!(hidden.battery.is_some());
         assert_eq!(hidden.firmware, None);
         assert_eq!(
-            with_policy(&rows[1], SerialPolicy::Redact).serial.as_deref(),
+            with_policy(&rows[1], SerialPolicy::Redact)
+                .serial
+                .as_deref(),
             Some(REDACTED)
         );
     }
@@ -672,7 +756,10 @@ mod tests {
         assert_eq!(rows[1].pid, "4082");
         assert_eq!(rows[1].transport, "usb");
         assert_eq!(
-            rows[1].battery.as_ref().and_then(|battery| battery.percentage),
+            rows[1]
+                .battery
+                .as_ref()
+                .and_then(|battery| battery.percentage),
             Some(80)
         );
     }
