@@ -78,6 +78,7 @@ use openlogi_ipc::{
     FlowPairingCommandError, ForegroundApps, FoundDevice, Generation, Identity, InventoryHealth,
     LockKeyChange, LockKeyObservation, MonitorEvent, NoticeKind, NoticeObservation, OBSERVE_HOLD,
     Observation, PROTOCOL_VERSION, PairingCommandError, PairingFailure, PairingPhase,
+    MigrateRequest, MigrateResponse,
     PairingUpdate, RingObservation, SavedConfig, SavedConfigVerdict,
 };
 use succession::Compat;
@@ -1602,6 +1603,10 @@ impl Agent for MockAgent {
         _session_id: u64,
     ) -> Result<(), ActionRingCommandError> {
         Err(ActionRingCommandError::SessionNotFound)
+    }
+
+    async fn run_migrate(self, _: Context, request: MigrateRequest) -> MigrateResponse {
+        openlogi_agent_core::migrate::execute(request)
     }
 }
 

@@ -194,9 +194,14 @@ pub use succession::Identity;
 ///      and `ActionRingIcon::{Channel1, Channel2, Channel3}` appended after
 ///      them — a device's move to another Easy-Switch channel, bound to a
 ///      button or an Actions Ring slot.
-/// v47: `FlowStatus::edge_off` and [`FlowEdgeOff`] appended — why moving the
+/// v47: `FlowStatus::edge_off` and [`FlowEdgeOff`] appended - why moving the
 ///      pointer off a screen edge cannot switch from this computer.
-pub const PROTOCOL_VERSION: u32 = 47;
+/// v48: `Agent::run_migrate` appended together with [`MigrateRequest`],
+///      [`MigrateSource`] and [`MigrateResponse`] - the G HUB/LGS import
+///      wizard's detect/plan/apply/verify/rollback/status operations run in
+///      the agent over the existing `gearport-migrate` library (never in the
+///      renderer, never touching HID).
+pub const PROTOCOL_VERSION: u32 = 48;
 
 /// Environment variable through which the agent hands a supervised helper the
 /// run token it will serve, so the helper knows which agent it belongs to
@@ -1285,4 +1290,76 @@ pub trait Agent {
     /// held trigger cancels instead of choosing the slot last reported by
     /// [`Agent::action_ring_hover`].
     async fn action_ring_unhover(session_id: u64) -> Result<(), ActionRingCommandError>;
+    /// Run one step of the G HUB / LGS import wizard over the
+    /// `gearport-migrate` library inside the agent (read-only detection and
+    /// planning, sandboxed apply/verify/rollback, rollback manifest status).
+    async fn run_migrate(request: MigrateRequest) -> MigrateResponse;
+}
+
+/// Which legacy Logitech source a migration step reads. Mirrors the
+/// `--source ghub|lgs` contract (`docs/specs/migrate-contract.md` §1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MigrateSource {
+    /// G HUB `settings.db`.
+    Ghub,
+    /// Logitech Gaming Software 9.04 data directory.
+    Lgs,
+}
+
+/// One import-wizard step performed by the agent. The wizard is a thin IPC
+/// client: every filesystem read/write happens in the agent process.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MigrateRequest {
+    /// Detect installed sources (`migrate detect`).
+    Detect {
+        /// Single source to probe.
+        source: MigrateSource,
+    },
+    /// Detect both sources at once (`migrate detect --source both`).
+    DetectBoth,
+    /// Build a read-only migration plan (`migrate plan --source ...`).
+    Plan {
+        /// Source to plan from.
+        source: MigrateSource,
+    },
+    /// Apply the freshly built plan for `source` into `sandbox`
+    /// (`migrate apply --sandbox ...`); never writes outside the sandbox.
+    Apply {
+        /// Source to plan from.
+        source: MigrateSource,
+        /// Sandbox folder the plan is applied into.
+        sandbox: String,
+        /// Apply an expired plan anyway.
+        force: bool,
+    },
+    /// Verify the sandboxed apply (`migrate verify`).
+    Verify {
+        /// Sandbox folder created by `Apply`.
+        sandbox: String,
+    },
+    /// Roll back the sandboxed apply from its manifest (`migrate rollback`).
+    Rollback {
+        /// Sandbox folder to roll back.
+        sandbox: String,
+    },
+    /// Read the rollback manifest (`.gearport/manifest.json`) of `sandbox`.
+    Status {
+        /// Sandbox folder to inspect.
+        sandbox: String,
+    },
+}
+
+/// Outcome of one [`MigrateRequest`]: contract §7 exit code plus the JSON
+/// report produced by `gearport-migrate` (no secrets by construction).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MigrateResponse {
+    /// Whether the step succeeded (contract §7 exit code `0`).
+    pub ok: bool,
+    /// Contract §7 exit code: `0` success, `2` no source/bad path, `4`
+    /// expired plan, `5` partial apply, `6` hash mismatch.
+    pub exit_code: i32,
+    /// Pretty JSON report/reply, empty when the step failed before a report.
+    pub json: String,
+    /// Human-readable error when the step failed before producing a report.
+    pub error: Option<String>,
 }

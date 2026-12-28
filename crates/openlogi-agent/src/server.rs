@@ -35,6 +35,7 @@ use openlogi_ipc::{
     FlowPairingCommandError, Generation, Identity, LockKeyObservation, MonitorEvent,
     NoticeObservation, Observation, PROTOCOL_VERSION, PairingCommandError, PairingFailure,
     PairingUpdate, RingObservation, SavedConfig, SavedConfigVerdict,
+    MigrateRequest, MigrateResponse,
 };
 use succession::Compat;
 
@@ -598,6 +599,20 @@ impl Agent for AgentServer {
         session_id: u64,
     ) -> Result<(), ActionRingCommandError> {
         self.action_ring.unhover(session_id)
+    }
+
+    async fn run_migrate(self, _: Context, request: MigrateRequest) -> MigrateResponse {
+        match tokio::task::spawn_blocking(move || openlogi_agent_core::migrate::execute(request))
+            .await
+        {
+            Ok(response) => response,
+            Err(error) => MigrateResponse {
+                ok: false,
+                exit_code: 2,
+                json: String::new(),
+                error: Some(format!("migration task failed: {error}")),
+            },
+        }
     }
 }
 

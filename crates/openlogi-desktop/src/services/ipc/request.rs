@@ -25,7 +25,8 @@ use openlogi_core::hid::{
 };
 use openlogi_ipc::{
     AgentClient, ChosenLight, ConfigReloadError, FlowPairTarget, FlowPairingCommandError,
-    PairingCommandError, PairingFailure, SavedConfig, SavedConfigVerdict,
+    MigrateRequest, MigrateResponse, PairingCommandError, PairingFailure, SavedConfig,
+    SavedConfigVerdict,
 };
 use tarpc::client::RpcError;
 use tarpc::context;
@@ -549,6 +550,32 @@ impl Request for SetLightManualPower {
             LightCommand::Power(self.enabled),
             outcome,
         );
+    }
+}
+
+/// Run one import-wizard step in the agent; the answer goes back over `reply`.
+pub struct RunMigrate {
+    pub request: MigrateRequest,
+    pub reply: oneshot::Sender<MigrateResponse>,
+}
+
+impl Request for RunMigrate {
+    type Answer = MigrateResponse;
+
+    async fn call(&self, client: &AgentClient) -> Result<Self::Answer, RpcError> {
+        client
+            .run_migrate(context::current(), self.request.clone())
+            .await
+    }
+
+    fn deliver(self, outcome: Result<Self::Answer, Unavailable>, _: &UpdateSender) {
+        let response = outcome.unwrap_or_else(|Unavailable| MigrateResponse {
+            ok: false,
+            exit_code: 2,
+            json: String::new(),
+            error: Some("agent_unavailable".to_string()),
+        });
+        let _ = self.reply.send(response);
     }
 }
 
@@ -1285,6 +1312,7 @@ commands! {
     ReadDisableKeys,
     SetDisableKeys,
     ReadOnboard,
+    RunMigrate,
     ReloadConfig,
     RequestAccessibilityPrompt,
     RetryConnection,
