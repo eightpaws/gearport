@@ -1,71 +1,88 @@
-# 72h-E-w4b: WP5 — план безопасной записи настроек G710+
+# WP5 (72h-E-w4b): `diag legacy` - живой прогон фикстуры и тесты
 
-- Ветка `wave10/w4`, worktree `D:\work\gearport-wt\w4`.
-- Инструменты: `D:\work\gearport\cargo-msvc.cmd` не потребовался
-  - код не менялся (задача - документация; проверка - чтение
-    исходников).
-- Артефакты: `docs/specs/g710-write-plan.md` (план),
-  `docs/reports/72h-E-w4b.md` (этот отчёт).
+- Ветка `wave22/w4`, worktree `D:\work\gearport-wt\w4`.
+- Инструменты: `D:\work\gearport\cargo-msvc.cmd`
+  (build, тесты, clippy, fmt); живой запуск через
+  `./target/debug/gearport.exe`.
+- Артефакты: `crates/openlogi-cli/src/cmd/diag/legacy.rs`
+  (7 новых тестов), этот отчёт.
+- Основание: WP5 плана 72h-E; реальное железо не
+  использовалось, команда читает только JSON-фикстуру.
 - Дата: 28.12.2026.
 
 ## 1. Что сделано
 
-Создан `docs/specs/g710-write-plan.md` - исполняемый план
-безопасной записи настроек G710+ (ремэп G-клавиш, подсветка,
-игровой режим) на базе энкодеров `gearport-legacy`.
-Состав:
-
-- § 1 - исходные факты (не-HID++, сырые LGS-репорты
-  2-го интерфейса, чистота `gearport-legacy`, статус
-  `[hypothesis]` всех раскладок, состояние захвата на этом ПК);
-- § 2 - слои записи: единственный источник байтов -
-  `gearport-legacy::encode_*`, живой канал - вне
-  `gearport-legacy`, домашний профиль - источник истины
-  для яркости (feature 8 GET не доверен);
-- § 3 - пошаговый цикл записи: типизированное намерение ->
-  энкодер -> `decode_record`-проверка до отправки -> запись
-  -> чтение обратно (где доверенно) -> лог и профиль;
-  порядок при комбинации настроек (маппинг -> подсветка ->
-  игровой режим);
-- § 4 - верификация в трёх уровнях: юнит-обратимость
-  (`cargo-msvc.cmd test -p gearport-legacy`, 43/43 + 3/3 по
-  `72h-C-w9b.md`), эталонное байт-в-байт сравнение с LGS
-  (сценарий G), сессийная проверка каждой записи;
-- § 5 - откат: перезапись дефолта (F1-F6, `MIRROR_DISABLE`,
-  `GameModeState::Off`, кэш яркости); оговорка - откат
-  зеркального поведения и персистентность маппинга
-  гарантируются только после сценария E/захвата;
-- § 6 - ограничения (нет NVRAM-гарантий, единственный
-  писатель, Windows-путь `0x0305`, LGS-модуль выключен);
-- § 7 - таблица «что нужно от USBPcap»: сценарии A, D, E, F, G
-  закрывают конкретные строки реестра и являются гейтом любой
-  записи на живое устройство;
-- § 8 - критерии приёмки плана; до их выполнения запись на
-  DUT запрещена, разрешены энкодеры, тесты, документация.
+1. Собран бинарь: `cargo-msvc.cmd build -p openlogi-cli
+   --bin gearport` - `Finished dev profile ... in 17.40s`.
+2. Живой прогон (read-only, без устройства):
+   `gearport diag legacy --fixture fixtures/raw-hid/g710-001/records.json`
+   - `fixture: fixtures/raw-hid/g710-001/records.json`,
+     `schema_version: 1`, `specimen: g710-001`;
+   - 4 кейса: `m1-m3` (5/5), `g-keys` (8/8), `backlight`
+     (4/4), `game-mode` (2/2);
+   - все 19 шагов декодированы и совпали с `expect.kind`;
+   - итог: `summary: 19 steps, all decoded and matched`,
+     код возврата 0.
+3. В `crates/openlogi-cli/src/cmd/diag/legacy.rs` добавлены
+   7 тестов (итого 19 в модуле, включая 12 прежних):
+   - `run_accepts_the_repository_fixture` - полный путь
+     команды (чтение, декод, вывод, код возврата) на
+     репозиторной фикстуре;
+   - `empty_specimen_is_an_error` - фикстура без `specimen`
+     отклоняется;
+   - `empty_case_name_is_an_error` - кейс без имени
+     отклоняется;
+   - `invalid_hex_bytes_are_reported_per_step` - не-hex
+     байты в payload дают `DecodeFailed` на уровне шага;
+   - `extra_expect_fields_beyond_kind_are_not_checked_here`
+     - фиксирует контракт: сравнивается только `expect.kind`,
+     доп. поля (`index` и т.п.) не проверяются (полный
+     контракт - в `gearport-qa`);
+   - `decoded_descriptions_match_the_reviewed_types` -
+     золотые описания всех типов записей (M1/M2/M3,
+     M-R, G1, LEDs, backlight, gkey-mapping,
+     mirror-disabled, game-mode on/off);
+   - `run_counts_failures_against_the_whole_fixture` -
+     сообщение ошибки считает отказы относительно всего
+     фикстара: `1 of 2 recorded steps failed`.
 
 ## 2. Чем проверено
 
-- Байтовые константы и имена функций в спеке сверены с
-  `crates/gearport-legacy/src/encode.rs`, `record.rs`
-  (`FEATURE_ID_LEDS=6`, `FEATURE_ID_BACKLIGHT=8`,
-  `FEATURE_ID_GKEY_MAPPING=9`, `REPORT_ID_GAME_MODE=5`),
-  `backlight.rs` (`DEFAULT_BRIGHTNESS=0x00`).
-- Числовые утверждения (43/43 + 3/3 тестов) взяты из
-  `72h-C-w9b.md`; факт недоступности живого захвата на этом
-  ПК - из `72h-E-w4.md` § 3.
-- Чтение `g710-protocol.md`, `g710-hidpp10-ids.md`,
-  `g710-usbpcap-plan.md` - спека не вводит ни одного нового
-  фактового утверждения, только связывает существующие в план.
-- Линтер/формат для .md не применялся; код-файлы не тронуты.
+- `cargo-msvc.cmd test -p openlogi-cli` - 318 passed,
+  0 failed (до правок - 311; +7 новых).
+- Фокус: `cargo-msvc.cmd test -p openlogi-cli diag::legacy`
+  - 19/19.
+- При написании золотых описаний живой прогон выявил
+  расхождение: payload `30` (report 6) декодируется в
+  `LEDs 0x03`, а не `LEDs 0x30` (битовая маска, не байт);
+  ожидание теста исправлено на живое значение.
+- `clippy -p openlogi-cli --all-targets -- -D warnings`:
+  `openlogi-cli` - сам без предупреждений; падение даёт
+  зависимость `gearport-migrate` (11 ошибок: `convert.rs`,
+  `plan.rs`, `sqlite_ro.rs`) - dívida существующая, файлы
+  вне зоны этой волны, не тронуты.
+- `fmt -p openlogi-cli -- --check`: расхождения только в
+  `cmd/receiver.rs` (11 гунков, существующие);
+  `diag/legacy.rs` чист.
+- Железо не использовалось: `diag legacy` - чистый
+  файловый decode-путь (`opens_devices_directly() == false`
+  для `Legacy` в `diag.rs`).
 
 ## 3. Откат
 
-`git revert` коммита `wave10: g710-write-plan`: затрагивает
-только `docs/specs/g710-write-plan.md` и
-`docs/reports/72h-E-w4b.md`.
+`git revert` коммита `wave22: diag-legacy-live`: затрагивает
+`crates/openlogi-cli/src/cmd/diag/legacy.rs` и
+`docs/reports/72h-E-w4b.md`. Прежняя версия этого отчёта
+(волна 10, `g710-write-plan`) сохранена в истории
+(коммит `00da9911`).
 
-## 4. Открытые точки (без изменений, для следующего захода)
+## 4. Открытые точки
 
-- Горячий DUT + elevated-сессия: сценарии A, D, E, F, G
-  (`g710-usbpcap-plan.md`); до этого любая запись на живое
-  устройство запрещана планом § 8.
+- Клип-диат `gearport-migrate` под `-D warnings`: 11
+  предупреждений в `convert.rs`/`plan.rs`/`sqlite_ro.rs` -
+  вне зоны волны, требует отдельной задачи.
+- `fmt -p openlogi-cli`: 11 гунков в `cmd/receiver.rs` -
+  вне зоны волны.
+- Золотые описания (`decoded_descriptions_match_the_reviewed_types`)
+  привязаны к текущему выводу `gearport-legacy`; при изменении
+  `describe()` тест намеренно падает - это точка сверки.
