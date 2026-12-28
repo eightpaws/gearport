@@ -1,7 +1,7 @@
-===== demo-dry-run 28.12.2026  9:21:03,50 =====
-worktree: D:\work\gearport-wt\w8
+===== demo-dry-run 28.12.2026 11:14:09,24 =====
+worktree: D:\work\gearport-wt\w7
 read-only dry-run; no write path invoked.
-commit: 7a859b05
+commit: f05adf59
 
 ----- [devices --json] -----
 (inventory read from the direct; cameras, microphones and headsets read from the host)
@@ -95,7 +95,164 @@ commit: 7a859b05
       }
     ],
     "headsets": [],
-    "microphones": []
+    "microphones": [
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": false,
+        "name": null,
+        "state": "active",
+        "volume_pct": 87
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": null,
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": null,
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": null,
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": null,
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": null,
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": false,
+        "name": null,
+        "state": "disabled",
+        "volume_pct": 54
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": null,
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": false,
+        "name": null,
+        "state": "unplugged",
+        "volume_pct": 71
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": null,
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": true,
+        "kind": "microphone",
+        "muted": false,
+        "name": null,
+        "state": "active",
+        "volume_pct": 76
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": null,
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": false,
+        "name": null,
+        "state": "unplugged",
+        "volume_pct": 54
+      }
+    ]
   },
   "count": 3,
   "devices": [
@@ -167,10 +324,10 @@ exit: 0  (allowed: 0 2)
 {
   "schema_version": 1,
   "kind": "gearport-migration-detection",
-  "generated_at": "2026-12-28T06:21:04Z",
+  "generated_at": "2026-12-28T08:14:10Z",
   "ghub": {
     "present": true,
-    "settings_db": "C:\\Users\\Greensneak\\AppData\\Local\\LGHUB\\settings.db",
+    "settings_db": "C:\\Users\\[MASKED]\\AppData\\Local\\LGHUB\\settings.db",
     "size_bytes": 90112,
     "sha256": "9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6",
     "wal_bytes": 4190072,
@@ -186,7 +343,7 @@ exit: 0  (allowed: 0 2)
     "probe": "windows",
     "version": "9.04.49",
     "install_dir": "C:\\Program Files\\Logitech Gaming Software",
-    "data_dir": "C:\\Users\\Greensneak\\AppData\\Local\\Logitech\\Logitech Gaming Software",
+    "data_dir": "C:\\Users\\[MASKED]\\AppData\\Local\\Logitech\\Logitech Gaming Software",
     "registry_key_present": true,
     "settings_json": true,
     "profile_files": 1,
@@ -211,7 +368,7 @@ exit: 0  (allowed: 0 2)
 ----- [migrate plan --json] -----
 {
   "tool": "migrate_plan",
-  "db": "C:\\Users\\Greensneak\\AppData\\Local\\LGHUB\\settings.db",
+  "db": "C:\\Users\\[MASKED]\\AppData\\Local\\LGHUB\\settings.db",
   "db_size": 90112,
   "ok": true,
   "errors": [],
@@ -641,7 +798,7 @@ exit: 0  (allowed: 0 2)
 {
   "schema_version": 1,
   "kind": "gearport-migration-plan",
-  "built_at": "2026-12-28T06:21:04Z",
+  "built_at": "2026-12-28T08:14:11Z",
   "source": {
     "id": "lgs",
     "version": "9.04.49"
@@ -2316,10 +2473,10 @@ exit: 0  (allowed: 0 2)
 
 ----- [list] -----
 (no agent reachable — reading hardware directly)
-Lightspeed Receiver ([СКРЫТО: серийник приёмника], vid=046d pid=c547)
+Lightspeed Receiver ([MASKED], vid=046d pid=c547)
   └─ slot 1 ○ G502 X LS (mouse, wpid=409f, battery=—)
 
 Cameras (1 Logitech UVC)
-  └─ ● Logi C310 HD WebCam (camera, vid=046d pid=081b, id=[СКРЫТО: USB instance id камеры])
+  └─ ● Logi C310 HD WebCam (camera, vid=046d pid=081b, id=[MASKED])
 exit: 0  (allowed: 0 2)
 

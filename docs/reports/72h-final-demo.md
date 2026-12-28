@@ -1,13 +1,24 @@
-# 72h-final-demo: фактический вывод demo dry-run (wave18/w8)
+# 72h-final-demo: фактический вывод demo dry-run (wave21/w7)
 
-Дата: 28.12.2026. Ветка: `wave18/w8`, worktree `D:\work\gearport-wt\w8`.
-База: `7a859b05` (merge wave17: wave17/w8).
+Дата: 28.12.2026. Ветка: `wave21/w7`, worktree `D:\work\gearport-wt\w7`.
+База: `f05adf59` (merge wave20: wave20/w9).
 Сборка: `D:\work\gearport\cargo-msvc.cmd` (VsDevCmd, `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc`).
 Режим: только чтение; `migrate apply` / `migrate convert` не вызываются.
 
 Прогнал `scripts/demo-dry-run.cmd` целиком (7 шагов: сборка + 6 read-команд).
-Полный артефакт - `docs\reports\demo-dry-run.log` (2325 строк), содержит
+Полный артефакт - `docs\reports\demo-dry-run.log` (2482 строки), содержит
 команду, код выхода, stdout+stderr каждой команды.
+
+Прогон повторяет демо волны 18 (0408a9a1) на текущем HEAD; поведение
+команд и контракта кодов 0/2 не изменились, номера команд и их имена
+актуальны для текущего `openlogi-cli` (`devices`, `receiver slots`,
+`migrate detect`, `migrate plan`, `migrate plan --source lgs`, `list`).
+
+Отличие от волны 18: маскировку приватных значений (пути `C:\Users\<имя>`,
+серийник приёмника, USB instance-путь камеры) выполняет сам скрипт
+(PowerShell-фильтр в `:step`), а не ручная санитизация после прогона
+(демо-ревью, замечание 1). Лог перезаписывается при каждом прогоне
+и остаётся соответствующим контракту секретности без ручных правок.
 
 ## Итог прогона (контракт кодов 0/2)
 
@@ -31,42 +42,43 @@
    контракта: команда не открывает запись и не падает). `devices --json`
    при этом показывает слот 1 (G502 X LS, `online: false`) из инвентаря;
    `capacity: null` у c547 - по реестру (для Lightspeed число слотов не
-   зафиксировано). Факт зафиксирован, поведение контракта не нарушено.
-2. `list` (текстовый режим) печатает серийник ресивера открытым текстом,
-   тогда как `devices --json` скрывает сериалы (`serial: null`,
-   `private_suppressed: true`, devinfo-contract §4). В этом отчёте и в
-   логе значение скрыто плейсхолдером `[СКРЫТО: серийник приёмника]`;
-   сам серийник, пути и значения, не являющиеся секретом, не воспроизводятся.
-   （тот же класс, что закрывался плейсхолдером в волна 4 / 72h-C-w2.)
+   зафиксировано). Поведение совпадает с волной 18.
+2. `list` (текстовый режим): в логе серийник приёмника и USB instance-путь
+   камеры маскируются фильтром скрипта (`[MASKED]`); `devices --json`
+   скрывает сериалы (`serial: null`, `private_suppressed: true`,
+   devinfo-contract §4). Замечание 2 демо-ревью (текстовый `list` печатает
+   серийник) подтверждается скриптом: маскировка нужна именно в слое
+   вывода, и теперь она внутри скрипта, а не в ручком шаге.
 3. `migrate plan --source lgs --json`: план из LGS 9.04.49 построен,
-   122 элементов (настройки, автозапуск, арлеты, макросы,
+   122 элемента (настройки, автозапуск, апплеты, макросы,
    привязки, DPI, подсветка), `backup` пуст, кросс-чеки
    `no-assignment-duplicates`, `autostart-matches`.
 4. `migrate plan --json` (GHUB): `ok: true`, `errors: []`, 27
-   назначения в профиле G502 X, `unmapped_assignments: []`.
+   назначений в профиле G502 X, `unmapped_assignments: []`.
 
 ## Секретность
 
 - `serial: null` во всех JSON-секциях; `secret_values_ignored: 0`.
-- `password` / `token` / `api_key` - 0 вхождений в логе.
-- Единственные два приватных значения в прогоне (серийник приёмника c547
-  и USB instance-путь камеры C310) - скрыты плейсхолдерами и в этом
-  файле, и в `docs\reports\demo-dry-run.log`.
+- В логе отсутствуют: `C:\Users\<имя>` (имя учётки Windows),
+  серийник приёмника, USB instance-путь камеры - всё под `[MASKED]`.
+- Проверка: `grep -c MASKED` = 5; имя учётки Windows - 0 вхождений;
+  `password` / `token` / `api_key` - 0 вхождений в логе.
 
 ## Как повторить
 
-    cd /d D:\work\gearport-wt\w8
+    cd /d D:\work\gearport-wt\w7
     scripts\demo-dry-run.cmd
 
-(Воспроизведение идёт из корня worktree; сборка всегда этого чекаута.)
+(Воспроизведение идёт из корня worktree; сборка всегда этого чекаута.
+Повторный прогон безопасно перезаписывает лог маскированным выводом.)
 
 ## Фактический вывод (полный)
 
 ```text
-===== demo-dry-run 28.12.2026  9:21:03,50 =====
-worktree: D:\work\gearport-wt\w8
+===== demo-dry-run 28.12.2026 11:14:09,24 =====
+worktree: D:\work\gearport-wt\w7
 read-only dry-run; no write path invoked.
-commit: 7a859b05
+commit: f05adf59
 
 ----- [devices --json] -----
 (inventory read from the direct; cameras, microphones and headsets read from the host)
@@ -160,7 +172,164 @@ commit: 7a859b05
       }
     ],
     "headsets": [],
-    "microphones": []
+    "microphones": [
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": false,
+        "name": null,
+        "state": "active",
+        "volume_pct": 87
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": null,
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": null,
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": null,
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": null,
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": null,
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": false,
+        "name": null,
+        "state": "disabled",
+        "volume_pct": 54
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": null,
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": false,
+        "name": null,
+        "state": "unplugged",
+        "volume_pct": 71
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": null,
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": true,
+        "kind": "microphone",
+        "muted": false,
+        "name": null,
+        "state": "active",
+        "volume_pct": 76
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": null,
+        "name": null,
+        "state": "notpresent",
+        "volume_pct": null
+      },
+      {
+        "class": "AudioEndpoint",
+        "device_path": null,
+        "direction": "capture",
+        "id": null,
+        "is_default": false,
+        "kind": "microphone",
+        "muted": false,
+        "name": null,
+        "state": "unplugged",
+        "volume_pct": 54
+      }
+    ]
   },
   "count": 3,
   "devices": [
@@ -232,10 +401,10 @@ exit: 0  (allowed: 0 2)
 {
   "schema_version": 1,
   "kind": "gearport-migration-detection",
-  "generated_at": "2026-12-28T06:21:04Z",
+  "generated_at": "2026-12-28T08:14:10Z",
   "ghub": {
     "present": true,
-    "settings_db": "C:\\Users\\Greensneak\\AppData\\Local\\LGHUB\\settings.db",
+    "settings_db": "C:\\Users\\[MASKED]\\AppData\\Local\\LGHUB\\settings.db",
     "size_bytes": 90112,
     "sha256": "9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6",
     "wal_bytes": 4190072,
@@ -251,7 +420,7 @@ exit: 0  (allowed: 0 2)
     "probe": "windows",
     "version": "9.04.49",
     "install_dir": "C:\\Program Files\\Logitech Gaming Software",
-    "data_dir": "C:\\Users\\Greensneak\\AppData\\Local\\Logitech\\Logitech Gaming Software",
+    "data_dir": "C:\\Users\\[MASKED]\\AppData\\Local\\Logitech\\Logitech Gaming Software",
     "registry_key_present": true,
     "settings_json": true,
     "profile_files": 1,
@@ -276,7 +445,7 @@ exit: 0  (allowed: 0 2)
 ----- [migrate plan --json] -----
 {
   "tool": "migrate_plan",
-  "db": "C:\\Users\\Greensneak\\AppData\\Local\\LGHUB\\settings.db",
+  "db": "C:\\Users\\[MASKED]\\AppData\\Local\\LGHUB\\settings.db",
   "db_size": 90112,
   "ok": true,
   "errors": [],
@@ -706,7 +875,7 @@ exit: 0  (allowed: 0 2)
 {
   "schema_version": 1,
   "kind": "gearport-migration-plan",
-  "built_at": "2026-12-28T06:21:04Z",
+  "built_at": "2026-12-28T08:14:11Z",
   "source": {
     "id": "lgs",
     "version": "9.04.49"
@@ -2381,11 +2550,11 @@ exit: 0  (allowed: 0 2)
 
 ----- [list] -----
 (no agent reachable — reading hardware directly)
-Lightspeed Receiver ([СКРЫТО: серийник приёмника], vid=046d pid=c547)
+Lightspeed Receiver ([MASKED], vid=046d pid=c547)
   └─ slot 1 ○ G502 X LS (mouse, wpid=409f, battery=—)
 
 Cameras (1 Logitech UVC)
-  └─ ● Logi C310 HD WebCam (camera, vid=046d pid=081b, id=[СКРЫТО: USB instance id камеры])
+  └─ ● Logi C310 HD WebCam (camera, vid=046d pid=081b, id=[MASKED])
 exit: 0  (allowed: 0 2)
 
 ```
