@@ -30,9 +30,16 @@ use crate::agent;
 
 /// Private fields of the camera-audio entries, masked per [`SerialPolicy`]
 /// (`docs/specs/devinfo-contract.md` §4): a camera's `unique_id`/`serial`,
-/// an audio endpoint's `id`/`device_path`, a headset's `device_path`.
+/// an audio endpoint's `name`/`id`/`device_path`, a headset's `device_path`.
 const CAMERA_PRIVATE_FIELDS: &[&str] = &["unique_id", "serial"];
-const ENDPOINT_PRIVATE_FIELDS: &[&str] = &["id", "device_path"];
+/// The microphone friendly name rides with the endpoint's private fields:
+/// Windows hands it out per endpoint and it can carry a person's name
+/// (e.g. «Микрофон (Ирина)») — `docs/reports/privacy-readonly-review.md` §6.3.
+/// Under [`SerialPolicy::Suppress`] it is nulled, under [`SerialPolicy::Redact`]
+/// it becomes [`REDACTED`]; `--include-private` keeps it as reported.
+const ENDPOINT_PRIVATE_FIELDS: &[&str] = &["name", "id", "device_path"];
+/// Headset names come from the static device registry, not from the host, so
+/// they stay visible; only the `device_path` is private here.
 const HEADSET_PRIVATE_FIELDS: &[&str] = &["device_path"];
 
 #[derive(Debug, Args)]
@@ -1173,6 +1180,10 @@ mod tests {
         );
         assert_eq!(section["cameras"][0]["name"], "Logi C310 HD WebCam");
         assert_eq!(section["microphones"][0]["kind"], "microphone");
+        // `--include-private` is the diagnostic escape hatch: names ride
+        // along with the other private fields when the operator asked for
+        // everything.
+        assert_eq!(section["microphones"][0]["name"], "Микрофон (Realtek)");
         assert_eq!(
             section["headsets"][0]["driver_id"],
             "logitech-gaming-headset"
@@ -1195,6 +1206,10 @@ mod tests {
         );
         assert_eq!(section["cameras"][0]["serial"], serde_json::Value::Null);
         assert_eq!(section["cameras"][0]["unique_id"], serde_json::Value::Null);
+        // The friendly name rides with the endpoint's private fields: it
+        // comes from the host and can carry a person's name (the report
+        // `privacy-readonly-review.md` §6.3 case «Микрофон (Ирина)»).
+        assert_eq!(section["microphones"][0]["name"], serde_json::Value::Null);
         assert_eq!(section["microphones"][0]["id"], serde_json::Value::Null);
         assert_eq!(
             section["microphones"][0]["device_path"],
@@ -1204,8 +1219,10 @@ mod tests {
             section["headsets"][0]["device_path"],
             serde_json::Value::Null
         );
-        // Non-private identity survives.
+        // Non-private identity survives: the headset name is registry data,
+        // never host-supplied personal text.
         assert_eq!(section["cameras"][0]["name"], "Logi C310 HD WebCam");
+        assert_eq!(section["headsets"][0]["name"], "G735 Gaming Headset");
     }
 
     #[test]
@@ -1217,6 +1234,7 @@ mod tests {
             SerialPolicy::Redact,
         );
         assert_eq!(section["cameras"][0]["serial"], REDACTED);
+        assert_eq!(section["microphones"][0]["name"], REDACTED);
         assert_eq!(section["microphones"][0]["device_path"], REDACTED);
         assert_eq!(section["headsets"][0]["device_path"], REDACTED);
     }
