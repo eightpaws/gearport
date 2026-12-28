@@ -47,6 +47,12 @@ pub use stream_mode::{StreamMode, StreamModes};
 mod usb_link;
 pub use usb_link::{UsbLink, UsbSpeed, usb_link};
 
+mod inventory;
+pub use inventory::{
+    AudioDirection, AudioEndpointInfo, AudioKind, AudioState, CameraInfo, ControlInfo, HeadsetInfo,
+    UsbLinkInfo, list_cameras, list_headsets, list_microphones,
+};
+
 // The pure parts of the Windows link and mode logic are compiled for tests on
 // every host, so their decisions are checked off Windows too.
 #[cfg(any(test, target_os = "windows"))]
