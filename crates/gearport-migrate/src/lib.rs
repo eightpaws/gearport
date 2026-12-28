@@ -9,6 +9,7 @@
 //! ([`secrets`], [`lgs`]).
 
 pub mod backup;
+pub mod convert;
 pub mod detect;
 pub mod files;
 pub mod ghub;
