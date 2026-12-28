@@ -480,4 +480,114 @@ mod tests {
         );
         drop(file);
     }
+
+    #[test]
+    fn run_accepts_the_repository_fixture() {
+        // The full command path (read file, decode, print, exit status) must
+        // accept the checked-in fixture exactly as `gearport diag legacy
+        // --fixture fixtures/raw-hid/g710-001/records.json` does.
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/raw-hid/g710-001/records.json");
+        run(LegacyArgs { fixture: path })
+            .expect("the repository fixture must pass the full command path");
+    }
+
+    #[test]
+    fn empty_specimen_is_an_error() {
+        let error = summarize(
+            r#"{"schema_version": 1, "specimen": "",
+                "cases": [{"name": "c", "steps": [{"report": 3, "payload": "00"}]}]}"#,
+        )
+        .expect_err("a fixture without a specimen id must fail");
+        assert!(
+            error.to_string().contains("specimen"),
+            "the error must name the specimen: {error}"
+        );
+    }
+
+    #[test]
+    fn empty_case_name_is_an_error() {
+        let error = summarize(
+            r#"{"schema_version": 1, "specimen": "x",
+                "cases": [{"name": "", "steps": [{"report": 3, "payload": "00"}]}]}"#,
+        )
+        .expect_err("an unnamed case must fail");
+        assert!(
+            error.to_string().contains("no name"),
+            "the error must name the case: {error}"
+        );
+    }
+
+    #[test]
+    fn invalid_hex_bytes_are_reported_per_step() {
+        let summary = summary_with_step(3, "zz000000", "null");
+        assert!(matches!(
+            summary.lines().next().expect("one step").status,
+            StepStatus::DecodeFailed(_)
+        ));
+    }
+
+    #[test]
+    fn extra_expect_fields_beyond_kind_are_not_checked_here() {
+        // The full-field replay contract lives in `gearport-qa`; this command
+        // compares `expect.kind` only, so extra reviewed fields (index, bits,
+        // usages, ...) neither fail the step nor need to match.
+        let summary = summary_with_step(3, "11000000", r#"{"kind": "m-key", "index": 7}"#);
+        assert_eq!(
+            summary.lines().next().expect("one step").status,
+            StepStatus::Ok
+        );
+    }
+
+    #[test]
+    fn decoded_descriptions_match_the_reviewed_types() {
+        // Golden descriptions: the exact strings the summary prints per
+        // record type, as verified against the live run on 28.12.2026.
+        let expectations = [
+            (3u8, "11000000", "M1 profile key"),
+            (3, "12000000", "M2 profile key"),
+            (3, "21000000", "M-R record start"),
+            (3, "01000000", "G1 key press"),
+            (6, "30", "LEDs 0x03"),
+            (8, "02", "backlight 2"),
+            (9, "3a003b003c003d003e003f00", "G-key mapping (6 entries)"),
+            (9, "00000000000000000000000000", "G-key mirroring disabled"),
+            (5, "0501194951ffff", "game mode on"),
+            (5, "0500194951ffff", "game mode off"),
+        ];
+        for (report, payload, expected) in expectations {
+            let summary = summary_with_step(report, payload, "null");
+            let line = summary.lines().next().expect("one step");
+            assert_eq!(
+                line.decoded.as_deref(),
+                Some(expected),
+                "report {report} payload {payload} must describe as {expected:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn run_counts_failures_against_the_whole_fixture() {
+        let text = json!({
+            "schema_version": 1,
+            "specimen": "synthetic",
+            "cases": [{
+                "name": "synthetic",
+                "steps": [
+                    { "report": 3, "payload": "11000000", "expect": null },
+                    { "report": 0x42, "payload": "00", "expect": null }
+                ]
+            }]
+        })
+        .to_string();
+        let file = tempfile::NamedTempFile::new().expect("a temporary fixture is creatable");
+        fs::write(file.path(), &text).expect("the temporary fixture is writable");
+        let path = file.path().to_path_buf();
+        let error = run(LegacyArgs { fixture: path }).expect_err("a failing step must fail");
+        assert!(
+            error.to_string().contains("1 of 2 recorded steps failed"),
+            "the error must count failures against the whole fixture: {error}"
+        );
+        drop(file);
+    }
 }
