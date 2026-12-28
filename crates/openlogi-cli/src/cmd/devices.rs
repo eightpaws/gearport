@@ -28,6 +28,13 @@ use serde_json::json;
 
 use crate::agent;
 
+/// Private fields of the camera-audio entries, masked per [`SerialPolicy`]
+/// (`docs/specs/devinfo-contract.md` §4): a camera's `unique_id`/`serial`,
+/// an audio endpoint's `id`/`device_path`, a headset's `device_path`.
+const CAMERA_PRIVATE_FIELDS: &[&str] = &["unique_id", "serial"];
+const ENDPOINT_PRIVATE_FIELDS: &[&str] = &["id", "device_path"];
+const HEADSET_PRIVATE_FIELDS: &[&str] = &["device_path"];
+
 #[derive(Debug, Args)]
 pub struct DevicesArgs {
     /// Emit the inventory as one JSON document on stdout.
@@ -85,6 +92,72 @@ pub(crate) fn mask_serial(serial: Option<String>, policy: SerialPolicy) -> Optio
         SerialPolicy::Redact => serial.is_some().then(|| REDACTED.to_string()),
         SerialPolicy::Suppress => None,
     }
+}
+
+/// One camera-audio entry projected to a JSON value: the struct is
+/// serialized whole, then each private field is rewritten per the
+/// given policy (`CameraInfo`/`AudioEndpointInfo`/`HeadsetInfo` carry the
+/// same field names, so one pass covers all three).
+#[must_use]
+pub(crate) fn project_private_fields(
+    value: serde_json::Value,
+    fields: &[&str],
+    policy: SerialPolicy,
+) -> serde_json::Value {
+    if policy == SerialPolicy::Include {
+        return value;
+    }
+    let Some(object) = value.as_object().cloned() else {
+        return value;
+    };
+    let mut out = object;
+    for field in fields {
+        if let Some(entry) = out.get_mut(*field) {
+            *entry = if policy == SerialPolicy::Redact {
+                json!(REDACTED)
+            } else {
+                serde_json::Value::Null
+            };
+        }
+    }
+    serde_json::Value::Object(out)
+}
+
+/// The `camera_audio` section of the JSON document: cameras, microphones
+/// and headsets from `openlogi_camera::{list_cameras, list_microphones,
+/// list_headsets}`, projected under the caller's [`SerialPolicy`].
+/// Empty sections serialize as empty arrays, never `null`, matching the
+/// contract for enumerations.
+#[must_use]
+pub(crate) fn camera_audio_sections(
+    cameras: &[openlogi_camera::CameraInfo],
+    microphones: &[openlogi_camera::AudioEndpointInfo],
+    headsets: &[openlogi_camera::HeadsetInfo],
+    policy: SerialPolicy,
+) -> serde_json::Value {
+    json!({
+        "cameras": cameras
+            .iter()
+            .map(|camera| {
+                let value = serde_json::to_value(camera).expect("CameraInfo serializes");
+                project_private_fields(value, CAMERA_PRIVATE_FIELDS, policy)
+            })
+            .collect::<Vec<_>>(),
+        "microphones": microphones
+            .iter()
+            .map(|endpoint| {
+                let value = serde_json::to_value(endpoint).expect("AudioEndpointInfo serializes");
+                project_private_fields(value, ENDPOINT_PRIVATE_FIELDS, policy)
+            })
+            .collect::<Vec<_>>(),
+        "headsets": headsets
+            .iter()
+            .map(|headset| {
+                let value = serde_json::to_value(headset).expect("HeadsetInfo serializes");
+                project_private_fields(value, HEADSET_PRIVATE_FIELDS, policy)
+            })
+            .collect::<Vec<_>>(),
+    })
 }
 
 /// One pairing slot of a receiver: its slot number, the product the receiver
@@ -173,7 +246,17 @@ pub async fn run(args: DevicesArgs) -> Result<ExitCode> {
     let rows = device_rows(&inventories, &standalone, &cameras, &hid_only);
 
     if args.json {
-        eprintln!("(inventory read from the {source})");
+        eprintln!(
+            "(inventory read from the {source}; cameras, microphones and headsets read \
+             from the host)"
+        );
+        let policy = args.serial_policy();
+        let camera_audio = camera_audio_sections(
+            &openlogi_camera::list_cameras(),
+            &openlogi_camera::list_microphones(),
+            &openlogi_camera::list_headsets(),
+            policy,
+        );
         let mut stdout = std::io::stdout().lock();
         serde_json::to_writer_pretty(
             &mut stdout,
@@ -183,11 +266,12 @@ pub async fn run(args: DevicesArgs) -> Result<ExitCode> {
                 "count": rows.len(),
                 // `false` only when the document really carries serials
                 // (`--include-private`); redaction still hides them.
-                "private_suppressed": !matches!(args.serial_policy(), SerialPolicy::Include),
+                "private_suppressed": !matches!(policy, SerialPolicy::Include),
                 "devices": rows
                     .iter()
-                    .map(|row| with_policy(row, args.serial_policy()))
+                    .map(|row| with_policy(row, policy))
                     .collect::<Vec<_>>(),
+                "camera_audio": camera_audio,
             }),
         )?;
         writeln!(stdout)?;
@@ -1032,5 +1116,111 @@ mod tests {
                 row["category"]
             );
         }
+    }
+
+    fn camera_info() -> openlogi_camera::CameraInfo {
+        openlogi_camera::CameraInfo {
+            name: "Logi C310 HD WebCam".to_string(),
+            unique_id: "capture-id-1".to_string(),
+            serial: Some("SN-CAM-1".to_string()),
+            vendor_id: 0x046d,
+            product_id: 0x081b,
+            max_resolution: Some([1280, 720]),
+            max_fps: Some(30),
+            usb_link: None,
+            controls: Vec::new(),
+        }
+    }
+
+    fn endpoint_info() -> openlogi_camera::AudioEndpointInfo {
+        openlogi_camera::AudioEndpointInfo {
+            name: "Микрофон (Realtek)".to_string(),
+            id: "{0.0.1.00000000}.{endpoint}".to_string(),
+            kind: openlogi_camera::AudioKind::Microphone,
+            direction: openlogi_camera::AudioDirection::Capture,
+            state: openlogi_camera::AudioState::Active,
+            is_default: true,
+            volume_pct: Some(60),
+            muted: Some(false),
+            device_path: Some("HDAUDIO\\FUNC_01&VEN_10EC".to_string()),
+            class: "AudioEndpoint".to_string(),
+        }
+    }
+
+    fn headset_info() -> openlogi_camera::HeadsetInfo {
+        openlogi_camera::HeadsetInfo {
+            name: "G735 Gaming Headset".to_string(),
+            driver_id: "logitech-gaming-headset".to_string(),
+            vendor_id: 0x046d,
+            product_id: 0x0ad8,
+            managed: false,
+            device_path: Some("\\\\?\\USB#VID_046D&PID_0AD8#ABC".to_string()),
+        }
+    }
+
+    #[test]
+    fn the_camera_audio_sections_carry_all_three_lists() {
+        let section = camera_audio_sections(
+            &[camera_info()],
+            &[endpoint_info()],
+            &[headset_info()],
+            SerialPolicy::Include,
+        );
+        assert_eq!(section["cameras"][0]["name"], "Logi C310 HD WebCam");
+        assert_eq!(section["microphones"][0]["kind"], "microphone");
+        assert_eq!(
+            section["headsets"][0]["driver_id"],
+            "logitech-gaming-headset"
+        );
+        // `--include-private` keeps every private field as reported.
+        assert_eq!(section["cameras"][0]["serial"], "SN-CAM-1");
+        assert_eq!(
+            section["headsets"][0]["device_path"],
+            "\\\\?\\USB#VID_046D&PID_0AD8#ABC"
+        );
+    }
+
+    #[test]
+    fn private_camera_audio_fields_stay_null_by_default() {
+        let section = camera_audio_sections(
+            &[camera_info()],
+            &[endpoint_info()],
+            &[headset_info()],
+            SerialPolicy::Suppress,
+        );
+        assert_eq!(section["cameras"][0]["serial"], serde_json::Value::Null);
+        assert_eq!(section["cameras"][0]["unique_id"], serde_json::Value::Null);
+        assert_eq!(section["microphones"][0]["id"], serde_json::Value::Null);
+        assert_eq!(
+            section["microphones"][0]["device_path"],
+            serde_json::Value::Null
+        );
+        assert_eq!(
+            section["headsets"][0]["device_path"],
+            serde_json::Value::Null
+        );
+        // Non-private identity survives.
+        assert_eq!(section["cameras"][0]["name"], "Logi C310 HD WebCam");
+    }
+
+    #[test]
+    fn redaction_marks_private_camera_audio_fields() {
+        let section = camera_audio_sections(
+            &[camera_info()],
+            &[endpoint_info()],
+            &[headset_info()],
+            SerialPolicy::Redact,
+        );
+        assert_eq!(section["cameras"][0]["serial"], REDACTED);
+        assert_eq!(section["microphones"][0]["device_path"], REDACTED);
+        assert_eq!(section["headsets"][0]["device_path"], REDACTED);
+    }
+
+    #[test]
+    fn empty_camera_audios_stay_empty_arrays_not_null() {
+        let section = camera_audio_sections(&[], &[], &[], SerialPolicy::Suppress);
+        assert_eq!(section["cameras"], serde_json::json!([]));
+        assert_eq!(section["microphones"], serde_json::json!([]));
+        assert_eq!(section["headsets"], serde_json::json!([]));
     }
 }

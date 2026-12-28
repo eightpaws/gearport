@@ -26,7 +26,11 @@ pub fn slot_table(layout: &GamingLayout) -> String {
             out,
             "  slot {index} (g{g_number}): {:<16} {}",
             slot.button.label(),
-            if slot.host_silent { "host mode" } else { "native" }
+            if slot.host_silent {
+                "host mode"
+            } else {
+                "native"
+            }
         );
     }
     out
@@ -172,15 +176,15 @@ mod tests {
     #[test]
     fn the_slot_table_marks_the_host_silent_slots() {
         let table = slot_table(&G502_X_LIGHTSPEED);
-        let slot_lines: Vec<&str> = table
-            .lines()
-            .filter(|l| l.starts_with("  slot"))
-            .collect();
+        let slot_lines: Vec<&str> = table.lines().filter(|l| l.starts_with("  slot")).collect();
         // Один на каждый 0x8110 слот G502 X (модели 0409f/1409f)
         assert_eq!(slot_lines.len(), 11);
         assert!(slot_lines[0].contains("Left Click") && slot_lines[0].contains("native"));
         assert!(slot_lines[3].contains("Back") && slot_lines[3].contains("native"));
-        assert!(slot_lines[4].contains("G6") && slot_lines[4].contains("host mode"), "{slot_lines:?}");
+        assert!(
+            slot_lines[4].contains("G6") && slot_lines[4].contains("host mode"),
+            "{slot_lines:?}"
+        );
         assert_eq!(
             slot_lines
                 .iter()
