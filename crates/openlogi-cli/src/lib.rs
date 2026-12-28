@@ -336,9 +336,7 @@ mod tests {
     #[test]
     fn mouse_buttons_slots_is_read_only_and_excludes_the_device_filter() {
         let parse = |extra: &[&str]| {
-            let args = ["openlogi", "diag", "mouse-buttons"]
-                .iter()
-                .chain(extra);
+            let args = ["openlogi", "diag", "mouse-buttons"].iter().chain(extra);
             match Cli::try_parse_from(args)
                 .expect("valid mouse-buttons invocation parses")
                 .cmd
@@ -355,8 +353,15 @@ mod tests {
 
         // Переключение слотов не смешивается с живым спаем:
         // `--device` вместе с `--slots` отклоняется.
-        Cli::try_parse_from(["openlogi", "diag", "mouse-buttons", "--slots", "--device", "G502 X"])
-            .expect_err("--slots must not take a device filter");
+        Cli::try_parse_from([
+            "openlogi",
+            "diag",
+            "mouse-buttons",
+            "--slots",
+            "--device",
+            "G502 X",
+        ])
+        .expect_err("--slots must not take a device filter");
     }
 
     #[test]
