@@ -1,23 +1,29 @@
-//! `openlogi migrate` — read-only detection of the Logitech configuration
-//! sources Gearport imports from (WP7).
+//! `openlogi migrate` — read-only detection and G HUB migration planning for
+//! Gearport (WP7).
 //!
 //! The probing and the report itself live in `gearport-migrate`
-//! (contract: `docs/specs/migrate-contract.md` §1.1, Appendix A); this
+//! (contract: `docs/specs/migrate-contract.md` §1.1, §1.2, Appendix A); this
 //! module only wires the CLI surface onto it. The report is read-only by
 //! construction — no file is written, and no secret value can reach the
 //! output ([`gearport_migrate::secrets`]). Exit codes follow the contract
-//! §7: `0` — a source was found, `2` — nothing installed.
+//! §7: `0` — a source was found / a plan was built, `2` — nothing installed
+//! or `settings.db` missing.
 
-use std::{fmt::Write as _, process::ExitCode};
+use std::{fmt::Write as _, path::PathBuf, process::ExitCode};
 
 use anyhow::{Context, Result};
 use clap::{Args, Subcommand};
-use gearport_migrate::detect::{DetectionReport, Source};
+use gearport_migrate::{
+    detect::{DetectionReport, Source},
+    plan::{self, MigrationPlan},
+};
 
 #[derive(Debug, Subcommand)]
 pub enum MigrateCmd {
     /// Detect installed G HUB / LGS configuration sources (read-only).
     Detect(DetectArgs),
+    /// Build a read-only MigrationPlan from G HUB settings.db.
+    Plan(PlanArgs),
 }
 
 #[derive(Debug, Args)]
@@ -30,11 +36,22 @@ pub struct DetectArgs {
     pub json: bool,
 }
 
+#[derive(Debug, Args)]
+pub struct PlanArgs {
+    /// Path to settings.db (default: %LOCALAPPDATA%\\LGHUB\\settings.db).
+    #[arg(long)]
+    pub db: Option<PathBuf>,
+    /// Emit the MigrationPlan as JSON (no secret values by design).
+    #[arg(long)]
+    pub json: bool,
+}
+
 impl MigrateCmd {
     /// Run the subcommand and report the process exit status.
     pub fn run(self) -> Result<ExitCode> {
         match self {
             Self::Detect(args) => detect(&args),
+            Self::Plan(args) => plan_cmd(&args),
         }
     }
 }
@@ -57,6 +74,59 @@ fn detect(args: &DetectArgs) -> Result<ExitCode> {
 /// reported one.
 fn found_any(report: &DetectionReport) -> bool {
     report.ghub.present || report.lgs.present
+}
+
+fn plan_cmd(args: &PlanArgs) -> Result<ExitCode> {
+    let db = match &args.db {
+        Some(path) => path.clone(),
+        None => default_settings_db()?,
+    };
+    let pl = plan::plan(&db);
+    println!(
+        "{}",
+        render_plan(&pl, args.json).context("serialize MigrationPlan")?
+    );
+    if pl.ok {
+        Ok(ExitCode::SUCCESS)
+    } else {
+        // Contract §7: `2` — нет источника / не найден `settings.db`.
+        Ok(ExitCode::from(2))
+    }
+}
+
+/// Default `settings.db` location: `%LOCALAPPDATA%\LGHUB\settings.db`.
+fn default_settings_db() -> Result<PathBuf> {
+    let local = std::env::var_os("LOCALAPPDATA")
+        .context("LOCALAPPDATA is not set; G HUB/settings.db is a Windows source")?;
+    Ok(PathBuf::from(local).join("LGHUB").join("settings.db"))
+}
+
+/// Render the plan for stdout: pretty JSON with `--json`, a compact human
+/// summary otherwise. Pure — the caller prints, so tests can assert on the
+/// text without touching a terminal.
+fn render_plan(plan: &MigrationPlan, json: bool) -> Result<String> {
+    if json {
+        return plan.to_json().context("serialize MigrationPlan");
+    }
+
+    let mut out = String::new();
+    out.push_str("openlogi migrate plan\n");
+    let _ = writeln!(out, "  db: {}", plan.db);
+    if let Some(size) = plan.db_size {
+        let _ = writeln!(out, "  db size: {size} B");
+    }
+    for error in &plan.errors {
+        let _ = writeln!(out, "  ERROR: {error}");
+    }
+    let _ = writeln!(out, "  devices: {}", plan.devices.len());
+    let _ = writeln!(out, "  profiles: {}", plan.profiles.len());
+    let assignments: usize = plan.profiles.iter().map(|p| p.assignments.len()).sum();
+    let _ = writeln!(out, "  assignments: {assignments}");
+    let _ = writeln!(out, "  unmapped: {}", plan.unmapped_assignments.len());
+    if !plan.ok {
+        out.push_str("  (plan not built; see errors above)\n");
+    }
+    Ok(out)
 }
 
 /// Render the report for stdout: pretty JSON with `--json`, a compact
@@ -260,5 +330,92 @@ mod tests {
         assert!(Source::value_variants().contains(&Source::Ghub));
         assert!(Source::value_variants().contains(&Source::Lgs));
         assert!(Source::value_variants().contains(&Source::Both));
+    }
+
+    #[test]
+    fn migrate_plan_is_wired_into_the_command_tree() {
+        assert!(matches!(
+            parse(&["openlogi", "migrate", "plan"]),
+            Command::Migrate(MigrateCmd::Plan(_))
+        ));
+    }
+
+    #[test]
+    fn migrate_plan_defaults_to_the_standard_db_and_plain_text() {
+        let Command::Migrate(MigrateCmd::Plan(args)) = parse(&["openlogi", "migrate", "plan"])
+        else {
+            panic!("expected migrate plan");
+        };
+        assert!(
+            args.db.is_none(),
+            "the default db path is resolved at run time"
+        );
+        assert!(!args.json);
+    }
+
+    #[test]
+    fn migrate_plan_accepts_db_and_json_flags() {
+        let Command::Migrate(MigrateCmd::Plan(args)) = parse(&[
+            "openlogi",
+            "migrate",
+            "plan",
+            "--db",
+            "C:/db/settings.db",
+            "--json",
+        ]) else {
+            panic!("expected migrate plan");
+        };
+        assert_eq!(args.db, Some(PathBuf::from("C:/db/settings.db")));
+        assert!(args.json);
+    }
+
+    #[test]
+    fn migrate_plan_help_discloses_the_db_and_json_flags() {
+        let help = Harness::try_parse_from(["openlogi", "migrate", "plan", "--help"])
+            .expect_err("help exits without planning");
+        let text = help.to_string();
+        assert!(text.contains("--db"), "missing --db: {text}");
+        assert!(text.contains("--json"), "missing --json: {text}");
+    }
+
+    /// A plan built from a missing database: read-only, errors recorded,
+    /// `ok = false`. No file is created or touched.
+    fn failing_plan() -> MigrationPlan {
+        plan::plan(std::path::Path::new("no/such/settings.db"))
+    }
+
+    #[test]
+    fn render_plan_json_is_contract_shaped() {
+        let pl = failing_plan();
+        let json = render_plan(&pl, true).expect("JSON render");
+        let value: serde_json::Value = serde_json::from_str(&json).expect("parse");
+        assert_eq!(value["ok"], false);
+        assert_eq!(value["tool"], "migrate_plan");
+        assert!(value["errors"].is_array());
+        assert!(!value["errors"][0].is_null(), "errors must be surfaced");
+    }
+
+    #[test]
+    fn render_plan_human_reports_errors_and_the_not_built_marker() {
+        let pl = failing_plan();
+        let text = render_plan(&pl, false).expect("human render");
+        assert!(text.contains("openlogi migrate plan"), "{text}");
+        assert!(text.contains("ERROR:"), "errors must be surfaced: {text}");
+        assert!(
+            text.contains("(plan not built"),
+            "a failed plan must be visibly incomplete: {text}"
+        );
+        assert!(!pl.ok, "a missing db never builds");
+    }
+
+    #[test]
+    fn migrate_plan_run_on_a_missing_db_reports_exit_two() {
+        let code = MigrateCmd::Plan(PlanArgs {
+            db: Some(PathBuf::from("no/such/settings.db")),
+            json: false,
+        })
+        .run()
+        .expect("run");
+        assert_eq!(code, ExitCode::from(2), "contract §7: 2 — нет источника");
     }
 }
