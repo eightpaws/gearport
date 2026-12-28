@@ -10,6 +10,7 @@ pub mod camera;
 pub mod devices;
 pub mod diag;
 pub mod fixture;
+pub mod g710;
 #[cfg(target_os = "macos")]
 mod input_monitoring;
 pub mod light;
@@ -52,6 +53,10 @@ pub enum Command {
     /// the packets a pairing flow would write.
     #[command(subcommand)]
     Receiver(receiver::ReceiverCmd),
+    /// Live control of the G710+ (046d:c24d) legacy keyboard: reads,
+    /// writes with backup and rollback, on the raw-HID vendor channel.
+    #[command(subcommand)]
+    G710(g710::G710Cmd),
 }
 
 impl Command {
@@ -76,6 +81,9 @@ impl Command {
             Self::Light(cmd) => cmd.run().await?,
             Self::Migrate(cmd) => return cmd.run(),
             Self::Receiver(cmd) => cmd.run().await?,
+            // Live G710+ control: synchronous raw-HID transport, no async
+            // runtime needed (the session drives its own futures).
+            Self::G710(cmd) => cmd.run()?,
         }
         Ok(ExitCode::SUCCESS)
     }

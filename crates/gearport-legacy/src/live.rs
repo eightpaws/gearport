@@ -182,7 +182,10 @@ fn snapshot_from(device_name: &str, frames: &[(u8, Vec<u8>)]) -> G710LiveSnapsho
 /// decodes as is; a response that framed it outside is reframed before
 /// decoding. Both readings are tried, the first that decodes wins; layouts
 /// remain `[hypothesis]` until the capture confirms them.
-fn decode_live_record(
+///
+/// Crate-internal so the live write session ([`crate::control`]) can decode
+/// the game-mode read-back through the same single source of truth.
+pub(crate) fn decode_live_record(
     id: u8,
     payload: &[u8],
 ) -> Result<record::G710Record, crate::error::LegacyError> {
