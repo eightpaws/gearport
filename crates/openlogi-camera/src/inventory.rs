@@ -316,6 +316,7 @@ mod win {
     use super::{
         AudioDirection, AudioEndpointInfo, kind_for, parse_usb_ids, state_from_bits, volume_pct,
     };
+    use crate::com_windows::ComApartment;
 
     /// `CLSID_MMDeviceEnumerator`.
     const CLSID_MM_DEVICE_ENUMERATOR: GUID =
@@ -324,6 +325,12 @@ mod win {
     /// Enumerate every present endpoint on `direction` (capture or render),
     /// reading friendly name, state, default flag, volume and mute.
     pub(super) fn audio_endpoints(direction: AudioDirection) -> Vec<AudioEndpointInfo> {
+        // MMDevice COM needs an apartment on this thread; the CLI calls this
+        // straight from a bare thread, so enter one here rather than trust the
+        // caller. The guard is held past every interface created below, so
+        // `CoUninitialize` (if this thread opened it) runs last. A thread that
+        // already sits in an apartment is borrowed, not re-entered.
+        let _com = ComApartment::enter();
         let Some(enumerator) = enumerator() else {
             return Vec::new();
         };
@@ -357,8 +364,8 @@ mod win {
     }
 
     fn enumerator() -> Option<IMMDeviceEnumerator> {
-        // SAFETY: in-proc COM server, no outer object, current apartment held by
-        // the caller of the camera-audio snapshot.
+        // SAFETY: the caller (`audio_endpoints`) holds the apartment guard live
+        // across this call; in-proc COM server, no outer unknown.
         unsafe { CoCreateInstance(&CLSID_MM_DEVICE_ENUMERATOR, None, CLSCTX_INPROC_SERVER) }.ok()
     }
 
@@ -639,5 +646,27 @@ mod tests {
         let _ = list_cameras();
         let _ = list_microphones();
         let _ = list_headsets();
+    }
+
+    /// Regression guard: MMDevice COM lives in a thread's apartment, and the
+    /// CLI calls `list_microphones`/`list_headsets` from a bare thread. The
+    /// entry points enter their own apartment, so the enumeration must run —
+    /// without a panic and with consistent fields — on a thread that started
+    /// with no COM at all.
+    #[test]
+    #[cfg(target_os = "windows")]
+    fn audio_enumeration_survives_a_bare_thread() {
+        std::thread::spawn(|| {
+            let mics = list_microphones();
+            assert!(mics
+                .iter()
+                .all(|endpoint| endpoint.direction == AudioDirection::Capture));
+            let headsets = list_headsets();
+            assert!(headsets
+                .iter()
+                .all(|headset| !headset.managed));
+        })
+        .join()
+        .expect("enumeration completed on a bare thread");
     }
 }
