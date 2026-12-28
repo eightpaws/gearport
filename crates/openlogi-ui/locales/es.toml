@@ -1086,6 +1086,17 @@ backlight_window_title = "Gearport Retroiluminación"
 lock_keys_window_title = "Gearport Teclas de bloqueo"
 notice_window_title = "Gearport Aviso"
 
+[device_list]
+mice = "Mice"
+keyboards = "Keyboards"
+receivers = "Receivers"
+cameras = "Cameras"
+microphones = "Microphones"
+headsets = "Headsets"
+other = "Other"
+details = "Details"
+microphone = "Microphone"
+
 [inspector]
 title = "Inspector"
 show = "Show inspector"

@@ -27,6 +27,20 @@ impl CameraAudio {
         }
     }
 
+    /// Build a cache from explicit host inventories (tests and callers that
+    /// already enumerated the lists elsewhere).
+    #[cfg(test)]
+    #[must_use]
+    pub(crate) fn from_parts(
+        microphones: Vec<AudioEndpointInfo>,
+        headsets: Vec<HeadsetInfo>,
+    ) -> Self {
+        Self {
+            microphones,
+            headsets,
+        }
+    }
+
     /// Present capture endpoints (microphones and headset microphones).
     #[must_use]
     pub(crate) fn microphones(&self) -> &[AudioEndpointInfo] {

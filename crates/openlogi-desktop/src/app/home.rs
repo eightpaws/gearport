@@ -2,6 +2,7 @@
 //! layouts, and the loading/empty states shown before the agent reports an
 //! inventory.
 
+mod unified;
 mod views;
 
 pub(super) use views::device_gallery;
