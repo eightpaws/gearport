@@ -14,6 +14,12 @@ devenv.local.yaml
 
 /target
 
+# Release output staged by scripts\build-release.cmd (gearport.exe,
+# openlogi-desktop.exe, MANIFEST.txt). Build output, not source: the
+# binaries are reproducible from the tree and the manifest records their
+# hashes, so committing tens of megabytes back would be pure duplication.
+/dist/
+
 # Bytecode Python writes when the i18n scripts import each other.
 __pycache__/
 
