@@ -23,9 +23,14 @@ rem  build is refused if target\release was never created here: the wrapper
 rem  then built somewhere else, and a manifest that vouched for the wrong
 rem  checkout would be worse than no manifest.
 rem
+rem  The manifest carries no machine-local data (hostname, checkout paths):
+rem  it is meant to travel with the binaries outward, not disclose the build
+rem  host (wave19-review MEDIUM-1).
+rem
 rem  dist\ is build output, not source, and stays out of git.
 rem
-rem  Exit codes: 0 = released artifacts staged, 1 = build or staging failed.
+rem  Exit codes: 0 = released artifacts staged and smoke-tested,
+rem  1 = build, staging, or smoke test failed.
 rem ============================================================================
 
 cd /d "%~dp0.."
@@ -36,7 +41,7 @@ set DIST=dist
 set MANIFEST=%DIST%\MANIFEST.txt
 set FAIL=0
 
-echo [1/3] cargo build --release -p openlogi-cli -p openlogi-desktop
+echo [1/4] cargo build --release -p openlogi-cli -p openlogi-desktop
 echo       in %CD%
 call "%MSVC%" build --release -p openlogi-cli -p openlogi-desktop
 if errorlevel 1 (
@@ -49,7 +54,7 @@ if not exist "%RELEASE_DIR%\" (
     exit /b 1
 )
 
-echo [2/3] staging artifacts in %DIST%\
+echo [2/4] staging artifacts in %DIST%\
 if not exist "%DIST%" mkdir "%DIST%"
 rem Stale staged binaries are removed first: the manifest must only vouch for
 rem what THIS build produced.
@@ -65,7 +70,27 @@ for %%N in (gearport openlogi-desktop) do (
 )
 if "!FAIL!"=="1" exit /b 1
 
-echo [3/3] writing %MANIFEST%
+echo [3/4] smoke test: openlogi-desktop.exe (start, wait 8 s, must stay alive)
+rem The release GUI binary must not ship untested: wave 18 saw a stack
+rem overflow on a plain launch (72h-H-w1). Start the STAGED copy, give it
+rem 8 seconds, fail if the process died. Only our own smoke process is
+rem terminated afterwards; nothing on the system is touched otherwise.
+set "SMOKE_EXE=%CD%\%DIST%\openlogi-desktop.exe"
+tasklist /nh /fi "imagename eq openlogi-desktop.exe" 2>nul | findstr /i "openlogi-desktop" >nul
+if not errorlevel 1 (
+    echo build-release FAILED: openlogi-desktop.exe is already running;
+    echo the single-instance guard would make the smoke exit immediately.
+    exit /b 1
+)
+set "SMOKE=undefined"
+for /f "usebackq tokens=* delims=" %%S in (`powershell -NoProfile -NoLogo -Command "$ErrorActionPreference='Stop'; $p = Start-Process -FilePath $env:SMOKE_EXE -PassThru; if ($p.WaitForExit(8000)) { Write-Output ('CRASHED code=' + $p.ExitCode) } else { Write-Output 'ALIVE' }; Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue"`) do set "SMOKE=%%S"
+if not "!SMOKE!"=="ALIVE" (
+    echo build-release FAILED: smoke test: !SMOKE!
+    exit /b 1
+)
+echo       smoke OK: process alive after 8 s, terminated.
+
+echo [4/4] writing %MANIFEST%
 set "STAMP=unknown"
 for /f "usebackq tokens=* delims=" %%T in (`powershell -NoProfile -NoLogo -Command "Get-Date -Format 'yyyy-MM-dd HH:mm:ss'"`) do set "STAMP=%%T"
 set "COMMIT=unknown"
@@ -81,16 +106,16 @@ for /f "tokens=3 delims= " %%V in ('findstr /b /c:"version = " Cargo.toml') do s
 >> "%MANIFEST%" echo generated: %STAMP%
 >> "%MANIFEST%" echo commit:    %COMMIT%  (%BRANCH%)
 >> "%MANIFEST%" echo version:   %VERSION%
->> "%MANIFEST%" echo host:      %COMPUTERNAME%
 >> "%MANIFEST%" echo toolchain: %TOOLCHAIN%
 >> "%MANIFEST%" echo profile:   release (workspace lto=fat, codegen-units=1)
 >> "%MANIFEST%" echo built:     -p openlogi-cli -p openlogi-desktop
->> "%MANIFEST%" echo worktree:  %CD%
+>> "%MANIFEST%" echo (no host/checkout paths: the manifest travels with the binaries)
 >> "%MANIFEST%" echo(
 >> "%MANIFEST%" echo format: name size_bytes sha256
 >> "%MANIFEST%" echo(
 
 for %%F in ("%DIST%\*.exe") do call :record "%%~fF"
+if "!FAIL!"=="1" exit /b 1
 
 >> "%MANIFEST%" echo(
 >> "%MANIFEST%" echo sha256 computed with PowerShell Get-FileHash ^(SHA256^).
@@ -104,13 +129,22 @@ exit /b 0
 
 rem ---------------------------------------------------------------------------
 rem :record <absolute path to an artifact> - appends "name size_bytes sha256".
+rem The path is handed to PowerShell through the AF environment variable,
+rem never interpolated into its command line: a path containing an apostrophe
+rem or quote used to break the hash and exit 0 anyway (wave19-review
+rem MEDIUM-1). A failed hash now fails the release.
 rem ---------------------------------------------------------------------------
 :record
 set "AF=%~1"
 set "SIZE=?"
 set "NAME=%~nx1"
-for %%F in ("%AF%") do set "SIZE=%%~zF"
+for %%F in ("!AF!") do set "SIZE=%%~zF"
 set "HASH=?"
-for /f "usebackq tokens=* delims=" %%H in (`powershell -NoProfile -NoLogo -Command "(Get-FileHash -LiteralPath '%AF%' -Algorithm SHA256).Hash"`) do set "HASH=%%H"
->> "%MANIFEST%" echo %NAME% %SIZE% %HASH%
+for /f "usebackq tokens=* delims=" %%H in (`powershell -NoProfile -NoLogo -Command "(Get-FileHash -LiteralPath $env:AF -Algorithm SHA256).Hash"`) do set "HASH=%%H"
+if "!HASH!"=="?" (
+    echo build-release FAILED: cannot hash !AF!.
+    set "FAIL=1"
+) else (
+    >> "%MANIFEST%" echo !NAME! !SIZE! !HASH!
+)
 exit /b 0
