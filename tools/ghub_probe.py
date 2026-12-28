@@ -92,7 +92,7 @@ def probe(db: Path, max_depth: int) -> dict:
                 rows.append(entry)
             info["row_count"] = len(rows)
             info["rows"] = rows
-            # JSON-структура бклоба data.file
+            # JSON-структура блоба data.file
             if tbl == "data" and rows:
                 blob = con.execute(f"SELECT file FROM '{tbl}' ORDER BY _id LIMIT 1").fetchone()
                 if blob and isinstance(blob[0], (bytes, bytearray)):
@@ -102,7 +102,7 @@ def probe(db: Path, max_depth: int) -> dict:
                             sorted(j.keys()) if isinstance(j, dict) else f"list({len(j)})")
                         info["blob_structure"] = walk_structure(j, max_depth=max_depth)
                     except (UnicodeDecodeError, json.JSONDecodeError):
-                        info["blob_note"] = "bloб не JSON — только хэш и магические байты"
+                        info["blob_note"] = "блоб не JSON — только хэш и магические байты"
             tables[tbl] = info
     except sqlite3.Error as e:
         report["errors"].append(f"ошибка чтения: {e}")
