@@ -42,6 +42,10 @@ enum Command {
         /// Destination directory (default: %TEMP%\gearport-migrate-<pid>).
         #[arg(long)]
         dest: Option<PathBuf>,
+        /// Replace files that already exist in the destination directory
+        /// instead of refusing.
+        #[arg(long)]
+        force: bool,
         /// Emit the BackupReport as JSON.
         #[arg(long)]
         json: bool,
@@ -83,15 +87,15 @@ fn run(cli: &Cli) -> anyhow::Result<ExitCode> {
                 Ok(ExitCode::from(2))
             }
         }
-        Command::Backup { dest, json } => {
+        Command::Backup { dest, force, json } => {
             let ghub_dir = std::env::var_os("LOCALAPPDATA")
                 .map(|local| PathBuf::from(local).join("LGHUB"))
                 .context("LOCALAPPDATA is not set; G HUB exists only on Windows")?;
             let dest = dest.clone().unwrap_or_else(|| {
                 std::env::temp_dir().join(format!("gearport-migrate-{}", std::process::id()))
             });
-            let report =
-                backup::backup_ghub_settings(&ghub_dir, &dest).context("backup settings.db")?;
+            let report = backup::backup_ghub_settings_with(&ghub_dir, &dest, *force)
+                .context("backup settings.db")?;
             if *json {
                 println!(
                     "{}",
