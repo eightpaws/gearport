@@ -23,6 +23,15 @@ rem  exit code, and stdout/stderr. Only --json read paths run: apply/write
 rem  paths are deliberately absent. The commands themselves are secret-free
 rem  by design (migrate-contract).
 rem
+rem  Masking: before a command's output reaches the log it passes through a
+rem  PowerShell filter (:step below) that redacts private host data:
+rem    - Windows user paths  C:\Users\<name>\...  -> C:\Users\[MASKED]\...
+rem    - receiver serials    (SN, vid=...) in list -> [MASKED]
+rem    - camera USB paths    id=USB\...           -> id=[MASKED]
+rem  The mask is deterministic: a re-run of this script overwrites the log
+rem  with masked output, never with the private values. This replaces the
+rem  previous manual post-hoc sanitization (demo-review.md, finding 1).
+rem
 rem  Exit codes follow the migrate-contract: 0 = found/built, 2 = nothing
 rem  installed / settings.db missing. Both are successful dry-runs; anything
 rem  else fails the script.
@@ -66,11 +75,13 @@ echo demo-dry-run OK: build green, all commands within contract, see %LOG%.
 exit /b 0
 
 :step
-rem %1 = command words for %EXE% (quoted). Runs it, logs output + exit code.
+rem %1 = command words for %EXE% (quoted). Runs it, masks the output, logs it.
 echo [%n%/7] %EXE% %~1
 >> "%LOG%" echo ----- [%~1] -----
-"%EXE%" %~1 >> "%LOG%" 2>&1
+"%EXE%" %~1 > "%LOG%.tmp" 2>&1
 set RC=!ERRORLEVEL!
+powershell -NoProfile -Command "$t=[IO.File]::ReadAllText('%LOG%.tmp'); $t=$t -replace '([A-Za-z]:\\\\+Users\\\\+)[^\\\\\x22\x0d\x0a]+', '$1[MASKED]'; $t=$t -replace '(\w*Receiver \()[^,()]+(, )', '$1[MASKED]$2'; $t=$t -replace '(^|[^A-Za-z0-9_])id=[^)\r\n]+', '$1id=[MASKED]'; [IO.File]::AppendAllText('%LOG%', $t, (New-Object System.Text.UTF8Encoding($false)))"
+del "%LOG%.tmp"
 echo   exit code: !RC!  (allowed: 0 2)
 >> "%LOG%" echo exit: !RC!  (allowed: 0 2)
 >> "%LOG%" echo.
