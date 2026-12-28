@@ -37,6 +37,7 @@ const UNIFYING_UNPAIR: u8 = 0x03;
 pub(crate) const PAIRING_SUB_REGISTER_BASE: u8 = 0x50;
 
 /// One receiver request before encoding.
+#[derive(Clone, Debug)]
 pub enum ReceiverRequest {
     /// Open the Bolt discovery window for `timeout_seconds`.
     BoltDiscoveryStart {

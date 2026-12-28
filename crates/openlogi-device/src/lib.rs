@@ -57,7 +57,11 @@ pub use openlogi_core::hid::smartshift::{
 pub use openlogi_core::hid::{OnboardMode, OnboardProfile, OnboardState};
 pub use pairing::{
     Click, DiscoveredDevice, PairingCommand, PairingError, PairingEvent, PairingReceiver,
-    PasskeyMethod, ReceiverFamily, ReceiverSelector, list_pairing_receivers, run_pairing, unpair,
+    PasskeyMethod, ReceiverFamily, ReceiverSelector, list_pairing_receivers,
+    plan::{
+        PlanError, PlanStep, ReceiverPairingPlan, ReceiverSimulator, SimulatorReject, Verification,
+    },
+    run_pairing, unpair,
 };
 pub use session::gesture::{
     CaptureChannelSlot, CaptureError, CaptureHost, CaptureSessionFailure, CaptureSessionOutcome,

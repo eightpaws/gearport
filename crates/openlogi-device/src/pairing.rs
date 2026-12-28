@@ -46,6 +46,7 @@ use requests::ReceiverRequest;
 
 mod identities;
 mod notification;
+pub mod plan;
 mod registers;
 // The encoders are the single owner of the receiver-register bytes, and the
 // CLI's `receiver pair|unpair --dry-run` prints exactly them before anything
@@ -53,6 +54,9 @@ mod registers;
 pub mod requests;
 
 pub use identities::ReceiverIdentityCache;
+pub use plan::{
+    PlanError, PlanStep, ReceiverPairingPlan, ReceiverSimulator, SimulatorReject, Verification,
+};
 
 use notification::{Notification, decode, parse_notification, subscribe};
 use registers::{
