@@ -11,6 +11,10 @@
 //! or `--redact-serial` choice (§4). `firmware` was reserved and always
 //! `null` (§7); wave24 (железо 0.1, `docs/reports/hw-g502-fields.md`) fills
 //! it live, read-only, for every online paired device the probe left empty.
+//! wave25 (железо 0.1, `docs/reports/hw-g710-devices.md`) lists the G710+
+//! (046d:c24d) too: it answers no HID++ request, so its row and its
+//! LED/game-mode/backlight state come from `gearport-legacy`'s live
+//! read-only probe, not from any inventory.
 //! The feature count stays the probe's projection — a fresh feature-table
 //! walk would answer a different question than the field asks.
 
@@ -20,6 +24,7 @@ use std::process::ExitCode;
 
 use anyhow::Result;
 use clap::Args;
+use gearport_legacy::{G710LiveError, G710LiveSnapshot, GameModeState};
 use openlogi_camera::Camera;
 use openlogi_core::device::{
     BatteryInfo, DeviceInventory, DeviceKind, DeviceModelInfo, DeviceTransports, ModelTransport,
@@ -232,6 +237,34 @@ pub(crate) struct DeviceRow {
     /// is `null` where the registry does not record a count (Nano,
     /// Lightspeed — e.g. C547).
     slots: Option<ReceiverSlots>,
+    /// The live G710+ readings (wave25, `железо` 0.1), `null` on every row
+    /// that is not a G710+: the LED nibble, the lit M-key count, the game
+    /// mode and the backlight report the probe read. Every reading stays a
+    /// report of what the device answered, never a guess — the probe reads
+    /// feature reports only and writes nothing.
+    g710: Option<G710Live>,
+}
+
+/// The live G710+ readings for one row, projected from a
+/// [`gearport_legacy::G710LiveSnapshot`]. The backlight byte is the GET
+/// answer — the firmware default — not the installed setting
+/// (`g710-protocol.md` §6); the game mode is the raw `0x0305` frame state.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct G710Live {
+    /// The M1-M3/M-R LED nibble from feature 6 after the `leds << 4`
+    /// shift, formatted `0x02`; `null` when the frame did not decode.
+    leds: Option<String>,
+    /// How many bits of the nibble are lit. The per-bit meaning of the
+    /// nibble is unconfirmed by capture, so only the count is claimed.
+    m_keys_lit: Option<u32>,
+    /// The game mode from the `0x0305` frame: `on` or `off`; `null` when
+    /// the frame did not decode (the live keyboard answers 8 bytes where
+    /// the decoder wants 7 — `hw-g710-live.md`).
+    game_mode: Option<&'static str>,
+    /// The backlight brightness byte read from feature 8; the GET always
+    /// answers the firmware default, so this is the report, not the
+    /// setting.
+    backlight_report: Option<u8>,
 }
 
 /// A receiver's pairing slots: the recorded capacity (or `None` where the
@@ -268,6 +301,14 @@ pub async fn run(args: DevicesArgs) -> Result<ExitCode> {
     // inventory carries no firmware version, so read it live, once, from
     // every online paired device whose row is still empty.
     enrich_firmware(&mut rows, &inventories).await;
+    // wave25 (`железо` 0.1, `docs/reports/hw-g710-devices.md`): the G710+
+    // (046d:c24d) answers no HID++ request, so no inventory lists it; its
+    // row and live state come from the legacy read-only probe.
+    if let Some(row) = g710_row_from_live()
+        && !already_listed(&rows, &row)
+    {
+        rows.push(row);
+    }
 
     if args.json {
         eprintln!(
@@ -444,6 +485,7 @@ fn receiver_row(inventory: &DeviceInventory) -> DeviceRow {
         firmware: None,
         features_count: 0,
         slots: Some(receiver_slots(inventory)),
+        g710: None,
     }
 }
 
@@ -497,6 +539,7 @@ fn paired_row(inventory: &DeviceInventory, paired: &PairedDevice) -> DeviceRow {
             .capabilities
             .map_or(0, |capabilities| capability_count(&capabilities)),
         slots: None,
+        g710: None,
     }
 }
 
@@ -514,6 +557,7 @@ fn standalone_row(device: &StandaloneDevice) -> DeviceRow {
         firmware: None,
         features_count: device.capabilities.as_ref().map_or(0, capability_count),
         slots: None,
+        g710: None,
     }
 }
 
@@ -531,6 +575,7 @@ fn camera_row(camera: &Camera) -> DeviceRow {
         firmware: None,
         features_count: 0,
         slots: None,
+        g710: None,
     }
 }
 
@@ -548,6 +593,72 @@ fn hid_only_row(product: &HidOnlyProduct) -> DeviceRow {
         firmware: None,
         features_count: 0,
         slots: None,
+        g710: None,
+    }
+}
+
+/// One row per device: when the host's own listing already carries the
+/// same `vid`/`pid` (the `hid-only` walk runs only on a host where the
+/// HID++ inventories came up empty), the live probe must not duplicate
+/// it.
+#[must_use]
+fn already_listed(rows: &[DeviceRow], row: &DeviceRow) -> bool {
+    rows.iter()
+        .any(|existing| existing.vid == row.vid && existing.pid == row.pid)
+}
+
+/// The live G710+ row (wave25, `железо` 0.1): runs the read-only
+/// [`gearport_legacy::probe_g710_live`] and projects the snapshot. `None`
+/// when the keyboard is absent or the live transport is unavailable here —
+/// a missing device never fails the command.
+fn g710_row_from_live() -> Option<DeviceRow> {
+    g710_row_from(gearport_legacy::probe_g710_live())
+}
+
+/// [`g710_row_from_live`] against an already-read probe answer; the seam
+/// the tests drive without hardware.
+fn g710_row_from(
+    probe: Result<G710LiveSnapshot, G710LiveError>,
+) -> Option<DeviceRow> {
+    match probe {
+        Ok(snapshot) => Some(g710_row(&snapshot)),
+        Err(G710LiveError::DeviceNotFound | G710LiveError::Unsupported) => None,
+        Err(error) => {
+            eprintln!("(G710+ live probe failed: {error})");
+            None
+        }
+    }
+}
+
+/// Project one live snapshot into a `standalone` keyboard row: every
+/// reading is exactly what the device answered — `null` where a read
+/// failed, never a guess (`g710-protocol.md` §6 for the backlight,
+/// `hw-g710-live.md` for the game-mode length).
+fn g710_row(snapshot: &G710LiveSnapshot) -> DeviceRow {
+    DeviceRow {
+        category: "standalone",
+        kind: DeviceKind::Keyboard,
+        vid: id(gearport_legacy::LOGITECH_VENDOR_ID),
+        pid: id(gearport_legacy::PRODUCT_ID),
+        product: snapshot.device_name.clone(),
+        serial: None,
+        transport: "raw".to_string(),
+        driver: None,
+        battery: None,
+        firmware: None,
+        features_count: 0,
+        slots: None,
+        g710: Some(G710Live {
+            leds: snapshot
+                .leds
+                .map(|leds| format!("{:#04x}", leds.bits())),
+            m_keys_lit: snapshot.m_keys.map(gearport_legacy::MKeyState::lit_count),
+            game_mode: snapshot.game_mode.map(|mode| match mode {
+                GameModeState::Off => "off",
+                GameModeState::On => "on",
+            }),
+            backlight_report: snapshot.backlight_report,
+        }),
     }
 }
 
@@ -1535,5 +1646,87 @@ mod tests {
         enrich_firmware_with(&mut rows, std::slice::from_ref(&inventory), |route| probe.read(route)).await;
         assert!(probe.calls.borrow().is_empty());
         assert_eq!(rows[1].firmware, None);
+    }
+
+    /// A keyboard snapshot shaped like the live answer in
+    /// `docs/reports/hw-g710-live.md`: one lit M key, the backlight GET
+    /// default, the 8-byte game-mode frame the decoder rejects.
+    fn probed_snapshot() -> G710LiveSnapshot {
+        let leds = gearport_legacy::decode_leds(&[0x20]).expect("feature 6 decodes");
+        G710LiveSnapshot {
+            device_name: "Logitech G710 Keyboard".to_string(),
+            leds: Some(leds),
+            m_keys: Some(gearport_legacy::MKeyState::from_bits(leds)),
+            backlight_report: Some(0x00),
+            game_mode: None,
+            frames: vec![],
+            notes: vec!["feature 5: expected 7 bytes, got 8".to_string()],
+        }
+    }
+
+    #[test]
+    fn the_g710_row_projects_the_probed_state() {
+        // Every reading lands as reported: the LED nibble as `0x02`, the
+        // lit-bit count, the game mode only when the frame decoded, and the
+        // backlight GET default — no more, no less.
+        let row = g710_row(&probed_snapshot());
+        assert_eq!(row.category, "standalone");
+        assert_eq!(row.kind, DeviceKind::Keyboard);
+        assert_eq!(row.vid, "046d");
+        assert_eq!(row.pid, "c24d");
+        assert_eq!(row.product, "Logitech G710 Keyboard");
+        assert_eq!(row.transport, "raw");
+        let g710 = row.g710.expect("the G710 row carries live state");
+        assert_eq!(g710.leds.as_deref(), Some("0x02"));
+        assert_eq!(g710.m_keys_lit, Some(1));
+        assert_eq!(g710.backlight_report, Some(0));
+        // The 8-byte game-mode frame did not decode; the row must not claim
+        // a state the device never answered with.
+        assert_eq!(g710.game_mode, None);
+    }
+
+    #[test]
+    fn a_missing_or_unsupported_g710_is_no_row_not_a_failure() {
+        // A keyboard that is not connected, or a host the live transport
+        // does not cover: the command stays green, the row simply absent.
+        assert!(g710_row_from(Err(G710LiveError::DeviceNotFound)).is_none());
+        assert!(g710_row_from(Err(G710LiveError::Unsupported)).is_none());
+        // Any other failure is surfaced as a note, still no row.
+        assert!(g710_row_from(Err(G710LiveError::Open("busy".to_string()))).is_none());
+    }
+
+    #[test]
+    fn only_the_g710_row_carries_live_state_in_json() {
+        // The key is always present (contract: absence is `null`), and it is
+        // null on every row that is not a probed G710+.
+        let rows = device_rows(&[lightspeed_inventory()], &[], &[], &[]);
+        for row in &rows {
+            let json = serde_json::to_value(row).expect("row serializes");
+            assert!(json["g710"].is_null(), "row {} has g710 state", row.category);
+        }
+        let g710_json = serde_json::to_value(g710_row(&probed_snapshot())).expect("row serializes");
+        assert_eq!(g710_json["category"], "standalone");
+        assert_eq!(g710_json["kind"], "keyboard");
+        assert_eq!(g710_json["g710"]["leds"], "0x02");
+        assert_eq!(g710_json["g710"]["m_keys_lit"], 1);
+        assert_eq!(g710_json["g710"]["backlight_report"], 0);
+        assert!(g710_json["g710"]["game_mode"].is_null());
+    }
+
+    #[test]
+    fn the_g710_row_does_not_duplicate_a_host_listed_device() {
+        // On a host where the HID++ inventories came up empty, the host
+        // lists the G710+ (`hid-only`) itself; the probe's row must not
+        // push a second one for the same vid/pid.
+        let rows = device_rows(
+            &[],
+            &[],
+            &[],
+            &[HidOnlyProduct {
+                product_id: 0xc24d,
+                name: "G710".to_string(),
+            }],
+        );
+        assert!(already_listed(&rows, &g710_row(&probed_snapshot())));
     }
 }
