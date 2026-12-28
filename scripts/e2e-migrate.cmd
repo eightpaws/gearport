@@ -3,29 +3,39 @@ setlocal enabledelayedexpansion
 rem ============================================================================
 rem  e2e-migrate.cmd - end-to-end конвейер миграции на РЕАЛЬНОМ плане (WP7):
 rem
-rem    1. detect    (read-only; контракт §1.1)
-rem    2. plan      (ghub + lgs; read-only; контракт §1.2)
-rem    3. apply     (только в свежий %TEMP%-песочницу; контракт §1.3:
+rem    1. build     (MSVC, D:\work\gearport\cargo-msvc.cmd)
+rem    2. sha256    (источник G HUB settings.db - до)
+rem    3. detect    (read-only; контракт §1.1, RC 0/2)
+rem    4. plan      (ghub; read-only; контракт §1.2, RC 0/2)
+rem    5. plan      (lgs; read-only; контракт §3, RC 0/2)
+rem    6. apply     (только в свежий %TEMP%-песочницу; контракт §1.3:
 rem                  бэкапы + запись + внутренняя verify внутри команды)
-rem    4. verify    (контрактный двойник tools\sandbox_apply.py, §1.4)
-rem    5. rollback  (контрактный двойник, §1.5: откат из бэкапов песочницы)
-rem    6. SHA-256 G HUB settings.db до/после - доказательство read-only.
+rem    7. verify    (РЕАЛЬНАЯ CLI-команда `openlogi migrate verify`, §1.4,
+rem                  RC 0; без Python-двойника)
+rem    8. rollback  (РЕАЛЬНАЯ CLI-команда `openlogi migrate rollback`, §1.5:
+rem                  откат из бэкапов песочницы, RC 0)
+rem    9. sha256    (источник G HUB settings.db - после; сравнение =
+rem                  доказательство read-only)
 rem
 rem  Гарантии (§6): запись - только в свежий %TEMP%-каталог; пересечение с
 rem  реальными конфиг-каталогами отклоняется до записи; источники (G HUB
-rem  settings.db, LGS-каталог) не изменяются никогда. Шаги 1-5 работают
+rem  settings.db, LGS-каталог) не изменяются никогда. Шаги 3-5 работают
 rem  только на чтении источника; единственная запись - песочница.
+rem
+rem  Верификация и откат - РЕАЛЬНЫЕ подкоманды `migrate verify` /
+rem  `migrate rollback` из `openlogi` (crates/openlogi-cli/src/cmd/migrate.rs);
+rem  Python-двойник `tools\sandbox_apply.py` в конвейере не используется.
 rem
 rem  Сборка и тесты - только через D:\work\gearport\cargo-msvc.cmd
 rem  (VsDevCmd + RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc); обёртка
 rem  не задаёт каталог, поэтому скрипт cd в корень этого чекаута.
 rem
 rem  Демо-план не используется: единственный сценарий - реальный
-rem  источник (шаги [4/8]-[5/8]) и реальный план; при любом отказе
-rem  конвейер красный, подмены нет.
+rem  источник и реальный план; при любом отказе конвейер красный,
+rem  подмены нет.
 rem
 rem  Полное доказательство прогона: docs\reports\e2e-migrate.log.
-rem  Отчёт волны: docs\reports\72h-H-w2b.md.
+rem  Отчёт волны: docs\reports\0.1-e2e-real.md.
 rem ============================================================================
 
 cd /d "%~dp0.."
@@ -33,7 +43,6 @@ cd /d "%~dp0.."
 set MSVC=D:\work\gearport\cargo-msvc.cmd
 set EXE=target\debug\openlogi.exe
 set DB=%LOCALAPPDATA%\LGHUB\settings.db
-set TWN=tools\sandbox_apply.py
 set WORK=%TEMP%\gearport-e2e-migrate-%RANDOM%
 set LOG=docs\reports\e2e-migrate.log
 set PLANFILE=
@@ -42,28 +51,12 @@ set PLANFILE=
 >> "%LOG%" echo worktree: %CD%
 for /f %%i in ('git rev-parse --short HEAD') do >> "%LOG%" echo commit: %%i
 >> "%LOG%" echo песочница (свежая, %TEMP%): %WORK%
+>> "%LOG%" echo верификация: РЕАЛЬНЫЙ CLI (openlogi migrate verify/rollback)
 >> "%LOG%" echo.
 
-rem python: в PATH, иначе `py -3`, иначе каталог из PowerShell (контрактный
-rem двойник §1.4-§1.5 требует исполнимый python).
-set PY=
-where python >nul 2>&1 && set PY=python
-if not defined PY (
-    py -3 --version >nul 2>&1 && set PY=py -3
-)
-if not defined PY (
-    > "%TEMP%\e2e-py.ps1" echo ^(Get-Command python -ErrorAction SilentlyContinue^).Source
-    for /f "usebackq delims=" %%a in ('powershell -NoProfile -ExecutionPolicy Bypass -File "%TEMP%\e2e-py.ps1" 2^>nul') do set PY="%%a"
-    del "%TEMP%\e2e-py.ps1" >nul 2>&1
-)
-if not defined PY (
-    echo e2e-migrate FAILED: python не найден ^(контрактный двойник §1.4-§1.5^).
-    >> "%LOG%" echo FAILED: python не найден
-    exit /b 1
-)
 md "%WORK%" >nul 2>&1
 
-echo [1/8] build openlogi (MSVC, %MSVC%)
+echo [1/9] build openlogi (MSVC, %MSVC%)
 call "%MSVC%" build -p openlogi --bin openlogi >> "%LOG%" 2>&1
 if errorlevel 1 (
     echo e2e-migrate FAILED: build красная, см. %LOG%.
@@ -71,22 +64,22 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo [2/8] settings.db: sha256 (до)
+echo [2/9] settings.db: sha256 (до)
 if exist "%DB%" (
     call :sha_file "%DB%" DB_SHA_BEFORE
-    >> "%LOG%" echo ----- [2/8] settings.db ^(до^) -----
+    >> "%LOG%" echo ----- [2/9] settings.db ^(до^) -----
     >> "%LOG%" echo %DB%
     >> "%LOG%" echo sha256: !DB_SHA_BEFORE!
 ) else (
-    >> "%LOG%" echo ----- [2/8] settings.db: не найден -----
+    >> "%LOG%" echo ----- [2/9] settings.db: не найден -----
     >> "%LOG%" echo %DB%
     echo   G HUB: нет; сравнение до/после пропускается.
 )
 
-echo [3/8] migrate detect (read-only)
+echo [3/9] migrate detect (реальный, read-only)
 %EXE% migrate detect --json > "%WORK%\detect.json" 2> nul
 set RC=!ERRORLEVEL!
->> "%LOG%" echo ----- [3/8] migrate detect --json ^(rc=!RC!^) -----
+>> "%LOG%" echo ----- [3/9] migrate detect --json ^(rc=!RC!^) -----
 >> "%LOG%" type "%WORK%\detect.json"
 echo   код: !RC! (допустимо 0 2)
 if not "!RC!"=="0" if not "!RC!"=="2" (
@@ -95,29 +88,29 @@ if not "!RC!"=="0" if not "!RC!"=="2" (
     exit /b 1
 )
 
-echo [4/8] migrate plan --source ghub (read-only отчёт)
+echo [4/9] migrate plan --source ghub (реальный, read-only отчёт)
 %EXE% migrate plan --source ghub --json > "%WORK%\ghub-plan.json" 2> nul
 set RC=!ERRORLEVEL!
->> "%LOG%" echo ----- [4/8] ghub plan (отчётный формат, legacy; rc=!RC!^) -----
+>> "%LOG%" echo ----- [4/9] ghub plan ^(отчётный формат, legacy; rc=!RC!^) -----
 >> "%LOG%" type "%WORK%\ghub-plan.json"
 echo   код: !RC! (допустимо 0 2)
 
-echo [5/8] migrate plan --source lgs (контракт §3)
+echo [5/9] migrate plan --source lgs (реальный, контракт §3)
 %EXE% migrate plan --source lgs --json > "%WORK%\lgs-plan.json" 2> nul
 set RC=!ERRORLEVEL!
->> "%LOG%" echo ----- [5/8] lgs plan (контракт §3; rc=!RC!^) -----
+>> "%LOG%" echo ----- [5/9] lgs plan ^(контракт §3; rc=!RC!^) -----
 >> "%LOG%" type "%WORK%\lgs-plan.json"
 echo   код: !RC! (допустимо 0 2)
 
-echo [6/8] migrate apply: реальный LGS - песочница %WORK%\sandbox
+echo [6/9] migrate apply: реальный LGS-план - песочница %WORK%\sandbox
 if not exist "%WORK%\lgs-plan.json" (
-    echo e2e-migrate FAILED: реальный LGS-план не построен ^(шаг [5/8]^).
+    echo e2e-migrate FAILED: реальный LGS-план не построен ^(шаг [5/9]^).
     >> "%LOG%" echo FAILED: lgs-plan.json отсутствует
     exit /b 1
 )
 %EXE% migrate apply --plan "%WORK%\lgs-plan.json" --sandbox "%WORK%\sandbox" --json > "%WORK%\apply-real.log" 2>&1
 set RC=!ERRORLEVEL!
->> "%LOG%" echo ----- [6/8] apply: реальный LGS-план (rc=!RC!^) -----
+>> "%LOG%" echo ----- [6/9] apply: реальный LGS-план ^(rc=!RC!^) -----
 >> "%LOG%" type "%WORK%\apply-real.log"
 echo   код: !RC! (допустимо 0)
 if not "!RC!"=="0" (
@@ -127,28 +120,34 @@ if not "!RC!"=="0" (
 )
 set PLANFILE=%WORK%\lgs-plan.json
 
-echo [7/8] verify + rollback (контрактный двойник §1.4-§1.5)
-%PY% "%TWN%" verify --plan "%PLANFILE%" --sandbox "%WORK%\sandbox" --json >> "%LOG%" 2>&1
+echo [7/9] migrate verify (РЕАЛЬНЫЙ CLI, без Python-двойника)
+%EXE% migrate verify --sandbox "%WORK%\sandbox" --json > "%WORK%\verify.json" 2>&1
 set RC=!ERRORLEVEL!
->> "%LOG%" echo verify: !RC!
+>> "%LOG%" echo ----- [7/9] migrate verify ^(РЕАЛЬНЫЙ CLI; rc=!RC!^) -----
+>> "%LOG%" type "%WORK%\verify.json"
+echo   код: !RC! (допустимо 0)
 if not "!RC!"=="0" (
     echo e2e-migrate FAILED: verify ^(код !RC!^).
     >> "%LOG%" echo FAILED: verify
     exit /b 1
 )
-%PY% "%TWN%" rollback --plan "%PLANFILE%" --sandbox "%WORK%\sandbox" --json >> "%LOG%" 2>&1
+
+echo [8/9] migrate rollback (РЕАЛЬНЫЙ CLI, из бэкапов песочницы)
+%EXE% migrate rollback --sandbox "%WORK%\sandbox" --json > "%WORK%\rollback.json" 2>&1
 set RC=!ERRORLEVEL!
->> "%LOG%" echo rollback: !RC!
+>> "%LOG%" echo ----- [8/9] migrate rollback ^(РЕАЛЬНЫЙ CLI; rc=!RC!^) -----
+>> "%LOG%" type "%WORK%\rollback.json"
+echo   код: !RC! (допустимо 0)
 if not "!RC!"=="0" (
     echo e2e-migrate FAILED: rollback ^(код !RC!^).
     >> "%LOG%" echo FAILED: rollback
     exit /b 1
 )
 
-echo [8/8] settings.db: sha256 (после) и сравнение
+echo [9/9] settings.db: sha256 (после) и сравнение
 if defined DB_SHA_BEFORE (
     call :sha_file "%DB%" DB_SHA_AFTER
-    >> "%LOG%" echo ----- [8/8] settings.db ^(после^) -----
+    >> "%LOG%" echo ----- [9/9] settings.db ^(после^) -----
     >> "%LOG%" echo %DB%
     >> "%LOG%" echo sha256: !DB_SHA_AFTER!
     if /i "!DB_SHA_BEFORE!"=="!DB_SHA_AFTER!" (
@@ -172,9 +171,15 @@ echo.
 echo e2e-migrate OK: лог %LOG%
 exit /b 0
 
-rem --%1 = файл, %2 = имя переменной-приёмника (sha256, lowercase).
+rem --%1 = файл, %2 = имя переменной-приёмника (sha256).
+rem Прямой Get-FileHash может отбиться sharing-локом G HUB на живом
+rem settings.db; хэшируем копию в %WORK% (только чтение источника).
 :sha_file
-for /f %%a in ('%PY% -c "import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" "%~1" 2^>nul') do if not defined %2 set %2=%%a
+set "HASHPROBE=%WORK%\__hash_probe__.dat"
+copy /y "%~1" "%HASHPROBE%" >nul 2>&1
+if exist "%HASHPROBE%" for /f %%a in ('powershell -NoProfile -Command "(Get-FileHash -LiteralPath '%HASHPROBE%' -Algorithm SHA256).Hash"') do if not defined %2 set %2=%%a
+del "%HASHPROBE%" >nul 2>&1
 if defined %2 goto :eof
-for /f %%a in ('powershell -NoProfile -Command "(Get-FileHash -LiteralPath '%~1' -Algorithm SHA256).Hash" 2^>nul') do set %2=%%a
-goto :eof
+echo e2e-migrate FAILED: не удалось посчитать sha256 файла %~1.
+>> "%LOG%" echo FAILED: sha256 (%~1^)
+exit /b 1
