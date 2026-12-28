@@ -1,30 +1,39 @@
-//! `openlogi receiver slots` — a read-only listing of receiver pairing slots.
+//! `openlogi receiver` — a read-only view of receiver pairing.
 //!
-//! The slot table is a live read of the receiver's own `0xB5` registers
-//! through [`openlogi_device::list_receiver_slots`]: every slot the receiver
-//! answers, paired or empty, with the device name it stores for it. Nothing
-//! here opens a device for writing — the receiver is addressed at its own
-//! index, only the pairing-register family answers, and no radio state is
-//! touched.
+//! `slots` is a live read of the receiver's own `0xB5` registers through
+//! [`openlogi_device::list_receiver_slots`]: every slot the receiver
+//! answers, paired or empty, with the device name it stores for it.
+//! `pair` and `unpair` are dry-run previews: they print the exact
+//! register packets the `openlogi-device` encoders
+//! ([`openlogi_device::pairing::requests::ReceiverRequest`]) produce for
+//! a pairing flow, and send nothing — no device is opened, no radio
+//! state changes. The real pairing sessions live in the agent.
 //!
-//! A node counts as a receiver only when the device registry names its
-//! vendor/product pair; a paired device's own node is skipped. Register
+//! A `slots` node counts as a receiver only when the device registry names
+//! its vendor/product pair; a paired device's own node is skipped. Register
 //! reads happen under [`lock_receiver_registers`], like every other
 //! receiver-register consumer: a node another OpenLogi process still holds
 //! is passed over instead of reading into its replies.
 
 use std::io::Write as _;
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use clap::{Args, Subcommand};
 use serde::Serialize;
 use serde_json::json;
 
 use openlogi_hid::{
-    ReceiverBrand, ReceiverDescriptor, ReceiverSlot, find_receiver, host::backend,
-    host_lock::RECEIVER_REGISTER_TIMEOUT, host_lock::lock_receiver_registers,
-    list_receiver_slots,
+    ReceiverBrand, ReceiverDescriptor, ReceiverFamily, ReceiverSlot, find_receiver,
+    host::backend, host_lock::RECEIVER_REGISTER_TIMEOUT, host_lock::lock_receiver_registers,
+    list_receiver_slots, pairing::requests::{ReceiverRequest, RequestPayload},
+    slots::MAX_SLOTS,
 };
+
+/// How long a discovery / lock window stays open, in seconds, when the
+/// caller does not say. Mirrors the pairing flow's own window default.
+const DEFAULT_WINDOW_SECONDS: u8 = 30;
+/// Pairing entropy of a non-keyboard device, as the pairing flow uses it.
+const POINTER_ENTROPY: u8 = 10;
 
 #[derive(Debug, Subcommand)]
 pub enum ReceiverCmd {
@@ -33,17 +42,30 @@ pub enum ReceiverCmd {
     /// receiver reports, with its stored name. Read-only; no device is
     /// written and no pairing state changes.
     Slots(SlotsArgs),
+    /// Print the packets a Bolt or Unifying pairing flow would write —
+    /// discovery, pairing, cancellation — without opening any receiver.
+    /// The bytes are exactly the `openlogi-device` encoders' output;
+    /// nothing reaches the device, so no radio state changes.
+    Pair(PairArgs),
+    /// Print the single packet that removes one device from a receiver's
+    /// slot, without opening any receiver. The bytes are exactly the
+    /// `openlogi-device` encoders' output; nothing reaches the device.
+    Unpair(UnpairArgs),
 }
 
 impl ReceiverCmd {
-    /// The listing opens the receiver directly, like `diag` does, so macOS
-    /// needs its Input Monitoring decision before the first register read.
+    /// The slot listing opens the receiver directly, like `diag` does, so
+    /// macOS needs its Input Monitoring decision before the first register
+    /// read. The dry runs open nothing, so they need no permission.
     pub async fn run(self) -> Result<()> {
-        #[cfg(target_os = "macos")]
-        super::input_monitoring::request().await?;
-
         match self {
-            Self::Slots(args) => run(args).await,
+            Self::Slots(args) => {
+                #[cfg(target_os = "macos")]
+                super::input_monitoring::request().await?;
+                run(args).await
+            }
+            Self::Pair(args) => pair(&args),
+            Self::Unpair(args) => unpair(&args),
         }
     }
 }
@@ -51,6 +73,64 @@ impl ReceiverCmd {
 #[derive(Debug, Args)]
 pub struct SlotsArgs {
     /// Emit the slot tables as one JSON document on stdout.
+    #[arg(long)]
+    pub json: bool,
+}
+
+/// Which receiver family a dry run addresses: chosen on the command line,
+/// never by probing hardware.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+pub enum FamilyArg {
+    /// Logi Bolt receiver.
+    Bolt,
+    /// Logitech Unifying receiver.
+    Unifying,
+}
+
+impl FamilyArg {
+    #[must_use]
+    pub fn receiver_family(self) -> ReceiverFamily {
+        match self {
+            Self::Bolt => ReceiverFamily::Bolt,
+            Self::Unifying => ReceiverFamily::Unifying,
+        }
+    }
+}
+
+/// Pairing dry-run arguments shared by `pair` and `unpair`: the family
+/// value, the `--dry-run` opt-in, and `--json` output.
+#[derive(Debug, Args)]
+pub struct PairArgs {
+    /// Print the packets without sending them. Required: the live pairing
+    /// path belongs to the agent, and this command never touches a device.
+    #[arg(long)]
+    pub dry_run: bool,
+    /// The receiver family to pair.
+    #[arg(value_enum)]
+    pub family: FamilyArg,
+    /// The device's 6-byte BTLE address, 12 hex digits (`aa:bb:...` or
+    /// `aabb...`). Required for `bolt`.
+    #[arg(long)]
+    pub address: Option<String>,
+    /// Emit the packets as one JSON document on stdout.
+    #[arg(long)]
+    pub json: bool,
+}
+
+/// Unpair dry-run arguments: family, slot, and output shape.
+#[derive(Debug, Args)]
+pub struct UnpairArgs {
+    /// Print the packet without sending it. Required: the live unpair path
+    /// belongs to the agent, and this command never touches a device.
+    #[arg(long)]
+    pub dry_run: bool,
+    /// The receiver family to unpair.
+    #[arg(value_enum)]
+    pub family: FamilyArg,
+    /// The slot to remove, `1..=MAX_SLOTS`.
+    #[arg(long)]
+    pub slot: u8,
+    /// Emit the packet as one JSON document on stdout.
     #[arg(long)]
     pub json: bool,
 }
@@ -229,6 +309,183 @@ fn print_receiver(report: &ReceiverReport) {
     }
 }
 
+/// The packets a Bolt pairing flow writes, in order: open the discovery
+/// window, pair at the discovered address, then close the window. The
+/// cancel packet is part of the flow's failure path and shown too.
+#[must_use]
+fn bolt_pair_packets(address: [u8; 6], timeout_seconds: u8) -> Vec<(&'static str, ReceiverRequest)> {
+    vec![
+        (
+            "open discovery",
+            ReceiverRequest::BoltDiscoveryStart { timeout_seconds },
+        ),
+        (
+            "pair device (auto slot)",
+            ReceiverRequest::BoltPair {
+                address,
+                authentication: 0,
+                entropy: POINTER_ENTROPY,
+            },
+        ),
+        (
+            "cancel pairing",
+            ReceiverRequest::BoltCancel,
+        ),
+        (
+            "close discovery",
+            ReceiverRequest::BoltDiscoveryStop { timeout_seconds },
+        ),
+    ]
+}
+
+/// The packets a Unifying pairing flow writes: open the pairing lock,
+/// then close it when the session ends.
+#[must_use]
+fn unifying_pair_packets(timeout_seconds: u8) -> Vec<(&'static str, ReceiverRequest)> {
+    vec![
+        (
+            "open pairing lock",
+            ReceiverRequest::UnifyingLockOpen { timeout_seconds },
+        ),
+        ("close pairing lock", ReceiverRequest::UnifyingLockClose),
+    ]
+}
+
+/// The single packet `unpair` writes for one receiver family.
+#[must_use]
+fn unpair_packets(family: ReceiverFamily, slot: u8) -> Vec<(&'static str, ReceiverRequest)> {
+    let request = match family {
+        ReceiverFamily::Bolt => ReceiverRequest::BoltUnpair { slot },
+        ReceiverFamily::Unifying => ReceiverRequest::UnifyingUnpair { slot },
+    };
+    vec![("remove slot", request)]
+}
+
+/// One encoded packet projected for stdout: the register it targets and
+/// its hex payload.
+#[derive(Debug, Serialize)]
+struct PacketJson {
+    /// What this packet does in the flow.
+    note: &'static str,
+    /// The receiver register, formatted `0xc0`.
+    register: String,
+    /// `short` (3 bytes) or `long` (16).
+    width: &'static str,
+    /// The payload bytes, space-separated hex.
+    payload: String,
+}
+
+impl PacketJson {
+    fn new(note: &'static str, request: &ReceiverRequest) -> Self {
+        let encoded = request.encode();
+        let (width, bytes): (&'static str, Vec<u8>) = match encoded.payload {
+            RequestPayload::Short(payload) => ("short", payload.to_vec()),
+            RequestPayload::Long(payload) => ("long", payload.to_vec()),
+        };
+        Self {
+            note,
+            register: format!("{:#04x}", encoded.register),
+            width,
+            payload: bytes
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect::<Vec<_>>()
+                .join(" "),
+        }
+    }
+}
+
+fn family_label(family: ReceiverFamily) -> &'static str {
+    match family {
+        ReceiverFamily::Bolt => "bolt",
+        ReceiverFamily::Unifying => "unifying",
+    }
+}
+
+/// Print the packet list as a table or as one JSON document with
+/// `--json`. Nothing is sent: the bytes come straight from the
+/// `openlogi-device` encoders.
+fn print_packets(
+    action: &str,
+    family: ReceiverFamily,
+    packets: &[(&'static str, ReceiverRequest)],
+    json: bool,
+) -> Result<()> {
+    if json {
+        let mut stdout = std::io::stdout().lock();
+        serde_json::to_writer_pretty(
+            &mut stdout,
+            &json!({
+                "schema_version": 1,
+                "action": action,
+                "family": family_label(family),
+                "dry_run": true,
+                "packets": packets
+                    .iter()
+                    .map(|(note, request)| PacketJson::new(note, request))
+                    .collect::<Vec<_>>(),
+            }),
+        )?;
+        writeln!(stdout)?;
+        return Ok(());
+    }
+    println!("{} {action} dry-run (nothing sent):", family_label(family));
+    for (note, request) in packets {
+        let PacketJson {
+            register,
+            width,
+            payload,
+            ..
+        } = PacketJson::new(note, request);
+        println!("  {register} {width}: {payload}  - {note}");
+    }
+    Ok(())
+}
+
+fn pair(args: &PairArgs) -> Result<()> {
+    if !args.dry_run {
+        bail!("`receiver pair` is a dry run: pass --dry-run (the live pairing session is the agent's)");
+    }
+    let family = args.family.receiver_family();
+    let address = match family {
+        ReceiverFamily::Bolt => {
+            let Some(text) = args.address.as_deref() else {
+                bail!("bolt pairing needs --address with 12 hex digits");
+            };
+            let clean = text.replace([':', ' '], "");
+            if clean.len() != 12 {
+                bail!("--address must be 12 hex digits, got {:?}", args.address);
+            }
+            let mut bytes = [0u8; 6];
+            for (index, byte) in bytes.iter_mut().enumerate() {
+                *byte = u8::from_str_radix(&clean[index * 2..index * 2 + 2], 16)
+                    .map_err(|_| anyhow::anyhow!("--address is not valid hex: {:?}", args.address))?;
+            }
+            bytes
+        }
+        ReceiverFamily::Unifying => [0u8; 6],
+    };
+    let packets = match family {
+        ReceiverFamily::Bolt => bolt_pair_packets(address, DEFAULT_WINDOW_SECONDS),
+        ReceiverFamily::Unifying => unifying_pair_packets(DEFAULT_WINDOW_SECONDS),
+    };
+    print_packets("pair", family, &packets, args.json)?;
+    Ok(())
+}
+
+fn unpair(args: &UnpairArgs) -> Result<()> {
+    if !args.dry_run {
+        bail!("`receiver unpair` is a dry run: pass --dry-run (the live unpair session is the agent's)");
+    }
+    let family = args.family.receiver_family();
+    if args.slot == 0 || args.slot > MAX_SLOTS {
+        bail!("--slot must be between 1 and {MAX_SLOTS}");
+    }
+    let packets = unpair_packets(family, args.slot);
+    print_packets("unpair", family, &packets, args.json)?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use clap::Subcommand;
@@ -347,5 +604,183 @@ mod tests {
     fn ids_format_as_lowercase_hex() {
         assert_eq!(hex_id(0x046d), "046d");
         assert_eq!(hex_id(0xc547), "c547");
+    }
+
+    /// The `receiver pair` command as the CLI parser sees it.
+    fn receiver_command() -> clap::Command {
+        ReceiverCmd::augment_subcommands(clap::Command::new("receiver"))
+    }
+
+    /// `pair` and `unpair` parse with a required family value and
+    /// `--dry-run`; both accept `--json` and the address input. The first
+    /// argv element is the program name, consumed like `env::args` hands it.
+    #[test]
+    fn pair_and_unpair_parse_with_family_and_dry_run() {
+        let cases = [
+            vec![
+                "receiver",
+                "pair",
+                "bolt",
+                "--dry-run",
+                "--address",
+                "aabbccddeeff",
+            ],
+            vec!["receiver", "pair", "unifying", "--dry-run"],
+            vec!["receiver", "pair", "bolt", "--dry-run", "--json"],
+            vec!["receiver", "unpair", "bolt", "--dry-run", "--slot", "1"],
+            vec!["receiver", "unpair", "unifying", "--dry-run", "--slot", "6"],
+            vec![
+                "receiver",
+                "unpair",
+                "bolt",
+                "--dry-run",
+                "--slot",
+                "3",
+                "--json",
+            ],
+        ];
+        for args in cases {
+            receiver_command()
+                .try_get_matches_from(args)
+                .expect("the pairing dry-run subcommand must parse");
+        }
+    }
+
+    /// The family value is required: `pair`/`unpair` without it is a parse
+    /// error, not a run-time one.
+    #[test]
+    fn pair_and_unpair_require_a_family_value() {
+        for args in [
+            vec!["receiver", "pair", "--dry-run", "--address", "aabbccddeeff"],
+            vec!["receiver", "unpair", "--dry-run", "--slot", "2"],
+        ] {
+            receiver_command()
+                .try_get_matches_from(args)
+                .expect_err("a family value is required by the parser");
+        }
+    }
+
+    /// Without `--dry-run` the pairing commands still parse; the refusal
+    /// happens at run time, where the dry-run-only contract lives.
+    #[test]
+    fn pair_and_unpair_parse_without_dry_run_for_the_runtime_refusal() {
+        for args in [
+            vec!["receiver", "pair", "bolt", "--address", "aabbccddeeff"],
+            vec!["receiver", "unpair", "bolt", "--slot", "2"],
+        ] {
+            receiver_command()
+                .try_get_matches_from(args)
+                .expect("the subcommand parses; --dry-run is checked at run time");
+        }
+    }
+
+    /// `pair` refuses without `--dry-run`: the live session belongs to the
+    /// agent, and the CLI never touches a device.
+    #[test]
+    fn pair_refuses_without_dry_run() {
+        let args = PairArgs {
+            dry_run: false,
+            family: FamilyArg::Bolt,
+            address: Some("aabbccddeeff".to_string()),
+            json: false,
+        };
+        assert!(pair(&args).is_err());
+        let args = UnpairArgs {
+            dry_run: false,
+            family: FamilyArg::Bolt,
+            slot: 2,
+            json: false,
+        };
+        assert!(unpair(&args).is_err());
+    }
+
+    /// The Bolt dry run emits the discovery start, the pair, the cancel, and
+    /// the discovery stop, in that order, at the Bolt registers the device
+    /// layer owns.
+    #[test]
+    fn bolt_pair_packets_walk_the_bolt_registers() {
+        let packets = bolt_pair_packets([0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff], 30);
+        assert_eq!(packets.len(), 4);
+        let registers: Vec<u8> = packets
+            .iter()
+            .map(|(_, request)| request.encode().register)
+            .collect();
+        // The device layer's Bolt discovery register is 0xc0, the pairing
+        // register 0xc1; both the open and the close target discovery.
+        assert_eq!(registers[0], 0xc0);
+        assert_eq!(registers[1], 0xc1);
+        assert_eq!(registers[2], 0xc1);
+        assert_eq!(registers[3], 0xc0);
+    }
+
+    /// The Unifying dry run emits the lock open and close at the Unifying
+    /// register only.
+    #[test]
+    fn unifying_pair_packets_walk_the_unifying_register() {
+        let packets = unifying_pair_packets(30);
+        assert_eq!(packets.len(), 2);
+        for (_, request) in &packets {
+            assert_eq!(request.encode().register, 0xb2);
+        }
+    }
+
+    /// `FamilyArg` maps to the device layer's `ReceiverFamily`.
+    #[test]
+    fn family_arg_maps_to_device_family() {
+        assert_eq!(FamilyArg::Bolt.receiver_family(), ReceiverFamily::Bolt);
+        assert_eq!(
+            FamilyArg::Unifying.receiver_family(),
+            ReceiverFamily::Unifying
+        );
+    }
+
+    /// `unpair` emits exactly one packet targeting the family's register.
+    #[test]
+    fn unpair_packets_are_one_packet_at_the_family_register() {
+        let bolt = unpair_packets(ReceiverFamily::Bolt, 3);
+        assert_eq!(bolt.len(), 1);
+        assert_eq!(bolt[0].1.encode().register, 0xc1);
+        let unifying = unpair_packets(ReceiverFamily::Unifying, 3);
+        assert_eq!(unifying.len(), 1);
+        assert_eq!(unifying[0].1.encode().register, 0xb2);
+    }
+
+    /// `unpair` refuses a slot outside the registry capacity: the device
+    /// layer's `MAX_SLOTS` bounds every slot write.
+    #[test]
+    fn unpair_refuses_slots_outside_the_registry_capacity() {
+        for slot in [0, MAX_SLOTS + 1] {
+            let args = UnpairArgs {
+                dry_run: true,
+                family: FamilyArg::Bolt,
+                slot,
+                json: false,
+            };
+            assert!(unpair(&args).is_err());
+        }
+    }
+
+    /// The packet projection renders the register in hex and the payload as
+    /// space-separated lowercase bytes; the JSON document carries the
+    /// dry-run marker and the family label.
+    #[test]
+    fn packet_projection_renders_register_and_payload() {
+        let request = ReceiverRequest::BoltUnpair { slot: 3 };
+        let packet = PacketJson::new("remove slot", &request);
+        assert_eq!(packet.register, "0xc1");
+        assert_eq!(packet.width, "long");
+        assert_eq!(
+            packet.payload,
+            "03 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00"
+        );
+        let document = json!({
+            "schema_version": 1,
+            "family": family_label(ReceiverFamily::Bolt),
+            "dry_run": true,
+            "packets": [packet],
+        });
+        assert_eq!(document["dry_run"], true);
+        assert_eq!(document["family"], "bolt");
+        assert_eq!(document["packets"][0]["register"], "0xc1");
     }
 }

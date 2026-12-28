@@ -47,7 +47,10 @@ use requests::ReceiverRequest;
 mod identities;
 mod notification;
 mod registers;
-pub(crate) mod requests;
+// The encoders are the single owner of the receiver-register bytes, and the
+// CLI's `receiver pair|unpair --dry-run` prints exactly them before anything
+// reaches a device, so the module is part of the crate's public surface.
+pub mod requests;
 
 pub use identities::ReceiverIdentityCache;
 

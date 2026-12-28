@@ -48,7 +48,8 @@ pub enum Command {
     /// Read-only detection of the Logitech sources Gearport migrates from.
     #[command(subcommand)]
     Migrate(migrate::MigrateCmd),
-    /// Inspect the receivers: their live pairing slots, read-only.
+    /// Inspect the receivers: live pairing slots, and dry-run previews of
+    /// the packets a pairing flow would write.
     #[command(subcommand)]
     Receiver(receiver::ReceiverCmd),
 }
