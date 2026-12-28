@@ -1,14 +1,14 @@
-# Gearport - карта кода (v5)
+# Gearport - карта кода (v6)
 
 Срез: форк `eightpaws/gearport` от `AprilNEA/OpenLogi`, апстрим-коммит
 `fe60c43f43e3d7491cd66a0e212705ffca797fa4`.
-Версия карты: v5, 28.12.2026 (после волн 1-14; `git log`-хвост
-`ad9b0ff2` - merge `wave14/w10`, ветка `wave15/w8`).
-Объём: 24 крейта + xtask, 406 910 строк Rust
+Версия карты: v6, 28.12.2026 (после волн 1-16; `git log`-хвост
+`179ea8c0` - merge `wave16/w8`, ветка `wave17/w8`).
+Объём: 24 крейта + xtask, 409 094 строк Rust
 (`find crates xtask -name '*.rs' | xargs cat | wc -l`);
-суммарно 5 635 тест-атрибутов (`#[test]`/`#[tokio::test]`/`#[gpui::test]`
-в `*.rs`).
-Плюс `tools/`: 7 Python-модулей + 4 тест-файла (только чтение, секреты
+суммарно 5 672 тест-атрибутов (`#[test]`/`#[tokio::test]`/`#[gpui::test]`
+в `*.rs`; на хвосте волны 15 - 5 636, дельта +36 от волн 15-16).
+Плюс `tools/`: 8 Python-модулей + 5 тест-файлов (только чтение, секреты
 маскируются, запись - только в песочницу). Фикстуры: 21 каталог
 `fixtures/devices/` + 1 каталог `fixtures/raw-hid/`.
 Карта нужна, чтобы до 8 потоков qwen4 не писали заново то, что уже есть,
@@ -20,15 +20,15 @@
 |---|---:|---:|---:|---|---|
 | openlogi-desktop | 91 885 | 966 | 945/946 (1 падение***) | GPUI GUI: app, features (action_ring, binding_editor, camera, keyboard, lighting, mouse, pointer, profiles), services, state; `APP_NAME` из `brand.rs` (волна 12) | расширять: импорта UI, гарнитуры |
 | openlogi-agent-core | 61 355 | 959 | - | оркестратор, watchers (gesture, inventory, keyboard, light, pairing), flow, hardware, runtime, scroll | расширять минимально |
-| openlogi-device | 59 792 | 884 | 884/884 (волна 13, `wave13-review`) | inventory/probe (в т.ч. `hid_only` с 046d:c24d в тестах), pairing, replay, session, write (dpi, lighting, litra, report_rate, sidetone, smartshift, easy_switch, pointer_scaling, button_spy), **`slots.rs` (волна 13: `list_receiver_slots` - API-заготовка слотов ресивера, потребителей пока нет)** | расширять: USB-путь G710 (после капчура), audio |
+| openlogi-device | 60 121 | 891 | 891/891 (свежий прогон, волна 17) | inventory/probe (в т.ч. `hid_only` с 046d:c24d в тестах), pairing (с 16: **`pairing/requests.rs`** - чистые энкодеры `ReceiverRequest`/`slot_read`, единый владелец байтов ресивера), replay, session, write (dpi, lighting, litra, report_rate, sidetone, smartshift, easy_switch, pointer_scaling, button_spy), `slots.rs` (волна 16: суб-регистр через `requests::slot_read`) | расширять: USB-путь G710 (после капчура), audio |
 | openlogi-hidpp | 28 453 | 414 | - | 60+ фич HID++: adc_measurement, adjustable_dpi, backlight, battery_*, change_host, color_led_effects, disable_keys_by_usage, equalizer, gaming_*_keys, macro_record, mouse_button_spy, onboard_profiles, report_rate, sidetone, smartshift и др. | не ломать, добавлять точечно |
-| openlogi-core | 28 531 | 533 | 529/529 | config (file, migrate, settings, schema), binding (action, control, gesture; `G502_X_LIGHTSPEED`, `default_dpi`/`default_dpi_index` - волна 12), device, hid | расширять: позиции, capabilities |
+| openlogi-core | 28 531 | 533 | 529/529 (волна 13) | config (file, migrate, settings, schema), binding (action, control, gesture; `G502_X_LIGHTSPEED`, `default_dpi`/`default_dpi_index` - волна 12), device, hid | расширять: позиции, capabilities |
 | openlogi-agent | 19 996 | 205 | - | демон, трей, автозапуск, takeover, shutdown | не трогать без нужды |
 | openlogi-hook | 17 768 | 239 | - | хуки ввода, конфликт с Options+ | не трогать |
-| openlogi-cli | 15 399 | 275 | 273/273 (свежий прогон, волна 15) | cmd: api, assets, backlight, camera, devices (--json + receiver-слоты, battery), diag (features, mouse-buttons), fixture, input_monitoring, light, list, snapshot, migrate (detect/plan/apply/**convert**), **бинарь `gearport`** (волна 11) | расширять: сквозной `migrate`, `diag` |
-| **gearport-migrate** | 6 673 | 88 | 88/88 (свежий прогон, волна 15) | `plan` (только чтение `settings.db`), `detect`, `backup`, `sandbox` (apply/verify/rollback), **`convert` (волна 12: `MigrationPlan` -> Gearport TOML, только verified-биндинги)**, **`lgs_plan` (волна 14: `plan_lgs()` - Rust-двойник Python-плана LGS, `settings.json` + `profiles\*.xml`, read-only)**; `main.rs` - бинарь `gearport-migrate detect/backup/plan [--db] [--json]`, коды 0/2/6. Контракт: `docs/specs/migrate-contract.md` | следующий шаг: `convert` в UI; `plan_lgs` в бинарь |
+| openlogi-cli | 15 828 | 284 | 282/284 (2 из-под `#[cfg(unix)]`; свежий прогон, волна 17) | cmd: api, assets, backlight, camera, devices (--json, **с 16: секция `camera_audio` - `cameras/microphones/headsets` + `SerialPolicy`-маска**), diag (features, mouse-buttons), fixture, input_monitoring, light, list, snapshot, migrate (detect/plan/apply/convert), **бинарь `gearport`** (волна 11) | расширять: сквозной `migrate`, `diag` |
+| **gearport-migrate** | 7 454 | 100 | 100/100 (свежий прогон, волна 17) | `plan` (только чтение `settings.db`), `detect`, `backup` (с 15: отказ без `--force`), `sandbox` (apply/verify/rollback, с 16: **`rollback_manifest`** - журнал отката `.gearport/manifest.json`, идемпотентный, `sha256`-сверка), **`convert` (волна 12; с 15: детект конфликтов привязок)**, **`lgs_plan` (волна 14)**; `main.rs` - бинарь `gearport-migrate detect/backup/plan [--db] [--json]`, коды 0/2/6. Контракт: `docs/specs/migrate-contract.md` | следующий шаг: `convert` в UI; `plan_lgs` в бинарь |
 | openlogi-inject | 13 164 | 182 | - | инъекция клавиш, макросы | расширять под макросы |
-| openlogi-camera | 8 481 | 132 | - | UVC-камеры | расширять контролы |
+| openlogi-camera | 9 130 | 140 | 80/80 (волна 15) | UVC-камеры; **`inventory.rs` (волна 15: `list_cameras`/`list_microphones`/`list_headsets`, MMDevice `STGM_READ`, вне Windows - пустые списки)** | расширять контролы |
 | openlogi-flow | 8 001 | 87 | 86 (волна 8) | Flow | не трогать в MVP |
 | openlogi-hid | 7 794 | 71 | - | сырой HID, платформа | не трогать |
 | openlogi-overlay | 7 305 | 86 | - | OSD | не трогать |
@@ -36,20 +36,20 @@
 | openlogi-ipc | 3 747 | 50 | - | RPC агент <-> GUI; версия протокола | новые вызовы |
 | openlogi-assets | 2 087 | 33 | - | ассеты | не трогать |
 | openlogi-permissions | 1 325 | 24 | - | права ОС | не трогать |
-| **gearport-legacy** | 2 939 | 72 | 71/71 (68 либ + 3 `replay`, свежий прогон) | **есть.** G710+ (046d:c24d): декод (`events` репорт 3, `led` 6, `backlight` 8, `mapping` 9, `game_mode` 0x0305), энкод (`encode.rs`), **`writer.rs` (волна 12: `WritePlan`/`WriteIntent` - dry-run запись с `SimulatedDevice`, round-trip-верификация через `decode_record`, сессия-лог; +волна 14: `DeviceSnapshot`/`StepVerdict::Failed`)**, **`session.rs` (волны 13-14: `G710Session` - `apply` полным циклом: снимок -> прогон -> при рассогласовании откат устройства+кэш, лог с `Failed`; `snapshot`/`restore`)**; живой канал нет - `[hypothesis]` ждут USBPcap | следующий шаг: живой USB-канал |
-| **gearport-qa** | 1 906 | 41 | 40/40 (35 либ + 3 `fixture_manifests` + 2 `g710_replay`, свежий прогон) | QA-стенд: `corpus_dir`, `fixture_dir`, `load_fixture`, `Replayer::send` (FIFO, `RequestMatch`), `replay_cassette/fixture`, `corpus_ids`; `differential.rs`; `fuzz.rs` (фикс. `RngSeed 0x474541524f5254`, 5 property-тестов, ~96 итераций); **`tests/g710_replay.rs` (волна 9: 2 интеграционных теста реплея G710+ по `fixtures/raw-hid/g710-001`)**; **`tests/fixture_manifests.rs` (волна 14: 3 теста - загрузка+реплей обязательных фикстур, согласованность манифестов, состав корпуса)** | добавлять проверки сюда |
-| openlogi-device-registry | 975 | 30 | 30/30 | receiver, camera, headset, keypad, litra, g600; `pairing_slots()` (Bolt/Unifying=Some, Nano/Lightspeed=None) | расширять: G710, g700, g602, g110 |
+| **gearport-legacy** | 2 944 | 72 | 71/71 (68 либ + 3 `replay`, волна 15; код не менялся) | **есть.** G710+ (046d:c24d): декод (`events` репорт 3, `led` 6, `backlight` 8, `mapping` 9, `game_mode` 0x0305), энкод (`encode.rs`), `writer.rs` (волна 12: `WritePlan`/`WriteIntent` - dry-run запись с `SimulatedDevice`, round-trip-верификация через `decode_record`, сессия-лог), `session.rs` (волны 13-14: `G710Session` - `apply` полным циклом: снимок -> прогон -> при рассогласовании откат устройства+кэш, лог с `Failed`; `snapshot`/`restore`); живой канал нет - `[hypothesis]` ждут USBPcap | следующий шаг: живой USB-канал |
+| **gearport-qa** | 1 907 | 41 | 40/40 (35 либ + 3 `fixture_manifests` + 2 `g710_replay`, волна 15; код не менялся) | QA-стенд: `corpus_dir`, `fixture_dir`, `load_fixture`, `Replayer::send` (FIFO, `RequestMatch`), `replay_cassette/fixture`, `corpus_ids`; `differential.rs`; `fuzz.rs` (фикс. `RngSeed 0x474541524f5254`, 5 property-тестов, ~96 итераций); `tests/g710_replay.rs` (волна 9: 2 интеграционных теста реплея G710+ по `fixtures/raw-hid/g710-001`); `tests/fixture_manifests.rs` (волна 14: 3 теста - загрузка+реплей обязательных фикстур, согласованность манифестов, состав корпуса) | добавлять проверки сюда |
+| openlogi-device-registry | 975 | 30 | 30/30 (волна 13) | receiver, camera, headset, keypad, litra, g600; `pairing_slots()` (Bolt/Unifying=Some, Nano/Lightspeed=None) | расширять: G710, g700, g602, g110 |
 | openlogi-ui | 458 | 8 | - | локали/иконки | расширять |
 | openlogi-hidpp-derive | 365 | 10 | - | макросы фич | - |
 | openlogi | 11 | 0 | - | точка входа (бинарь `openlogi`; рядом уже есть `gearport` в `openlogi-cli`) | крейты не переименовываются |
-| xtask | 12 806 | 203 | - | CI, релиз, упаковка; `cargo xtask ci` | добавить сборку Gearport |
+| xtask | 12 806 | 204 | - | CI, релиз, упаковка; `cargo xtask ci` | добавить сборку Gearport |
 
 \* Тест-атрибуты: `#[test]`/`#[tokio::test(...)]`/`#[gpui::test]`, по
 `*.rs` в крейте (счёт строк, может отличаться от прогона на `ignored`
 или в `#[cfg(test)]`-модулях).
 \** Прогон: `D:\work\gearport\cargo-msvc.cmd test -p <крейт>`
-28.12.2026 в `wave15/w8` (`ad9b0ff2`); свежие прогоны - в разделе 8,
-остальное - от волн 8-13 (результаты в `docs/reports/`).
+28.12.2026 в `wave17/w8` (`179ea8c0`); свежие прогоны - в разделе 8,
+остальное - от волн 8/13/15 (результаты в `docs/reports/`).
 \*** 945/946 у `openlogi-desktop`: единственное падение
 `app::tests::corpus::contributed_corpus_projects_identity_battery_...`
 воспроизводится на чистом `HEAD` (зафиксировано в `72h-B-w8c`), не
@@ -217,6 +217,88 @@
   `72h-C-w9c`, `72h-C-w10c`, `72h-D-w3`, `72h-D-w4g`, `72h-E-w2b`,
   `72h-E-w8`; обновлён `72h-итог.md` (`8b758b58`).
 
+### 1.4 Что нового после v5 (волны 15-16)
+
+Волна 15 (мержи `44224245`, `06c5acdc`; хвост `06c5acdc`):
+- `crates/openlogi-camera/src/inventory.rs` (`104eb033`, `7a03bf03`,
+  643 строки) - `list_cameras`/`list_microphones`/`list_headsets`:
+  MMDevice-перечисление (`STGM_READ`, `GetMasterVolumeLevelScalar`,
+  `GetMute`), явный `unsafe` FFI; вне Windows - пустые списки.
+  `openlogi-camera` 80/80 (волна 15).
+- `crates/openlogi-cli`: `migrate plan --source ghub|lgs`
+  (`3250d887`, `PlanSource` один выбор на команду, `--source both` не
+  принимается); `convert` - детект конфликтов привязок (первое значение
+  остаётся, съёманная карта - `notes`, тест
+  `verified_binding_conflict_is_reported_not_dropped`) и классы
+  клавиатуры не теряются в `unknown` (`6210a884`).
+- `tools/usbpcap_g710_parse.py --fixture` (`1d5d4bf5`) - USBPcap-захват
+  -> фикстура без перезаписи без `--force` (код 2), 52 теста.
+- `security-fixes` (`701da8b5`): `backup_ghub_settings` отказывает при
+  существующих файлах в `dest` без `--force`; `ensure_sandbox` -
+  пересечение в обе стороны (песочница может быть родителем и потомком
+  конфиг-каталога) по канонизированным путям; `resolve_target` -
+  симлинк-побег до записи.
+- Отчёт `wave15-review` (волна 16, `38c16900`): зоны `104eb033`…
+  `06c5acdc` (22 файла, +2849/-173), утечек секретов нет, критических
+  и высоких находок нет; M1 (единственный блокер-кандидат, тривиальная
+  правка) - `clippy unnecessary_to_owned` в `gearport-migrate/src/
+  convert.rs:155` (регрессия волны 15); предсуществующие ~16 ошибок
+  (`plan.rs` `too_many_lines`, `sqlite_ro.rs`
+  `cast_possible_truncation`) - гейт красный и до волны 15.
+
+Волна 16 (мержи `wave16/w1..w8`; хвост `179ea8c0`):
+- `20699ef4` (w1, WP6): `devices --json` - секция `camera_audio`
+  (`cameras`, `microphones`, `headsets`) из
+  `openlogi_camera::{list_cameras, list_microphones, list_headsets}`;
+  `camera_audio_sections`/`project_private_fields` - маска приватных
+  полей (`unique_id`, `serial`, `id`, `device_path`) по
+  `SerialPolicy`: `null` / `"<redacted>"` (`--redact-serial`) / как
+  есть (`--include-private`); пустые секции - пустые массивы, не
+  `null`; таблицы строк не менялись; 4 теста, `openlogi-cli`
+  282/284.
+- `7c62581b` (w2): `tools/vendor_autostart_audit.py` (583 строки) -
+  read-only аудит каналов автоустановки софта производителя против
+  `vendor-autoinstall-block.md` §3-§7: `PreventDeviceMetadataFromNetwork`,
+  `ExcludeWUDriversInQualityUpdate`, `SearchOrderConfig`, `DenyDeviceIDs`
+  (HWID Logitech в запрет-списке = `fail`, §5 п.1), службы
+  `LGHUBUpdaterService`/`LogiRegistryService`/`OptionsPlusUpdaterService`,
+  авторан, `schtasks /query`; `--markdown/--json/--mock`, коды 0/1/2;
+  каждая рекомендация несёт `rollback_command`; `test_vendor_autostart_audit.py`
+  - 21 тест. Реальный прогон: 11 находок (9 `warn`), 0 ошибок.
+- `c92e80d2` (w3, WP3): `crates/openlogi-device/src/pairing/requests.rs`
+  (302 строки) - чистые энкодеры запросов ресивера: `ReceiverRequest`
+  (Bolt discovery/pair/cancel/unpair, `0xC0`/`0xC1`, `Short([u8;3])`/
+  `Long([u8;16])`), `slot_read` (суб-регистр `0x50 | i&0x0f`, параметры
+  `0x5N` в `0xB5`); `pairing::registers::send_request` - единый
+  владелец байтов; `pairing.rs` (4 пути записи) и `slots.rs`
+  (удалён дубль `PAIRING_SUB_REGISTER_BASE`) ходят через него;
+  поведение байт-в-байт прежнее; 7 тестов, `openlogi-device` 891/891.
+- `80b29b0d` (w4, WP7): `crates/gearport-migrate/src/rollback_manifest.rs`
+  (409 строк) - журнал отката песочницы `.gearport/manifest.json`:
+  `RollbackManifest`/`ManifestEntry` (`kind`, `schema_version`,
+  `plan_sha256`, `status`, `entries[]` с `sha256`, `was_absent`,
+  `backup_sha256`); `write_manifest`/`read_manifest` (валидация путей
+  внутри песочницы), `rollback(sandbox)` - байт-в-байт из бэкапа,
+  удаление `was_absent`, идемпотентен; статусы `applied`/`partial`/
+  `rolled_back`; `SandboxError::MissingManifest`/`BadManifest` (код 2),
+  рассогласование бэкапа - код 6; `apply_sandbox` пишет журнал,
+  `rollback_sandbox` синхронизирует статус; 6 тестов, 100/100.
+- `449b1375` (w5): `ci-final` - обновлён `72h-итог.md`; код не
+  менялся.
+- `af7c67eb` (w6): `autoinstall-review` - отчёт по спеке
+  `vendor-autoinstall-block.md`.
+- `38c16900` (w7): `wave15-review` (см. выше).
+- `f14bed32` (w8, WP6): `docs/specs/camera-audio-cli.md` (288 строк) -
+  спека JSON-формы `camera_audio`: владелец формы (обложка -
+  `devinfo-contract`, `details` - `devinfo-extension`, поля -
+  `camera-audio-info`), что печатает `gearport devices --json`
+  (факт: `camera_audio` в `AgentSnapshot` не входит, `DeviceKind` не
+  имеет `Microphone`, порядок строк `receiver, paired, standalone,
+  camera, hid-only`); `details` - не v1; примеры помечены
+  `[synthetic]`, где не из живого источника.
+- Точечные правки формата в `openlogi-cli` (`mouse_buttons.rs`,
+  `lib.rs`, `main.rs` - rustfmt, поведение не менялось).
+
 ## 2. Поток данных
 
 ```
@@ -256,15 +338,15 @@ USB/BT/ресивер
 | `crates/openlogi-core/src/hid/` | идентификаторы, `DeviceRoute` (`for_slot`) |
 | `crates/openlogi-core/src/brand.rs`, `paths.rs` | `APP_ID`/`APP_NAME`, `APP_DIR`, `pick_config_path` (WP0.1) |
 | `crates/openlogi-hidpp/src/feature/` | реализации фич, каждая в своём файле + `registry.rs` |
-| `crates/openlogi-device/src/inventory/`, `pairing/`, `write/` | обнаружение, сопряжение, запись (в т.ч. `button_spy`) |
-| `crates/gearport-legacy/src/` | G710+ decode/encode/write-dryrun: `events`, `led`, `backlight`, `mapping`, `game_mode`, `encode`, **`writer`** |
-| `crates/gearport-migrate/src/` | `plan` (только чтение `settings.db`), `convert` (plan -> TOML), `sandbox`, `secrets`, `backup` |
+| `crates/openlogi-device/src/inventory/`, `pairing/`, `write/` | обнаружение, сопряжение (с 16: `pairing/requests.rs` - единый владелец байтов), запись (в т.ч. `button_spy`) |
+| `crates/gearport-legacy/src/` | G710+ decode/encode/write-dryrun: `events`, `led`, `backlight`, `mapping`, `game_mode`, `encode`, `writer` |
+| `crates/gearport-migrate/src/` | `plan` (только чтение `settings.db`), `convert` (plan -> TOML), `sandbox`, `rollback_manifest`, `secrets`, `backup` |
 | `crates/gearport-qa/src/`, `crates/gearport-qa/tests/` | `differential.rs`, `fuzz.rs`, реплей корпуса, `g710_replay.rs` |
-| `crates/openlogi-cli/src/cmd/devices.rs`, `migrate.rs`, `main.rs` | `devices --json` + receiver-слоты (`devinfo-contract.md`, `devinfo-extension.md`), `migrate detect/plan/apply` (`migrate-contract.md`), бинарь `gearport` |
+| `crates/openlogi-cli/src/cmd/devices.rs`, `migrate.rs`, `main.rs` | `devices --json` + receiver-слоты + `camera_audio` (волна 16) (`devinfo-contract.md`, `devinfo-extension.md`, `camera-audio-cli.md`), `migrate detect/plan/apply/convert` (`migrate-contract.md`), бинарь `gearport` |
 | `fixtures/devices/`, `fixtures/raw-hid/` | эталонные ответы + сырые записи G710+ |
-| `tools/` | зонды/план/песочница/дифраннер/USBPcap-парсер, только чтение |
+| `tools/` | зонды/план/песочница/дифраннер/USBPcap-парсер/`vendor_autostart_audit.py` (аудит автоустановки), только чтение |
 | `scripts/ci-check.cmd`, `scripts/demo-dry-run.cmd` | локальный CI-гейт; демо-прогон 4 шагов |
-| `docs/specs/` | контракты: `migrate-contract`, `devinfo-contract`, `devinfo-extension`, `g710-protocol`, `g710-hidpp10-ids`, `g710-usbpcap-plan`, `g710-write-plan`, `g502x-gshift-dpi`, `g502x-live-checklist`, `ghub-settings-schema`, `lgs-settings(+sample)`, `legacy-import-map`, `legacy-devices`, `camera-audio-info`, `receiver-slots`, `vendor-modularity`, `fixtures-replay` |
+| `docs/specs/` | контракты: `migrate-contract`, `devinfo-contract`, `devinfo-extension`, `g710-protocol`, `g710-hidpp10-ids`, `g710-usbpcap-plan`, `g710-write-plan`, `g502x-gshift-dpi`, `g502x-live-checklist`, `ghub-settings-schema`, `lgs-settings(+sample)`, `legacy-import-map`, `legacy-devices`, `camera-audio-info`, `camera-audio-cli`, `receiver-slots`, `vendor-modularity`, `vendor-autoinstall-block`, `fixtures-replay` |
 | `docs/DECISIONS.md`, `docs/PAIRING.md`, `docs/CONFIGURATION.md` | правила поведения |
 
 ## 4. Что уже есть и что нельзя писать заново
@@ -279,17 +361,29 @@ USB/BT/ресивер
 - **`devices --json`** (`cmd/devices.rs`) - контракт + серии по
   `SerialPolicy`, `battery`, **receiver-слоты (`capacity` +
   `slots[]`, `pairing_slots()` - единый источник в `receiver.rs`)**,
+  **`camera_audio` (волна 16: `cameras`/`microphones`/`headsets` +
+  `SerialPolicy`-маска приватных полей)**,
   `firmware: null`.
+- **`pairing::requests` (волна 16)** - единый владелец байтов
+  запросов ресивера (Bolt `0xC0`/`0xC1`, Unifying `0xB2`,
+  `Short([u8;3])`/`Long([u8;16])`, `slot_read` = `0x50|i&0xf` +
+  параметры `0x5N` в `0xB5`); `pairing.rs` и `slots.rs` ходят через
+  него - байты не собирать заново.
 - **G710+**: спеки (4: `g710-protocol`, `g710-hidpp10-ids`,
   `g710-usbpcap-plan`, `g710-write-plan`; поправки E1-E7 - волна 14),
   `gearport-legacy` (72 теста: декод, энкод, dry-run writer,
   `G710Session` с откатом), `fixtures/raw-hid`,
-  `usbpcap_g710_parse.py` + 34 теста, реплей-тест в `gearport-qa`.
+  `usbpcap_g710_parse.py` (52 теста, с `--fixture`, волны 12/15),
+  реплей-тест в `gearport-qa`.
 - **`gearport-migrate`**: `detect/plan/backup` + `sandbox` +
-  **`convert`** (88: +`lgs_plan` волна 14); `openlogi migrate
-  detect/plan/apply/convert` (273, apply/convert - только песочница);
+  **`convert`** + **`rollback_manifest` (волна 16: журнал отката
+  песочницы, `.gearport/manifest.json`, идемпотентен)** (100/100);
+  `openlogi migrate detect/plan/apply/convert` (284 атрибута,
+  282 исполняются; `--source ghub|lgs` - волна 15; apply/convert -
+  только песочница);
   Python-двойники `migrate_plan.py` (17), `sandbox_apply.py` (22),
-  Rust `plan_lgs()` (8 тест-атрибутов).
+  Rust `plan_lgs()` (8 тест-атрибутов); `security-fixes` (волна 15):
+  отказ без `--force`, симлинк-побег до записи.
 - **QA**: `gearport-qa` (40: 35 + 2 реплей + 3 `fixture_manifests`),
   `tools/differential_runner.py`, фазз-фикс-сид,
   `docs/specs/fixtures-replay.md`.
@@ -315,26 +409,27 @@ USB/BT/ресивер
 | Импорт Options+ | `gearport-migrate` | **нет** (контракт есть; PR #1660 не влит) |
 | `apply` вне песочницы | `gearport-migrate::sandbox` | **нет** (намеренно: песочница - безопасность) |
 | Гашение и удаление Logitech | `gearport-migrate` + UI-мастер | **нет** |
-| Инспектор устройств и JSON | `openlogi-cli::devices` | **есть** (275 атрибутов; `devinfo-contract.md` + `devinfo-extension.md` + `slots.rs` волна 13) |
-| Менеджер ресиверов/слотов | `device-registry::receiver` + `pairing` | **частично**: `pairing_slots()` + слоты в `devices --json`; спека `receiver-slots.md` |
+| Инспектор устройств и JSON | `openlogi-cli::devices` | **есть** (284 атрибута; `devinfo-contract.md` + `devinfo-extension.md` + `slots.rs` (волна 13); `camera_audio` (волна 16), спека `camera-audio-cli.md`) |
+| Менеджер ресиверов/слотов | `device-registry::receiver` + `pairing` | **частично**: `pairing_slots()` + слоты в `devices --json`; с волны 16: `requests::slot_read` - единый владелец байтов; спека `receiver-slots.md` |
 | Гарнитуры/микрофоны | `gearport-audio` + `device::write` | частично (фичи есть, UI нет; спека `camera-audio-info.md`) |
 | Брендинг/переименование бинарей | `openlogi`, xtask, packaging | **частично**: бинарь `gearport` в `openlogi-cli` (волна 11), `brand::APP_NAME` в desktop (волна 12); `openlogi`-крейт/бинарь и packaging не тронуты |
 | Второй вендор (WP8+) | `gearport-vendor-*` | **нет** (спека `vendor-modularity.md` есть) |
 | Несколько профилей на приложение | `core::config`, `agent-core`, `desktop/profiles` | нет |
 
-### 5.1 WP статусы (волны 1-14, по отчётам `docs/reports/`)
+### 5.1 WP статусы (волны 1-16, по отчётам `docs/reports/`)
 
 | WP | Тема | Статус (28.12.2026) |
 |---|---|---|
 | WP0/WP0.1 | брендинг, идентификаторы/пути (72h-B-w2, w2b, w8c; волна 12) | **частично**: `brand.rs`/`paths.rs`, `APP_NAME` в `openlogi-desktop`, бинарь `gearport` в `openlogi-cli`; бинарь `openlogi`/крейты/packaging не тронуты |
-| WP1 | QA-стенд, корпус фикстур, дифраннер, фазз | **закрыт (волна 14)**: `gearport-qa` (40: 35 + 2 реплей + 3 `fixture_manifests`), `tools/differential_runner.py`, `fuzz.rs` |
-| WP2 | `devices --json`: контракт, серии | **есть**: `cmd/devices.rs` (275 атрибутов), `devinfo-contract.md`, `devinfo-extension.md`, receiver-слоты + `battery` (волны 10/12), `slots.rs` (волна 13, `list_receiver_slots`, заготовка), `devinfo-live.md` |
+| WP1 | QA-стенд, корпус фикстур, дифраннер, фазз | **закрыт (волна 14)**: `gearport-qa` (40/40), `tools/differential_runner.py`, `fuzz.rs` |
+| WP2 | `devices --json`: контракт, серии | **есть**: `cmd/devices.rs` (284 атрибута), `devinfo-contract.md`, `devinfo-extension.md`, receiver-слоты + `battery` (волны 10/12), `slots.rs` (волна 13; с 16: `requests::slot_read`), `devinfo-live.md` |
+| WP3 | запросы ресивера/паринга: байты, слоты | **есть (волна 16)**: `pairing/requests.rs` - чистые энкодеры `ReceiverRequest`/`slot_read` (Bolt `0xC0`/`0xC1`, Unifying `0xB2`, `Short`/`Long`), единый владелец байтов для `pairing.rs`/`slots.rs`; 7 тестов, `openlogi-device` 891/891 (`72h-C-w3f`) |
 | WP4 | G502 X (#2230, тесты) | **есть**: 11 слотов, `binding::gaming`, `default_dpi()` (волна 12); PR не влит |
 | WP5 | G710+: спеки, `gearport-legacy`, writer, сессия (72h-B-w3/w5, 72h-C-w3b, 72h-E-w2b/w4/w7/w8) | **частично**: 72 теста, `G710Session` с откатом по снимку (волна 14), поправки спеков E1-E7 (волна 14); живая запись не сделана, `[hypothesis]` ждут USBPcap |
-| WP6 | (упомянут в `devinfo-contract` как сырой G710; отдельных артефактов в дереве нет) | **нет данных в дереве** |
-| WP7 | миграция LGS/G HUB: `gearport-migrate`, `sandbox`, зонды, `convert`, `lgs_plan` | **есть (частично)**: `gearport-migrate` (88: `convert` + `lgs_plan`), `openlogi migrate detect/plan/apply/convert` (273, `convert` в CLI - волна 13), `sandbox`, `legacy-import-map`; `apply` вне песочницы - нет |
+| WP6 | `devices --json`: камеры/микрофоны/гарнитуры | **есть (волна 16)**: секция `camera_audio` (`cameras`/`microphones`/`headsets`), `SerialPolicy`-маска приватных полей (`72h-C-w1f`, 4 теста, 282/284); спека `camera-audio-cli.md` (`72h-C-w8f`: `details` и `AgentSnapshot` - не v1, `Microphone` в `DeviceKind` нет); `list_microphones`/`list_headsets` - только Windows, на прочих хостах пустые списки |
+| WP7 | миграция LGS/G HUB: `gearport-migrate`, `sandbox`, зонды, `convert`, `lgs_plan` | **есть (частично)**: `gearport-migrate` 100/100 (`convert`, `lgs_plan`, **`rollback_manifest` - волна 16: журнал отката песочницы**); `openlogi migrate detect/plan/apply/convert` (`--source ghub|lgs` - волна 15); `sandbox`; `legacy-import-map`; `apply` вне песочницы - нет (намеренно); M1 из `wave15-review` (`convert.rs:155` clippy) тривиален |
 | WP8+ | второй вендор | **нет** (спека `vendor-modularity.md`) |
-| WP14 | блокировка автоустановки софта производителя (волна 14) | **спека**: `vendor-autoinstall-block.md`; в коде не реализовано |
+| WP14 | блокировка автоустановки софта производителя (волна 14) | **частично**: спека `vendor-autoinstall-block.md`; с волны 16: `tools/vendor_autostart_audit.py` (21 тест) - read-only диагностика каналов (§3-§7), каждая рекомендация с `rollback_command`; применение политик/служб не реализовано (после §10 спеки - чистая ВМ) |
 
 ## 5.2 Вендорная граница (WP0.1)
 
@@ -426,11 +521,26 @@ USB/BT/ресивер
   мержи `wave14/w2, w4..w10` - `4d4d0382`, `8e0d84ea`, `934d2f99`,
   `071559bc`, `d73df554`, `a686c7df`, `6e68ade0`, `ad9b0ff2` (текущий
   хвост).
-- **волна 15**: `wave15/w8` = карта v5 (этот документ) + `72h-B-w8e`.
+- **волна 15** (28.12): `camera-audio-enum` (`104eb033`, `7a03bf03`),
+  `cli-migrate-source` (`3250d887`), `usbpcap-to-fixture` (`1d5d4bf5`),
+  `migrate-roundtrip` (`6210a884`), `review-wave14` (`d45782af`),
+  `72h-summary-final` (`9b1319bc`), `receiver-live` (`0e2e252a`),
+  `security-fixes` (`701da8b5`); мержи `wave15/w1..w9`, хвост
+  `06c5acdc`; карта v5 (`ad9b0ff2`, ветка `wave15/w8` =
+  `72h-B-w8e`).
+- **волна 16** (28.12): `devices-camera-audio` (`20699ef4`, w1, WP6),
+  `vendor-autostart-audit` (`7c62581b`, w2), `receiver-encoders`
+  (`c92e80d2`, w3, WP3), `migrate-rollback` (`80b29b0d`, w4, WP7),
+  `ci-final` (`449b1375`, w5), `autoinstall-review` (`af7c67eb`, w6),
+  `review-wave15` (`38c16900`, w7), `camera-cli-spec` (`f14bed32`,
+  w8, WP6); мержи `wave16/w1..w8` - `e94fe1ba`, `270bc873`,
+  `ffba1106`, `ef5eb119`, `67e7bbe9`, `9726fd1d`, `179ea8c0` (текущий
+  хвост).
+- **волна 17**: `wave17/w8` = карта v6 (этот документ) + `72h-B-w8f`.
 
 Детали волн: `docs/reports/` (цикловой журнал - `cycle-log.md`).
 
-## 8. Текущие числа тестов (28.12.2026, `wave15/w8`, `ad9b0ff2`)
+## 8. Текущие числа тестов (28.12.2026, `wave17/w8`, `179ea8c0`)
 
 Все прогоны - `D:\work\gearport\cargo-msvc.cmd test -p <крейт>
 --no-fail-fast` из `D:\work\gearport-wt\w8`.
@@ -438,21 +548,24 @@ USB/BT/ресивер
 | Крейт | Тест-атрибуты* | Прогон |
 |---|---:|---|
 | openlogi-core | 533 | 529/529 (волна 13) |
-| openlogi-cli | 275 | 273/273 (свежий прогон, волна 15) |
-| openlogi-device | 884 | 884/884 (волна 13, `wave13-review`) |
+| openlogi-cli | 284 | 282/284 (свежий прогон, волна 17; 2 атрибута под `#[cfg(unix)]`: `cmd/diag/controls.rs`, `cmd/fixture/record_case.rs`) |
+| openlogi-device | 891 | 891/891 (свежий прогон, волна 17) |
 | openlogi-device-registry | 30 | 30/30 (волна 13) |
 | openlogi-desktop | 966 | 945/946 (1 падение, воспроизводится на чистом `HEAD`, не волновое: `app::tests::corpus::contributed_corpus_projects_identity_...`) |
-| gearport-migrate | 88 | 88/88 (свежий прогон, волна 15) |
-| gearport-legacy | 72 | 71/71 (68 либ + 3 `replay`; 1 атрибут не исполняется - `#[ignore]`/`cfg`) |
-| gearport-qa | 41 | 40/40 (35 либ + 3 `fixture_manifests` + 2 `g710_replay`; 1 атрибут не исполняется) |
-| tools/ (Python) | 100 | 100/100 (свежий прогон: `python -m unittest discover -s tools/tests`) |
-| Остальные крейты | 2 793 (атрибуты) | этим прогоном не запускались (волна 8: `openlogi-flow` 61+19+6 = 86) |
+| openlogi-camera | 140 | 80/80 (волна 15) |
+| gearport-migrate | 100 | 100/100 (свежий прогон, волна 17) |
+| gearport-legacy | 72 | 71/71 (волна 15; 68 либ + 3 `replay`; 1 атрибут не исполняется - `#[ignore]`/`cfg`) |
+| gearport-qa | 41 | 40/40 (волна 15; 35 либ + 3 `fixture_manifests` + 2 `g710_replay`; 1 атрибут не исполняется) |
+| tools/ (Python) | 139 | 139/139 (свежий прогон: `python -m unittest discover -s tools/tests` - 27 `differential_runner` + 17 `migrate_plan` + 22 `sandbox_apply` + 52 `usbpcap_g710_parse` + 21 `vendor_autostart_audit`) |
+| Остальные крейты | 2 614 (атрибуты) | этим прогоном не запускались (волна 8: `openlogi-flow` 86) |
 
 \* Атрибуты могут расходиться с прогоном: `#[ignore]`, `#[cfg(test)]`
--модули вне сборки, подсказки компилятора.
+-модули вне сборки, подсказки компилятора. Для `openlogi-cli`
+расхождение - два `#[cfg(unix)]`-теста.
 
-Сводка (свежие 4 крейта + Python): 40 + 71 + 88 + 273 + 100 = 572
-зелёных; с прогонами волн 8/13 (core 529, device 884, registry 30,
-desktop 945/946, flow 86) - 2 947 имён прогонов, 2 946 зелёных
-(единственное падение - `openlogi-desktop`, не волновое);
-статические тест-атрибуты всех крейтов - 5 635; Python: 100/100.
+Сводка: свежие прогоны волны 17 - 282 + 891 + 100 = 1 273 зелёных
+Rust + 139/139 Python; с прогонами волн 8/13/15 (core 529, registry 30,
+desktop 945/946, flow 86, camera 80, qa 40, legacy 71 = 1 781) -
+3 054 имени прогонов, 3 053 зелёных (единственное падение -
+`openlogi-desktop`, не волновое); статические тест-атрибуты всех
+крейтов - 5 672.
