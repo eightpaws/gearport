@@ -1086,6 +1086,17 @@ backlight_window_title = "Gearport Подсветка"
 lock_keys_window_title = "Gearport Клавиши блокировки"
 notice_window_title = "Gearport Уведомление"
 
+[device_list]
+mice = "Мыши"
+keyboards = "Клавиатуры"
+receivers = "Ресиверы"
+cameras = "Камеры"
+microphones = "Микрофоны"
+headsets = "Гарнитуры"
+other = "Прочее"
+details = "Детали"
+microphone = "Микрофон"
+
 [inspector]
 title = "Инспектор"
 show = "Показать инспектор"

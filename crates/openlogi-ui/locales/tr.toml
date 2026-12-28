@@ -1086,6 +1086,17 @@ backlight_window_title = "Gearport Arka aydınlatma"
 lock_keys_window_title = "Gearport Kilit tuşları"
 notice_window_title = "Gearport Bildirim"
 
+[device_list]
+mice = "Mice"
+keyboards = "Keyboards"
+receivers = "Receivers"
+cameras = "Cameras"
+microphones = "Microphones"
+headsets = "Headsets"
+other = "Other"
+details = "Details"
+microphone = "Microphone"
+
 [inspector]
 title = "Inspector"
 show = "Show inspector"

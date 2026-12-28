@@ -2266,6 +2266,84 @@ fn a_gaming_keyboard_gets_no_keys_or_mouse_tabs() {
     assert!(tabs.contains(&DetailTab::Lighting));
 }
 
+/// The unified Home list groups devices by kind and a click on a row selects
+/// that device for the read-only inspector without leaving Home.
+#[gpui::test]
+fn the_unified_list_selects_a_device_and_updates_the_inspector(cx: &mut gpui::TestAppContext) {
+    use gpui::{AppContext as _, Modifiers, px, size};
+    use gpui_kit::component::Root;
+    use openlogi_core::config::{Config, DeviceViewMode};
+    use openlogi_ipc::SecureInput;
+
+    use super::AppView;
+    use crate::features::inspector::InspectorData;
+    use crate::services::{assets::AssetResolver, i18n::LOCALE_LOCK};
+    use crate::state::tests::direct_inventory;
+    use crate::state::{AgentLink, AppState, Sources};
+
+    let _locale = LOCALE_LOCK.lock().unwrap();
+    rust_i18n::set_locale("en");
+    cx.update(gpui_kit::init);
+    cx.update(|cx| {
+        let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+        let resolver = AssetResolver::new();
+        let mut config = Config::ephemeral();
+        config.app_settings.device_view_mode = DeviceViewMode::List;
+        let inventories = [
+            direct_inventory([0xa3, 0x93, 0xca, 0xe0]),
+            direct_inventory([0xa3, 0x93, 0xca, 0xe1]),
+        ];
+        let state = cx.new(|_| {
+            let mut state = AppState::new(Sources {
+                inventories: &inventories,
+                ..Sources::in_memory(config, &resolver, commands)
+            });
+            let _ = state.set_agent_link(AgentLink::Ready(status_with(SecureInput::Off)));
+            let _ = state.set_show_inspector(true);
+            state
+        });
+        AppState::set_global(state, cx);
+    });
+    let (_, cx) = cx.add_window_view(|window, cx| {
+        let view = cx.new(|cx| AppView::new(window, cx));
+        Root::new(view, window, cx)
+    });
+    cx.simulate_resize(size(px(1280.), px(900.)));
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    assert!(
+        cx.debug_bounds("device-group-mouse").is_some(),
+        "the unified list shows its mouse group heading"
+    );
+    assert!(
+        cx.debug_bounds("device-inspector").is_some(),
+        "the inspector stays open beside the list"
+    );
+    let row = cx
+        .debug_bounds("home-list-row-1")
+        .expect("the second device has a list row");
+    assert_eq!(
+        cx.update(|_, cx| {
+            AppState::try_read(cx).and_then(AppState::selected_device_index)
+        }),
+        Some(0)
+    );
+
+    cx.simulate_click(row.center(), Modifiers::none());
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+
+    assert_eq!(
+        cx.update(|_, cx| {
+            AppState::try_read(cx).and_then(AppState::selected_device_index)
+        }),
+        Some(1),
+        "clicking a row selects that device"
+    );
+    let data = cx.update(|_, cx| {
+        AppState::try_read(cx).map_or_else(InspectorData::default, InspectorData::from_state)
+    });
+    assert!(data.has_device(), "the inspector follows the selection");
+}
+
 /// The read-only device inspector starts hidden, opens from the header toggle
 /// and closes from its own collapse button, on the route currently shown.
 #[gpui::test]

@@ -18,6 +18,10 @@ pub(crate) struct ReceiverSlots {
     pub(crate) brand: Option<ReceiverBrand>,
     /// The name the agent reported, shown when the family has no label.
     pub(crate) name: String,
+    /// USB vendor id of the receiver, for the `046d:c547` identity line.
+    pub(crate) vendor_id: u16,
+    /// USB product id of the receiver, for the `046d:c547` identity line.
+    pub(crate) product_id: u16,
     /// How many devices the receiver can pair, when that is known.
     pub(crate) capacity: Option<u8>,
     /// Every slot in order: all of them when the capacity is known,
@@ -166,6 +170,8 @@ pub(super) fn build_receivers(
             Some(ReceiverSlots {
                 brand: descriptor.map(|descriptor| descriptor.brand),
                 name: receiver.name.clone(),
+                vendor_id: receiver.vendor_id,
+                product_id: receiver.product_id,
                 capacity,
                 slots,
             })

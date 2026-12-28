@@ -1,4 +1,8 @@
 //! Switchable grid, list, and carousel layouts for the Home device gallery.
+//!
+//! The grid and list layouts render the unified, grouped device list
+//! ([`super::unified`]) covering HID++ devices, receivers, cameras and the host
+//! `camera_audio` inventory. The carousel remains the compact record browser.
 
 use crate::ui::theme::FocusRingStyle as _;
 use gpui::{
@@ -9,7 +13,7 @@ use gpui::{
 use gpui_kit::base::Button as BaseButton;
 use gpui_kit::component::{
     IconName, Selectable as _, Sizable as _,
-    button::{Button, ButtonGroup},
+    button::{Button, ButtonGroup, ButtonVariants as _},
     h_flex,
     menu::ContextMenuExt as _,
     scroll::ScrollableElement as _,
@@ -18,13 +22,14 @@ use gpui_kit::component::{
 use openlogi_core::config::DeviceViewMode;
 use openlogi_core::device::DeviceKind;
 
+use super::unified::{self, DeviceGroup, UnifiedItem};
 use super::{
     AppView, Connectivity, battery_reading, connection_summary, connection_view,
     custom_model_subtitle, device_card, device_image, device_menu, device_menu_button, device_ring,
     keyboard_glow, kind_badge,
 };
 use crate::app::widgets::agent_live;
-use crate::state::{AppState, DeviceRecord};
+use crate::state::{AppState, DeviceRecord, ReceiverSlot, SlotOccupant, StateEvents};
 use crate::ui::battery::{BatteryIndicator, battery_charging_no_reading, value_label};
 use crate::ui::carousel::Carousel;
 use crate::ui::theme::{self, ContentWidth, Palette, SelectableStyle as _, Typography as _};
@@ -106,8 +111,8 @@ const GALLERY_MAX_COLUMNS: u16 = 3;
 /// Fixed carousel width: three cards plus navigation fit the default window.
 const CAROUSEL_CARD_W: Rems = rems(21.25);
 
-/// Render the persisted Home layout. All three modes share ordering, metadata,
-/// accessibility, and active-device semantics; only spatial density changes.
+/// Render the persisted Home layout. Grid and list show the unified grouped
+/// catalog; carousel keeps its compact record browser.
 pub(in crate::app) fn device_gallery(window: &Window, cx: &mut Context<AppView>) -> AnyElement {
     let mode = AppState::try_read(cx).map_or(DeviceViewMode::Grid, |state| {
         state.app_settings().device_view_mode
@@ -138,10 +143,15 @@ fn grid_columns(width: Pixels, rem: Pixels) -> u16 {
         .unwrap_or(1)
 }
 
-/// Equal-width columns for every row, so a short last row lines up under the
-/// rows above instead of stretching its cards. The column count follows the
-/// window, which the gallery spans; the grid stops growing once its cards
-/// reach their maximum width.
+/// Group heading with a stable debug selector for tests.
+fn section_heading(group: DeviceGroup, pal: Palette) -> impl IntoElement {
+    div()
+        .debug_selector(move || format!("device-group-{}", group.key()))
+        .text_caption()
+        .text_color(pal.text_muted)
+        .child(tr!(group.title_key()))
+}
+
 fn device_grid(window: &Window, cx: &mut Context<AppView>) -> impl IntoElement {
     let view = cx.entity();
     let pal = theme::palette(cx);
@@ -153,15 +163,81 @@ fn device_grid(window: &Window, cx: &mut Context<AppView>) -> impl IntoElement {
     let max_w = rems(
         f32::from(columns) * theme::GALLERY_CARD_MAX_W.0 + f32::from(columns - 1) * GALLERY_GAP.0,
     );
-    let cards = AppState::try_read(cx).map_or_else(Vec::new, |state| {
+    let mut position = 0usize;
+    let sections = AppState::try_read(cx).map_or_else(Vec::new, |state| {
         let active_idx = state.selected_device_index().unwrap_or(0);
-        ordered_device_indices(state.devices())
+        unified::unified_sections(state)
             .into_iter()
-            .enumerate()
-            .map(|(position, idx)| {
-                device_card_element(state, idx, active_idx, view.clone(), pal)
-                    .debug_selector(move || format!("home-grid-card-{position}"))
-                    .context_menu(device_menu(&state.devices()[idx]))
+            .map(|section| {
+                let mut cards: Vec<AnyElement> = Vec::new();
+                let mut extra: Vec<AnyElement> = Vec::new();
+                for item in &section.items {
+                    let item_position = position;
+                    position += 1;
+                    match item {
+                        UnifiedItem::Device { index } => {
+                            let idx = *index;
+                            let card = device_card_element(
+                                state,
+                                idx,
+                                active_idx,
+                                view.clone(),
+                                pal,
+                            )
+                            .debug_selector(move || format!("home-grid-card-{item_position}"))
+                            .context_menu(device_menu(&state.devices()[idx]));
+                            cards.push(card.into_any_element());
+                        }
+                        UnifiedItem::Receiver { index } => {
+                            extra.push(
+                                receiver_row(state, *index, view.clone(), pal).into_any_element(),
+                            );
+                        }
+                        UnifiedItem::Microphone { index } => {
+                            let name = state.camera_audio().microphones()[*index].name.clone();
+                            extra.push(
+                                audio_row(
+                                    name,
+                                    tr!("device_list.microphone").to_string(),
+                                    item_position,
+                                    pal,
+                                )
+                                .into_any_element(),
+                            );
+                        }
+                        UnifiedItem::Headset { index } => {
+                            let headset = &state.camera_audio().headsets()[*index];
+                            extra.push(
+                                audio_row(
+                                    headset.name.clone(),
+                                    tr!("device.headset").to_string(),
+                                    item_position,
+                                    pal,
+                                )
+                                .into_any_element(),
+                            );
+                        }
+                    }
+                }
+                v_flex()
+                    .w_full()
+                    .max_w(max_w)
+                    .gap_2()
+                    .child(section_heading(section.group, pal))
+                    .when(!cards.is_empty(), |this| {
+                        this.child(
+                            div()
+                                .grid()
+                                .grid_cols(columns)
+                                .w_full()
+                                .gap(GALLERY_GAP)
+                                .children(cards),
+                        )
+                    })
+                    .when(!extra.is_empty(), |this| {
+                        this.child(v_flex().w_full().gap_2().children(extra))
+                    })
+                    .into_any_element()
             })
             .collect()
     });
@@ -173,27 +249,69 @@ fn device_grid(window: &Window, cx: &mut Context<AppView>) -> impl IntoElement {
         .items_center()
         .overflow_y_scrollbar()
         .p(GALLERY_PAD)
-        .child(
-            div()
-                .grid()
-                .grid_cols(columns)
-                .w_full()
-                .max_w(max_w)
-                .gap(GALLERY_GAP)
-                .children(cards),
-        )
+        .gap_4()
+        .children(sections)
 }
 
 fn device_list(cx: &mut Context<AppView>) -> impl IntoElement {
     let view = cx.entity();
     let pal = theme::palette(cx);
-    let rows = AppState::try_read(cx).map_or_else(Vec::new, |state| {
+    let mut position = 0usize;
+    let sections = AppState::try_read(cx).map_or_else(Vec::new, |state| {
         let active_idx = state.selected_device_index().unwrap_or(0);
-        ordered_device_indices(state.devices())
+        unified::unified_sections(state)
             .into_iter()
-            .map(|idx| {
-                device_list_row(state, idx, active_idx, view.clone(), pal)
-                    .context_menu(device_menu(&state.devices()[idx]))
+            .map(|section| {
+                let mut rows: Vec<AnyElement> = Vec::new();
+                for item in &section.items {
+                    let item_position = position;
+                    position += 1;
+                    let row = match item {
+                        UnifiedItem::Device { index } => {
+                            let idx = *index;
+                            device_list_row(
+                                state,
+                                idx,
+                                active_idx,
+                                view.clone(),
+                                pal,
+                                item_position,
+                            )
+                            .context_menu(device_menu(&state.devices()[idx]))
+                            .into_any_element()
+                        }
+                        UnifiedItem::Receiver { index } => {
+                            receiver_row(state, *index, view.clone(), pal).into_any_element()
+                        }
+                        UnifiedItem::Microphone { index } => {
+                            let name = state.camera_audio().microphones()[*index].name.clone();
+                            audio_row(
+                                name,
+                                tr!("device_list.microphone").to_string(),
+                                item_position,
+                                pal,
+                            )
+                            .into_any_element()
+                        }
+                        UnifiedItem::Headset { index } => {
+                            let headset = &state.camera_audio().headsets()[*index];
+                            audio_row(
+                                headset.name.clone(),
+                                tr!("device.headset").to_string(),
+                                item_position,
+                                pal,
+                            )
+                            .into_any_element()
+                        }
+                    };
+                    rows.push(row);
+                }
+                v_flex()
+                    .w_full()
+                    .gap_2()
+                    .child(section_heading(section.group, pal))
+                    .children(rows)
+                    .into_any_element()
             })
             .collect()
     });
@@ -209,8 +327,8 @@ fn device_list(cx: &mut Context<AppView>) -> impl IntoElement {
             v_flex()
                 .w_full()
                 .max_w(ContentWidth::ExtraLarge.rems())
-                .gap_2()
-                .children(rows),
+                .gap_4()
+                .children(sections),
         )
 }
 
@@ -320,12 +438,56 @@ fn device_entry_interaction(
         })
 }
 
+/// A list row selects the device for the inspector instead of navigating away;
+/// its Details button opens the full device page.
+fn device_list_interaction(
+    entry: BaseButton,
+    record: &DeviceRecord,
+    connectivity: Connectivity,
+    active: bool,
+    enabled: bool,
+    pal: Palette,
+) -> BaseButton {
+    let record_key = record.record_key();
+    entry
+        .when(active && enabled, |entry| {
+            entry.selected_border(true, pal).selected_fill(true)
+        })
+        .active(gpui::Styled::shadow_2xs)
+        .accessibility_label(record.display_name.clone())
+        .aria_description(device_accessibility_description(record, connectivity))
+        .aria_selected(active)
+        .cursor_pointer()
+        .hover(move |entry| entry.border_color(rgb(theme::ACCENT_BLUE)).shadow_sm())
+        .focus_visible(move |entry| entry.focus_ring(pal))
+        .on_click(move |_, _, cx| {
+            select_record_by_key(cx, &record_key);
+        })
+}
+
+/// Select the device a unified-list row or receiver slot names, so the
+/// inspector follows the click. Emits `DeviceSelected` through `AppState`.
+fn select_record_by_key(cx: &mut App, record_key: &str) {
+    AppState::apply(cx, |state| {
+        let Some(index) = state
+            .devices()
+            .iter()
+            .position(|record| record.record_key() == record_key)
+        else {
+            return StateEvents::none();
+        };
+        state.select_device(index)
+    });
+    AppState::load_current_device_reads(cx);
+}
+
 fn device_list_row(
     state: &AppState,
     idx: usize,
     active_idx: usize,
     view: gpui::Entity<AppView>,
     pal: Palette,
+    position: usize,
 ) -> BaseButton {
     const PHOTO_H: f32 = 68.;
     let record = &state.devices()[idx];
@@ -336,8 +498,11 @@ fn device_list_row(
         record.kind == DeviceKind::Light && state.light_enabled_for(&record.device_key());
     let light_settings = state.light_for(&record.device_key());
     let glow = keyboard_glow(state, record);
+    let record_key = record.record_key();
+    let details_view = view.clone();
 
     let row = BaseButton::new((ElementId::from("device-list-row"), record.record_key()))
+        .debug_selector(move || format!("home-list-row-{position}"))
         .w_full()
         .min_h(px(96.))
         .flex()
@@ -414,9 +579,159 @@ fn device_list_row(
                 })
                 .when(record.persistent, |this| {
                     this.child(device_menu_button(record, pal))
-                }),
+                })
+                .child(
+                    Button::new((ElementId::from("device-list-details"), record_key.clone()))
+                        .ghost()
+                        .small()
+                        .label(tr!("device_list.details"))
+                        .debug_selector(move || format!("home-list-details-{position}"))
+                        .on_click(move |_, _, cx| {
+                            cx.stop_propagation();
+                            let record_key = record_key.clone();
+                            details_view.update(cx, |this, cx| {
+                                this.open_device(record_key, cx);
+                            });
+                        }),
+                ),
         );
-    device_entry_interaction(row, record, connectivity, active, enabled, view, pal)
+    device_list_interaction(row, record, connectivity, active, enabled, pal)
+}
+
+/// A receiver card: identity, capacity and every pairing slot. Occupied slots
+/// that belong to a listed device select that device for the inspector.
+fn receiver_row(
+    state: &AppState,
+    index: usize,
+    view: gpui::Entity<AppView>,
+    pal: Palette,
+) -> impl IntoElement {
+    let receiver = &state.receivers()[index];
+    let title = unified::receiver_title(receiver);
+    let vid_pid = unified::receiver_vid_pid(receiver);
+    let used = receiver.used().to_string();
+    let usage = match receiver.capacity {
+        Some(total) => tr!(
+            "receivers.slots_used",
+            used => used,
+            total => total.to_string()
+        ),
+        None => tr!("receivers.slots_occupied", used => used),
+    };
+    let slots: Vec<AnyElement> = receiver
+        .slots
+        .iter()
+        .map(|slot| receiver_slot(state, index, slot, view.clone(), pal).into_any_element())
+        .collect();
+    v_flex()
+        .debug_selector(move || format!("device-receiver-{index}"))
+        .w_full()
+        .p_4()
+        .rounded(pal.card_radius)
+        .border_1()
+        .border_color(pal.border)
+        .bg(pal.panel)
+        .shadow_xs()
+        .gap_2()
+        .child(
+            h_flex()
+                .w_full()
+                .min_w_0()
+                .items_center()
+                .gap_2()
+                .child(div().truncate().text_subheading().child(title))
+                .child(
+                    div()
+                        .flex_none()
+                        .text_caption()
+                        .text_color(pal.text_muted)
+                        .child(vid_pid),
+                )
+                .child(
+                    div()
+                        .ml_auto()
+                        .flex_none()
+                        .text_caption()
+                        .text_color(pal.text_muted)
+                        .child(usage),
+                ),
+        )
+        .child(
+            h_flex()
+                .w_full()
+                .flex_wrap()
+                .gap_2()
+                .children(slots),
+        )
+}
+
+fn receiver_slot(
+    state: &AppState,
+    receiver_index: usize,
+    slot: &ReceiverSlot,
+    _view: gpui::Entity<AppView>,
+    pal: Palette,
+) -> impl IntoElement {
+    let number = slot.slot;
+    let label = tr!("device.receiver_slot_number", number => number.to_string());
+    let occupant_name = match &slot.occupant {
+        SlotOccupant::Empty => tr!("receivers.empty_slot").to_string(),
+        _ => slot.occupant.display_name(state.devices()).to_string(),
+    };
+    let record_key = match &slot.occupant {
+        SlotOccupant::Device {
+            record_key: Some(key),
+            ..
+        } => Some(key.clone()),
+        SlotOccupant::OldPairing { record_key, .. } => Some(record_key.clone()),
+        _ => None,
+    };
+    let chip = BaseButton::new((
+        ElementId::from("receiver-slot"),
+        format!("{receiver_index}-{number}"),
+    ))
+    .debug_selector(move || format!("receiver-slot-{receiver_index}-{number}"))
+    .px_2()
+    .py_1()
+    .rounded(pal.control_radius)
+    .border_1()
+    .border_color(pal.border)
+    .bg(pal.muted)
+    .text_caption()
+    .child(format!("{label}: {occupant_name}"));
+    match record_key {
+        Some(record_key) if !matches!(slot.occupant, SlotOccupant::Empty) => chip
+            .cursor_pointer()
+            .hover(move |style| style.border_color(rgb(theme::ACCENT_BLUE)))
+            .on_click(move |_, _, cx| {
+                cx.stop_propagation();
+                select_record_by_key(cx, &record_key);
+            })
+            .into_any_element(),
+        _ => chip.into_any_element(),
+    }
+}
+
+fn audio_row(name: String, subtitle: String, position: usize, pal: Palette) -> impl IntoElement {
+    v_flex()
+        .debug_selector(move || format!("home-list-row-{position}"))
+        .w_full()
+        .px_4()
+        .py_3()
+        .rounded(pal.card_radius)
+        .border_1()
+        .border_color(pal.border)
+        .bg(pal.panel)
+        .shadow_xs()
+        .gap_1()
+        .child(div().truncate().text_subheading().child(name))
+        .child(
+            div()
+                .truncate()
+                .text_caption()
+                .text_color(pal.text_muted)
+                .child(subtitle),
+        )
 }
 
 fn device_accessibility_description(
