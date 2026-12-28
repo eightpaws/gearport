@@ -1203,11 +1203,14 @@ pub fn rollback_sandbox(dir: &Path) -> Result<RollbackReport, SandboxError> {
             });
         }
     }
-    state.status = "rolled_back".into();
+    // Сбойный откат не помечается `rolled_back`: откат не завершён, и
+    // повторный вызов обязан пробовать снова, а не молчать успехом.
+    let status = if ok { "rolled_back" } else { "partial" };
+    status.clone_into(&mut state.status);
     write_state(&sandbox, &state)?;
     // Журнал отката синхронизируется, если он есть (песочницы до WP7
     // могут не иметь `manifest.json`).
-    crate::rollback_manifest::sync_status(&sandbox, "rolled_back")?;
+    crate::rollback_manifest::sync_status(&sandbox, status)?;
     Ok(RollbackReport {
         kind: "gearport-sandbox-rollback-report",
         schema_version: PLAN_SCHEMA_VERSION,
@@ -1681,6 +1684,34 @@ mod tests {
             serde_json::from_slice(&fs::read(state_path(&sandbox)).expect("прочитать"))
                 .expect("десериализовать");
         assert_eq!(state.status, "rolled_back");
+    }
+
+    #[test]
+    fn failed_rollback_keeps_partial_status() {
+        let (plan_file, sandbox, _root) = demo_paths("rollback-failed");
+        fs::create_dir_all(sandbox.join("profiles/main")).expect("каталог");
+        fs::write(
+            sandbox.join("profiles/main/profile.json"),
+            "{\"old\": true}\n",
+        )
+        .expect("старый файл");
+        write_demo_plan(&plan_file);
+        apply_sandbox(&plan_file, &sandbox, &fresh_options()).expect("apply");
+        // Ломаем бэкапы: откат не сможет восстановить существовавшую цель.
+        fs::remove_dir_all(sandbox.join(SANDBOX_SUBDIR).join(BACKUPS_SUBDIR))
+            .expect("удалить бэкапы");
+        let report = rollback_sandbox(&sandbox).expect("rollback");
+        assert!(!report.ok, "откат без бэкапа обязан быть сбойным");
+        assert_eq!(report.exit_code(), 6);
+        let state: StateFile =
+            serde_json::from_slice(&fs::read(state_path(&sandbox)).expect("прочитать"))
+                .expect("десериализовать");
+        assert_eq!(
+            state.status, "partial",
+            "сбойный откат не имеет права стать rolled_back"
+        );
+        let manifest = crate::rollback_manifest::read_manifest(&sandbox).expect("журнал");
+        assert_eq!(manifest.status, crate::rollback_manifest::STATUS_PARTIAL);
     }
 
     #[test]

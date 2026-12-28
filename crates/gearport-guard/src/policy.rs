@@ -48,15 +48,22 @@ pub fn default_policy(deny_device_ids: &[String]) -> Result<Vec<PolicyValue>, Bl
             dword: 1,
         },
     ];
-    // §5: разрешённые HWID — по одному значению на строку в подразделе.
+    // §5: `DenyDeviceIDs = 1` включает механизм, а каждый запрещённый HWID
+    // кладётся отдельным значением в подраздел `DenyDeviceIDs`.
     if !deny_device_ids.is_empty() {
         values.push(PolicyValue {
-            key:
-                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions\DenyDeviceIDs"
-                    .into(),
+            key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions".into(),
             name: "DenyDeviceIDs".into(),
             dword: 1,
         });
+        for id in deny_device_ids {
+            values.push(PolicyValue {
+                key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions\DenyDeviceIDs"
+                    .into(),
+                name: id.clone(),
+                dword: 1,
+            });
+        }
     }
     Ok(values)
 }
@@ -135,6 +142,32 @@ mod tests {
         // Без deny-списка подраздел `DenyDeviceIDs` не появляется.
         let no_deny = default_policy(&[]).expect("empty deny list");
         assert!(!no_deny.iter().any(|v| v.name == "DenyDeviceIDs"));
+    }
+
+    /// §5: содержимое `deny_device_ids` кодируется в политику - механизм
+    /// включается значением `DenyDeviceIDs = 1` в `Restrictions`, а каждый
+    /// HWID ложится отдельным значением в подраздел `DenyDeviceIDs`.
+    #[test]
+    fn default_policy_encodes_each_denied_hwid() {
+        let deny = vec![
+            "USB\\VID_1037&PID_5000".to_string(),
+            "USB\\VID_0483&PID_1234".to_string(),
+        ];
+        let policy = default_policy(&deny).expect("foreign HWIDs allowed");
+        let switch = policy
+            .iter()
+            .find(|v| v.name == "DenyDeviceIDs" && v.key.ends_with(r"\DeviceInstall\Restrictions"))
+            .expect("DenyDeviceIDs switch under Restrictions");
+        assert_eq!(switch.dword, 1);
+        let subkey = policy
+            .iter()
+            .filter(|v| {
+                v.key
+                    .ends_with(r"\DeviceInstall\Restrictions\DenyDeviceIDs")
+            })
+            .map(|v| (v.name.as_str(), v.dword))
+            .collect::<Vec<_>>();
+        assert_eq!(subkey, vec![(deny[0].as_str(), 1), (deny[1].as_str(), 1)]);
     }
 
     /// `DenyDeviceIDs` с Logitech HWID — ошибка на уровне политики.

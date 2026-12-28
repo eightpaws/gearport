@@ -28,7 +28,8 @@ use serde::Serialize;
 use serde_json::json;
 
 use openlogi_hid::{
-    ReceiverBrand, ReceiverDescriptor, ReceiverFamily, ReceiverSlot, find_receiver,
+    BackendError, NodeInfo, ReceiverBrand, ReceiverDescriptor, ReceiverFamily, ReceiverSlot,
+    find_receiver,
     host::backend,
     host_lock::RECEIVER_REGISTER_TIMEOUT,
     host_lock::lock_receiver_registers,
@@ -304,9 +305,28 @@ struct ReceiverReport {
     slots: Vec<ReceiverSlot>,
 }
 
+/// Outcome of opening one HID++ node during receiver discovery: an open
+/// failure on one receiver skips that node (with a diagnostic) instead of
+/// aborting discovery for the receivers that do open.
+fn skip_open_failure<T>(node: &NodeInfo, result: Result<Option<T>, BackendError>) -> Option<T> {
+    match result {
+        Ok(channel) => channel,
+        Err(error) => {
+            eprintln!(
+                "receiver {} ({}) : open failed: {error}",
+                node.name,
+                hex_id(node.product_id)
+            );
+            None
+        }
+    }
+}
+
 /// Enumerate the host's HID nodes, keep the ones the registry names as
-/// receivers, and read each one's slot table. A node whose registers another
-/// OpenLogi process still holds is passed over rather than read into.
+/// receivers, and read each one's slot table. A node that cannot be opened
+/// or whose registers another OpenLogi process still holds is passed over
+/// rather than aborting the whole discovery: the remaining receivers still
+/// produce a partial result.
 async fn discover_receivers() -> Result<Vec<ReceiverReport>> {
     let backend = backend();
     let mut out = Vec::new();
@@ -314,7 +334,7 @@ async fn discover_receivers() -> Result<Vec<ReceiverReport>> {
         let Some(descriptor) = find_receiver(node.vendor_id, node.product_id) else {
             continue;
         };
-        let Some(channel) = backend.open_hidpp(&node).await? else {
+        let Some(channel) = skip_open_failure(&node, backend.open_hidpp(&node).await) else {
             continue;
         };
         let Some(_registers) = lock_receiver_registers(&node.id, RECEIVER_REGISTER_TIMEOUT).await
@@ -804,6 +824,27 @@ mod tests {
             let label = brand_label(descriptor.brand);
             assert!(matches!(label, "bolt" | "unifying" | "nano" | "lightspeed"));
         }
+    }
+
+    #[test]
+    fn a_receiver_that_fails_to_open_is_skipped_not_fatal() {
+        let node = NodeInfo {
+            id: openlogi_hid::NodeId::from("rec-1".to_owned()),
+            vendor_id: 0x046d,
+            product_id: 0xc548,
+            usage_page: 0xff00,
+            usage_id: 0x0002,
+            name: "Logi Bolt Receiver".to_string(),
+            manufacturer: Some("Logitech".to_string()),
+            serial_number: None,
+        };
+        assert_eq!(
+            skip_open_failure::<u32>(&node, Err(BackendError::Disconnected)),
+            None,
+            "ошибка открытия одного узла пропускается, а не обрывает поиск"
+        );
+        assert_eq!(skip_open_failure::<u32>(&node, Ok(None)), None);
+        assert_eq!(skip_open_failure(&node, Ok(Some(7))), Some(7));
     }
 
     #[test]
