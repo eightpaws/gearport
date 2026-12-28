@@ -113,11 +113,16 @@ pub(crate) fn project_private_fields(
     let mut out = object;
     for field in fields {
         if let Some(entry) = out.get_mut(*field) {
-            *entry = if policy == SerialPolicy::Redact {
-                json!(REDACTED)
+            if policy == SerialPolicy::Redact {
+                // `devinfo-contract.md` §4: the marker replaces a value,
+                // and `null` means "no data" — an absent field stays null
+                // even under redaction (same rule `mask_serial` applies).
+                if !entry.is_null() {
+                    *entry = json!(REDACTED);
+                }
             } else {
-                serde_json::Value::Null
-            };
+                *entry = serde_json::Value::Null;
+            }
         }
     }
     serde_json::Value::Object(out)
@@ -1214,6 +1219,20 @@ mod tests {
         assert_eq!(section["cameras"][0]["serial"], REDACTED);
         assert_eq!(section["microphones"][0]["device_path"], REDACTED);
         assert_eq!(section["headsets"][0]["device_path"], REDACTED);
+    }
+
+    #[test]
+    fn redaction_keeps_absent_private_fields_null_not_marked() {
+        // `devinfo-contract.md` §4: `null` = «данных нет», and the marker
+        // is only for a value that exists. A device without a serial must
+        // not be presented as one hidden by redaction.
+        let mut value = serde_json::to_value(camera_info()).expect("camera serializes");
+        value["serial"] = serde_json::Value::Null;
+        value["usb_link"] = serde_json::Value::Null;
+        let redacted = project_private_fields(value, CAMERA_PRIVATE_FIELDS, SerialPolicy::Redact);
+        assert_eq!(redacted["serial"], serde_json::Value::Null);
+        // The marker never touches fields outside the contract's list.
+        assert_eq!(redacted["usb_link"], serde_json::Value::Null);
     }
 
     #[test]
