@@ -1,7 +1,14 @@
 # G502 X через C547: чек-лист живой ручной проверки
 
 Статус: WP4, 28.12.2026. Ветка `wave6/w6`,
-worktree `D:\work\gearport-wt\w6`.
+worktree `D:\work\gearport-wt\w6`. Фаза `72h-C-w7b` (28.12.2026,
+`wave10/w7`): строки вывода `0x8110`/`select_named_device`/
+`spy stopped, onboard mode restored`/`no online HID++ device found`/
+`reading hardware directly`/`DPI round-trip OK` сверены с кодом
+(`cmd/diag/*.rs`, `cmd/list.rs`, `cmd/devices.rs`) — противоречий нет;
+`stock_dpi_presets` G502_X = `[800, 1200, 1600, 2400, 3200]`,
+`model_keys ["0409f", "1409f"]`, 11 слотов — подтверждено
+`openlogi-core/src/binding/gaming.rs`.
 
 Цель: пошаговая ручная проверка G502 X LIGHTSPEED
 (`046d:409f`) через приёмник Logitech Lightspeed

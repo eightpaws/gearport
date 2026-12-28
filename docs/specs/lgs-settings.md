@@ -41,8 +41,20 @@ HKCU\Software\Logitech. Все данные лежат в одном катал�
 
 ### 1.3 Прочее
 
-Проверено: HKCU\Software\Logitech содержит только ветку Logitech Gaming
-Software. Отдельного "Gaming" ключа нет.
+`reg query HKCU\Software\Logitech` (28.12.2026, перепроверено) даёт ПЯТЬ
+подветок: `DriverInstaller`, `Gaming Profile 7 Updater`,
+`Gaming Software 7 Updater`, `LGHUB`, `Logitech Gaming Software`.
+Отдельного чистого "Gaming" ключа нет. `LGHUB` — ветка G HUB
+(отдельный продукт), для LGS-импорта не используется.
+
+### 1.4 HKLM Uninstall
+
+`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Logitech
+Gaming Software` существует (не `<GUID>`):
+`DisplayName = Logitech Gaming Software 9.04`,
+`DisplayVersion = 9.04.49`, `Publisher = Logitech Inc.`,
+`UninstallString = ...uninstallhlpr.exe ...`. Годен как признак
+установки для `detect`.
 
 ## 2. Каталог пользователя (главное)
 
@@ -101,7 +113,8 @@ Software. Отдельного "Gaming" ключа нет.
     </profile>
 
 Ключевые для импорта атрибуты: `shiftstate` (1=норм, 2=G-сдвиг, 3=доп. сдвиг),
-`contextid` (G1..G27 клавиши, Button1..9 мыши), `macroguid` -> ссылка на
+`contextid` (в живом профиле `{09D92D75-…}.xml` — `G1..G29` и
+`Button1..Button9`; перепроверено 28.12.2026), `macroguid` -> ссылка на
 макрос; по `devicecategory`/`devicemodel` определяется тип устройства
 (Logitech.Gaming.Mouse.G600 и т.д.).
 
@@ -121,17 +134,19 @@ Software. Отдельного "Gaming" ключа нет.
 ### 2.3 Рядом, но НЕ LGS
 
 - `%APPDATA%\Logitech\WEB` - пуст (нет roam-данных LGS).
-- `%LOCALAPPDATA%\Logitech\GHUB` - каталог G HUB (отдельный продукт) пуст.
-  Конфигурация G HUB не в зоне LGS.
+- `%LOCALAPPDATA%\Logitech\` содержит ТОЛЬКО каталог `Logitech
+  Gaming Software` (проверено 28.12.2026): подкаталога `GHUB` нет.
+  Данные G HUB лежат в `%LOCALAPPDATA%\LGHUB` (отдельный продукт:
+  `settings.db`, `privacy_settings.db`, `integrations\`, ...), не
+  пуст и не в зоне LGS.
 - `C:\Program Files\Logitech Gaming Software\` - ресурсы установки:
   `Applets\` (LCD-плагины), `ArxApplets\` (игровые интеграции), `SDK\`,
   `LU_1\` (локали апдейтера, LUpdate*.xml), `Drivers\`, `FWUpdate\`,
   `Resources\` (изображения устройств). Только чтение, не данные пользователя;
   для импорта не нужны. `LU_1` - служебный каталог апдейтера, как пример
   "прошивка/апдейтер" ресурса.
-- HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\<GUID> для LGS
-  среди обычных ключей не обнаружен (проверка по списку установки - не найдена
-  в доступных ветках).
+- HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\
+  `Logitech Gaming Software` - существует, см. §1.4 (версия 9.04.49).
 
 ## 3. Белый список для будущего импорта
 
