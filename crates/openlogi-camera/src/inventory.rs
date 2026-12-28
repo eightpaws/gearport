@@ -103,7 +103,9 @@ pub struct AudioEndpointInfo {
     pub is_default: bool,
     pub volume_pct: Option<u8>,
     pub muted: Option<bool>,
-    /// PnP instance id of the endpoint, when the property store reports it.
+    /// PnP instance id of the endpoint: the device store's `InstanceId`
+    /// when it reports one, else the audio engine's instance-path property
+    /// with its `{<node>}.` index prefix stripped.
     pub device_path: Option<String>,
     pub class: String,
 }
@@ -214,6 +216,31 @@ fn parse_usb_ids(text: &str) -> Option<(u16, u16)> {
     Some((vendor, product))
 }
 
+/// Strip the `{<node>}.` index prefix the audio engine's device-instance
+/// property carries (`{1}.USB\VID_046D&...` → `USB\VID_046D&...`).
+///
+/// Only a leading `{digits}.` is removed; any other shape — no prefix, a
+/// brace block somewhere inside, non-digit text — passes through untouched.
+fn strip_audio_index_prefix(path: &str) -> &str {
+    // The prefix must open with `{`; anything else passes through untouched.
+    let Some(head) = path.strip_prefix('{') else {
+        return path;
+    };
+    match head.split_once('}') {
+        Some((digits, tail)) => {
+            if !digits.is_empty()
+                && digits.bytes().all(|b| b.is_ascii_digit())
+                && tail.starts_with('.')
+            {
+                &tail[1..]
+            } else {
+                path
+            }
+        }
+        None => path,
+    }
+}
+
 fn parse_hex_marker(haystack: &str, marker: &str) -> Option<u16> {
     let start = haystack.find(marker)? + marker.len();
     let digits = haystack.get(start..start + 4)?;
@@ -322,6 +349,18 @@ mod win {
     const CLSID_MM_DEVICE_ENUMERATOR: GUID =
         GUID::from_u128(0xbcde0395_e52f_467c_8e3d_c4579291692e);
 
+    /// The audio engine's device-instance property — `{B3F8FA53-0004-438E-
+    /// 9003-51A46E139BFC}`, pid 2 (the public `PKEY_Device_InstancePath`
+    /// namespace). It carries the endpoint's PnP instance path with a
+    /// `{<node>}.` index prefix; MMDevice's own property store does not
+    /// expose `PKEY_Device_InstanceId` (it reads back `VT_EMPTY`), so this is
+    /// the fallback that fills `device_path`. Not a named constant in the
+    /// `windows` crate.
+    const AUDIO_ENGINE_INSTANCE_PATH: PROPERTYKEY = PROPERTYKEY {
+        fmtid: GUID::from_u128(0xb3f8fa53_0004_438e_9003_51a46e139bfc),
+        pid: 2,
+    };
+
     /// Enumerate every present endpoint on `direction` (capture or render),
     /// reading friendly name, state, default flag, volume and mute.
     pub(super) fn audio_endpoints(direction: AudioDirection) -> Vec<AudioEndpointInfo> {
@@ -395,7 +434,16 @@ mod win {
     ) -> Option<AudioEndpointInfo> {
         let id = device_id(device)?;
         let name = property(device, &PKEY_Device_FriendlyName).unwrap_or_default();
-        let device_path = property(device, &PKEY_Device_InstanceId).filter(|p| !p.is_empty());
+        // MMDevice's own store does not expose `PKEY_Device_InstanceId`
+        // (it reads back `VT_EMPTY` on current Windows); the audio engine's
+        // instance-path property is the fallback, stripped of its `{<node>}.`
+        // index prefix so the value stays a plain device instance id.
+        let device_path = property(device, &PKEY_Device_InstanceId)
+            .or_else(|| {
+                property(device, &AUDIO_ENGINE_INSTANCE_PATH)
+                    .map(|path| super::strip_audio_index_prefix(&path).to_string())
+            })
+            .filter(|path| !path.is_empty());
         // SAFETY: getter on a live endpoint device.
         let state = unsafe { device.GetState() }
             .map_or(super::AudioState::Unknown, |state| state_from_bits(state.0));
@@ -506,6 +554,63 @@ mod win {
             .filter(|path| parse_usb_ids(path).is_some())
             .collect()
     }
+
+    /// Diagnostic probe (read-only): for every capture endpoint, print its
+    /// id, state, and what the property store actually returns for
+    /// `PKEY_Device_FriendlyName`, `PKEY_Device_InstanceId` and the audio
+    /// engine's instance path. Used to ground-truth the `device_path` shape
+    /// of the inventory on a live host. Only the ignored probe test calls
+    /// it.
+    #[cfg(test)]
+    pub(super) fn probe_capture_endpoints() {
+        use windows::Win32::Devices::FunctionDiscovery::{
+            PKEY_Device_FriendlyName, PKEY_Device_InstanceId,
+        };
+        use windows::Win32::Media::Audio::{DEVICE_STATE, DEVICE_STATEMASK_ALL, eCapture};
+        let _com = ComApartment::enter();
+        let Some(enumerator) = enumerator() else {
+            println!("probe: no enumerator");
+            return;
+        };
+        // SAFETY: capture-flow enumeration on a live enumerator in this apartment.
+        let Ok(collection) = (unsafe {
+            enumerator.EnumAudioEndpoints(eCapture, DEVICE_STATE(DEVICE_STATEMASK_ALL))
+        }) else {
+            println!("probe: EnumAudioEndpoints failed");
+            return;
+        };
+        // SAFETY: live collection.
+        let count = unsafe { collection.GetCount() }.unwrap_or(0);
+        println!("probe: {count} capture endpoints");
+        for index in 0..count {
+            // SAFETY: index below count.
+            let Ok(device) = (unsafe { collection.Item(index) }) else {
+                continue;
+            };
+            // SAFETY: getter on a live device.
+            let id = device_id(&device).unwrap_or_else(|| "<no id>".into());
+            // SAFETY: getter on a live device.
+            let state = unsafe { device.GetState() }.map_or(0xffff_ffff, |s| s.0);
+            // SAFETY: read-only store on a live device.
+            let store = match unsafe { device.OpenPropertyStore(STGM_READ) } {
+                Ok(store) => store,
+                Err(error) => {
+                    println!("probe: {id} state={state:#x} OpenPropertyStore failed: {error}");
+                    continue;
+                }
+            };
+            // SAFETY: read-only store.
+            let friendly = unsafe { store.GetValue(&PKEY_Device_FriendlyName) };
+            // SAFETY: read-only store.
+            let instance = unsafe { store.GetValue(&PKEY_Device_InstanceId) };
+            // SAFETY: read-only store.
+            let instance_path = unsafe { store.GetValue(&AUDIO_ENGINE_INSTANCE_PATH) };
+            println!(
+                "probe: {id} state={state:#x} friendly={friendly:?} instance={instance:?} \
+                 instance_path={instance_path:?}"
+            );
+        }
+    }
 }
 
 #[cfg(test)]
@@ -597,6 +702,54 @@ mod tests {
             kind_for(AudioDirection::Capture, "Гарнитура (USB Audio)"),
             AudioKind::Headset
         );
+    }
+
+    #[test]
+    fn strips_only_the_audio_engine_index_prefix() {
+        assert_eq!(
+            strip_audio_index_prefix(r"{1}.USB\VID_046D&PID_081B&MI_02\7&17733897&0&0002"),
+            r"USB\VID_046D&PID_081B&MI_02\7&17733897&0&0002"
+        );
+        assert_eq!(
+            strip_audio_index_prefix(r"{12}.HDAUDIO\FUNC_01&VEN_10EC&DEV_0269"),
+            r"HDAUDIO\FUNC_01&VEN_10EC&DEV_0269"
+        );
+        // The stripped C310 value still parses as the device's USB ids.
+        assert_eq!(
+            parse_usb_ids(strip_audio_index_prefix(
+                r"{1}.USB\VID_046D&PID_081B&MI_02\7&17733897&0&0002"
+            )),
+            Some((0x046d, 0x081b))
+        );
+        // Bare paths pass through; no prefix, no dot, and non-digit prefixes
+        // are all left alone.
+        assert_eq!(
+            strip_audio_index_prefix(r"USB\VID_046D&PID_081B\6&298A40CB&0&0000"),
+            r"USB\VID_046D&PID_081B\6&298A40CB&0&0000"
+        );
+        assert_eq!(strip_audio_index_prefix(r"{1}USB\X"), r"{1}USB\X");
+        assert_eq!(strip_audio_index_prefix(r"{1x}.USB\X"), r"{1x}.USB\X");
+        assert_eq!(strip_audio_index_prefix(r"USB\VID_{2}"), r"USB\VID_{2}");
+        assert_eq!(strip_audio_index_prefix("NOBRACE"), "NOBRACE");
+    }
+
+    /// Live-host invariant of the fallback: a reported instance path is a
+    /// bare device id, never the raw `{<node>}.…` audio-engine value and
+    /// never empty. Endpoints without any path (no store property on this
+    /// host) stay `None` and are skipped.
+    #[test]
+    #[cfg(target_os = "windows")]
+    fn reported_device_paths_are_bare_instance_ids() {
+        for endpoint in list_microphones() {
+            let Some(path) = &endpoint.device_path else {
+                continue;
+            };
+            assert!(!path.starts_with('{'), "index prefix leaked into {path}");
+            assert!(
+                path.contains('\\') || path.contains('/'),
+                "{path} is not a device instance path"
+            );
+        }
     }
 
     #[test]
@@ -693,5 +846,16 @@ mod tests {
         })
         .join()
         .expect("repeated enumeration completed on a bare thread");
+    }
+
+    /// Diagnostic probe: print what the property store of every capture
+    /// endpoint actually returns, to ground-truth `device_path` on a live
+    /// host. Run with `cargo test -p openlogi-camera -- --ignored
+    /// --nocapture`; no assertion, output only.
+    #[test]
+    #[cfg(target_os = "windows")]
+    #[ignore = "diagnostic probe; run with --ignored --nocapture on a live host"]
+    fn probe_capture_endpoint_property_stores() {
+        win::probe_capture_endpoints();
     }
 }
