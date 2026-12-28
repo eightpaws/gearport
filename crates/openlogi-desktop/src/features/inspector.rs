@@ -1,0 +1,691 @@
+//! Read-only device inspector sidebar.
+//!
+//! The "x-ray" of the selected device: identity, connection, measured
+//! capabilities, receiver slots, and the host `camera_audio` lists. Everything
+//! comes from the agent snapshot already projected into [`AppState`]
+//! (`DeviceRecord`, `receivers`, `camera_audio`) or the host camera/audio
+//! inventory; this module never touches HID and never writes configuration.
+
+use gpui::{
+    Context, InteractiveElement as _, IntoElement, ParentElement, SharedString, Styled, div,
+    prelude::FluentBuilder as _, px,
+};
+use gpui_kit::base::Button as BaseButton;
+use gpui_kit::component::{h_flex, scroll::ScrollableElement as _, v_flex};
+use openlogi_core::device::{BatteryInfo, Capabilities, DeviceKind};
+use openlogi_core::hid::{DeviceRoute, LOGITECH_VENDOR_ID, ReceiverBrand};
+
+use crate::app::AppView;
+use crate::state::{AppState, DeviceRecord, ReceiverSlots, SlotOccupant};
+use crate::ui::theme::{self, Palette, Typography as _};
+
+/// Width of the inspector sidebar, matching the binding inspector column.
+pub(crate) const INSPECTOR_W: f32 = 328.;
+
+/// One receiver slot row in the inspector.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct InspectorSlot {
+    /// Slot number the receiver reports.
+    pub number: u8,
+    /// Card name or receiver-reported name, empty for an empty slot.
+    pub name: String,
+    /// Whether the slot is occupied.
+    pub occupied: bool,
+}
+
+/// Everything the inspector renders for the selected device, built once per
+/// frame from the shared state without any device I/O.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct InspectorData {
+    /// User-facing device name, or `None` when nothing is selected.
+    pub name: Option<String>,
+    /// Hardware model name, when a device is selected.
+    pub model_name: Option<String>,
+    /// Kind label key, rendered through `kind_label`.
+    pub kind: Option<DeviceKind>,
+    /// `046d:xxxx` identity, when any transport id is known.
+    pub vid_pid: Option<String>,
+    /// How the device is reached ("Bolt receiver · Slot 4", "UVC", ...).
+    pub source: Option<String>,
+    /// Masked serial, `None` when the snapshot carries none.
+    pub serial: Option<String>,
+    /// Firmware version when the snapshot carries one. The current device
+    /// inventory has no firmware field, so this is `None` and renders as
+    /// "no data" rather than a fabricated version.
+    pub firmware: Option<String>,
+    /// Battery reading, when the device reports one.
+    pub battery: Option<String>,
+    /// Channel state label ("Online" / "Offline").
+    pub channel: Option<String>,
+    /// Measured HID++ capabilities as stable feature names.
+    pub capabilities: Vec<&'static str>,
+    /// Slots of the receiver the selected device is paired to.
+    pub slots: Vec<InspectorSlot>,
+    /// Host cameras as `(name, occupied)` pairs (always present when listed).
+    pub cameras: Vec<String>,
+    /// Host capture endpoints (microphones and headset microphones).
+    pub microphones: Vec<String>,
+    /// Recognized Logitech gaming headsets attached to the host.
+    pub headsets: Vec<String>,
+}
+
+impl InspectorData {
+    /// Project the selected device and host lists from `state`.
+    #[must_use]
+    pub(crate) fn from_state(state: &AppState) -> Self {
+        let Some(record) = state.current_record() else {
+            return Self {
+                cameras: camera_names(state),
+                microphones: microphone_names(state),
+                headsets: headset_names(state),
+                ..Self::default()
+            };
+        };
+        let firmware = None;
+        Self {
+            name: Some(record.display_name.clone()),
+            model_name: Some(record.model_name.clone()),
+            kind: Some(record.kind),
+            vid_pid: vid_pid(record),
+            source: Some(source_label(record)),
+            serial: record.serial_number.as_deref().map(mask_serial),
+            firmware,
+            battery: record.battery.as_ref().map(battery_label),
+            channel: Some(if record.is_online() {
+                tr!("inspector.channel_online").to_string()
+            } else {
+                tr!("inspector.channel_offline").to_string()
+            }),
+            capabilities: record
+                .capabilities
+                .as_ref()
+                .map_or_else(Vec::new, capability_names),
+            slots: receiver_slots(state, record)
+                .map_or_else(Vec::new, |receiver| slots_of(receiver, state)),
+            cameras: camera_names(state),
+            microphones: microphone_names(state),
+            headsets: headset_names(state),
+        }
+    }
+
+    /// Whether a device is selected at all.
+    #[must_use]
+    pub(crate) fn has_device(&self) -> bool {
+        self.name.is_some()
+    }
+}
+
+/// `046d:xxxx` for the device, from its route, wireless PID, or model info.
+fn vid_pid(record: &DeviceRecord) -> Option<String> {
+    let format = |pid: u16| format!("{LOGITECH_VENDOR_ID:04x}:{pid:04x}");
+    match record.route.as_ref() {
+        Some(DeviceRoute::Direct {
+            vendor_id,
+            product_id,
+        })
+        | Some(DeviceRoute::RawHid {
+            vendor_id,
+            product_id,
+            ..
+        }) => Some(format!("{vendor_id:04x}:{product_id:04x}")),
+        Some(DeviceRoute::Bolt { .. } | DeviceRoute::Unifying { .. }) => record.wpid.map(format),
+        None => {
+            if record.kind == DeviceKind::Camera {
+                // Cameras carry their USB product id in the model key (the
+                // registry's 4-hex pid); the vendor is Logitech.
+                u16::from_str_radix(&record.model_key, 16)
+                    .ok()
+                    .map(format)
+            } else {
+                record.wpid.or_else(|| {
+                    record
+                        .model_info
+                        .as_ref()
+                        .and_then(|info| info.model_ids.iter().copied().find(|pid| *pid != 0))
+                }).map(format)
+            }
+        }
+    }
+}
+
+/// How the device is reached, in the words the rest of the UI uses.
+fn source_label(record: &DeviceRecord) -> String {
+    if record.kind == DeviceKind::Camera {
+        return "UVC".to_string();
+    }
+    let route = route_label(record);
+    let route = match receiver_slot(record) {
+        Some(slot) => format!(
+            "{route} · {}",
+            tr!("device.receiver_slot_number", number => slot.to_string())
+        ),
+        None => route,
+    };
+    match record.driver_id.as_deref() {
+        Some(driver) => format!("{route} ({driver})"),
+        None => route,
+    }
+}
+
+fn route_label(record: &DeviceRecord) -> String {
+    match record.route.as_ref() {
+        Some(DeviceRoute::Bolt { .. }) => tr!("device.bolt_receiver").to_string(),
+        Some(DeviceRoute::Unifying { .. }) => match record.receiver_brand {
+            Some(ReceiverBrand::Nano) => tr!("device.nano_receiver").to_string(),
+            Some(ReceiverBrand::Lightspeed) => tr!("device.lightspeed_receiver").to_string(),
+            Some(ReceiverBrand::Bolt | ReceiverBrand::Unifying) | None => {
+                tr!("device.unifying_receiver").to_string()
+            }
+        },
+        Some(DeviceRoute::Direct { .. } | DeviceRoute::RawHid { .. }) => {
+            tr!("device.direct_connection").to_string()
+        }
+        None => tr!("common.unavailable").to_string(),
+    }
+}
+
+fn receiver_slot(record: &DeviceRecord) -> Option<u8> {
+    matches!(
+        record.route,
+        Some(DeviceRoute::Bolt { .. } | DeviceRoute::Unifying { .. })
+    )
+    .then_some(record.slot)
+}
+
+/// Mask a serial: keep only the last four characters. The full serial is a
+/// private field (`devinfo-contract` §4) and never leaves the snapshot.
+fn mask_serial(serial: &str) -> String {
+    let trimmed = serial.trim();
+    let visible: String = trimmed
+        .chars()
+        .rev()
+        .take(4)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    if visible.is_empty() {
+        tr!("inspector.serial_masked").to_string()
+    } else if visible.len() == trimmed.chars().count() {
+        visible
+    } else {
+        format!("…{visible}")
+    }
+}
+
+/// Stable names of the HID++ capabilities the probe measured as present.
+fn capability_names(caps: &Capabilities) -> Vec<&'static str> {
+    let mut names = Vec::new();
+    let mut push = |on: bool, name: &'static str| {
+        if on {
+            names.push(name);
+        }
+    };
+    push(caps.buttons, "buttons");
+    push(caps.pointer, "pointer");
+    push(caps.lighting, "lighting");
+    push(caps.scroll_inversion, "scroll_inversion");
+    push(caps.hires_wheel, "hires_wheel");
+    push(caps.thumbwheel, "thumbwheel");
+    push(caps.haptic_feedback, "haptic_feedback");
+    push(caps.haptic_panel, "haptic_panel");
+    push(caps.dpi_gestures, "dpi_gestures");
+    push(caps.fn_lock, "fn_lock");
+    push(caps.os_layout, "os_layout");
+    push(caps.report_rate, "report_rate");
+    push(caps.backlight, "backlight");
+    push(caps.easy_switch, "easy_switch");
+    push(caps.virtual_thumbwheel, "virtual_thumbwheel");
+    push(caps.pointer_scaling, "pointer_scaling");
+    push(caps.force_sensing, "force_sensing");
+    push(caps.disable_keys, "disable_keys");
+    push(caps.onboard_profiles, "onboard_profiles");
+    push(caps.button_spy, "button_spy");
+    push(caps.sidetone, "sidetone");
+    push(caps.g_keys, "g_keys");
+    push(caps.m_keys, "m_keys");
+    push(caps.macro_record, "macro_record");
+    push(caps.change_host, "change_host");
+    names
+}
+
+/// Battery reading in the vocabulary the inspector shows.
+fn battery_label(battery: &BatteryInfo) -> String {
+    let level = match (battery.percentage, battery.level) {
+        (Some(pct), _) => format!("{pct}%"),
+        (None, level) => match level {
+            openlogi_core::device::BatteryLevel::Critical => "Critical".to_string(),
+            openlogi_core::device::BatteryLevel::Low => "Low".to_string(),
+            openlogi_core::device::BatteryLevel::Good => "Good".to_string(),
+            openlogi_core::device::BatteryLevel::Full => "Full".to_string(),
+            openlogi_core::device::BatteryLevel::Unknown => "Unknown".to_string(),
+        },
+    };
+    match battery.status {
+        openlogi_core::device::BatteryStatus::Charging
+        | openlogi_core::device::BatteryStatus::ChargingSlow
+        | openlogi_core::device::BatteryStatus::Full => {
+            format!("{level} · {}", tr!("inspector.battery_charging"))
+        }
+        _ => level,
+    }
+}
+
+/// The receiver the selected device is paired to, if any.
+fn receiver_slots<'a>(state: &'a AppState, record: &DeviceRecord) -> Option<&'a ReceiverSlots> {
+    let key = record.record_key();
+    state.receivers().iter().find(|receiver| {
+        receiver.slots.iter().any(|slot| match &slot.occupant {
+            SlotOccupant::Empty => false,
+            SlotOccupant::Device { record_key, .. } => record_key.as_deref() == Some(key.as_str()),
+            SlotOccupant::OldPairing { record_key, .. } => record_key == &key,
+        })
+    })
+}
+
+fn slots_of(receiver: &ReceiverSlots, state: &AppState) -> Vec<InspectorSlot> {
+    receiver
+        .slots
+        .iter()
+        .map(|slot| {
+            let occupied = slot.occupant != SlotOccupant::Empty;
+            InspectorSlot {
+                number: slot.slot,
+                name: slot
+                    .occupant
+                    .display_name(state.devices())
+                    .to_string(),
+                occupied,
+            }
+        })
+        .collect()
+}
+
+fn camera_names(state: &AppState) -> Vec<String> {
+    state
+        .devices()
+        .iter()
+        .filter(|record| record.kind == DeviceKind::Camera)
+        .map(|record| record.display_name.clone())
+        .collect()
+}
+
+fn microphone_names(state: &AppState) -> Vec<String> {
+    state
+        .camera_audio()
+        .microphones()
+        .iter()
+        .map(|endpoint| endpoint.name.clone())
+        .collect()
+}
+
+fn headset_names(state: &AppState) -> Vec<String> {
+    state
+        .camera_audio()
+        .headsets()
+        .iter()
+        .map(|headset| headset.name.clone())
+        .collect()
+}
+
+/// The inspector sidebar for the main window's right edge.
+pub(crate) fn inspector_panel(cx: &mut Context<AppView>) -> impl IntoElement {
+    let pal = theme::palette(cx);
+    let data = AppState::try_read(cx).map_or_else(InspectorData::default, InspectorData::from_state);
+    let title = data.name.clone().unwrap_or_else(|| {
+        tr!("inspector.no_device").to_string()
+    });
+
+    v_flex()
+        .debug_selector(|| "device-inspector".into())
+        .id("device-inspector")
+        .w(px(INSPECTOR_W))
+        .h_full()
+        .flex_shrink_0()
+        .border_l_1()
+        .border_color(pal.border)
+        .bg(pal.panel)
+        .child(
+            h_flex()
+                .flex_shrink_0()
+                .w_full()
+                .items_center()
+                .justify_between()
+                .gap_2()
+                .px_3()
+                .py_2()
+                .border_b_1()
+                .border_color(pal.border)
+                .child(
+                    div()
+                        .min_w_0()
+                        .truncate()
+                        .text_subheading()
+                        .child(tr!("inspector.title_for", name => title)),
+                )
+                .child(
+                    BaseButton::new("device-inspector-close")
+                        .debug_selector(|| "device-inspector-close".into())
+                        .accessibility_label(tr!("inspector.hide"))
+                        .text_caption()
+                        .child(tr!("inspector.hide"))
+                        .on_click(|_, _, cx| {
+                            AppState::apply(cx, AppState::toggle_inspector);
+                        }),
+                ),
+        )
+        .child(
+            v_flex()
+                .id("device-inspector-body")
+                .flex_1()
+                .min_h_0()
+                .w_full()
+                .overflow_y_scrollbar()
+                .p_3()
+                .gap_4()
+                .when(!data.has_device(), |column| {
+                    column.child(
+                        div()
+                            .text_body()
+                            .text_color(pal.text_muted)
+                            .child(tr!("inspector.no_device")),
+                    )
+                })
+                .when(data.has_device(), |column| column.child(identity_section(&data, pal)))
+                .when(data.has_device(), |column| column.child(connection_section(&data, pal)))
+                .when(data.has_device(), |column| column.child(capabilities_section(&data, pal)))
+                .when(data.has_device(), |column| column.child(slots_section(&data, pal)))
+                .child(camera_audio_section(&data, pal))
+                .child(raw_hint(pal)),
+        )
+}
+
+fn section(title: SharedString, pal: Palette, rows: impl IntoIterator<Item = (String, String)>) -> impl IntoElement {
+    v_flex()
+        .w_full()
+        .gap_2()
+        .child(
+            div()
+                .text_caption()
+                .text_color(pal.text_muted)
+                .child(title),
+        )
+        .children(rows.into_iter().map(move |(label, value)| {
+            h_flex()
+                .w_full()
+                .items_start()
+                .gap_3()
+                .child(
+                    div()
+                        .w(px(88.))
+                        .flex_shrink_0()
+                        .text_caption()
+                        .text_color(pal.text_muted)
+                        .child(label),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .text_body()
+                        .child(value),
+                )
+        }))
+}
+
+fn identity_section(data: &InspectorData, pal: Palette) -> impl IntoElement {
+    let mut rows = vec![(
+        tr!("inspector.model").to_string(),
+        data.model_name.clone().unwrap_or_default(),
+    )];
+    rows.push((
+        tr!("inspector.kind").to_string(),
+        data.kind.map_or_else(
+            || tr!("inspector.no_data").to_string(),
+            |kind| tr!(kind.translation_key()).to_string(),
+        ),
+    ));
+    rows.push((
+        tr!("inspector.vid_pid").to_string(),
+        data.vid_pid
+            .clone()
+            .unwrap_or_else(|| tr!("inspector.no_data").to_string()),
+    ));
+    rows.push((
+        tr!("inspector.source").to_string(),
+        data.source
+            .clone()
+            .unwrap_or_else(|| tr!("inspector.no_data").to_string()),
+    ));
+    rows.push((
+        tr!("inspector.serial").to_string(),
+        data.serial
+            .clone()
+            .unwrap_or_else(|| tr!("inspector.no_data").to_string()),
+    ));
+    rows.push((
+        tr!("inspector.firmware").to_string(),
+        data.firmware
+            .clone()
+            .unwrap_or_else(|| tr!("inspector.no_data").to_string()),
+    ));
+    section(tr!("inspector.identification"), pal, rows)
+}
+
+fn connection_section(data: &InspectorData, pal: Palette) -> impl IntoElement {
+    let mut rows = vec![(
+        tr!("inspector.transport").to_string(),
+        data.source
+            .clone()
+            .unwrap_or_else(|| tr!("inspector.no_data").to_string()),
+    )];
+    rows.push((
+        tr!("inspector.channel").to_string(),
+        data.channel
+            .clone()
+            .unwrap_or_else(|| tr!("inspector.no_data").to_string()),
+    ));
+    rows.push((
+        tr!("inspector.battery").to_string(),
+        data.battery
+            .clone()
+            .unwrap_or_else(|| tr!("inspector.no_data").to_string()),
+    ));
+    section(tr!("inspector.connection"), pal, rows)
+}
+
+fn capabilities_section(data: &InspectorData, pal: Palette) -> impl IntoElement {
+    let list = if data.capabilities.is_empty() {
+        tr!("inspector.no_data").to_string()
+    } else {
+        data.capabilities.join(", ")
+    };
+    v_flex()
+        .w_full()
+        .gap_2()
+        .child(
+            div()
+                .text_caption()
+                .text_color(pal.text_muted)
+                .child(tr!("inspector.capabilities")),
+        )
+        .child(
+            div()
+                .text_body()
+                .child(list),
+        )
+}
+
+fn slots_section(data: &InspectorData, pal: Palette) -> impl IntoElement {
+    let rows: Vec<(String, String)> = if data.slots.is_empty() {
+        vec![(
+            tr!("inspector.receiver_slots").to_string(),
+            tr!("inspector.no_data").to_string(),
+        )]
+    } else {
+        data.slots
+            .iter()
+            .map(|slot| {
+                let value = if slot.occupied {
+                    slot.name.clone()
+                } else {
+                    tr!("inspector.empty_slot").to_string()
+                };
+                (format!("{} {}", tr!("inspector.slot"), slot.number), value)
+            })
+            .collect()
+    };
+    section(tr!("inspector.receiver_slots"), pal, rows)
+}
+
+fn camera_audio_section(data: &InspectorData, pal: Palette) -> impl IntoElement {
+    let list_or_none = |items: &[String]| {
+        if items.is_empty() {
+            tr!("inspector.none").to_string()
+        } else {
+            items.join(", ")
+        }
+    };
+    section(
+        tr!("inspector.camera_audio"),
+        pal,
+        [
+            (
+                tr!("inspector.cameras").to_string(),
+                list_or_none(&data.cameras),
+            ),
+            (
+                tr!("inspector.microphones").to_string(),
+                list_or_none(&data.microphones),
+            ),
+            (
+                tr!("inspector.headsets").to_string(),
+                list_or_none(&data.headsets),
+            ),
+        ],
+    )
+}
+
+fn raw_hint(pal: Palette) -> impl IntoElement {
+    div()
+        .text_caption()
+        .text_color(pal.text_muted)
+        .child(tr!("inspector.read_only"))
+}
+
+#[cfg(test)]
+mod tests {
+    use openlogi_core::config::Config;
+    use openlogi_core::device::Capabilities;
+
+    use super::{InspectorData, capability_names, mask_serial};
+    use crate::services::assets::AssetResolver;
+    use crate::state::tests::direct_inventory;
+    use crate::state::{AppState, Sources};
+
+    fn no_device_state() -> AppState {
+        let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+        AppState::new(Sources::in_memory(
+            Config::ephemeral(),
+            &AssetResolver::new(),
+            commands,
+        ))
+    }
+
+    #[test]
+    fn no_device_selected_yields_no_name_and_empty_sections() {
+        let data = InspectorData::from_state(&no_device_state());
+        assert!(!data.has_device());
+        assert_eq!(data.name, None);
+        assert!(data.slots.is_empty());
+        assert!(data.capabilities.is_empty());
+        assert!(data.cameras.is_empty());
+        assert!(data.microphones.is_empty());
+        assert!(data.headsets.is_empty());
+    }
+
+    #[test]
+    fn serial_is_masked_to_its_last_four_characters() {
+        assert_eq!(mask_serial("ABC123456789"), "…6789");
+        assert_eq!(mask_serial("1234"), "1234");
+    }
+
+    #[test]
+    fn capability_names_list_only_measured_features() {
+        let caps = Capabilities {
+            buttons: true,
+            pointer: true,
+            sidetone: true,
+            ..Capabilities::default()
+        };
+        assert_eq!(
+            capability_names(&caps),
+            vec!["buttons", "pointer", "sidetone"]
+        );
+    }
+
+    #[test]
+    fn the_selected_device_projects_identity_from_the_snapshot() {
+        let resolver = AssetResolver::new();
+        let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+        let inventory = direct_inventory([0xa3, 0x93, 0xca, 0xe0]);
+        let state = AppState::new(Sources {
+            inventories: std::slice::from_ref(&inventory),
+            ..Sources::in_memory(Config::ephemeral(), &resolver, commands)
+        });
+
+        let data = InspectorData::from_state(&state);
+        assert!(data.has_device());
+        assert!(data.name.is_some());
+        assert_eq!(data.vid_pid.as_deref(), Some("046d:b023"));
+        assert_eq!(data.firmware, None, "the snapshot carries no firmware");
+        assert!(data.slots.is_empty(), "a direct device has no receiver slots");
+        assert!(data.capabilities.contains(&"buttons"));
+        assert!(data.capabilities.contains(&"pointer"));
+        assert!(data.source.is_some());
+        assert!(data.channel.is_some());
+    }
+
+    #[test]
+    fn a_wireless_device_takes_vid_pid_from_the_logitech_vendor_and_wpid() {
+        use openlogi_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
+
+        let resolver = AssetResolver::new();
+        let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+        let inventory = DeviceInventory {
+            receiver: ReceiverInfo {
+                name: "Logi Bolt Receiver".into(),
+                vendor_id: 0x046d,
+                product_id: 0xc548,
+                unique_id: Some("bolt-uid".into()),
+            },
+            paired: vec![PairedDevice {
+                slot: 1,
+                codename: Some("G502 X LS".into()),
+                wpid: Some(0x409f),
+                kind: DeviceKind::Mouse,
+                online: true,
+                battery: None,
+                model_info: None,
+                capabilities: None,
+                settings_revision: 0,
+                hidpp10: true,
+            }],
+        };
+        let state = AppState::new(Sources {
+            inventories: std::slice::from_ref(&inventory),
+            ..Sources::in_memory(Config::ephemeral(), &resolver, commands)
+        });
+
+        let data = InspectorData::from_state(&state);
+        assert_eq!(data.vid_pid.as_deref(), Some("046d:409f"));
+        // The Bolt receiver advertises six pairing slots: one occupied, five
+        // empty ones still rendered.
+        assert_eq!(data.slots.len(), 6);
+        assert_eq!(data.slots[0].number, 1);
+        assert!(data.slots[0].occupied);
+        assert_eq!(data.slots[0].name, "G502 X LS");
+        assert!(data.slots[1..].iter().all(|slot| !slot.occupied));
+        assert!(data.source.is_some());
+    }
+}

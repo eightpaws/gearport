@@ -8,7 +8,7 @@ use gpui_kit::base::Button as BaseButton;
 use gpui_kit::component::{
     Icon, IconName, TitleBar,
     button::{Button, ButtonVariants as _},
-    v_flex,
+    h_flex, v_flex,
 };
 use openlogi_core::binding::GamingButtons;
 use openlogi_core::brand::APP_NAME;
@@ -21,6 +21,7 @@ use crate::features::action_ring::ActionRingPanel;
 use crate::features::audio::AudioPanel;
 use crate::features::camera::controls::{CameraControlsPanel, CameraPanelPart};
 use crate::features::camera::preview::CameraPreview;
+use crate::features::inspector;
 use crate::features::keyboard::disable_keys::DisableKeysPanel;
 use crate::features::keyboard::function_row::FunctionRowView;
 use crate::features::lighting::keyboard_rgb::LightingPanel;
@@ -430,7 +431,11 @@ impl AppView {
             StateEvent::OnboardChanged(key) => {
                 !on_home && self.active_tab == DetailTab::Pointer && is_current(key)
             }
-            StateEvent::CameraChanged => on_home || self.active_tab == DetailTab::Light,
+            StateEvent::CameraChanged => {
+                on_home
+                    || self.active_tab == DetailTab::Light
+                    || AppState::try_read(cx).is_some_and(AppState::show_inspector)
+            }
             // The Home header's Flow button shows Flow's status.
             StateEvent::FlowChanged => on_home,
             // Child entities own these surfaces and subscribe directly. A
@@ -448,6 +453,8 @@ impl AppView {
             | StateEvent::CameraPermissionChanged
             | StateEvent::DiagnosticsChanged
             | StateEvent::LanguageChanged => false,
+            // The inspector sidebar is a root-level panel shown on every route.
+            StateEvent::InspectorChanged => true,
             // App-wide settings render in their own window. The root only
             // cares when a persistence/reload failure opens or closes its
             // fail-closed configuration-error screen.
@@ -828,6 +835,25 @@ impl AppView {
             Some(status::Attention::Reconnecting)
         } else {
             status::Attention::for_status(&status, has_key_bindings)
+        };
+        let inspector_shown = AppState::try_read(cx).is_some_and(AppState::show_inspector);
+        let content_el = if inspector_shown {
+            h_flex()
+                .flex_1()
+                .min_h_0()
+                .w_full()
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .min_h_0()
+                        .w_full()
+                        .child(content_el),
+                )
+                .child(inspector::inspector_panel(cx))
+                .into_any_element()
+        } else {
+            content_el
         };
         root.child(header_el)
             .child(content_el)

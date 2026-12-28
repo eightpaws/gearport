@@ -20,8 +20,8 @@ use openlogi_core::config::{OnboardMemory, ScrollResolution};
 use openlogi_core::device::DeviceKind;
 
 use super::widgets::{
-    Connectivity, agent_live, back_button, bar_action, connection_summary, kind_label,
-    sidebar_action, status_badge, top_bar,
+    Connectivity, agent_live, back_button, bar_action, connection_summary, inspector_button,
+    kind_label, sidebar_action, status_badge, top_bar,
 };
 use super::{AppView, DetailTab};
 use crate::app::menu::open_config_folder;
@@ -91,6 +91,7 @@ pub(super) fn detail_header(
                 .child(name),
         )
         .children(battery)
+        .child(bar_action().child(inspector_button()))
         // Only the exception earns a badge: a device on this page is usually
         // connected, and saying so on every page is noise. A lost agent still
         // reports the device online, so that case has to be named too.

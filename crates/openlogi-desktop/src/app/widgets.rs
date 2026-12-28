@@ -70,6 +70,34 @@ pub(super) fn settings_button() -> impl IntoElement {
         .on_click(|_, _, cx| crate::windows::settings::open(cx))
 }
 
+/// Toggles the read-only device inspector sidebar. The visible label keeps it
+/// discoverable; the tooltip says whether the click shows or hides it.
+pub(super) fn inspector_button() -> impl IntoElement {
+    ToggleInspectorButton
+}
+
+#[derive(IntoElement)]
+struct ToggleInspectorButton;
+
+impl RenderOnce for ToggleInspectorButton {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = AppState::try_read(cx).is_some_and(AppState::show_inspector);
+        let tooltip = if shown {
+            tr!("inspector.hide")
+        } else {
+            tr!("inspector.show")
+        };
+        let label = tr!("inspector.title");
+        control_button("inspector-toggle")
+            .outline()
+            .icon(IconName::Info)
+            .label(label.clone())
+            .tooltip(tooltip)
+            .debug_selector(|| "inspector-toggle".into())
+            .on_click(|_, _, cx| AppState::apply(cx, AppState::toggle_inspector))
+    }
+}
+
 /// Opens the Flow window. Its dot repeats Flow's status — green when the
 /// pointer can cross to a peer, amber when something blocks it — and the
 /// tooltip and accessible label say it in words.

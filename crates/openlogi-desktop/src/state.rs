@@ -44,6 +44,7 @@ pub use load::{
     BacklightLoad, DisableKeysLoad, DpiLoad, EasySwitchLoad, FnLockLoad, ForceSensingLoad,
     OnboardLoad, PointerSpeedLoad, ReportRateLoad, SidetoneLoad, SmartShiftLoad,
 };
+pub(crate) use camera_audio::CameraAudio;
 pub(crate) use receivers::{ReceiverSlot, ReceiverSlots, SlotOccupant};
 
 /// Result of confirming a SmartShift write by reading the value back.
@@ -83,6 +84,7 @@ mod backlight;
 mod bindings;
 pub use bindings::BindingLayer;
 mod camera;
+mod camera_audio;
 mod config;
 mod device_key;
 mod device_session;
@@ -217,6 +219,12 @@ pub struct AppState {
     /// keyboard setting: the keyboard keeps whatever duration was last
     /// written, and switching this writes nothing.
     duration_steps: DurationSteps,
+    /// Whether the main window shows the read-only device inspector panel.
+    /// Presentation only: toggling it writes no configuration.
+    show_inspector: bool,
+    /// Last host enumeration of microphones and headsets for the inspector's
+    /// `camera_audio` section.
+    camera_audio: camera_audio::CameraAudio,
     /// Sender to the IPC client thread. The agent owns the hook and device I/O.
     ipc_commands: mpsc::UnboundedSender<crate::services::ipc::Command>,
     /// Camera-consent poll started by an in-app macOS prompt. The app-state
@@ -328,6 +336,8 @@ impl AppState {
             pointer: PointerState::default(),
             lights: LightSession::default(),
             duration_steps: DurationSteps::Short,
+            show_inspector: false,
+            camera_audio: camera_audio::CameraAudio::default(),
             disable_keys_reads: DisableKeysReads::default(),
             next_disable_keys_request_id: 0,
             ipc_commands,
@@ -614,5 +624,44 @@ impl AppState {
         self.config
             .has_app_override(key, &app.id)
             .then_some(app.display_name.as_str())
+    }
+
+    /// Whether the main window shows the read-only device inspector.
+    #[must_use]
+    pub fn show_inspector(&self) -> bool {
+        self.show_inspector
+    }
+
+    /// Show or hide the inspector. Presentation only: announces
+    /// [`StateEvent::InspectorChanged`] so the root view repaints, and writes
+    /// nothing to configuration.
+    pub fn set_show_inspector(&mut self, show: bool) -> StateEvents {
+        if self.show_inspector == show {
+            return StateEvents::none();
+        }
+        self.show_inspector = show;
+        StateEvent::InspectorChanged.into()
+    }
+
+    /// Flip the inspector's visibility.
+    pub fn toggle_inspector(&mut self) -> StateEvents {
+        self.set_show_inspector(!self.show_inspector)
+    }
+
+    /// Last host enumeration of microphones and headsets for the inspector's
+    /// `camera_audio` section.
+    #[must_use]
+    pub(crate) fn camera_audio(&self) -> &CameraAudio {
+        &self.camera_audio
+    }
+
+    /// Replace the cached host audio inventory. Announces
+    /// [`StateEvent::CameraChanged`] only when the list actually moved.
+    pub(crate) fn set_camera_audio(&mut self, audio: CameraAudio) -> StateEvents {
+        if self.camera_audio == audio {
+            return StateEvents::none();
+        }
+        self.camera_audio = audio;
+        StateEvent::CameraChanged.into()
     }
 }

@@ -2265,3 +2265,58 @@ fn a_gaming_keyboard_gets_no_keys_or_mouse_tabs() {
     assert!(!tabs.contains(&DetailTab::Buttons) && !tabs.contains(&DetailTab::ActionsRing));
     assert!(tabs.contains(&DetailTab::Lighting));
 }
+
+/// The read-only device inspector starts hidden, opens from the header toggle
+/// and closes from its own collapse button, on the route currently shown.
+#[gpui::test]
+fn the_inspector_sidebar_toggles_from_the_header(cx: &mut gpui::TestAppContext) {
+    use gpui::{Modifiers, px, size};
+
+    use crate::services::i18n::LOCALE_LOCK;
+    use crate::state::AppState;
+    use crate::state::tests::direct_inventory;
+
+    let _locale = LOCALE_LOCK.lock().unwrap();
+    let (_view, cx) = open_device_detail(
+        cx,
+        direct_inventory([0xa3, 0x93, 0xca, 0xe0]),
+        openlogi_core::config::Config::ephemeral(),
+    );
+    cx.simulate_resize(size(px(1280.), px(900.)));
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    assert!(
+        cx.debug_bounds("device-inspector").is_none(),
+        "the inspector starts hidden"
+    );
+
+    let toggle = cx
+        .debug_bounds("inspector-toggle")
+        .expect("the header offers the inspector toggle");
+    cx.simulate_click(toggle.center(), Modifiers::none());
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    assert!(
+        cx.update(|_, cx| AppState::try_read(cx).is_some_and(AppState::show_inspector)),
+        "the toggle sets show_inspector"
+    );
+    let panel = cx
+        .debug_bounds("device-inspector")
+        .expect("the toggle shows the inspector");
+    assert!(
+        panel.right() <= px(1280.),
+        "the inspector stays inside the window: {panel:?}"
+    );
+
+    let close = cx
+        .debug_bounds("device-inspector-close")
+        .expect("the inspector offers a collapse control");
+    cx.simulate_click(close.center(), Modifiers::none());
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    assert!(
+        !cx.update(|_, cx| AppState::try_read(cx).is_some_and(AppState::show_inspector)),
+        "the collapse control clears show_inspector"
+    );
+    assert!(
+        cx.debug_bounds("device-inspector").is_none(),
+        "the collapse control hides the inspector"
+    );
+}
