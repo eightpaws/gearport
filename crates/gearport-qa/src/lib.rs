@@ -24,6 +24,11 @@
 
 pub mod differential;
 
+// Randomized (fuzz) fixture/config parser checks: compiled only under
+// `cargo test`, where the fixed-seed runner replays bounded cases.
+#[cfg(test)]
+mod fuzz;
+
 use openlogi_fixture::HidCassette;
 
 /// Repository root, located from this crate's manifest directory.

@@ -21,6 +21,11 @@ openlogi-fixture = { path = "../openlogi-fixture", default-features = false }
 [dev-dependencies]
 proptest = "1.12"
 serde_json.workspace = true
+# The config-parser fuzz property drives the application TOML parser, which
+# lives in `openlogi-core`. Only the pure (no-`fs`) core is needed: the fuzz
+# compares parse verdicts, never touches disk.
+openlogi-core = { path = "../openlogi-core", default-features = false }
+toml.workspace = true
 
 [features]
 # Pure replay contracts: schema types and the cassette replay contract only.

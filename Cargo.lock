@@ -2528,9 +2528,11 @@ dependencies = [
 name = "gearport-qa"
 version = "0.9.0"
 dependencies = [
+ "openlogi-core",
  "openlogi-fixture",
  "proptest",
  "serde_json",
+ "toml 0.8.23",
 ]
 
 [[package]]
