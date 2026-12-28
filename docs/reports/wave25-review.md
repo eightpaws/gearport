@@ -22,14 +22,14 @@ release-doc-draft, `034b5e72` g502-live-check, `343ce0f3`, `90e3f939`.
 `0f7ff614` (wave25: live-audio-verify) добавил `docs/reports/hw-live-devices-priv.json`
 и `docs/reports/hw-live-devices.json`. В **приватном** файле закоммичены:
 
-- серийный номер приёмника `9F136DFE` (строка 260);
+- серийный номер приёмника `<REDACTED_SERIAL>` (строка 260);
 - `unique_id` камеры — полный Windows device-instance-path
   `\\?\usb#vid_046d&pid_081b&mi_00#7&17733897&0&0000#{…}` (строка 82).
 
 В не-приватной версии `unique_id`/`serial` корректно `null` — значит
 маскирование работает, но приватный файл с сырыми значениями попадает
 в git-историю. Это повтор: `2423d76b` (wave24 review) сам требовал
-заменить `9F136DFE` на плейсхолдер (см. `docs/reports/wave4-review.md:184`).
+заменить `<REDACTED_SERIAL>` на плейсхолдер (см. `docs/reports/wave4-review.md:184`).
 `034b5e72` (g502-live-check) дополнительно вкладывает серийник в
 `docs/reports/hw-g502-live-check.md:32`; `hw-live-audio-verify.md:37`
 показывает префикс `unique_id` (усечён — ок).

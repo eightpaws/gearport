@@ -29,7 +29,7 @@ G502 X LS read-only `diag mouse-buttons`, `diag features`,
 
 ```text
 (no agent reachable — reading hardware directly)
-Lightspeed Receiver (9F136DFE, vid=046d pid=c547)
+Lightspeed Receiver (<REDACTED_SERIAL>, vid=046d pid=c547)
   └─ slot 1 ○ G502 X LS (mouse, wpid=409f, battery=—)
 
 Cameras (1 Logitech UVC)

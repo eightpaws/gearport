@@ -224,7 +224,7 @@ WP7.
 ### 5.1 G502 X (G HUB, живой хост)
 
 Железо (по `g502x-live-checklist.md`): G502 X LIGHTSPEED, `wpid 0x409f`,
-ресивер `9F136DFE` слот 1, текущий DPI 1600, батарея ~69%. `settings.db`:
+ресивер `<REDACTED_SERIAL>` слот 1, текущий DPI 1600, батарея ~69%. `settings.db`:
 1 устройство `modelId = g502x_lightspeed` (type `MOUSE`), 1 профиль
 `PROFILE_NAME_DEFAULT`, 27 назначений. Вывод `tools/migrate_plan.py`
 (читается как есть; `serialNumber`/`signature` -

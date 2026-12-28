@@ -34,7 +34,7 @@ DPI и батарея — с ожидаемым результатом кажд�
 
 | Факт | Значение |
 |---|---|
-| Приёмник | `USB\VID_046D&PID_C547`, `LIGHTSPEED Receiver`, `Status OK`, `openlogi list` видит `Lightspeed Receiver (9F136DFE, vid=046d pid=c547)` |
+| Приёмник | `USB\VID_046D&PID_C547`, `LIGHTSPEED Receiver`, `Status OK`, `openlogi list` видит `Lightspeed Receiver (<REDACTED_SERIAL>, vid=046d pid=c547)` |
 | Мышь | `G502 X LS`, `wpid 0x409f`, слот 1; в момент проверки **в спячке**: `slot 1 ○ G502 X LS (mouse, wpid=409f, battery=—)`, `openlogi diag *` отвечают `no online HID++ device found` |
 | G HUB | установлен и запущен (`lghub_agent`, `lghub_system_tray`, `lghub_updater`); мешает: удерживает хост-режим и `0x8110` |
 | Сборка | `D:\work\gearport\cargo-msvc.cmd build -p openlogi` — `Finished dev profile ... in 33.70s`, бинарь `target\debug\openlogi.exe` |
@@ -65,7 +65,7 @@ openlogi devices --json
 
 ```text
 (no agent reachable — reading hardware directly)
-Lightspeed Receiver (9F136DFE, vid=046d pid=c547)
+Lightspeed Receiver (<REDACTED_SERIAL>, vid=046d pid=c547)
   └─ slot 1 ● G502 X LS (mouse, wpid=409f, battery=69% good (discharging))
 ```
 
@@ -101,7 +101,7 @@ openlogi diag mouse-buttons --device G502 --duration 120
 Ожидаемый заголовок:
 
 ```text
-device: G502 X LS (slot 1 on receiver 9F136DFE)
+device: G502 X LS (slot 1 on receiver <REDACTED_SERIAL>)
   slots: 11
   host-mode mapping: …
   host mode is on until the watch ends: a slot mapped to 0 sends nothing; if you interrupt the command, switch the mouse off and on
@@ -156,7 +156,7 @@ openlogi diag features
 ```
 
 Ожидаемо: секция `device: G502 X LS (slot 1 on receiver
-9F136DFE)`, таблица `idx | id | ver | flags` и
+<REDACTED_SERIAL>)`, таблица `idx | id | ver | flags` и
 `(N feature entries)`. Сверка: список совпадает с
 `fixtures/devices/g502-x-lightspeed-001/cases/feature-table.json`
 (живой G502 X: `0x1004` батарея, `0x8100` онбординг,
@@ -173,7 +173,7 @@ openlogi diag dpi
 исходного** → отчёт. Ожидаемо:
 
 ```text
-device: G502 X LS (slot 1 on receiver 9F136DFE)
+device: G502 X LS (slot 1 on receiver <REDACTED_SERIAL>)
   current DPI: 1600
   supported DPI: …
   writing DPI: <соседний из списка>
@@ -230,7 +230,7 @@ G-Shift — действие `Action::GShift` («G-Shift
 `openlogi list`):
 
 ```toml
-[devices."receiver:9F136DFE:slot:1"]
+[devices."receiver:<REDACTED_SERIAL>:slot:1"]
 bindings = { G7 = "GShift" }
 gshift_bindings = { G8 = "Copy" }
 ```
@@ -265,7 +265,7 @@ openlogi diag battery
 
 Ожидаемо: одна строка — сырые поля батареи. G502 X
 репортит через `0x1004`: `device: G502 X LS (slot 1 on
-receiver 9F136DFE)` + строка с `level`/`status`.
+receiver <REDACTED_SERIAL>)` + строка с `level`/`status`.
 Сверка: `openlogi list` → `battery=69% good
 (discharging)` — те же цифры.
 
