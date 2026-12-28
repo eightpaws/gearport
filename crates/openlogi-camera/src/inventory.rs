@@ -669,4 +669,30 @@ mod tests {
         .join()
         .expect("enumeration completed on a bare thread");
     }
+
+    /// Repeated enumeration on one thread must keep the apartment balanced:
+    /// the first entry owns it, the later entries borrow it, and neither may
+    /// uninitialize what the earlier one still holds. Field consistency across
+    /// repeats is the observable guard.
+    #[test]
+    #[cfg(target_os = "windows")]
+    fn repeated_audio_enumeration_keeps_the_apartment_balanced() {
+        std::thread::spawn(|| {
+            let first = list_microphones();
+            assert!(first.iter().all(|e| e.direction == AudioDirection::Capture));
+            for pass in 0..3 {
+                let again = list_microphones();
+                let ids: Vec<&str> = first.iter().map(|e| e.id.as_str()).collect();
+                let again_ids: Vec<&str> = again.iter().map(|e| e.id.as_str()).collect();
+                assert_eq!(ids, again_ids, "pass {pass} saw a different endpoint set");
+                let kinds: Vec<&AudioKind> = first.iter().map(|e| &e.kind).collect();
+                let again_kinds: Vec<&AudioKind> = again.iter().map(|e| &e.kind).collect();
+                assert_eq!(kinds, again_kinds);
+                let headsets = list_headsets();
+                assert!(headsets.iter().all(|h| !h.managed));
+            }
+        })
+        .join()
+        .expect("repeated enumeration completed on a bare thread");
+    }
 }
