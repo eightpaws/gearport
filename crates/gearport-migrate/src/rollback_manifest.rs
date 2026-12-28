@@ -211,7 +211,9 @@ pub(crate) fn restore_items(
 ///
 /// Повторный вызов уже откатанного журнала идемпотентен: файлы не
 /// меняются, возвращается пустой успешный отчёт. Статус журнала и
-/// `apply-state.json` переходит в `rolled_back`.
+/// `apply-state.json` переходит в `rolled_back` только при успешном
+/// откате (`ok == true`); сбойный откат остаётся `partial`, чтобы
+/// повторный вызов пробовал снова и не терял файлы молча.
 pub fn rollback(sandbox: &Path) -> Result<RollbackReport, SandboxError> {
     let mut manifest = read_manifest(sandbox)?;
     if manifest.status == STATUS_ROLLED_BACK {
@@ -236,10 +238,19 @@ pub fn rollback(sandbox: &Path) -> Result<RollbackReport, SandboxError> {
         })
         .collect();
     let (ok, restored, removed) = restore_items(sandbox, &items)?;
+    // Сбойный откат (`ok == false`: бэкап не найден/не совпал) не имеет
+    // права становиться `rolled_back`: иначе повторный `rollback` молча
+    // выходит успехом, теряя файлы без следа. Пока откат не завершён,
+    // статус - `partial`.
+    let status = if ok {
+        STATUS_ROLLED_BACK
+    } else {
+        STATUS_PARTIAL
+    };
     let mut state = crate::sandbox::read_state(sandbox)?;
-    STATUS_ROLLED_BACK.clone_into(&mut state.status);
+    status.clone_into(&mut state.status);
     crate::sandbox::write_state(sandbox, &state)?;
-    STATUS_ROLLED_BACK.clone_into(&mut manifest.status);
+    status.clone_into(&mut manifest.status);
     write_manifest(sandbox, &manifest)?;
     Ok(RollbackReport {
         kind: "gearport-sandbox-rollback-report",
@@ -371,6 +382,32 @@ mod tests {
         assert!(second.ok);
         assert!(second.restored.is_empty());
         assert!(second.removed.is_empty());
+    }
+
+    #[test]
+    fn failed_rollback_keeps_partial_status_and_does_not_become_rolled_back() {
+        let (plan_file, sandbox_dir, _root) = demo_paths("manifest-rollback-failed");
+        // Цель, которая уже существовала: её бэкап и есть то, что сломаем.
+        let existing = sandbox_dir.join("profiles/main/profile.json");
+        fs::create_dir_all(existing.parent().expect("родитель")).expect("каталог");
+        fs::write(&existing, "{\"old\": true}\n").expect("старый файл");
+        write_demo_plan(&plan_file);
+        sandbox::apply_sandbox(&plan_file, &sandbox_dir, &fresh_options()).expect("apply");
+        // Ломаем бэкапы: восстановить profile.json нечем.
+        fs::remove_dir_all(sandbox_dir.join(".gearport/backups")).expect("удалить бэкапы");
+        let report = rollback(&sandbox_dir).expect("rollback");
+        assert!(!report.ok, "откат без бэкапа обязан быть сбойным");
+        assert_eq!(report.exit_code(), 6);
+        let state = sandbox::read_state(&sandbox_dir).expect("состояние");
+        assert_eq!(
+            state.status, STATUS_PARTIAL,
+            "сбойный откат не имеет права стать rolled_back"
+        );
+        let manifest = read_manifest(&sandbox_dir).expect("журнал");
+        assert_eq!(manifest.status, STATUS_PARTIAL);
+        // Повторный откат пробует снова (не выходит успехом из-за rolled_back).
+        let again = rollback(&sandbox_dir).expect("повторный rollback");
+        assert!(!again.ok, "повторный сбойный откат не молчит успехом");
     }
 
     #[test]

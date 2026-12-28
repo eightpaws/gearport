@@ -4,6 +4,8 @@
 //! применяются, без журнала откат невозможен — а журнал строится
 //! только из чтений бэкенда).
 
+use std::fmt::{self, Display};
+
 use crate::{
     backend::RegistryBackend,
     journal::{JournalEntry, RollbackJournal},
@@ -11,15 +13,28 @@ use crate::{
 };
 
 /// Ошибка применения политики.
+///
+/// Несёт журнал уже сделанных шагов: ошибка бэкенда на середине политики
+/// прерывает применение, и вызывающий получает честный частичный журнал
+/// для отката записанного (а не только голую ошибку).
 #[derive(Debug)]
-pub enum ApplyError {
-    /// Бэкенд отказал на канал-значение.
-    Backend(crate::backend::SetValueError),
+pub struct ApplyError {
+    /// Отказ бэкенда, остановивший применение.
+    pub error: crate::backend::SetValueError,
+    /// Журнал шагов, прочитанных и записанных до сбоя (включая шаг,
+    /// на котором бэкенд отказал).
+    pub journal: RollbackJournal,
 }
 
-impl From<crate::backend::SetValueError> for ApplyError {
-    fn from(e: crate::backend::SetValueError) -> Self {
-        Self::Backend(e)
+impl Display for ApplyError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.error)
+    }
+}
+
+impl std::error::Error for ApplyError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        Some(&self.error)
     }
 }
 
@@ -48,13 +63,18 @@ pub fn apply_policy<B: RegistryBackend + ?Sized>(
 ) -> Result<RollbackJournal, ApplyError> {
     let mut journal = RollbackJournal::default();
     for value in policy {
-        let previous = backend.get(&value.key, &value.name)?;
+        let previous = match backend.get(&value.key, &value.name) {
+            Ok(previous) => previous,
+            Err(error) => return Err(ApplyError { error, journal }),
+        };
         journal.entries.push(JournalEntry {
             key: value.key.clone(),
             name: value.name.clone(),
             previous,
         });
-        backend.set(&value.key, &value.name, value.dword)?;
+        if let Err(error) = backend.set(&value.key, &value.name, value.dword) {
+            return Err(ApplyError { error, journal });
+        }
     }
     Ok(journal)
 }
@@ -157,7 +177,9 @@ mod tests {
     /// частичный — только до сбоя.
     #[test]
     fn backend_failure_stops_apply_with_partial_journal() {
-        struct FailingAfterFirst;
+        struct FailingAfterFirst {
+            sets: u32,
+        }
         impl RegistryBackend for FailingAfterFirst {
             fn get(
                 &mut self,
@@ -172,9 +194,13 @@ mod tests {
                 _n: &str,
                 _v: u32,
             ) -> Result<(), crate::backend::SetValueError> {
+                if self.sets == 0 {
+                    self.sets += 1;
+                    return Ok(());
+                }
                 Err(crate::backend::SetValueError {
                     key: "fail".into(),
-                    name: "x".into(),
+                    name: "PreventDeviceMetadataFromNetwork".into(),
                     reason: "denied by test".into(),
                 })
             }
@@ -184,9 +210,19 @@ mod tests {
         }
 
         let policy = default_policy(&[]).expect("empty");
-        let mut backend = FailingAfterFirst;
-        let result = apply_policy(&mut backend, &policy);
-        let _ = result.expect_err("backend failure must stop apply");
+        let mut backend = FailingAfterFirst { sets: 0 };
+        let error =
+            apply_policy(&mut backend, &policy).expect_err("backend failure must stop apply");
+        assert_eq!(
+            error.journal.entries.len(),
+            2,
+            "журнал содержит шаг до сбоя и шаг, на котором бэкенд отказал"
+        );
+        assert_eq!(
+            error.journal.entries[0].name,
+            "ExcludeWUDriversInQualityUpdate"
+        );
+        assert_eq!(error.journal.entries[1].name, error.error.name);
     }
 
     /// Откат без применения — без изменений (журнал пуст).
