@@ -459,6 +459,14 @@ impl Agent for TestAgent {
         unreachable!("profile capture must not drive the Actions Ring")
     }
 
+    async fn run_migrate(
+        self,
+        _: TarpcContext,
+        _request: openlogi_ipc::MigrateRequest,
+    ) -> openlogi_ipc::MigrateResponse {
+        unreachable!("profile capture must not run migration")
+    }
+
     async fn reload_saved_config(
         self,
         _: TarpcContext,

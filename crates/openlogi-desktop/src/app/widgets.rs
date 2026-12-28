@@ -98,7 +98,19 @@ impl RenderOnce for ToggleInspectorButton {
     }
 }
 
-/// Opens the Flow window. Its dot repeats Flow's status — green when the
+/// Opens the import wizard window: G HUB / LGS detect, plan preview, and
+/// sandboxed apply/verify/rollback through the agent.
+pub(super) fn import_button() -> impl IntoElement {
+    control_button("home-import")
+        .outline()
+        .icon(IconName::Folder)
+        .label(tr!("import_wizard.open"))
+        .tooltip(tr!("import_wizard.open"))
+        .debug_selector(|| "home-import".into())
+        .on_click(|_, _, cx| crate::windows::import_wizard::open(cx))
+}
+
+/// Opens the Flow window. Its dot repeats Flow's status - green when the
 /// pointer can cross to a peer, amber when something blocks it — and the
 /// tooltip and accessible label say it in words.
 pub(super) fn flow_button() -> impl IntoElement {
