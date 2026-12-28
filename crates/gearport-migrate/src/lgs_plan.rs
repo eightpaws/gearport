@@ -416,7 +416,10 @@ fn build_profile_items(
             return;
         }
     };
-    let prefix = format!("./{}", xf.display());
+    let prefix = format!(
+        "./{}",
+        xf.file_name().and_then(|s| s.to_str()).unwrap_or("profile")
+    );
     for m in &parsed.macros {
         let mid = if m.guid.is_empty() {
             format!("n{}-{}", m.index, m.name)
@@ -595,7 +598,10 @@ pub struct ParsedMacro {
 pub struct ParsedAssignment {
     /// `contextid` attribute.
     pub contextid: String,
-    /// All `shiftstate` values seen for this context (not filtered).
+    /// Unique `shiftstate` values seen for this context, sorted; the same
+    /// context recurs in several `<assignments>` blocks of one profile, so
+    /// raw occurrences would duplicate covered modes (contract §3:
+    /// «какие режимы покрыты настроением»).
     pub shift_states: Vec<u32>,
     /// `macroguid` attribute of the last assignment with one.
     pub macroguid: String,
@@ -939,7 +945,17 @@ fn parse_profile_xml(text: &str) -> Result<ParsedProfile, String> {
     if in_macro || !open_modes.is_empty() || depth != 0 {
         return Err("несбалансированные теги".to_string());
     }
-    out.assignments = assignments.into_values().collect();
+    // Один `contextid` может повторяться в нескольких `<assignments>`-блоках
+    // профиля; покрытые режимы (§3) - уникальные значения, отсортированные
+    // (эталон: `sorted(set(...))` в `tools/migrate_plan.py`).
+    out.assignments = assignments
+        .into_values()
+        .map(|mut a| {
+            a.shift_states.sort_unstable();
+            a.shift_states.dedup();
+            a
+        })
+        .collect();
     Ok(out)
 }
 
@@ -1200,6 +1216,85 @@ mod tests {
     #[test]
     fn invalid_xml_errors() {
         assert!(parse_profile_xml("<not closed>").err().is_some());
+    }
+
+    /// Реальный профиль LGS дублирует `contextid` в нескольких
+    /// `<assignments>`-блоках (на ПК с G710 - до 6 блоков с одним G1);
+    /// покрытые режимы (§3) - уникальные значения, отсортированные.
+    #[test]
+    fn repeated_contextid_across_assignments_blocks_is_deduped_and_sorted() {
+        let xml = r#"<?xml version="1.0" encoding="utf-8"?>
+<profiles xmlns="http://www.logitech.com/Cassandra/2010.7/Profile">
+  <profile name="Dup" guid="{00000000-0000-0000-0000-000000000001}">
+    <assignments devicecategory="Logitech.Gaming.Keyboard">
+      <assignment shiftstate="1" contextid="G1"/>
+      <assignment shiftstate="4" contextid="G1"/>
+    </assignments>
+    <assignments devicecategory="Logitech.Gaming.Mouse">
+      <assignment shiftstate="3" contextid="G1"/>
+      <assignment shiftstate="2" contextid="G1"/>
+      <assignment shiftstate="1" contextid="G1"/>
+    </assignments>
+  </profile>
+</profiles>"#;
+        let parsed = parse_profile_xml(xml).expect("parse");
+        assert_eq!(parsed.assignments.len(), 1);
+        let g1 = &parsed.assignments[0];
+        assert_eq!(g1.contextid, "G1");
+        // Парсер сохраняет ВСЕ уникальные значения (включая 4); срез
+        // 1/2/3 - на этапе построения плана.
+        assert_eq!(g1.shift_states, vec![1, 2, 3, 4]);
+        // План: те же уникальные режимы; 4 - вне контракта, только в note.
+        let dir = temp_dir("dedup");
+        std::fs::write(
+            dir.join("settings.json"),
+            r#"{"current_profile_id":"{00000000-0000-0000-0000-000000000001}","mainapp":{"autostart":true}}"#,
+        )
+        .expect("settings");
+        std::fs::write(dir.join("profiles").join("dup.xml"), xml).expect("xml");
+        let out = build(
+            &dir,
+            &LgsDetection {
+                version: None,
+                ..LgsDetection::not_probed()
+            },
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(
+            out.diagnostics.errors.is_empty(),
+            "{:?}",
+            out.diagnostics.errors
+        );
+        let item = out
+            .plan
+            .items
+            .iter()
+            .find(|i| i.id == "lgs-binding-G1")
+            .expect("binding");
+        assert_eq!(item.shift_states.as_deref(), Some(&[1u32, 2, 3][..]));
+        assert!(out
+            .diagnostics
+            .notes
+            .iter()
+            .any(|n| n.contains("G1") && n.contains('4')));
+    }
+
+    /// `source_ref.path` - путь внутри артефакта (имя файла), а не
+    /// хостовый абсолютный путь: план детерминирован между машинами.
+    #[test]
+    fn source_ref_paths_stay_inside_the_artifact() {
+        let out = build_sample("paths");
+        for item in &out.plan.items {
+            if item.source_ref.kind == "lgs-xml-path" {
+                let path = &item.source_ref.path;
+                assert!(path.starts_with("./"), "{}: {path}", item.id);
+                let name = path.split(':').next().unwrap_or(path);
+                assert!(
+                    !name.contains('\\') && !name.contains(':') && !name.contains("C:"),
+                    "абсолютный путь хоста в source_ref.path: {path}"
+                );
+            }
+        }
     }
 
     #[test]
