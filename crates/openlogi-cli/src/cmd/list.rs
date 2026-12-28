@@ -13,8 +13,53 @@ use openlogi_hid::inventory::hid_only::HidOnlyProduct;
 use openlogi_ipc::client::ConnectError;
 use openlogi_ipc::{AgentSnapshot, AgentStatus};
 
-#[derive(Debug, Args)]
-pub struct ListArgs {}
+use crate::cmd::devices::SerialPolicy;
+
+/// The marker the privacy flags print in place of a masked value, the same
+/// string `cmd::devices` and `cmd::receiver` use (F15).
+const REDACTED: &str = "<redacted>";
+
+#[derive(Debug, Default, Args)]
+pub struct ListArgs {
+    /// Print receiver serials and private hardware identifiers as they are.
+    /// Diagnostics only; off by default (F15, `devinfo-contract.md` §4).
+    #[arg(long, conflicts_with = "redact_serial")]
+    pub include_private: bool,
+    /// Mask private identifiers with "<redacted>" instead of hiding them,
+    /// so a reader can tell "withheld" from "none".
+    #[arg(long, conflicts_with = "include_private")]
+    pub redact_serial: bool,
+}
+
+impl ListArgs {
+    /// How this command treats the private identifiers it prints. Mirrors
+    /// [`SerialPolicy`], the single decision owner for the same fields.
+    #[must_use]
+    fn serial_policy(&self) -> SerialPolicy {
+        if self.include_private {
+            SerialPolicy::Include
+        } else if self.redact_serial {
+            SerialPolicy::Redact
+        } else {
+            SerialPolicy::Suppress
+        }
+    }
+}
+
+/// A private hardware identifier under a [`SerialPolicy`] (F15): the value
+/// as reported only under `Include`, the marker under `Redact`, and
+/// `(private)` under the default `Suppress`. `—` where the device reports
+/// no identifier at all. Mirrors the masks `camera get` and `receiver slots`
+/// already use for the same fields.
+#[must_use]
+fn private_label(value: Option<&str>, policy: SerialPolicy) -> String {
+    match (value, policy) {
+        (Some(value), SerialPolicy::Include) => value.to_string(),
+        (Some(_), SerialPolicy::Redact) => REDACTED.to_string(),
+        (Some(_), SerialPolicy::Suppress) => "(private)".to_string(),
+        (None, _) => "—".to_string(),
+    }
+}
 
 /// Exit status for "the scan succeeded, but nothing is connected" — distinct
 /// from the failure status a real enumeration error produces.
@@ -30,10 +75,15 @@ const NOTHING_FOUND: u8 = 2;
 /// agent responds; the provenance goes to stderr so scripts keep parsing
 /// stdout.
 ///
+/// Receiver `unique_id`s, model serials and camera ids are private
+/// (`devinfo-contract.md` §4): the default masks them, `--include-private`
+/// and `--redact-serial` are the explicit choices (F15).
+///
 /// Returns the `NOTHING_FOUND` status when no HID++ device, standalone device
 /// or webcam is present, so scripts can tell "no hardware" apart from a failed
 /// enumeration.
-pub async fn run(_args: ListArgs) -> Result<ExitCode> {
+pub async fn run(args: ListArgs) -> Result<ExitCode> {
+    let policy = args.serial_policy();
     let mut standalone_error = None;
     let (inventories, standalone, agent_status) = if let Some(snapshot) = agent_snapshot().await {
         eprintln!("(inventory read from the running agent)");
@@ -80,7 +130,7 @@ pub async fn run(_args: ListArgs) -> Result<ExitCode> {
         if i != 0 {
             println!();
         }
-        print_inventory(inv);
+        print_inventory(inv, policy);
     }
 
     if !standalone.is_empty() {
@@ -94,7 +144,7 @@ pub async fn run(_args: ListArgs) -> Result<ExitCode> {
         if !inventories.is_empty() || !standalone.is_empty() {
             println!();
         }
-        print_cameras(&cameras);
+        print_cameras(&cameras, policy);
     }
 
     Ok(ExitCode::SUCCESS)
@@ -262,7 +312,7 @@ impl fmt::Display for StandaloneDisplay<'_> {
     }
 }
 
-fn print_cameras(cameras: &[Camera]) {
+fn print_cameras(cameras: &[Camera], policy: SerialPolicy) {
     println!("Cameras ({} Logitech UVC)", cameras.len());
     let last = cameras.len() - 1;
     for (i, cam) in cameras.iter().enumerate() {
@@ -272,7 +322,7 @@ fn print_cameras(cameras: &[Camera]) {
             cam.name,
             cam.vendor_id,
             cam.product_id,
-            cam.unique_id,
+            private_label(Some(cam.unique_id.as_str()), policy),
             caps = CameraCapabilitiesDisplay {
                 resolution: cam.max_resolution,
                 fps: cam.max_fps,
@@ -298,8 +348,8 @@ impl fmt::Display for CameraCapabilitiesDisplay {
     }
 }
 
-fn print_inventory(inv: &DeviceInventory) {
-    let uid = inv.receiver.unique_id.as_deref().unwrap_or("—");
+fn print_inventory(inv: &DeviceInventory, policy: SerialPolicy) {
+    let uid = private_label(inv.receiver.unique_id.as_deref(), policy);
     println!(
         "{} ({}, vid={:04x} pid={:04x})",
         inv.receiver.name, uid, inv.receiver.vendor_id, inv.receiver.product_id
@@ -316,7 +366,7 @@ fn print_inventory(inv: &DeviceInventory) {
         println!("{prefix} {}", PairedDeviceDisplay(d));
         if let Some(model) = d.model_info.as_ref() {
             let cont = if i == last { "     " } else { "  │  " };
-            println!("{cont}{}", DeviceModelDisplay(model));
+            println!("{cont}{}", DeviceModelDisplay(model, policy));
         }
     }
 }
@@ -365,7 +415,7 @@ impl fmt::Display for BatteryDisplay<'_> {
     }
 }
 
-struct DeviceModelDisplay<'a>(&'a DeviceModelInfo);
+struct DeviceModelDisplay<'a>(&'a DeviceModelInfo, SerialPolicy);
 
 impl fmt::Display for DeviceModelDisplay<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -380,7 +430,7 @@ impl fmt::Display for DeviceModelDisplay<'_> {
             f,
             "] ext={:02x} serial={} unit_id=",
             model.extended_model_id,
-            model.serial_number.as_deref().unwrap_or("—")
+            private_label(model.serial_number.as_deref(), self.1)
         )?;
         for byte in model.unit_id {
             write!(f, "{byte:02x}")?;
@@ -437,7 +487,7 @@ mod format_tests {
 
     use super::{
         BatteryDisplay, CameraCapabilitiesDisplay, DeviceModelDisplay, HidOnlyDisplay,
-        HidOnlyProduct, PairedDevice, PairedDeviceDisplay, StandaloneDisplay,
+        HidOnlyProduct, PairedDevice, PairedDeviceDisplay, SerialPolicy, StandaloneDisplay,
     };
 
     #[test]
@@ -599,7 +649,7 @@ mod format_tests {
     #[test]
     fn model_with_no_transports_shows_placeholder_and_missing_serial() {
         let m = base_model();
-        let out = DeviceModelDisplay(&m).to_string();
+        let out = DeviceModelDisplay(&m, SerialPolicy::Suppress).to_string();
         assert_eq!(
             out,
             "     model_ids=[b042,0000,0000] ext=02 serial=— unit_id=00010203 transports=—"
@@ -616,8 +666,95 @@ mod format_tests {
             bluetooth: true,
         };
         m.serial_number = Some("SN123".to_string());
-        let out = DeviceModelDisplay(&m).to_string();
+        // `--include-private` is the diagnostic path that keeps the serial.
+        let out = DeviceModelDisplay(&m, SerialPolicy::Include).to_string();
         assert!(out.contains("transports=usb+btle+bt"));
         assert!(out.contains("serial=SN123"));
+    }
+
+    /// The model serial is private (F15): the default `Suppress` marks it
+    /// `(private)`, never the raw value, and `--redact-serial` marks it
+    /// `<redacted>`.
+    #[test]
+    fn model_serial_is_masked_unless_include_private() {
+        let mut m = base_model();
+        m.serial_number = Some("SN123".to_string());
+
+        let suppressed = DeviceModelDisplay(&m, SerialPolicy::Suppress).to_string();
+        assert!(suppressed.contains("serial=(private)"));
+        assert!(!suppressed.contains("SN123"));
+
+        let redacted = DeviceModelDisplay(&m, SerialPolicy::Redact).to_string();
+        assert!(redacted.contains("serial=<redacted>"));
+        assert!(!redacted.contains("SN123"));
+    }
+}
+
+#[cfg(test)]
+mod privacy_tests {
+    use clap::Subcommand;
+
+    use super::{ListArgs, SerialPolicy, private_label};
+    use crate::cmd::Command;
+
+    /// The real CLI parser, for the parsing tests.
+    fn list_command() -> clap::Command {
+        Command::augment_subcommands(clap::Command::new("openlogi"))
+    }
+
+    /// The privacy flags parse on their own, and each rejects the other
+    /// (F15, same contract as `camera` and `receiver slots`).
+    #[test]
+    fn privacy_flags_parse_exclusively() {
+        for flag in ["--include-private", "--redact-serial"] {
+            let top = list_command()
+                .try_get_matches_from(["openlogi", "list", flag])
+                .expect("each privacy flag parses alone");
+            let list = top
+                .subcommand_matches("list")
+                .expect("the list subcommand");
+            let expected = flag == "--include-private";
+            assert_eq!(
+                list.get_flag("include_private"),
+                expected,
+                "include_private state for {flag}"
+            );
+            assert_eq!(
+                list.get_flag("redact_serial"),
+                !expected,
+                "redact_serial state for {flag}"
+            );
+        }
+        list_command()
+            .try_get_matches_from(["openlogi", "list", "--include-private", "--redact-serial"])
+            .expect_err("the two privacy flags conflict");
+    }
+
+    /// The default suppresses; each flag selects its own policy.
+    #[test]
+    fn privacy_flags_map_to_a_serial_policy() {
+        let default = ListArgs::default();
+        assert_eq!(default.serial_policy(), SerialPolicy::Suppress);
+        let include = ListArgs {
+            include_private: true,
+            ..Default::default()
+        };
+        assert_eq!(include.serial_policy(), SerialPolicy::Include);
+        let redact = ListArgs {
+            include_private: false,
+            redact_serial: true,
+        };
+        assert_eq!(redact.serial_policy(), SerialPolicy::Redact);
+    }
+
+    /// The mask itself: `Include` prints the value, `Redact` marks it, the
+    /// default hides it, and an absent identifier is `—` under every policy
+    /// (F15).
+    #[test]
+    fn private_label_masks_under_the_default_policy() {
+        assert_eq!(private_label(Some("ABC123"), SerialPolicy::Suppress), "(private)");
+        assert_eq!(private_label(Some("ABC123"), SerialPolicy::Redact), "<redacted>");
+        assert_eq!(private_label(Some("ABC123"), SerialPolicy::Include), "ABC123");
+        assert_eq!(private_label(None, SerialPolicy::Suppress), "—");
     }
 }
