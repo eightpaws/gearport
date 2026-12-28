@@ -1,13 +1,15 @@
-//! `openlogi migrate` — read-only detection and G HUB migration planning for
-//! Gearport (WP7).
+//! `openlogi migrate` — read-only detection, G HUB migration planning, and
+//! sandboxed plan application for Gearport (WP7).
 //!
 //! The probing and the report itself live in `gearport-migrate`
 //! (contract: `docs/specs/migrate-contract.md` §1.1, §1.2, Appendix A); this
 //! module only wires the CLI surface onto it. The report is read-only by
 //! construction — no file is written, and no secret value can reach the
-//! output ([`gearport_migrate::secrets`]). Exit codes follow the contract
-//! §7: `0` — a source was found / a plan was built, `2` — nothing installed
-//! or `settings.db` missing.
+//! output ([`gearport_migrate::secrets`]). `migrate apply` is the one write
+//! path, and it writes only into a sandbox folder ([`gearport_migrate::sandbox`]):
+//! real config dirs are refused before any write. Exit codes follow the
+//! contract §7: `0` — a source was found / a plan was built, `2` — nothing
+//! installed or `settings.db` missing.
 
 use std::{fmt::Write as _, path::PathBuf, process::ExitCode};
 
@@ -16,6 +18,7 @@ use clap::{Args, Subcommand};
 use gearport_migrate::{
     detect::{DetectionReport, Source},
     plan::{self, MigrationPlan},
+    sandbox::{self, ApplyOptions, ApplyReport, VerifyReport},
 };
 
 #[derive(Debug, Subcommand)]
@@ -24,6 +27,8 @@ pub enum MigrateCmd {
     Detect(DetectArgs),
     /// Build a read-only MigrationPlan from G HUB settings.db.
     Plan(PlanArgs),
+    /// Apply a MigrationPlan into a sandbox folder (never real configs).
+    Apply(ApplyArgs),
 }
 
 #[derive(Debug, Args)]
@@ -46,12 +51,33 @@ pub struct PlanArgs {
     pub json: bool,
 }
 
+#[derive(Debug, Args)]
+pub struct ApplyArgs {
+    /// Path to the MigrationPlan JSON (contract §3) to apply.
+    #[arg(long)]
+    pub plan: PathBuf,
+    /// Sandbox folder the plan is applied into (required; real config dirs
+    /// are refused before any write).
+    #[arg(long)]
+    pub sandbox: PathBuf,
+    /// Apply an expired plan (age of `built_at` beyond `--max-age`).
+    #[arg(long)]
+    pub force: bool,
+    /// Plan age limit in hours (§1.3; default 24).
+    #[arg(long, default_value = "24")]
+    pub max_age: f64,
+    /// Emit the ApplyReport and VerifyReport as JSON.
+    #[arg(long)]
+    pub json: bool,
+}
+
 impl MigrateCmd {
     /// Run the subcommand and report the process exit status.
     pub fn run(self) -> Result<ExitCode> {
         match self {
             Self::Detect(args) => detect(&args),
             Self::Plan(args) => plan_cmd(&args),
+            Self::Apply(args) => apply_cmd(&args),
         }
     }
 }
@@ -99,6 +125,116 @@ fn default_settings_db() -> Result<PathBuf> {
     let local = std::env::var_os("LOCALAPPDATA")
         .context("LOCALAPPDATA is not set; G HUB/settings.db is a Windows source")?;
     Ok(PathBuf::from(local).join("LGHUB").join("settings.db"))
+}
+
+/// `migrate apply`: the one write path. Applies the plan into the sandbox
+/// folder via [`gearport_migrate::sandbox::apply_sandbox`], then verifies
+/// the result and prints the status of both (`ok`, exit code, counts).
+/// Real config dirs are refused by `ensure_sandbox` before any write;
+/// the sources are never read.
+fn apply_cmd(args: &ApplyArgs) -> Result<ExitCode> {
+    let options = ApplyOptions {
+        force: args.force,
+        max_age_hours: args.max_age,
+    };
+    match sandbox::apply_sandbox(&args.plan, &args.sandbox, &options) {
+        Ok(report) => {
+            let code = ExitCode::from(report.exit_code());
+            println!(
+                "{}",
+                render_apply(&report, args.json).context("render ApplyReport")?
+            );
+            let verify = match sandbox::verify_sandbox(&args.sandbox) {
+                Ok(v) => Some(v),
+                Err(e) => {
+                    eprintln!("verify: {e}");
+                    None
+                }
+            };
+            if let Some(v) = &verify {
+                println!(
+                    "{}",
+                    render_verify(v, args.json).context("render VerifyReport")?
+                );
+            }
+            // §7: `apply` failures dominate a later verify discrepancy —
+            // report the exit code the operator must act on.
+            if report.exit_code() == 0 && verify.as_ref().is_some_and(|v| !v.ok) {
+                return Ok(ExitCode::from(6));
+            }
+            Ok(code)
+        }
+        Err(e) => {
+            eprintln!("apply: {e}");
+            // §7: 2 — план не найден/невалиден/путь вне песочницы,
+            // 4 — план истёк.
+            Ok(ExitCode::from(e.exit_code()))
+        }
+    }
+}
+
+/// Render the apply result for stdout: pretty JSON with `--json`, a compact
+/// human summary otherwise. Pure — the caller prints, so tests can assert
+/// on the text without touching a terminal.
+fn render_apply(report: &ApplyReport, json: bool) -> Result<String> {
+    if json {
+        return serde_json::to_string_pretty(report).context("serialize ApplyReport");
+    }
+    let mut out = String::new();
+    out.push_str("openlogi migrate apply\n");
+    let _ = writeln!(out, "  plan sha256: {}", report.plan_sha256);
+    let _ = writeln!(out, "  sandbox: {}", report.sandbox);
+    if report.forced {
+        out.push_str("  NOTE: expired plan applied with --force\n");
+    }
+    if let Some(note) = &report.note {
+        let _ = writeln!(out, "  {note}");
+    }
+    let _ = writeln!(out, "  written: {}", report.written.len());
+    for entry in &report.written {
+        let _ = writeln!(out, "    {} -> {}", entry.id, entry.path);
+    }
+    let _ = writeln!(out, "  skipped: {}", report.skipped.len());
+    for entry in &report.skipped {
+        let _ = writeln!(out, "    {} -> {}", entry.id, entry.path);
+    }
+    let _ = writeln!(out, "  failed: {}", report.failed.len());
+    for entry in &report.failed {
+        let _ = writeln!(out, "    {}: {}", entry.id, entry.reason);
+    }
+    if report.ok {
+        out.push_str("  verify: OK (rollback: available from the sandbox backups)\n");
+    } else {
+        // §7: частичная запись требует явный `rollback` (код 5).
+        out.push_str("  verify: FAILED - rollback required (code 5)\n");
+    }
+    Ok(out)
+}
+
+/// Render the verify result for stdout: pretty JSON with `--json`, a
+/// compact human summary otherwise. Pure - the caller prints, so tests can
+/// assert on the text without touching a terminal.
+fn render_verify(report: &VerifyReport, json: bool) -> Result<String> {
+    if json {
+        return serde_json::to_string_pretty(report).context("serialize VerifyReport");
+    }
+    let mut out = String::new();
+    out.push_str("verify:\n");
+    let _ = writeln!(out, "  checked: {}", report.checked);
+    for m in &report.mismatches {
+        let _ = writeln!(out, "  MISMATCH {}: {} ({})", m.item_id, m.problem, m.path);
+        if let (Some(expected), Some(actual)) = (&m.expected, &m.actual) {
+            let _ = writeln!(out, "    expected: {expected}");
+            let _ = writeln!(out, "    actual:   {actual}");
+        }
+    }
+    if report.ok {
+        out.push_str("  OK\n");
+    } else {
+        // §7: код 6 - sha256 не совпал.
+        out.push_str("  FAILED (code 6)\n");
+    }
+    Ok(out)
 }
 
 /// Render the plan for stdout: pretty JSON with `--json`, a compact human
@@ -198,6 +334,7 @@ fn render(report: &DetectionReport, json: bool) -> Result<String> {
 mod tests {
     use clap::{Parser, ValueEnum};
     use gearport_migrate::{detect::SilentModeMarkers, ghub::GhubDetection, lgs::LgsDetection};
+    use std::path::Path;
 
     use super::super::Command;
     use super::*;
@@ -417,5 +554,300 @@ mod tests {
         .run()
         .expect("run");
         assert_eq!(code, ExitCode::from(2), "contract §7: 2 — нет источника");
+    }
+
+    fn temp_sandbox(tag: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!(
+            "gearport-cli-wp7-apply-{tag}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs())
+        ));
+        std::fs::create_dir_all(&root).expect("temp root");
+        root
+    }
+
+    fn write_demo_plan(path: &Path) {
+        std::fs::write(
+            path,
+            serde_json::to_vec_pretty(&gearport_migrate::sandbox::demo_plan())
+                .expect("serialize demo plan"),
+        )
+        .expect("write demo plan");
+    }
+
+    #[test]
+    fn migrate_apply_is_wired_into_the_command_tree() {
+        assert!(matches!(
+            parse(&[
+                "openlogi",
+                "migrate",
+                "apply",
+                "--plan",
+                "plan.json",
+                "--sandbox",
+                "sbx",
+            ]),
+            Command::Migrate(MigrateCmd::Apply(_))
+        ));
+    }
+
+    #[test]
+    fn migrate_apply_defaults_are_the_contract_surface() {
+        let Command::Migrate(MigrateCmd::Apply(args)) = parse(&[
+            "openlogi",
+            "migrate",
+            "apply",
+            "--plan",
+            "plan.json",
+            "--sandbox",
+            "sbx",
+        ]) else {
+            panic!("expected migrate apply");
+        };
+        assert_eq!(args.plan, PathBuf::from("plan.json"));
+        assert_eq!(args.sandbox, PathBuf::from("sbx"));
+        assert!(!args.force, "default: не форсировать");
+        assert_eq!(args.max_age, 24.0, "§1.3: по умолчанию 24 ч");
+        assert!(!args.json);
+    }
+
+    #[test]
+    fn migrate_apply_accepts_force_max_age_and_json() {
+        let Command::Migrate(MigrateCmd::Apply(args)) = parse(&[
+            "openlogi",
+            "migrate",
+            "apply",
+            "--plan",
+            "plan.json",
+            "--sandbox",
+            "sbx",
+            "--force",
+            "--max-age",
+            "48",
+            "--json",
+        ]) else {
+            panic!("expected migrate apply");
+        };
+        assert!(args.force);
+        assert_eq!(args.max_age, 48.0);
+        assert!(args.json);
+    }
+
+    #[test]
+    fn migrate_apply_requires_plan_and_sandbox() {
+        Harness::try_parse_from(["openlogi", "migrate", "apply"]).expect_err("--plan обязателен");
+        Harness::try_parse_from(["openlogi", "migrate", "apply", "--plan", "p.json"])
+            .expect_err("--sandbox обязателен");
+    }
+
+    #[test]
+    fn migrate_apply_help_discloses_the_flags() {
+        let help = Harness::try_parse_from(["openlogi", "migrate", "apply", "--help"])
+            .expect_err("help exits without applying");
+        let text = help.to_string();
+        assert!(text.contains("--plan"), "missing --plan: {text}");
+        assert!(text.contains("--sandbox"), "missing --sandbox: {text}");
+        assert!(text.contains("--json"), "missing --json: {text}");
+    }
+
+    fn sample_apply_report() -> ApplyReport {
+        use gearport_migrate::sandbox::WroteEntry;
+        ApplyReport {
+            kind: "gearport-sandbox-apply-report",
+            schema_version: 1,
+            plan_sha256: "a".repeat(64),
+            sandbox: "C:/sbx".to_string(),
+            forced: false,
+            ok: true,
+            written: vec![WroteEntry {
+                id: "p1".to_string(),
+                path: "profiles/main/profile.json".to_string(),
+                sha256: "b".repeat(64),
+            }],
+            skipped: vec![],
+            failed: vec![],
+            note: None,
+        }
+    }
+
+    #[test]
+    fn render_apply_human_shows_counts_and_rollback_status() {
+        let text = render_apply(&sample_apply_report(), false).expect("render");
+        assert!(text.contains("openlogi migrate apply"), "{text}");
+        assert!(text.contains("written: 1"), "{text}");
+        assert!(text.contains("p1 -> profiles/main/profile.json"), "{text}");
+        assert!(text.contains("skipped: 0"), "{text}");
+        assert!(text.contains("failed: 0"), "{text}");
+        assert!(
+            text.contains("verify: OK") && text.contains("rollback"),
+            "статус verify/rollback обязан быть на печати: {text}"
+        );
+    }
+
+    #[test]
+    fn render_apply_json_is_contract_shaped() {
+        let json = render_apply(&sample_apply_report(), true).expect("json render");
+        let value: serde_json::Value = serde_json::from_str(&json).expect("parse");
+        assert_eq!(value["kind"], "gearport-sandbox-apply-report");
+        assert_eq!(value["schema_version"], 1);
+        assert_eq!(value["ok"], true);
+        assert_eq!(value["written"][0]["id"], "p1");
+        let failed = value["failed"].as_array().expect("failed[]");
+        assert_eq!(failed.len(), 0);
+    }
+
+    #[test]
+    fn render_apply_reports_partial_failure() {
+        let mut report = sample_apply_report();
+        report.ok = false;
+        report.written.clear();
+        report.failed.push(gearport_migrate::sandbox::FailedEntry {
+            id: "p1".to_string(),
+            reason: "IO".to_string(),
+        });
+        let text = render_apply(&report, false).expect("render");
+        assert!(text.contains("verify: FAILED"), "{text}");
+        assert!(text.contains("code 5"), "{text}");
+        assert_eq!(report.exit_code(), 5, "§7: частичная запись - код 5");
+    }
+
+    #[test]
+    fn render_verify_lists_mismatches_and_exit_code() {
+        use gearport_migrate::sandbox::Mismatch;
+        let mut report = VerifyReport {
+            kind: "gearport-migration-verify-report",
+            schema_version: 1,
+            ok: true,
+            checked: 1,
+            mismatches: vec![],
+        };
+        let text = render_verify(&report, false).expect("render");
+        assert!(text.contains("checked: 1"), "{text}");
+        assert!(text.contains("OK"), "{text}");
+        assert!(report.ok);
+        report.ok = false;
+        report.mismatches.push(Mismatch {
+            item_id: "p1".to_string(),
+            problem: "sha256 не совпал".to_string(),
+            path: "profiles/main/profile.json".to_string(),
+            expected: Some("a".repeat(64)),
+            actual: Some("b".repeat(64)),
+        });
+        let text = render_verify(&report, false).expect("render");
+        assert!(text.contains("MISMATCH p1"), "{text}");
+        assert!(text.contains("expected:"), "{text}");
+        assert_eq!(report.exit_code(), 6, "§7: расхождение - код 6");
+        assert!(text.contains("(code 6)"), "{text}");
+    }
+
+    #[test]
+    fn apply_run_writes_targets_verifies_and_is_idempotent() {
+        let root = temp_sandbox("run");
+        let plan = root.join("plan.json");
+        let sandbox = root.join("sandbox");
+        write_demo_plan(&plan);
+        // Первый прогон: запись, верификация, статус на печать.
+        let code = MigrateCmd::Apply(ApplyArgs {
+            plan: plan.clone(),
+            sandbox: sandbox.clone(),
+            force: false,
+            max_age: 24.0,
+            json: false,
+        })
+        .run()
+        .expect("apply run");
+        assert_eq!(code, ExitCode::SUCCESS);
+        for target in [
+            sandbox.join("profiles/main/profile.json"),
+            sandbox.join("profiles/main/dpi.json"),
+            sandbox.join("settings/autostart.json"),
+        ] {
+            assert!(target.is_file(), "цель {} записана", target.display());
+        }
+        assert!(sandbox.join(".gearport/apply-state.json").is_file());
+        assert!(sandbox.join(".gearport/apply-report.json").is_file());
+        // Повторный прогон: идемпотентен (§0.4), файлы не меняются.
+        let before = std::fs::read(sandbox.join("profiles/main/profile.json")).expect("read");
+        let code = MigrateCmd::Apply(ApplyArgs {
+            plan: plan.clone(),
+            sandbox: sandbox.clone(),
+            force: false,
+            max_age: 24.0,
+            json: false,
+        })
+        .run()
+        .expect("повторный apply");
+        assert_eq!(code, ExitCode::SUCCESS);
+        let after = std::fs::read(sandbox.join("profiles/main/profile.json")).expect("read");
+        assert_eq!(before, after, "идемпотентность: файлы не меняются");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn apply_run_reports_expire_exit_four() {
+        // План с `built_at` в 2020 году - просрочен, без `--force`
+        // `apply_sandbox` отказывает до записи (код 4, §7).
+        let root = temp_sandbox("expired");
+        let plan = root.join("plan.json");
+        let mut demo = gearport_migrate::sandbox::demo_plan();
+        demo["built_at"] = serde_json::json!("2020-01-01T00:00:00Z");
+        std::fs::write(
+            &plan,
+            serde_json::to_vec_pretty(&demo).expect("сериализовать план"),
+        )
+        .expect("записать план");
+        let sandbox = root.join("sandbox");
+        let code = MigrateCmd::Apply(ApplyArgs {
+            plan,
+            sandbox: sandbox.clone(),
+            force: false,
+            max_age: 24.0,
+            json: false,
+        })
+        .run()
+        .expect("run");
+        assert_eq!(code, ExitCode::from(4), "§7: просроченный план - код 4");
+        // Отказ до записи: песочница не создана.
+        assert!(!sandbox.exists(), "просроченный план не должен писать");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn apply_run_on_a_missing_plan_reports_exit_two() {
+        let root = temp_sandbox("missing");
+        let code = MigrateCmd::Apply(ApplyArgs {
+            plan: root.join("no-such-plan.json"),
+            sandbox: root.join("sandbox"),
+            force: false,
+            max_age: 24.0,
+            json: false,
+        })
+        .run()
+        .expect("run");
+        assert_eq!(code, ExitCode::from(2), "§7: план не найден - код 2");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn apply_run_on_an_invalid_plan_reports_exit_two() {
+        // Невалидный план (нет обязательных полей §3) - отказ до записи.
+        let root = temp_sandbox("invalid");
+        let plan = root.join("bad-plan.json");
+        std::fs::write(&plan, "{\"kind\": \"not-a-plan\"}").expect("записать план");
+        let sandbox = root.join("sandbox");
+        let code = MigrateCmd::Apply(ApplyArgs {
+            plan,
+            sandbox: sandbox.clone(),
+            force: false,
+            max_age: 24.0,
+            json: false,
+        })
+        .run()
+        .expect("run");
+        assert_eq!(code, ExitCode::from(2), "§7: невалидный план - код 2");
+        assert!(!sandbox.exists(), "невалидный план не должен писать");
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
