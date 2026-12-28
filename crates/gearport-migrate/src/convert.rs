@@ -152,15 +152,12 @@ pub fn convert(plan: &MigrationPlan) -> Result<ConvertedConfig, ConvertError> {
                 kind: "unknown".to_string(),
                 bindings: BTreeMap::new(),
             });
-            match entry.bindings.get(&button.to_string()) {
+            match entry.bindings.get(button) {
                 // Первое значение побеждает; съёмемое фиксируется заметкой.
                 Some(existing) if existing.card != assignment.card_id => {
                     conflicts.push(format!(
                         "конфликт {button} на {slot_device}: сохранено {} (карты {} и {})",
-                        existing
-                            .card
-                            .as_deref()
-                            .unwrap_or("без карты"),
+                        existing.card.as_deref().unwrap_or("без карты"),
                         existing.card.as_deref().unwrap_or("нет"),
                         assignment.card_id.as_deref().unwrap_or("нет"),
                     ));
@@ -472,8 +469,7 @@ mod tests {
         // Неперенесённое видно в отчёте: unmapped и заметки.
         assert!(parsed.notes.iter().any(|n| n.contains("unmapped")));
         assert_eq!(
-            parsed.unmapped_assignments,
-            converted.unmapped_assignments,
+            parsed.unmapped_assignments, converted.unmapped_assignments,
             "unmapped-список потерялся"
         );
     }
@@ -488,7 +484,9 @@ mod tests {
         // карта второй не может исчезнуть без следа.
         let converted = convert(&plan).expect("convert");
         assert_eq!(
-            converted.devices["g502x-lightspeed"].bindings["G6"].card.as_deref(),
+            converted.devices["g502x-lightspeed"].bindings["G6"]
+                .card
+                .as_deref(),
             Some("card-m-g6"),
             "первая карта остаётся значением"
         );

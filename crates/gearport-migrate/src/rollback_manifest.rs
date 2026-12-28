@@ -306,8 +306,8 @@ mod tests {
     fn apply_writes_manifest_with_paths_and_hashes() {
         let (plan_file, sandbox_dir, _root) = demo_paths("manifest-apply");
         write_demo_plan(&plan_file);
-        let report = sandbox::apply_sandbox(&plan_file, &sandbox_dir, &fresh_options())
-            .expect("apply");
+        let report =
+            sandbox::apply_sandbox(&plan_file, &sandbox_dir, &fresh_options()).expect("apply");
         assert!(report.ok);
         let manifest = read_manifest(&sandbox_dir).expect("прочитать журнал");
         assert_eq!(manifest.kind, ROLLBACK_MANIFEST_KIND);
@@ -320,8 +320,7 @@ mod tests {
             let path = sandbox_dir.join(&entry.target);
             assert!(path.is_file(), "файл {}", entry.target);
             assert_eq!(
-                sandbox::sha256_file(&path)
-                    .expect("хэш файла"),
+                sandbox::sha256_file(&path).expect("хэш файла"),
                 entry.sha256,
                 "хэш журнала совпадает с файлом"
             );

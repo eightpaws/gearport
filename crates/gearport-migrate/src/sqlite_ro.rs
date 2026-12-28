@@ -16,7 +16,7 @@ use std::{
 
 use crate::{
     sqlite_hdr::SqliteHeader,
-    wal::{WalLog, WalError},
+    wal::{WalError, WalLog},
 };
 
 /// One decoded SQLite column value.
@@ -120,12 +120,11 @@ impl Db {
         if pgno == 0 || u64::from(pgno) > self.page_count {
             return Err(DbError::PageOutOfRange(pgno));
         }
-        if let Some(wal) = &self.wal {
-            if let Some(page) = wal.page(pgno) {
-                if page.len() == self.page_size {
-                    return Ok(page.to_vec());
-                }
-            }
+        if let Some(wal) = &self.wal
+            && let Some(page) = wal.page(pgno)
+            && page.len() == self.page_size
+        {
+            return Ok(page.to_vec());
         }
         let offset = u64::from(pgno - 1) * self.page_size as u64;
         self.file.seek(SeekFrom::Start(offset))?;
@@ -143,12 +142,11 @@ impl Db {
     pub fn table_names(&mut self) -> Result<Vec<String>, DbError> {
         let mut names = Vec::new();
         for row in self.read_table(1)? {
-            if let Some(SqliteValue::Text(kind)) = row.first() {
-                if kind == "table" {
-                    if let Some(SqliteValue::Text(name)) = row.get(1) {
-                        names.push(name.clone());
-                    }
-                }
+            if let Some(SqliteValue::Text(kind)) = row.first()
+                && kind == "table"
+                && let Some(SqliteValue::Text(name)) = row.get(1)
+            {
+                names.push(name.clone());
             }
         }
         Ok(names)
@@ -158,16 +156,16 @@ impl Db {
     pub fn table_root(&mut self, table: &str) -> Result<Option<u32>, DbError> {
         for row in self.read_table(1)? {
             let is_table = matches!(row.first(), Some(SqliteValue::Text(k)) if k == "table");
-            let name = match row.get(1) {
-                Some(SqliteValue::Text(n)) => n,
-                _ => continue,
+            let Some(SqliteValue::Text(name)) = row.get(1) else {
+                continue;
             };
-            if is_table && name == table {
-                if let Some(SqliteValue::Integer(root)) = row.get(3) {
-                    return Ok(Some(
-                        u32::try_from(*root).map_err(|_| DbError::Malformed("bad rootpage"))?,
-                    ));
-                }
+            if is_table
+                && name == table
+                && let Some(SqliteValue::Integer(root)) = row.get(3)
+            {
+                return Ok(Some(
+                    u32::try_from(*root).map_err(|_| DbError::Malformed("bad rootpage"))?,
+                ));
             }
         }
         Ok(None)
@@ -335,8 +333,9 @@ pub fn decode_record(payload: &[u8]) -> Result<Vec<SqliteValue>, DbError> {
             4 => 4,
             5 => 6,
             6 | 7 => 8,
-            s if s >= 12 => usize::try_from((s - 12) / 2)
-                .map_err(|_| DbError::Malformed("value too large"))?,
+            s if s >= 12 => {
+                usize::try_from((s - 12) / 2).map_err(|_| DbError::Malformed("value too large"))?
+            }
             _ => return Err(DbError::Malformed("reserved serial type")),
         };
         if data + len > payload.len() {
@@ -458,7 +457,17 @@ pub(crate) mod test_db {
     }
 
     /// Build one leaf/interior table page from complete cell byte strings.
-    pub(crate) fn build_table_page(header_offset: usize, page_size: usize, cells: &[Vec<u8>]) -> Vec<u8> {
+    // Page sizes and cell counts are bounded by the fixed small test schema;
+    // truncation within the header fields is impossible.
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "test schema sizes are fixed and small"
+    )]
+    pub(crate) fn build_table_page(
+        header_offset: usize,
+        page_size: usize,
+        cells: &[Vec<u8>],
+    ) -> Vec<u8> {
         let mut page = vec![0u8; page_size];
         let kind = 0x0d;
         page[header_offset] = kind;
@@ -479,7 +488,11 @@ pub(crate) mod test_db {
     /// Build a table leaf cell with overflow pages when needed.
     /// Returns the cell bytes and any extra pages (page numbers are assigned
     /// by the caller via `extra_base_page`).
-    pub(crate) fn build_cell(payload: &[u8], page_size: usize, extra_base: Option<u32>) -> (Vec<u8>, Vec<Vec<u8>>) {
+    pub(crate) fn build_cell(
+        payload: &[u8],
+        page_size: usize,
+        extra_base: Option<u32>,
+    ) -> (Vec<u8>, Vec<Vec<u8>>) {
         let usable = page_size;
         let max_local = usable - 35;
         let min_local = ((usable - 12) * 32 / 255) - 23;
@@ -514,6 +527,11 @@ pub(crate) mod test_db {
 
     /// Build a complete minimal database: schema page 1 + one data table page
     /// (plus overflow pages if the blob needs them). Returns the file bytes.
+    // Same small fixed-schema bound as `build_table_page`: no truncation.
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "test schema sizes are fixed and small"
+    )]
     pub(crate) fn build_db(page_size: usize, blob: &[u8]) -> Vec<u8> {
         // Page 1: sqlite_master with one row for table `data` at root page 2.
         let schema_row = encode_record(&[
@@ -521,7 +539,9 @@ pub(crate) mod test_db {
             TestVal::Text("data"),
             TestVal::Text("data"),
             TestVal::Int(2),
-            TestVal::Text("CREATE TABLE data(_id INTEGER PRIMARY KEY, _date_created datetime, file BLOB NOT NULL)"),
+            TestVal::Text(
+                "CREATE TABLE data(_id INTEGER PRIMARY KEY, _date_created datetime, file BLOB NOT NULL)",
+            ),
         ]);
         let (schema_cell, _) = build_cell(&schema_row, page_size, None);
         let page1 = build_table_page(100, page_size, &[schema_cell]);
@@ -566,7 +586,16 @@ mod tests {
 
     #[test]
     fn varint_roundtrip() {
-        for v in [0u64, 1, 127, 128, 16_383, 16_384, 1_000_000, u64::from(u32::MAX)] {
+        for v in [
+            0u64,
+            1,
+            127,
+            128,
+            16_383,
+            16_384,
+            1_000_000,
+            u64::from(u32::MAX),
+        ] {
             let enc = test_db::encode_varint(v);
             let (dec, n) = read_varint(&enc).expect("decode");
             assert_eq!(dec, v);

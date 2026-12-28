@@ -24,8 +24,11 @@ use serde_json::json;
 
 use openlogi_hid::{
     ReceiverBrand, ReceiverDescriptor, ReceiverFamily, ReceiverSlot, find_receiver,
-    host::backend, host_lock::RECEIVER_REGISTER_TIMEOUT, host_lock::lock_receiver_registers,
-    list_receiver_slots, pairing::requests::{ReceiverRequest, RequestPayload},
+    host::backend,
+    host_lock::RECEIVER_REGISTER_TIMEOUT,
+    host_lock::lock_receiver_registers,
+    list_receiver_slots,
+    pairing::requests::{ReceiverRequest, RequestPayload},
     slots::MAX_SLOTS,
 };
 
@@ -231,8 +234,7 @@ async fn discover_receivers() -> Result<Vec<ReceiverReport>> {
         let Some(channel) = backend.open_hidpp(&node).await? else {
             continue;
         };
-        let Some(_registers) =
-            lock_receiver_registers(&node.id, RECEIVER_REGISTER_TIMEOUT).await
+        let Some(_registers) = lock_receiver_registers(&node.id, RECEIVER_REGISTER_TIMEOUT).await
         else {
             eprintln!(
                 "receiver {} is held by another OpenLogi process - skipped",
@@ -241,10 +243,7 @@ async fn discover_receivers() -> Result<Vec<ReceiverReport>> {
             continue;
         };
         match list_receiver_slots(&channel).await {
-            Ok(slots) => out.push(ReceiverReport {
-                descriptor,
-                slots,
-            }),
+            Ok(slots) => out.push(ReceiverReport { descriptor, slots }),
             Err(error) => eprintln!(
                 "receiver {} ({}) : slot read failed: {error}",
                 node.name,
@@ -286,10 +285,10 @@ async fn run(args: SlotsArgs) -> Result<()> {
 /// The table form of one receiver: its registry name and capacity, then one
 /// line per slot the receiver reported.
 fn print_receiver(report: &ReceiverReport) {
-    let capacity = report
-        .descriptor
-        .pairing_slots()
-        .map_or_else(|| "capacity unknown".to_string(), |capacity| format!("capacity {capacity}"));
+    let capacity = report.descriptor.pairing_slots().map_or_else(
+        || "capacity unknown".to_string(),
+        |capacity| format!("capacity {capacity}"),
+    );
     println!(
         "{} ({}:{}) - {}",
         openlogi_hid::receiver_display_name(report.descriptor.product_id),
@@ -313,7 +312,10 @@ fn print_receiver(report: &ReceiverReport) {
 /// window, pair at the discovered address, then close the window. The
 /// cancel packet is part of the flow's failure path and shown too.
 #[must_use]
-fn bolt_pair_packets(address: [u8; 6], timeout_seconds: u8) -> Vec<(&'static str, ReceiverRequest)> {
+fn bolt_pair_packets(
+    address: [u8; 6],
+    timeout_seconds: u8,
+) -> Vec<(&'static str, ReceiverRequest)> {
     vec![
         (
             "open discovery",
@@ -327,10 +329,7 @@ fn bolt_pair_packets(address: [u8; 6], timeout_seconds: u8) -> Vec<(&'static str
                 entropy: POINTER_ENTROPY,
             },
         ),
-        (
-            "cancel pairing",
-            ReceiverRequest::BoltCancel,
-        ),
+        ("cancel pairing", ReceiverRequest::BoltCancel),
         (
             "close discovery",
             ReceiverRequest::BoltDiscoveryStop { timeout_seconds },
@@ -444,7 +443,9 @@ fn print_packets(
 
 fn pair(args: &PairArgs) -> Result<()> {
     if !args.dry_run {
-        bail!("`receiver pair` is a dry run: pass --dry-run (the live pairing session is the agent's)");
+        bail!(
+            "`receiver pair` is a dry run: pass --dry-run (the live pairing session is the agent's)"
+        );
     }
     let family = args.family.receiver_family();
     let address = match family {
@@ -458,8 +459,9 @@ fn pair(args: &PairArgs) -> Result<()> {
             }
             let mut bytes = [0u8; 6];
             for (index, byte) in bytes.iter_mut().enumerate() {
-                *byte = u8::from_str_radix(&clean[index * 2..index * 2 + 2], 16)
-                    .map_err(|_| anyhow::anyhow!("--address is not valid hex: {:?}", args.address))?;
+                *byte = u8::from_str_radix(&clean[index * 2..index * 2 + 2], 16).map_err(|_| {
+                    anyhow::anyhow!("--address is not valid hex: {:?}", args.address)
+                })?;
             }
             bytes
         }
@@ -475,7 +477,9 @@ fn pair(args: &PairArgs) -> Result<()> {
 
 fn unpair(args: &UnpairArgs) -> Result<()> {
     if !args.dry_run {
-        bail!("`receiver unpair` is a dry run: pass --dry-run (the live unpair session is the agent's)");
+        bail!(
+            "`receiver unpair` is a dry run: pass --dry-run (the live unpair session is the agent's)"
+        );
     }
     let family = args.family.receiver_family();
     if args.slot == 0 || args.slot > MAX_SLOTS {
@@ -593,10 +597,7 @@ mod tests {
     fn brand_labels_cover_every_registry_family() {
         for descriptor in openlogi_hid::RECEIVERS {
             let label = brand_label(descriptor.brand);
-            assert!(matches!(
-                label,
-                "bolt" | "unifying" | "nano" | "lightspeed"
-            ));
+            assert!(matches!(label, "bolt" | "unifying" | "nano" | "lightspeed"));
         }
     }
 

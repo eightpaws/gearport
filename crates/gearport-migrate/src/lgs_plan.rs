@@ -200,12 +200,9 @@ fn build(lgs_dir: &Path, detection: &LgsDetection) -> LgsPlanOutput {
     let mut diagnostics = LgsPlanDiagnostics {
         errors: Vec::new(),
         notes: vec![
-            "read-only: ничего не пишется; целевые файлы создаёт только apply"
-                .to_string(),
-            "скрипт LGS переносится как данные (длина в отчёте), не выполняется"
-                .to_string(),
-            "белый список полей - миграционный контракт §4.2; остальное не читается"
-                .to_string(),
+            "read-only: ничего не пишется; целевые файлы создаёт только apply".to_string(),
+            "скрипт LGS переносится как данные (длина в отчёте), не выполняется".to_string(),
+            "белый список полей - миграционный контракт §4.2; остальное не читается".to_string(),
         ],
     };
     let mut items: Vec<PlanItem> = Vec::new();
@@ -412,18 +409,12 @@ fn build_settings_items(json: &Value, sj_sha: &str, items: &mut Vec<PlanItem>) {
               макросы/привязки/pointers/backlight только усложнит \
               сопоставление paths с разделами контракта"
 )]
-fn build_profile_items(
-    xf: &Path,
-    items: &mut Vec<PlanItem>,
-    diagnostics: &mut LgsPlanDiagnostics,
-) {
+fn build_profile_items(xf: &Path, items: &mut Vec<PlanItem>, diagnostics: &mut LgsPlanDiagnostics) {
     let xsha = file_sha(xf);
     let text = match std::fs::read_to_string(xf) {
         Ok(text) => text,
         Err(e) => {
-            diagnostics
-                .errors
-                .push(format!("{}: {e}", xf.display()));
+            diagnostics.errors.push(format!("{}: {e}", xf.display()));
             return;
         }
     };
@@ -564,10 +555,7 @@ fn build_profile_items(
             id: format!("lgs-backlight-{}", bl.devicemodel),
             source_ref: SourceRef {
                 kind: "lgs-xml-path",
-                path: format!(
-                    "{prefix}:backlight[@devicemodel='{}']",
-                    bl.devicemodel
-                ),
+                path: format!("{prefix}:backlight[@devicemodel='{}']", bl.devicemodel),
             },
             target: TargetRef {
                 kind: "gearport-backlight",
@@ -804,13 +792,13 @@ fn parse_profile_xml(text: &str) -> Result<ParsedProfile, String> {
                     "assignment" => {
                         let contextid = attr(&e, "contextid");
                         if !contextid.is_empty() {
-                            let entry = assignments
-                                .entry(contextid.clone())
-                                .or_insert_with(|| ParsedAssignment {
+                            let entry = assignments.entry(contextid.clone()).or_insert_with(|| {
+                                ParsedAssignment {
                                     contextid,
                                     shift_states: Vec::new(),
                                     macroguid: String::new(),
-                                });
+                                }
+                            });
                             if let Ok(s) = attr(&e, "shiftstate").parse::<u32>() {
                                 entry.shift_states.push(s);
                             }
@@ -883,11 +871,8 @@ fn parse_profile_xml(text: &str) -> Result<ParsedProfile, String> {
                         if let Some(m) = last_mode_mut(&mut open_modes)
                             && dpi_depth.is_some_and(|d| depth >= d)
                         {
-                            m.dpi_levels.push((
-                                attr(&e, "x"),
-                                attr(&e, "y"),
-                                attr(&e, "enabled"),
-                            ));
+                            m.dpi_levels
+                                .push((attr(&e, "x"), attr(&e, "y"), attr(&e, "enabled")));
                         }
                         if is_empty {
                             depth -= 1;
@@ -1018,9 +1003,7 @@ mod tests {
 
     use serde_json::Value;
 
-    use super::{
-        LGS_SETTINGS_WHITELIST, LgsPlanOutput, build, parse_profile_xml, plan_lgs,
-    };
+    use super::{LGS_SETTINGS_WHITELIST, LgsPlanOutput, build, parse_profile_xml, plan_lgs};
     use crate::{lgs::LgsDetection, sandbox};
 
     fn temp_dir(name: &str) -> PathBuf {
@@ -1095,7 +1078,8 @@ mod tests {
         let dir = temp_dir(name);
         std::fs::write(dir.join("settings.json"), sample_settings()).expect("settings");
         std::fs::write(
-            dir.join("profiles").join("{00000000-0000-0000-0000-000000000001}.xml"),
+            dir.join("profiles")
+                .join("{00000000-0000-0000-0000-000000000001}.xml"),
             SAMPLE_XML,
         )
         .expect("xml");
@@ -1150,32 +1134,34 @@ mod tests {
         // All sha256 values are 64 hex chars.
         for item in &out.plan.items {
             assert_eq!(item.sha256.len(), 64, "{}", item.id);
-            assert!(item
-                .sha256
-                .chars()
-                .all(|c| c.is_ascii_hexdigit()));
+            assert!(item.sha256.chars().all(|c| c.is_ascii_hexdigit()));
         }
         // G1 shiftstates: 4 is out of contract -> only 1,2 recorded + note.
-        let g1 = out.plan.items.iter().find(|i| i.id == "lgs-binding-G1").unwrap();
+        let g1 = out
+            .plan
+            .items
+            .iter()
+            .find(|i| i.id == "lgs-binding-G1")
+            .unwrap();
         assert_eq!(g1.shift_states.as_deref(), Some(&[1u32, 2][..]));
-        assert!(out
-            .diagnostics
-            .notes
-            .iter()
-            .any(|n| n.contains("shiftstate") && n.contains('4')));
+        assert!(
+            out.diagnostics
+                .notes
+                .iter()
+                .any(|n| n.contains("shiftstate") && n.contains('4'))
+        );
         // Script length is noted, never executed.
-        assert!(out
-            .diagnostics
-            .notes
-            .iter()
-            .any(|n| n.contains("14 байт")));
+        assert!(out.diagnostics.notes.iter().any(|n| n.contains("14 байт")));
     }
 
     #[test]
     fn no_secrets_in_plan() {
         let out = build_sample("nosecret");
         let json = out.plan.to_json().expect("serialize");
-        assert!(!json.contains("SECRET-GUID-VALUE"), "plan leaked service_guid");
+        assert!(
+            !json.contains("SECRET-GUID-VALUE"),
+            "plan leaked service_guid"
+        );
         for secret in ["serialNumber", "service_guid", "hostId"] {
             assert!(!json.contains(secret), "plan leaked {secret}");
         }
@@ -1202,8 +1188,11 @@ mod tests {
     #[test]
     fn bad_xml_is_an_error_not_a_panic() {
         let dir = sample_dir("badxml");
-        std::fs::write(dir.join("profiles").join("broken.xml"), "<profile><unclosed>")
-            .expect("xml");
+        std::fs::write(
+            dir.join("profiles").join("broken.xml"),
+            "<profile><unclosed>",
+        )
+        .expect("xml");
         let detection = LgsDetection {
             version: None,
             ..LgsDetection::not_probed()
@@ -1230,14 +1219,21 @@ mod tests {
         assert_eq!(parsed.macros[0].repeatmode, "holdToRepeat");
         assert_eq!(parsed.macros[1].kind, "mousefunction");
         assert_eq!(parsed.assignments.len(), 2);
-        let g1 = parsed.assignments.iter().find(|a| a.contextid == "G1").unwrap();
+        let g1 = parsed
+            .assignments
+            .iter()
+            .find(|a| a.contextid == "G1")
+            .unwrap();
         assert_eq!(g1.shift_states, vec![1, 2, 4]);
         assert_eq!(g1.macroguid, "{11111111-1111-1111-1111-111111111111}");
         assert_eq!(parsed.pointers.len(), 1);
         let mode = &parsed.pointers[0].modes[0];
         assert_eq!(mode.reportrate, "500");
         assert_eq!(mode.dpi_levels.len(), 2);
-        assert_eq!(mode.dpi_levels[0], ("400".into(), "400".into(), "true".into()));
+        assert_eq!(
+            mode.dpi_levels[0],
+            ("400".into(), "400".into(), "true".into())
+        );
         assert_eq!(mode.movement_speed, "1.5");
         assert_eq!(parsed.backlight.len(), 1);
         assert_eq!(parsed.script_bytes, 14); // len("print(\"hello\")")
@@ -1302,11 +1298,12 @@ mod tests {
             .find(|i| i.id == "lgs-binding-G1")
             .expect("binding");
         assert_eq!(item.shift_states.as_deref(), Some(&[1u32, 2, 3][..]));
-        assert!(out
-            .diagnostics
-            .notes
-            .iter()
-            .any(|n| n.contains("G1") && n.contains('4')));
+        assert!(
+            out.diagnostics
+                .notes
+                .iter()
+                .any(|n| n.contains("G1") && n.contains('4'))
+        );
     }
 
     /// `source_ref.path` - путь внутри артефакта (имя файла), а не
@@ -1330,7 +1327,10 @@ mod tests {
     #[test]
     fn whitelist_constants_are_not_secret() {
         for key in LGS_SETTINGS_WHITELIST {
-            assert!(!crate::secrets::name_is_secret(key), "{key} is secret-named");
+            assert!(
+                !crate::secrets::name_is_secret(key),
+                "{key} is secret-named"
+            );
         }
     }
 
