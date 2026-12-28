@@ -299,8 +299,13 @@ pub async fn run(args: DevicesArgs) -> Result<ExitCode> {
     let mut rows = device_rows(&inventories, &standalone, &cameras, &hid_only);
     // wave24 (`железо` 0.1, `docs/reports/hw-g502-fields.md`): the probe's
     // inventory carries no firmware version, so read it live, once, from
-    // every online paired device whose row is still empty.
-    enrich_firmware(&mut rows, &inventories).await;
+    // every online paired device whose row is still empty. The read opens
+    // the device directly; when the agent supplied the inventory, its
+    // session owns the HID++ handles, so the enrichment stays host-side
+    // (wave24-review H1).
+    if host_owns_firmware_reads(source) {
+        enrich_firmware(&mut rows, &inventories).await;
+    }
     // wave25 (`железо` 0.1, `docs/reports/hw-g710-devices.md`): the G710+
     // (046d:c24d) answers no HID++ request, so no inventory lists it; its
     // row and live state come from the legacy read-only probe.
@@ -358,6 +363,16 @@ async fn collect() -> Result<(Vec<DeviceInventory>, Vec<StandaloneDevice>, &'sta
     let inventories = openlogi_hid::enumerate().await?;
     let standalone = openlogi_hid::enumerate_standalone().await?;
     Ok((inventories, standalone, "direct"))
+}
+
+/// Whether [`enrich_firmware`]'s direct device reads are this process's to
+/// make. The agent's inventory comes with the agent's own HID++ session
+/// holding the device handles; a second open from the CLI would race it
+/// (wave24-review H1). Only the host's own (`direct`) enumeration reads
+/// firmware directly.
+#[must_use]
+pub(crate) fn host_owns_firmware_reads(source: &str) -> bool {
+    source == "direct"
 }
 
 /// One agent snapshot, or `None` when the CLI must read hardware itself —
@@ -423,8 +438,7 @@ async fn enrich_firmware_with<R, F>(
     rows: &mut [DeviceRow],
     inventories: &[DeviceInventory],
     read: R,
-)
-where
+) where
     R: Fn(DeviceRoute) -> F,
     F: Future<Output = Result<Vec<FirmwareEntity>, WriteError>>,
 {
@@ -617,9 +631,7 @@ fn g710_row_from_live() -> Option<DeviceRow> {
 
 /// [`g710_row_from_live`] against an already-read probe answer; the seam
 /// the tests drive without hardware.
-fn g710_row_from(
-    probe: Result<G710LiveSnapshot, G710LiveError>,
-) -> Option<DeviceRow> {
+fn g710_row_from(probe: Result<G710LiveSnapshot, G710LiveError>) -> Option<DeviceRow> {
     match probe {
         Ok(snapshot) => Some(g710_row(&snapshot)),
         Err(G710LiveError::DeviceNotFound | G710LiveError::Unsupported) => None,
@@ -649,9 +661,7 @@ fn g710_row(snapshot: &G710LiveSnapshot) -> DeviceRow {
         features_count: 0,
         slots: None,
         g710: Some(G710Live {
-            leds: snapshot
-                .leds
-                .map(|leds| format!("{:#04x}", leds.bits())),
+            leds: snapshot.leds.map(|leds| format!("{:#04x}", leds.bits())),
             m_keys_lit: snapshot.m_keys.map(gearport_legacy::MKeyState::lit_count),
             game_mode: snapshot.game_mode.map(|mode| match mode {
                 GameModeState::Off => "off",
@@ -973,6 +983,16 @@ mod tests {
             ..plain
         };
         assert_eq!(redact.serial_policy(), SerialPolicy::Redact);
+    }
+
+    #[test]
+    fn only_the_hosts_own_inventory_justifies_a_direct_firmware_read() {
+        // The agent holds the device's HID++ session; a direct read from
+        // the CLI would race it (wave24-review H1). Only `direct` — the
+        // host's own enumeration — opens devices for firmware.
+        assert!(host_owns_firmware_reads("direct"));
+        assert!(!host_owns_firmware_reads("agent"));
+        assert!(!host_owns_firmware_reads(""));
     }
 
     #[test]
@@ -1526,7 +1546,10 @@ mod tests {
     }
 
     impl FirmwareProbe {
-        fn read(&self, route: DeviceRoute) -> std::future::Ready<Result<Vec<FirmwareEntity>, WriteError>> {
+        fn read(
+            &self,
+            route: DeviceRoute,
+        ) -> std::future::Ready<Result<Vec<FirmwareEntity>, WriteError>> {
             self.calls.borrow_mut().push(route);
             std::future::ready(self.answer.clone())
         }
@@ -1542,7 +1565,10 @@ mod tests {
             },
             active_entity(),
         ];
-        assert_eq!(firmware_version(&entities).as_deref(), Some("MPM17.00_B0008"));
+        assert_eq!(
+            firmware_version(&entities).as_deref(),
+            Some("MPM17.00_B0008")
+        );
     }
 
     #[test]
@@ -1579,7 +1605,10 @@ mod tests {
             ..Default::default()
         };
         let mut rows = device_rows(std::slice::from_ref(&inventory), &[], &[], &[]);
-        enrich_firmware_with(&mut rows, std::slice::from_ref(&inventory), |route| probe.read(route)).await;
+        enrich_firmware_with(&mut rows, std::slice::from_ref(&inventory), |route| {
+            probe.read(route)
+        })
+        .await;
         assert_eq!(probe.calls.borrow().len(), 1);
         assert_eq!(rows[1].firmware.as_deref(), Some("MPM17.00_B0008"));
         // The receiver row is never addressed.
@@ -1596,7 +1625,10 @@ mod tests {
         };
         let inventory = g502_inventory(false, false);
         let mut rows = device_rows(std::slice::from_ref(&inventory), &[], &[], &[]);
-        enrich_firmware_with(&mut rows, std::slice::from_ref(&inventory), |route| probe.read(route)).await;
+        enrich_firmware_with(&mut rows, std::slice::from_ref(&inventory), |route| {
+            probe.read(route)
+        })
+        .await;
         assert!(probe.calls.borrow().is_empty());
         assert_eq!(rows[1].firmware, None);
     }
@@ -1610,7 +1642,10 @@ mod tests {
         };
         let inventory = g502_inventory(true, true);
         let mut rows = device_rows(std::slice::from_ref(&inventory), &[], &[], &[]);
-        enrich_firmware_with(&mut rows, std::slice::from_ref(&inventory), |route| probe.read(route)).await;
+        enrich_firmware_with(&mut rows, std::slice::from_ref(&inventory), |route| {
+            probe.read(route)
+        })
+        .await;
         assert!(probe.calls.borrow().is_empty());
         assert_eq!(rows[1].firmware, None);
     }
@@ -1627,7 +1662,10 @@ mod tests {
         };
         let inventory = g502_inventory(true, false);
         let mut rows = device_rows(std::slice::from_ref(&inventory), &[], &[], &[]);
-        enrich_firmware_with(&mut rows, std::slice::from_ref(&inventory), |route| probe.read(route)).await;
+        enrich_firmware_with(&mut rows, std::slice::from_ref(&inventory), |route| {
+            probe.read(route)
+        })
+        .await;
         assert_eq!(probe.calls.borrow().len(), 1);
         assert_eq!(rows[1].firmware, None);
     }
@@ -1643,7 +1681,10 @@ mod tests {
         let mut inventory = g502_inventory(true, false);
         inventory.receiver.unique_id = None;
         let mut rows = device_rows(std::slice::from_ref(&inventory), &[], &[], &[]);
-        enrich_firmware_with(&mut rows, std::slice::from_ref(&inventory), |route| probe.read(route)).await;
+        enrich_firmware_with(&mut rows, std::slice::from_ref(&inventory), |route| {
+            probe.read(route)
+        })
+        .await;
         assert!(probe.calls.borrow().is_empty());
         assert_eq!(rows[1].firmware, None);
     }
@@ -1702,7 +1743,11 @@ mod tests {
         let rows = device_rows(&[lightspeed_inventory()], &[], &[], &[]);
         for row in &rows {
             let json = serde_json::to_value(row).expect("row serializes");
-            assert!(json["g710"].is_null(), "row {} has g710 state", row.category);
+            assert!(
+                json["g710"].is_null(),
+                "row {} has g710 state",
+                row.category
+            );
         }
         let g710_json = serde_json::to_value(g710_row(&probed_snapshot())).expect("row serializes");
         assert_eq!(g710_json["category"], "standalone");
