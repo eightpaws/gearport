@@ -178,13 +178,21 @@ fn status_json(snapshot: &gearport_legacy::G710LiveSnapshot) -> String {
     let _ = writeln!(text, "  \"kind\": \"g710_live_status\",");
     write_json_string(&mut text, "device_name", &snapshot.device_name);
     let _ = writeln!(text, "  \"m1_m3_m_r_leds\": {},", led_json(snapshot.leds));
-    let _ = writeln!(text, "  \"m_keys_lit\": {},", opt_json(
-        snapshot.m_keys.map(gearport_legacy::MKeyState::lit_count)
-    ));
-    let _ = writeln!(text, "  \"backlight_report\": {},", opt_json(
-        snapshot.backlight_report
-    ));
-    let _ = writeln!(text, "  \"game_mode\": {},", game_mode_json(snapshot.game_mode));
+    let _ = writeln!(
+        text,
+        "  \"m_keys_lit\": {},",
+        opt_json(snapshot.m_keys.map(gearport_legacy::MKeyState::lit_count))
+    );
+    let _ = writeln!(
+        text,
+        "  \"backlight_report\": {},",
+        opt_json(snapshot.backlight_report)
+    );
+    let _ = writeln!(
+        text,
+        "  \"game_mode\": {},",
+        game_mode_json(snapshot.game_mode)
+    );
     text.push_str("  \"frames\": [");
     for (index, frame) in snapshot.frames.iter().enumerate() {
         if index > 0 {
@@ -242,7 +250,10 @@ fn opt_json<T: std::fmt::Display>(value: Option<T>) -> String {
 }
 
 fn led_json(leds: Option<gearport_legacy::LedBits>) -> String {
-    leds.map_or_else(|| "null".to_owned(), |leds| format!("\"0x{:02x}\"", leds.bits()))
+    leds.map_or_else(
+        || "null".to_owned(),
+        |leds| format!("\"0x{:02x}\"", leds.bits()),
+    )
 }
 
 fn game_mode_json(state: Option<GameModeState>) -> String {
@@ -394,7 +405,10 @@ mod tests {
         let error = confirm_write_gate(false, "g710 leds").expect_err("must refuse");
         let message = error.to_string();
         assert!(message.contains("--yes"), "must name the flag: {message}");
-        assert!(message.contains("g710 leds"), "must name the command: {message}");
+        assert!(
+            message.contains("g710 leds"),
+            "must name the command: {message}"
+        );
         // A confirmation lets the gate through.
         confirm_write_gate(true, "g710 leds").expect("confirmed");
     }
@@ -424,7 +438,11 @@ mod tests {
         G710Cmd::augment_subcommands(clap::Command::new("g710"))
             .try_get_matches_from(["g710", "status", "--json"])
             .expect("status parses its json flag");
-        for argv in [["g710", "status", "--yes"], ["g710", "backup", "--yes"], ["g710", "status", "extra"]] {
+        for argv in [
+            ["g710", "status", "--yes"],
+            ["g710", "backup", "--yes"],
+            ["g710", "status", "extra"],
+        ] {
             G710Cmd::augment_subcommands(clap::Command::new("g710"))
                 .try_get_matches_from(argv)
                 .expect_err("read-only subcommands must refuse write flags");
@@ -437,26 +455,41 @@ mod tests {
         // touching the transport: the refusal fires before any bytes are
         // encoded.
         let calls: [(G710Cmd, &str); 5] = [
-            (G710Cmd::Leds(LedsArgs {
-                value: "0x30".to_owned(),
-                yes: false,
-            }), "g710 leds"),
-            (G710Cmd::Backlight(BacklightArgs {
-                value: 0x10,
-                yes: false,
-            }), "g710 backlight"),
-            (G710Cmd::GameMode(GameModeArgs {
-                state: GameModeArg::Off,
-                yes: false,
-            }), "g710 game-mode"),
-            (G710Cmd::Profile(ProfileArgs {
-                layer: 2,
-                yes: false,
-            }), "g710 profile"),
-            (G710Cmd::Remap(RemapArgs {
-                usages: vec!["0x0049".to_owned()],
-                yes: false,
-            }), "g710 remap"),
+            (
+                G710Cmd::Leds(LedsArgs {
+                    value: "0x30".to_owned(),
+                    yes: false,
+                }),
+                "g710 leds",
+            ),
+            (
+                G710Cmd::Backlight(BacklightArgs {
+                    value: 0x10,
+                    yes: false,
+                }),
+                "g710 backlight",
+            ),
+            (
+                G710Cmd::GameMode(GameModeArgs {
+                    state: GameModeArg::Off,
+                    yes: false,
+                }),
+                "g710 game-mode",
+            ),
+            (
+                G710Cmd::Profile(ProfileArgs {
+                    layer: 2,
+                    yes: false,
+                }),
+                "g710 profile",
+            ),
+            (
+                G710Cmd::Remap(RemapArgs {
+                    usages: vec!["0x0049".to_owned()],
+                    yes: false,
+                }),
+                "g710 remap",
+            ),
         ];
         for (cmd, name) in calls {
             let message = format!("{}", cmd.run().expect_err("must refuse the write"));
