@@ -5,17 +5,25 @@
 //! (contract: `docs/specs/migrate-contract.md` §1.1, §1.2, Appendix A); this
 //! module only wires the CLI surface onto it. The report is read-only by
 //! construction — no file is written, and no secret value can reach the
-//! output ([`gearport_migrate::secrets`]). `migrate apply` is the one write
-//! path, and it writes only into a sandbox folder ([`gearport_migrate::sandbox`]):
-//! real config dirs are refused before any write. Exit codes follow the
-//! contract §7: `0` — a source was found / a plan was built, `2` — nothing
-//! installed or `settings.db` missing.
+//! output ([`gearport_migrate::secrets`]). `migrate apply` и `migrate convert`
+//! — единственные пути записи, и оба пишут строго по пути из аргумента:
+//! `apply` — в песочницу ([`gearport_migrate::sandbox`]), `convert` — в файл
+//! `--out`; реальные конфиг-каталоги отклоняются до записи. Exit codes
+//! follow the contract §7: `0` — a source was found / a plan was built,
+//! `2` — ничего не установлено, `settings.db` не найден или путь отклонён.
 
-use std::{fmt::Write as _, path::PathBuf, process::ExitCode};
+use std::{
+    fmt::Write as _,
+    io::Write as _,
+    path::{Path, PathBuf},
+    process::ExitCode,
+};
 
 use anyhow::{Context, Result};
+use atomic_write_file::AtomicWriteFile;
 use clap::{Args, Subcommand};
 use gearport_migrate::{
+    convert::{self, ConvertedConfig},
     detect::{DetectionReport, Source},
     plan::{self, MigrationPlan},
     sandbox::{self, ApplyOptions, ApplyReport, VerifyReport},
@@ -29,6 +37,8 @@ pub enum MigrateCmd {
     Plan(PlanArgs),
     /// Apply a MigrationPlan into a sandbox folder (never real configs).
     Apply(ApplyArgs),
+    /// Convert a MigrationPlan into a Gearport config (TOML) at `--out`.
+    Convert(ConvertArgs),
 }
 
 #[derive(Debug, Args)]
@@ -71,6 +81,23 @@ pub struct ApplyArgs {
     pub json: bool,
 }
 
+#[derive(Debug, Args)]
+pub struct ConvertArgs {
+    /// Path to settings.db (default: %LOCALAPPDATA%\LGHUB\settings.db).
+    #[arg(long)]
+    pub db: Option<PathBuf>,
+    /// Целевой файл черновика конфига (TOML) - единственный путь записи
+    /// команды; перезапись только под `--force`.
+    #[arg(long)]
+    pub out: PathBuf,
+    /// Перезаписать `--out`, если файл уже существует.
+    #[arg(long)]
+    pub force: bool,
+    /// Печатать сводку в JSON вместо текста.
+    #[arg(long)]
+    pub json: bool,
+}
+
 impl MigrateCmd {
     /// Run the subcommand and report the process exit status.
     pub fn run(self) -> Result<ExitCode> {
@@ -78,6 +105,7 @@ impl MigrateCmd {
             Self::Detect(args) => detect(&args),
             Self::Plan(args) => plan_cmd(&args),
             Self::Apply(args) => apply_cmd(&args),
+            Self::Convert(args) => convert_cmd(&args),
         }
     }
 }
@@ -171,6 +199,129 @@ fn apply_cmd(args: &ApplyArgs) -> Result<ExitCode> {
             Ok(ExitCode::from(e.exit_code()))
         }
     }
+}
+
+/// `migrate convert`: строит `MigrationPlan` из `settings.db`, конвертирует
+/// его в черновик конфига ([`gearport_migrate::convert`]) и пишет TOML в
+/// `--out`. Источник (`settings.db`) только читается; единственный
+/// целевой путь - аргумент `--out`; перезапись только под `--force`.
+/// План не построен (нет источника/`settings.db`) - код 2 (§7).
+fn convert_cmd(args: &ConvertArgs) -> Result<ExitCode> {
+    let db = match &args.db {
+        Some(path) => path.clone(),
+        None => default_settings_db()?,
+    };
+    let pl = plan::plan(&db);
+    run_convert(&pl, &args.out, args.force, args.json)
+}
+
+/// Тестовый шов команды: `MigrationPlan` -> конвертация -> атомарная
+/// запись в `--out`. Печатает сводку и возвращает код выхода (§7):
+/// `0` - успех, `2` - план не построен или путь внутри реального
+/// конфиг-каталога.
+fn run_convert(pl: &MigrationPlan, out: &Path, force: bool, json: bool) -> Result<ExitCode> {
+    // Единственная запись команды - файл из `--out`; реальные конфиг-
+    // каталоги отклоняются до записи (как песочница `apply`).
+    for dir in sandbox::real_config_dirs() {
+        if out.starts_with(&dir) {
+            eprintln!(
+                "convert: путь {} внутри реального конфиг-каталога {} - запись отклонена",
+                out.display(),
+                dir.display()
+            );
+            return Ok(ExitCode::from(2));
+        }
+    }
+    let config = match convert::convert(pl) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("convert: {e}");
+            // §7: 2 — нет источника / план не построен.
+            return Ok(ExitCode::from(2));
+        }
+    };
+    let toml = config.to_toml().context("сериализовать ConvertedConfig")?;
+    write_output_atomically(out, &toml, force)?;
+    println!(
+        "{}",
+        render_convert(&config, out, json).context("render ConvertSummary")?
+    );
+    Ok(ExitCode::SUCCESS)
+}
+
+/// Записывает TOML в `out`: атомарно, с отказом на уже существующий файл
+/// без `--force`. Родительский каталог создаётся при необходимости.
+fn write_output_atomically(path: &Path, toml: &str, force: bool) -> Result<()> {
+    if !force
+        && path
+            .try_exists()
+            .context("не удалось проверить целевой путь")?
+    {
+        anyhow::bail!(
+            "{} уже существует; перезапишите через --force (путь должен быть песочницей/аргументом)",
+            path.display()
+        );
+    }
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        std::fs::create_dir_all(parent)
+            .with_context(|| format!("не удалось создать каталог {}", parent.display()))?;
+    }
+    let mut output = AtomicWriteFile::open(path)
+        .with_context(|| format!("не удалось открыть атомарный вывод {}", path.display()))?;
+    output
+        .write_all(toml.as_bytes())
+        .with_context(|| format!("не удалось записать {}", path.display()))?;
+    output
+        .commit()
+        .with_context(|| format!("не удалось зафиксировать {}", path.display()))?;
+    Ok(())
+}
+
+/// Сводка конвертации для печати: JSON при `--json`, иначе компактный
+/// текст. Чистая функция - тесты не трогают терминал.
+fn render_convert(config: &ConvertedConfig, out: &Path, json: bool) -> Result<String> {
+    if json {
+        #[derive(serde::Serialize)]
+        struct ConvertSummary<'a> {
+            kind: &'static str,
+            schema_version: u32,
+            out: String,
+            devices: usize,
+            bindings: usize,
+            unmapped: usize,
+            notes: &'a [String],
+        }
+        let bindings: usize = config.devices.values().map(|d| d.bindings.len()).sum();
+        let summary = ConvertSummary {
+            kind: "gearport-converted-config",
+            schema_version: config.schema_version,
+            out: out.display().to_string(),
+            devices: config.devices.len(),
+            bindings,
+            unmapped: config.unmapped_assignments.len(),
+            notes: &config.notes,
+        };
+        return serde_json::to_string_pretty(&summary).context("сериализовать сводку");
+    }
+    let bindings: usize = config.devices.values().map(|d| d.bindings.len()).sum();
+    let mut out_text = String::new();
+    out_text.push_str("openlogi migrate convert\n");
+    let _ = writeln!(out_text, "  out: {}", out.display());
+    let _ = writeln!(out_text, "  schema_version: {}", config.schema_version);
+    let _ = writeln!(out_text, "  devices: {}", config.devices.len());
+    let _ = writeln!(out_text, "  bindings: {bindings}");
+    let _ = writeln!(
+        out_text,
+        "  unmapped: {}",
+        config.unmapped_assignments.len()
+    );
+    for note in &config.notes {
+        let _ = writeln!(out_text, "  {note}");
+    }
+    Ok(out_text)
 }
 
 /// Render the apply result for stdout: pretty JSON with `--json`, a compact
@@ -333,7 +484,15 @@ fn render(report: &DetectionReport, json: bool) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use clap::{Parser, ValueEnum};
-    use gearport_migrate::{detect::SilentModeMarkers, ghub::GhubDetection, lgs::LgsDetection};
+    use gearport_migrate::{
+        convert::CONVERT_SCHEMA_VERSION,
+        detect::SilentModeMarkers,
+        ghub::GhubDetection,
+        lgs::LgsDetection,
+        plan::{AssignmentPlan, DevicePlan, ProfilePlan, WhitelistInfo},
+    };
+    use serde_json::Value;
+    use std::collections::BTreeMap;
     use std::path::Path;
 
     use super::super::Command;
@@ -848,6 +1007,212 @@ mod tests {
         .expect("run");
         assert_eq!(code, ExitCode::from(2), "§7: невалидный план - код 2");
         assert!(!sandbox.exists(), "невалидный план не должен писать");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    // === migrate convert ===
+
+    #[test]
+    fn convert_is_wired_into_the_command_tree() {
+        assert!(matches!(
+            parse(&["openlogi", "migrate", "convert", "--out", "config.toml"]),
+            Command::Migrate(MigrateCmd::Convert(_))
+        ));
+    }
+
+    #[test]
+    fn convert_defaults_to_the_standard_db_path_and_plain_summary() {
+        let Command::Migrate(MigrateCmd::Convert(args)) =
+            parse(&["openlogi", "migrate", "convert", "--out", "config.toml"])
+        else {
+            panic!("expected migrate convert");
+        };
+        assert!(
+            args.db.is_none(),
+            "the default db path is resolved at run time"
+        );
+        assert_eq!(args.out, PathBuf::from("config.toml"));
+        assert!(!args.force, "overwrite is opt-in");
+        assert!(!args.json, "the summary defaults to text");
+    }
+
+    #[test]
+    fn convert_accepts_db_out_force_and_json_flags() {
+        let Command::Migrate(MigrateCmd::Convert(args)) = parse(&[
+            "openlogi",
+            "migrate",
+            "convert",
+            "--db",
+            "C:/db/settings.db",
+            "--out",
+            "C:/out/config.toml",
+            "--force",
+            "--json",
+        ]) else {
+            panic!("expected migrate convert");
+        };
+        assert_eq!(args.db, Some(PathBuf::from("C:/db/settings.db")));
+        assert_eq!(args.out, PathBuf::from("C:/out/config.toml"));
+        assert!(args.force);
+        assert!(args.json);
+    }
+
+    #[test]
+    fn convert_requires_out() {
+        Harness::try_parse_from(["openlogi", "migrate", "convert"]).expect_err("--out обязателен");
+    }
+
+    #[test]
+    fn convert_help_discloses_the_flags() {
+        let help = Harness::try_parse_from(["openlogi", "migrate", "convert", "--help"])
+            .expect_err("help exits before any work");
+        let text = help.to_string();
+        assert!(text.contains("--db"), "missing --db: {text}");
+        assert!(text.contains("--out"), "missing --out: {text}");
+        assert!(text.contains("--force"), "missing --force: {text}");
+        assert!(text.contains("--json"), "missing --json: {text}");
+    }
+
+    /// Минимальный [`MigrationPlan`], пригодный для проверки записи:
+    /// одно устройство `g502x-lightspeed` и одна `verified`-привязка.
+    fn sample_convert_plan() -> MigrationPlan {
+        let mut device: DevicePlan = BTreeMap::new();
+        device.insert(
+            "modelId".to_string(),
+            Value::String("g502x-lightspeed".to_string()),
+        );
+        device.insert("plan_type".to_string(), Value::String("mouse".to_string()));
+        let assignment = AssignmentPlan {
+            slot_id: Some("g502x-lightspeed_g6_m1".to_string()),
+            card_id: Some("card-1".to_string()),
+            card_in_db: true,
+            gearport_control: "ButtonId::G6".to_string(),
+            confidence: "verified".to_string(),
+            modifiers: None,
+            reason: None,
+        };
+        let profile = ProfilePlan {
+            id: Some("profile-1".to_string()),
+            name: Some("Default".to_string()),
+            application_id: None,
+            active_for_application: Some(true),
+            assignments: vec![assignment],
+        };
+        MigrationPlan {
+            tool: "migrate_plan",
+            db: "settings.db".to_string(),
+            db_size: None,
+            ok: true,
+            errors: vec![],
+            tables_used: vec![],
+            tables_not_whitelisted: vec![],
+            whitelist: WhitelistInfo {
+                tables: BTreeMap::new(),
+                blob_keys: vec![],
+                slot_map: BTreeMap::new(),
+            },
+            devices: vec![device],
+            profiles: vec![profile],
+            unmapped_assignments: vec![],
+            notes: vec![],
+        }
+    }
+
+    #[test]
+    fn convert_end_to_end_writes_valid_toml_to_out() {
+        let root = temp_sandbox("convert-e2e");
+        let out = root.join("gearport-config.toml");
+        let code = run_convert(&sample_convert_plan(), &out, false, false).expect("run");
+        assert_eq!(code, ExitCode::SUCCESS, "успешная конвертация - код 0");
+        assert!(out.exists(), "файл записан в --out");
+        let text = std::fs::read_to_string(&out).expect("read");
+        // пара ключ-значение до таблицы (требование TOML)
+        assert!(text.contains("schema_version = 11"), "{text}");
+        // устройство перенесено
+        assert!(text.contains("g502x-lightspeed"), "{text}");
+        assert!(text.contains("card-1"), "{text}");
+        // обратная десериализация - контракт не потерялся
+        let parsed = ConvertedConfig::from_toml(&text).expect("from_toml");
+        assert_eq!(parsed.schema_version, CONVERT_SCHEMA_VERSION);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn convert_refuses_existing_file_without_force() {
+        let root = temp_sandbox("convert-refuse");
+        let out = root.join("gearport-config.toml");
+        std::fs::write(&out, "pre-existing\n").expect("записать заглушку");
+        let err = run_convert(&sample_convert_plan(), &out, false, false)
+            .expect_err("существующий файл без --force - ошибка");
+        let msg = format!("{err:?}");
+        assert!(msg.contains("уже существует"), "{msg}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn convert_roundtrips_devices() {
+        // прямым вызовом - план -> конфиг -> формат
+        let cfg = convert::convert(&sample_convert_plan()).expect("convert");
+        assert_eq!(cfg.devices.len(), 1);
+        assert!(cfg.devices.contains_key("g502x-lightspeed"));
+        let toml = cfg.to_toml().expect("to_toml");
+        let parsed = ConvertedConfig::from_toml(&toml).expect("from_toml");
+        assert_eq!(
+            parsed.devices.keys().cloned().collect::<Vec<_>>(),
+            vec!["g502x-lightspeed"]
+        );
+    }
+
+    #[test]
+    fn convert_run_on_a_missing_db_reports_exit_two() {
+        // Полный путь команды: `settings.db` не найден. Отказ до записи:
+        // файл не создаётся.
+        let root = temp_sandbox("convert-missing-db");
+        let out = root.join("gearport-config.toml");
+        let code = MigrateCmd::Convert(ConvertArgs {
+            db: Some(PathBuf::from("no/such/settings.db")),
+            out: out.clone(),
+            force: false,
+            json: false,
+        })
+        .run()
+        .expect("run");
+        assert_eq!(code, ExitCode::from(2), "§7: нет источника - код 2");
+        assert!(!out.exists(), "отказ до записи файла");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn render_convert_json_is_contract_shaped() {
+        let config = convert::convert(&sample_convert_plan()).expect("convert");
+        let text = render_convert(&config, Path::new("sbx/config.toml"), true).expect("json");
+        let value: serde_json::Value = serde_json::from_str(&text).expect("parse");
+        assert_eq!(value["kind"], "gearport-converted-config");
+        assert_eq!(value["schema_version"], 11);
+        assert_eq!(
+            value["out"], "sbx/config.toml",
+            "путь обязан быть на печати"
+        );
+        assert_eq!(value["devices"], 1);
+        assert_eq!(value["bindings"], 1);
+        assert_eq!(
+            value["notes"]
+                .as_array()
+                .map_or(0, Vec::<serde_json::Value>::len),
+            2
+        );
+    }
+
+    #[test]
+    fn convert_unbuilt_plan_reports_exit_two() {
+        let root = temp_sandbox("convert-unbuilt");
+        let mut plan = sample_convert_plan();
+        plan.ok = false;
+        plan.errors = vec!["источник не найден".to_string()];
+        let out = root.join("gearport-config.toml");
+        let code = run_convert(&plan, &out, false, false).expect("run");
+        assert_eq!(code, ExitCode::from(2), "§7: источник не найден - код 2");
+        assert!(!out.exists(), "ошибка не должна писать файл");
         let _ = std::fs::remove_dir_all(&root);
     }
 }
