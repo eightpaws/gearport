@@ -14,11 +14,13 @@
 //! - the `0x0305` report: game-mode state (Windows path).
 //!
 //! The read side is decode-only: it takes bytes that arrived from the device
-//! and returns typed values. The write side is encoder-only ([`crate::encode`]):
-//! pure functions that build the payload bytes for the set directions of
-//! features 6, 8, 9 and the `0x0305` report, so a call site can log, inspect,
-//! or test what it would send without sending anything. Nothing here opens a
-//! HID handle, queues a write, or otherwise touches the device; the layouts
+//! and returns typed values. The write side is encoder-only ([`crate::encode`])
+//! plus a dry-run writer ([`crate::writer`]): pure functions that build the
+//! payload bytes for the set directions of features 6, 8, 9 and the `0x0305`
+//! report, and a simulated session that plans and verifies those bytes against
+//! an in-memory stand-in - so a call site can log, inspect, or test what it
+//! would send without sending anything. Nothing here opens a HID handle,
+//! queues a write, or otherwise touches the device; the layouts
 //! stay `[hypothesis]` until the USBPcap capture (g710-hidpp10-ids.md,
 //! section 5) confirms them.
 //!
@@ -35,6 +37,7 @@ mod game_mode;
 mod led;
 mod mapping;
 mod record;
+mod writer;
 
 pub use backlight::{BacklightCache, DEFAULT_BRIGHTNESS};
 pub use encode::{
@@ -49,6 +52,10 @@ pub use mapping::{GKeyMapping, MIRROR_DISABLE_LEN, decode_gkey_mapping, is_mirro
 pub use record::{
     FEATURE_ID_BACKLIGHT, FEATURE_ID_GKEY_MAPPING, FEATURE_ID_LEDS, G710Record,
     REPORT_ID_GAME_MODE, REPORT_ID_KEY_EVENTS, decode_record, decode_report,
+};
+pub use writer::{
+    Frame, PlannedStep, SimulatedDevice, StepOutcome, StepVerdict, WriteError, WriteIntent,
+    WritePlan,
 };
 
 /// USB vendor ID shared by all Logitech devices.
