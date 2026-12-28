@@ -37,6 +37,7 @@ mod game_mode;
 mod led;
 mod mapping;
 mod record;
+mod session;
 mod writer;
 
 pub use backlight::{BacklightCache, DEFAULT_BRIGHTNESS};
@@ -53,6 +54,7 @@ pub use record::{
     FEATURE_ID_BACKLIGHT, FEATURE_ID_GKEY_MAPPING, FEATURE_ID_LEDS, G710Record,
     REPORT_ID_GAME_MODE, REPORT_ID_KEY_EVENTS, decode_record, decode_report,
 };
+pub use session::{G710Session, G710SessionError, SessionLogEntry};
 pub use writer::{
     Frame, PlannedStep, SimulatedDevice, StepOutcome, StepVerdict, WriteError, WriteIntent,
     WritePlan,
