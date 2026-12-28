@@ -6177,6 +6177,7 @@ dependencies = [
  "atomic-write-file",
  "clap",
  "futures",
+ "gearport-legacy",
  "gearport-migrate",
  "openlogi-assets",
  "openlogi-camera",

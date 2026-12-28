@@ -23,6 +23,7 @@ openlogi-camera = { path = "../openlogi-camera", version = "0.9.0" }
 openlogi-assets = { path = "../openlogi-assets", version = "0.9.0" }
 openlogi-ipc = { path = "../openlogi-ipc", version = "0.9.0" }
 gearport-migrate = { path = "../gearport-migrate", version = "0.9.0" }
+gearport-legacy = { path = "../gearport-legacy", version = "0.9.0" }
 atomic-write-file = { workspace = true }
 tarpc = { workspace = true }
 png = "0.17"

@@ -19,6 +19,7 @@ pub mod dpi;
 pub mod features;
 pub mod hidpp;
 pub mod host_switch;
+pub mod legacy;
 pub mod lighting;
 pub mod mouse_buttons;
 pub mod onboard;
@@ -55,6 +56,9 @@ pub enum DiagCmd {
     MouseButtons(mouse_buttons::MouseButtonsArgs),
     /// Switch a multi-host device through the running agent (HID++ 0x1814).
     HostSwitch(host_switch::HostSwitchArgs),
+    /// Decode a recorded G710+ raw-HID fixture (`records.json`) read-only and
+    /// print a per-step summary against the reviewed expectations.
+    Legacy(legacy::LegacyArgs),
     /// Read a headset's HID++ 0x8300 sidetone level, or set it.
     Sidetone(sidetone::SidetoneArgs),
     /// Light each HID++ 0x8081 zone of a keyboard alone and record its key.
@@ -81,6 +85,7 @@ impl DiagCmd {
             Self::Onboard(args) => onboard::run(args).await,
             Self::MouseButtons(args) => mouse_buttons::run(args).await,
             Self::HostSwitch(args) => host_switch::run(args).await,
+            Self::Legacy(args) => legacy::run(args),
             Self::Sidetone(args) => sidetone::run(args).await,
             Self::Zones(args) => zones::run(args).await,
         }
@@ -88,10 +93,10 @@ impl DiagCmd {
 
     /// Whether this subcommand opens a device itself. `host-switch` writes
     /// through the agent's channel, so it needs no Input Monitoring grant of
-    /// its own.
+    /// its own; `legacy` only decodes files, never touches a device.
     #[cfg(target_os = "macos")]
     fn opens_devices_directly(&self) -> bool {
-        !matches!(self, Self::HostSwitch(_))
+        !matches!(self, Self::HostSwitch(_) | Self::Legacy(_))
     }
 }
 
