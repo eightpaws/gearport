@@ -25,6 +25,11 @@ Usage:
     python tools/vendor_autostart_audit.py [--json OUT.json]
                                           [--markdown OUT.md]
                                           [--skip-tasks]
+                                          [--plan [OUT.json]]
+
+Режим `--plan` формирует план блокировки автоустановки софта
+производителя (политики/ключи §3-§7 + команды и EXACT-откат по §9)
+и НИЧЕГО не применяет: команды - текст в плане.
 
 Коды выхода:
     0 - аудит выполнен, findings нет или только info/ok;
@@ -398,19 +403,23 @@ def make_registry_readers():
 
 
 def collect_autorun() -> list:
-    """Читает HKCU/HKLM Run и StartupApproved\\Run (только чтение)."""
+    """Читает HKCU/HKLM Run и StartupApproved\\Run (только чтение).
+
+    Элемент: (полный путь ключа, имя, значение).
+    """
     import winreg
 
     out = []
-    hives = [("HKCU", "HKEY_CURRENT_USER"), ("HKLM", "HKEY_LOCAL_MACHINE")]
+    hives = [("HKCU", winreg.HKEY_CURRENT_USER),
+             ("HKLM", winreg.HKEY_LOCAL_MACHINE)]
     subs = [r"Software\Microsoft\Windows\CurrentVersion\Run",
             r"Software\Microsoft\Windows\CurrentVersion\Explorer"
             r"\StartupApproved\Run"]
-    for _, hive_name in hives:
+    for hive_label, hive_handle in hives:
         for sub in subs:
+            full = f"{hive_label}\\{sub}"
             try:
-                key = winreg.OpenKey(winreg.__dict__[hive_name], sub,
-                                    0, winreg.KEY_READ)
+                key = winreg.OpenKey(hive_handle, sub, 0, winreg.KEY_READ)
             except OSError:
                 continue
             try:
@@ -420,11 +429,48 @@ def collect_autorun() -> list:
                         name, val, _ = winreg.EnumValue(key, i)
                     except OSError:
                         break
-                    out.append(("RUN:" + sub, name, str(val)))
+                    out.append((full, name, str(val)))
                     i += 1
             finally:
                 winreg.CloseKey(key)
     return out
+
+
+def collect_host_data() -> dict:
+    """Реальный сбор (только чтение) в формате словаря build_plan:
+    registry (ключи (hive, path, name)), deny_list, tasks.
+    """
+    read_dword, _read_key_exists, read_key_values = make_registry_readers()
+    registry = {}
+    for path_key, (value_name, _want) in POLICY_VALUES.items():
+        reg_key = ("deviceinstall_restrictions"
+                   if path_key == "deviceinstall_retroactive" else path_key)
+        got = read_dword(POLICY_PATHS[reg_key], value_name)
+        if got is not None:
+            registry[(HKLM, POLICY_PATHS[reg_key], value_name)] = got
+    for svc in VENDOR_SERVICES:
+        got = read_dword(f"{SERVICE_REGISTRY_ROOT}\\{svc}", "Start")
+        if got is not None:
+            registry[(HKLM, f"{SERVICE_REGISTRY_ROOT}\\{svc}", "Start")] = got
+    deny_list = []
+    try:
+        deny_list = read_key_values(
+            POLICY_PATHS["deviceinstall_restrictions"], "DenyDeviceIDs")
+    except Exception:  # noqa: BLE001
+        pass
+    tasks = []
+    errors = []
+    try:
+        tasks = collect_scheduled_tasks()
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"schtasks: {exc}")
+    try:
+        for place, name, val in collect_autorun():
+            registry[("HKCU", place, name)] = val
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"autorun: {exc}")
+    return {"registry": registry, "deny_list": deny_list, "tasks": tasks,
+            "errors": errors}
 
 
 # --- рендер ------------------------------------------------------------------
@@ -516,6 +562,190 @@ def build_audit(data: dict, *, skip_tasks: bool = False) -> AuditReport:
     return report
 
 
+@dataclass
+class PlanItem:
+    id: str
+    area: str                  # registry | services | autorun | tasks
+    target: str                # путь/имя ключа реестра, службы или задачи
+    current: str
+    action: str                # set | remove | disable | freeze | fix
+    command: str               # ТЕКСТ применения (никогда не выполняется)
+    rollback_command: str      # ТЕКСТ отката (EXACT, спека §9)
+    rollback_to: str           # EXACT-состояние для отката
+
+
+@dataclass
+class BlockPlan:
+    kind: str = "gearport-autostart-block-plan"
+    version: str = TOOL_VERSION
+    generated_at: str = ""
+    spec: str = SPEC_REF
+    applied: bool = False      # план - НИКОГДА не применялся
+    items: list = field(default_factory=list)
+    notes: list = field(default_factory=list)
+
+    def add(self, item: PlanItem):
+        self.items.append(item)
+
+    def to_dict(self) -> dict:
+        d = asdict(self)
+        counts = {}
+        for it in self.items:
+            counts[it.action] = counts.get(it.action, 0) + 1
+        d["summary"] = {"items_total": len(self.items),
+                        "by_action": counts}
+        return d
+
+
+def plan_registry_policies(read_dword, deny_list, plan: BlockPlan):
+    """Политики §3-§5: команды reg add + EXACT-откат; ничего не пишет."""
+    for path_key, (value_name, want) in POLICY_VALUES.items():
+        reg_key = ("deviceinstall_restrictions"
+                   if path_key == "deviceinstall_retroactive" else path_key)
+        path = POLICY_PATHS[reg_key]
+        got = read_dword(path, value_name)
+        fid = f"plan.reg.{value_name.lower()}"
+        key = f"HKLM\\{path}\\{value_name}"
+        if got == want:
+            plan.add(PlanItem(
+                fid, "registry", key, f"= {got}", "freeze",
+                f"# не требуется: {value_name} уже целевое",
+                "# не требуется: изменений нет",
+                "EXACT: без изменений (спека §9)"))
+            continue
+        if got is None:
+            rollback_cmd = f'reg delete "HKLM\\{path}" /v {value_name} /f'
+            rollback_to = "EXACT: значение отсутствовало"
+            current = "отсутствует"
+        else:
+            rollback_cmd = (f'reg add "HKLM\\{path}" /v {value_name} '
+                           f'/t REG_DWORD /d {got} /f')
+            rollback_to = f"EXACT: {value_name}={got}"
+            current = f"= {got}"
+        plan.add(PlanItem(
+            fid, "registry", key, current, "set",
+            f'reg add "HKLM\\{path}" /v {value_name} '
+            f'/t REG_DWORD /d {want} /f',
+            rollback_cmd, rollback_to))
+    # жёсткая граница (§5 п.1): HWID железа Logitech в запрет-списке -
+    # план предлагает удалить нарушение, не трогая остальное
+    for hwid in deny_list:
+        if not hwid.upper().startswith(HARDWARE_VID):
+            continue
+        sub = r"DenyDeviceIDs"
+        base = (f'HKLM\\{POLICY_PATHS["deviceinstall_restrictions"]}'
+                f'\\{sub}')
+        plan.add(PlanItem(
+            "plan.denylist.remove_hwid", "deviceinstall",
+            f"{base}\\{hwid}", "HWID железа в запрет-списке", "fix",
+            f'reg delete "{base}" /v "{hwid}" /f',
+            f'reg add "{base}" /v "{hwid}" /t REG_SZ /d "{hwid}" /f',
+            "EXACT: HWID присутствует в списке до плана (спека §5 п.1)"))
+
+
+def plan_vendor_services(read_dword, plan: BlockPlan):
+    """Службы §7: sc config ... start= disabled + EXACT-откат."""
+    for svc in VENDOR_SERVICES:
+        path = f"{SERVICE_REGISTRY_ROOT}\\{svc}"
+        fid = f"plan.svc.{svc.lower()}"
+        start = read_dword(path, "Start")
+        if start in (None, 4):
+            plan.add(PlanItem(
+                fid, "services", f"HKLM\\{path}",
+                "не установлена" if start is None else f"Start={4}",
+                "freeze",
+                "# не требуется: служба отключена или не установлена",
+                "# не требуется: изменений нет",
+                "EXACT: без изменений (спека §9)"))
+            continue
+        plan.add(PlanItem(
+            fid, "services", f"HKLM\\{path}", f"Start={start}", "disable",
+            f'sc config "{svc}" start= disabled',
+            f'sc config "{svc}" start= {start}',
+            f"EXACT: Start={start} (спека §7, §9)"))
+
+
+def plan_autorun(entries, plan: BlockPlan):
+    """Авторан §7: reg delete + EXACT-откат исходным значением."""
+    found = [e for e in entries if VENDOR_NAME_RE.search(e[1] + " " + e[2])]
+    for place, name, command in found:
+        plan.add(PlanItem(
+            f"plan.autorun.{name.lower()}", "autorun",
+            f"{place}\\{name}", command, "remove",
+            f'reg delete "{place}" /v "{name}" /f',
+            f'reg add "{place}" /v "{name}" /t REG_SZ /d "{command}" /f',
+            "EXACT: исходные значения из снимка до удаления (спека §9)"))
+    if found:
+        plan.notes.append(
+            "StartupApproved\\Run - удалять только вместе с Run-записью "
+            "по снимку (спека §9).")
+
+
+def plan_tasks(tasks, plan: BlockPlan):
+    """Задачи планировщика: /disable + /enable-откат."""
+    for t in tasks:
+        name = t.get("task_name", "")
+        blob = (name + " " + t.get("task_to_run", ""))
+        if not VENDOR_NAME_RE.search(blob):
+            continue
+        plan.add(PlanItem(
+            f"plan.task.{name.lower().replace(' ', '_')}", "tasks", name,
+            t.get("task_to_run", "?"), "disable",
+            f'schtasks /change /tn "{name}" /disable',
+            f'schtasks /change /tn "{name}" /enable',
+            "EXACT: исходное состояние задачи (справка /v)"))
+
+
+def build_plan(data: dict, *, skip_tasks: bool = False) -> BlockPlan:
+    """Собирает BlockPlan из словаря данных (реестр/задачи - снаружи)."""
+    plan = BlockPlan(
+        generated_at=dt.datetime.now().isoformat(timespec="seconds"),
+        notes=["План - только текст: ни одна команда не выполнена "
+               "(применение - отдельный шаг по спеке §9: бэкап -> "
+               "применить -> проверить -> откат по журналу)."])
+    reg = data["registry"]
+    read_dword = lambda path, name: reg.get((HKLM, path, name))  # noqa: E731
+    deny_list = data.get("deny_list", [])
+    plan_registry_policies(read_dword, deny_list, plan)
+    plan_vendor_services(read_dword, plan)
+    entries = [(k[1], k[2], v) for k, v in reg.items()
+               if k[0] == "HKCU"]
+    plan_autorun(entries, plan)
+    if not skip_tasks:
+        plan_tasks(data.get("tasks", []), plan)
+    return plan
+
+
+def render_plan_markdown(plan: BlockPlan) -> str:
+    lines = [
+        f"# План блокировки автоустановки: {TOOL_NAME} v{TOOL_VERSION}",
+        "",
+        f"Дата: {plan.generated_at}. Контракт: `{plan.spec}`. "
+        f"Применён: **нет** (только план).",
+        "",
+        "| Действие | Область | Объект | Что сейчас |",
+        "|---|---|---|---|",
+    ]
+    for it in plan.items:
+        lines.append(f"| {it.action} | {it.area} | {it.target} "
+                     f"| {it.current} |")
+    lines += ["", "## Команды и откат (EXACT, спека §9)", ""]
+    for it in plan.items:
+        lines += [
+            f"### {it.id} ({it.action})", "",
+            f"- Применение (текст): `{it.command}`",
+            f"- Откат (текст): `{it.rollback_command}`",
+            f"- Откат к: {it.rollback_to}",
+            "",
+        ]
+    if plan.notes:
+        lines += ["", "## Заметки", ""]
+        lines += [f"- {n}" for n in plan.notes]
+    lines += ["", "План не применён: инструмент не пишет в реестр и не "
+                  "запускает службы/задачи (read-only).", ""]
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--json", metavar="OUT", help="записать JSON-отчёт")
@@ -524,7 +754,23 @@ def main(argv: list[str] | None = None) -> int:
                     help="не опрашивать планировщик задач")
     ap.add_argument("--mock", action="store_true",
                     help="аудит фиктивных данных из mock_data() (демо/тесты)")
+    ap.add_argument("--plan", nargs="?", const="__STDOUT__", metavar="OUT",
+                    help="сформировать план блокировки (JSON, без применения)")
     args = ap.parse_args(argv)
+
+    if args.plan is not None:
+        data = mock_data() if args.mock else None
+        if data is None:
+            data = collect_host_data()
+        plan = build_plan(data, skip_tasks=args.skip_tasks)
+        for e in data.get("errors", []):
+            plan.notes.append(f"ошибка сбора (план неполон): {e}")
+        blob = json.dumps(plan.to_dict(), indent=2, ensure_ascii=False)
+        if args.plan == "__STDOUT__":
+            print(blob)
+        else:
+            Path(args.plan).write_text(blob, encoding="utf-8")
+        return 0
 
     if args.mock:
         report = build_audit(mock_data())

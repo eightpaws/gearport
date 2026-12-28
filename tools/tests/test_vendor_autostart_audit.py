@@ -256,5 +256,143 @@ class TestReadOnlyGuarantee(unittest.TestCase):
         self.assertNotIn("KEY_WRITE", src)
 
 
+class TestPlanMode(unittest.TestCase):
+    """--plan: политика/ключи блокировки + команды отката; ничего не
+    применяет (только текст команд в плане)."""
+
+    def build(self, table, deny_list=None, tasks=None, autorun=()):
+        reg = {}
+        for k, v in table.items():
+            reg[k if len(k) == 3 else (vaa.HKLM,) + k] = v
+        for place, name, command in autorun:
+            reg[("HKCU", place, name)] = command
+        data = {"registry": reg,
+                "deny_list": deny_list or [],
+                "tasks": tasks or []}
+        return vaa.build_plan(data)
+
+    def test_plan_is_json_serializable_and_not_applied(self):
+        plan = self.build(clean_registry())
+        d = plan.to_dict()
+        blob = json.dumps(d, ensure_ascii=False)
+        self.assertIn('"applied": false', blob)
+        self.assertEqual(plan.applied, False)
+        self.assertEqual(d["kind"], "gearport-autostart-block-plan")
+        self.assertGreater(d["summary"]["items_total"], 0)
+
+    def test_missing_policy_gets_set_command_and_delete_rollback(self):
+        table = clean_registry()
+        del table[(r"SOFTWARE\Policies\Microsoft\Windows\Device Metadata",
+                   "PreventDeviceMetadataFromNetwork")]
+        plan = self.build(table)
+        item = next(i for i in plan.items
+                    if i.id == "plan.reg.preventdevicemetadatafromnetwork")
+        self.assertEqual(item.action, "set")
+        self.assertIn("reg add", item.command)
+        self.assertIn("PreventDeviceMetadataFromNetwork", item.command)
+        self.assertEqual(item.rollback_command,
+                         'reg delete "HKLM\\SOFTWARE\\Policies\\Microsoft'
+                         '\\Windows\\Device Metadata" /v '
+                         'PreventDeviceMetadataFromNetwork /f')
+        self.assertIn("отсутствовало", item.rollback_to)
+
+    def test_wrong_value_keeps_old_value_for_rollback(self):
+        table = clean_registry()
+        table[(r"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
+               "ExcludeWUDriversInQualityUpdate")] = 0
+        plan = self.build(table)
+        item = next(i for i in plan.items
+                    if i.id == "plan.reg.excludewudriversinqualityupdate")
+        self.assertEqual(item.action, "set")
+        self.assertEqual(item.rollback_command,
+                         'reg add "HKLM\\SOFTWARE\\Policies\\Microsoft'
+                         '\\Windows\\WindowsUpdate" /v '
+                         'ExcludeWUDriversInQualityUpdate /t REG_DWORD /d 0 /f')
+        self.assertIn("EXACT: ExcludeWUDriversInQualityUpdate=0",
+                      item.rollback_to)
+
+    def test_matching_policy_is_freeze(self):
+        plan = self.build(clean_registry())
+        item = next(i for i in plan.items
+                    if i.id == "plan.reg.searchorderconfig")
+        self.assertEqual(item.action, "freeze")
+
+    def test_enabled_service_plan_disables_with_exact_rollback(self):
+        table = clean_registry()
+        table[(vaa.SERVICE_REGISTRY_ROOT + r"\LGHUBUpdaterService",
+               "Start")] = 2
+        plan = self.build(table)
+        item = next(i for i in plan.items
+                    if i.id == "plan.svc.lghubupdaterservice")
+        self.assertEqual(item.action, "disable")
+        self.assertEqual(item.command,
+                         'sc config "LGHUBUpdaterService" start= disabled')
+        self.assertEqual(item.rollback_command,
+                         'sc config "LGHUBUpdaterService" start= 2')
+        self.assertIn("EXACT: Start=2", item.rollback_to)
+
+    def test_hardware_vid_gets_fix_item(self):
+        # спека §5 п.1: HWID железа удаляется из запрет-списка
+        plan = self.build(clean_registry(),
+                          deny_list=["USB\\VID_046D&PID_C52B"])
+        item = next(i for i in plan.items
+                    if i.id == "plan.denylist.remove_hwid")
+        self.assertEqual(item.action, "fix")
+        self.assertIn("USB\\VID_046D", item.command)
+        self.assertIn("reg delete", item.command)
+
+    def test_non_hardware_vid_not_in_fix_items(self):
+        plan = self.build(clean_registry(),
+                          deny_list=["USB\\VID_9999&PID_0001"])
+        self.assertIsNone(next((i for i in plan.items
+                                if i.id == "plan.denylist.remove_hwid"),
+                               None))
+
+    def test_autorun_entry_remove_command(self):
+        plan = self.build(clean_registry(), autorun=[
+            ("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+             "GHUB", "C:\\LGHUB\\lghub.exe")])
+        item = next(i for i in plan.items
+                    if i.id == "plan.autorun.ghub")
+        self.assertEqual(item.action, "remove")
+        self.assertIn("reg delete", item.command)
+        self.assertIn("reg add", item.rollback_command)
+        self.assertIn("EXACT", item.rollback_to)
+
+    def test_vendor_task_disable_command(self):
+        plan = self.build(clean_registry(), tasks=[
+            {"task_name": "LGS10",
+             "task_to_run": r"C:\Program Files\Logitech\lgs.exe",
+             "status": "Ready"}])
+        item = next(i for i in plan.items
+                    if i.id == "plan.task.lgs10")
+        self.assertEqual(item.action, "disable")
+        self.assertIn("/disable", item.command)
+        self.assertIn("/enable", item.rollback_command)
+
+    def test_skip_tasks_excludes_task_items(self):
+        data = vaa.mock_data()
+        plan = vaa.build_plan(data, skip_tasks=True)
+        self.assertIsNone(next((i for i in plan.items
+                                if i.area == "tasks"), None))
+
+    def test_plan_mock_cli_exit_zero_and_json(self):
+        proc = subprocess.run(
+            [sys.executable, str(TOOLS / "vendor_autostart_audit.py"),
+             "--mock", "--plan"],
+            capture_output=True, text=True, cwd=str(TOOLS))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        d = json.loads(proc.stdout)
+        self.assertEqual(d["kind"], "gearport-autostart-block-plan")
+        self.assertFalse(d["applied"])
+        self.assertGreater(d["summary"]["items_total"], 0)
+
+    def test_plan_markdown_shows_commands_not_executed(self):
+        md = vaa.render_plan_markdown(self.build(clean_registry()))
+        self.assertIn("План блокировки автоустановки", md)
+        self.assertIn("Применение (текст)", md)
+        self.assertIn("План не применён", md)
+
+
 if __name__ == "__main__":
     unittest.main()
