@@ -1,12 +1,15 @@
-# Протокол пейринга ресиверов (Logi Bolt / Unifying): пакеты, таймауты, слоты, dry-run
+# Протокол пейринга ресиверов (Logi Bolt / Unifying): пакеты, таймауты, слоты, план, dry-run
 
-Дата: 28.12.2026. Ветка: `wave19/w3`, worktree `D:\work\gearport-wt\w3`.
+Дата: 28.12.2026, раздел о плане добавлен 28.12.2026 поверх кода
+`d8f27873` (`wave21: receiver-pair-plan`). Ветка: `wave23/w3`,
+worktree `D:\work\gearport-wt\w3`.
 Статус: спецификация; код не менялся.
 
 Область: `openlogi-device` — энкодеры регистров ресивера
 (`pairing::requests`), запись/чтение регистров и сессия
 (`pairing::registers`, `pairing::notification`, `pairing.rs`),
-таблица слотов (`slots.rs`). Соседние темы (адресация `DeviceRoute`,
+чистый план пейринга и симулятор (`pairing::plan`), таблица слотов
+(`slots.rs`). Соседние темы (адресация `DeviceRoute`,
 реестр `\`046d:PXM\`, UI) живут в `docs/specs/receiver-slots.md`;
 агент-оркестрация — в `docs/PAIRING.md`.
 
@@ -163,7 +166,141 @@ slot]` / `0xb2 [0x03, slot, 0]`; `Direct`/`RawHid` →
 `ReceiverNotFound`. Слот освобождается: устройство вернётся к этому
 хосту только после повторного пейринга.
 
-## 5. Выбор ресивера
+## 5. Чистый план и симулятор (`pairing/plan.rs`)
+
+`ReceiverPairingPlan` — чистое описание того, что живая сессия
+(`run_pairing`) пишет в регистры: семья `ReceiverFamily` плюс
+упорядоченные шаги `PlanStep`, по одному шагу на запись в регистр.
+План ничего не исполняет — нет устройства, канала, хоста; его роль —
+dry-run, тесты и проверка до записи в ресивер.
+
+### 5.1 Модель
+
+- `PlanStep { label: &'static str, request: ReceiverRequest }` — метка
+  для человека и запрос. Байты план не хранит: `PlanStep::encode()` и
+  `ReceiverPairingPlan::encode()` вызывают тот же
+  `ReceiverRequest::encode()` (`pairing::requests`), что используют
+  живая сессия и CLI `receiver pair|unpair --dry-run` (раздел 7).
+  Один источник байтов — план не может разойтись с тем, что уходит на
+  провод (`bolt_pair_plan_encodes_through_the_shared_encoders`).
+- `ReceiverPairingPlan { family, steps }`: `new(family)` — пустой план;
+  `push(PlanStep)` — шаг в конец; `steps()` / `family()` — чтение;
+  `encode()` — `Vec<EncodedRequest>` в порядке записи.
+
+### 5.2 Шаги (конструкторы)
+
+| Конструктор | Шаги (метка → запрос) |
+|---|---|
+| `bolt_pair(address, authentication, entropy, timeout_seconds)` | `open discovery` → `BoltDiscoveryStart`; `pair device (auto slot)` → `BoltPair`; `close discovery` → `BoltDiscoveryStop` |
+| `bolt_discovery(timeout_seconds)` | `open discovery`; `close discovery` — жизненный цикл окна без устройства |
+| `bolt_unpair(slot)` | `remove slot` → `BoltUnpair` |
+| `unifying_pair(timeout_seconds)` | `open pairing lock` → `UnifyingLockOpen`; `close pairing lock` → `UnifyingLockClose` |
+| `unifying_unpair(slot)` | `remove slot` → `UnifyingUnpair` |
+| `new(family)` + `push` | произвольный порядок шагов |
+
+`timeout_seconds` — длина окна в секундах; живая сессия берёт
+`DISCOVERY_TIMEOUT` (30 с, раздел 3), конструкторы плана принимают
+значение аргументом.
+
+### 5.3 Пакеты
+
+Байты каждой записи — те же, что в разделе 1.1 (ширина по пайлоаду:
+`Short([u8; 3])` либо `Long([u8; 16])`). Адресация шагов фиксирована
+семьёй плана: шаги `bolt_*` пишут только `0xc0`/`0xc1`, шаги
+`unifying_*` — только `0xb2` (тесты `*_encode_through_the_shared_encoders`
+проверяют и байты, и адреса регистров).
+
+Пример `bolt_pair([de, ad, be, ef, 01, 02], 0x11, 20, 7)` — три шага:
+
+```text
+0xc0 short: 07 01 00  - open discovery
+0xc1 long: 01 00 de ad be ef 01 02 11 14 00 00 00 00 00 00  - pair device (auto slot)
+0xc0 short: 07 02 00  - close discovery
+```
+
+`entropy` 20 = `0x14`; `timeout_seconds` 7 = `0x07`.
+
+### 5.4 Проверки (`ReceiverSimulator`)
+
+`ReceiverSimulator::new(family)` — модель ресивера без устройства:
+внутри `bolt_window: Option<u8>` (длина открытого окна) и
+`unifying_lock_open: bool`. `accept(&ReceiverRequest)` отвечает как
+настоящий ресивер:
+
+| Запрос | Условие отказа |
+|---|---|
+| любой запрос чужой семьи | `SimulatorReject::WrongFamily { request: "Bolt" \| "Unifying" }` — это не `Rejected` |
+| `BoltDiscoveryStart` | `the discovery window is already open` (окно уже открыто) |
+| `BoltDiscoveryStop` | `no discovery window is open` (окна нет); `the stop closes a different window than the one it opened` (длина стопа != длине старта) |
+| `BoltPair` | `the discovery window is not open` (окно не открыто); `the pairing entropy exceeds twenty bits` (entropy > 20) |
+| `BoltCancel` | `there is no discovery window to cancel` (окна нет) |
+| `BoltUnpair { slot }`, `UnifyingUnpair { slot }` | `the slot is outside the receiver's capacity` (слот вне `1..=MAX_SLOTS`) |
+| `UnifyingLockOpen` | `the pairing lock is already open` (лок уже открыт) |
+| `UnifyingLockClose` | `the pairing lock is not open` (лок не открыт) |
+
+Успешный `accept` меняет состояние модели: `BoltDiscoveryStart` ставит
+окно, `BoltDiscoveryStop`/`BoltCancel` снимают, `UnifyingLockOpen`
+открывает лок, `UnifyingLockClose` закрывает.
+
+### 5.5 Реплей (`verify_with`)
+
+`ReceiverPairingPlan::verify_with(&sim)` (он же
+`ReceiverSimulator::run(&plan)`) реплеит шаги через модель по
+порядку записи. Полный реплей — `Ok(Verification { steps_checked: n })`;
+первый отказ останавливает реплей и приносит `PlanError::Rejected
+{ step, reason }` или `PlanError::WrongFamily { step, request }` с
+нулевым индексом шага (`a_failing_step_stops_the_replay`). Пустой план
+— `Ok(Verification { steps_checked: 0 })`.
+
+### 5.6 Границы
+
+- План не заменяет сессию: `run_pairing` пишет в регистры сам и живёт в
+  фазовом автомате `SessionState` (раздел 4); план описывает тот же
+  поток байтов и проверяется без железа.
+- Симулятор не моделирует нотификации (`0x41`/`0x4a`/`0x54`, раздел 2);
+  проверка плана не гарантирует, что живой ресивер ответит `0x54` с
+  нужным слотом — единственный арбитр по-прежнему живое железо
+  (раздел 8).
+- `BoltPair` принимается только при открытом окне — то же правило, по
+  которому живая сессия пишет `0xc1 [0x01, …]` лишь в фазе
+  `BoltPairing`.
+- Реэкспорт: `pairing.rs` реэкспортирует типы плана, `lib.rs` —
+  повторный реэкспорт (`ReceiverPairingPlan`, `PlanStep`,
+  `ReceiverSimulator`, `SimulatorReject`, `PlanError`, `Verification`).
+
+### 5.7 Тесты (`pairing::plan::tests`, 16)
+
+- `bolt_pair_plan_encodes_through_the_shared_encoders` — метки и байты
+  трёх шагов; регистры `0xc0`, `0xc1`, `0xc0`;
+- `unifying_pair_plan_encodes_through_the_shared_encoders` — два шага,
+  все в `0xb2`;
+- `bolt_pair_plan_pair_with_auto_slot` — второй шаг несёт `BoltPair`
+  с авто-слотом;
+- `bolt_pair_plan_verifies_on_the_simulator` — полный реплей,
+  `steps_checked: 3`;
+- `unifying_pair_plan_verifies_on_the_simulator` — `steps_checked: 2`;
+- `bolt_plans_verify_on_the_bolt_simulator` — `bolt_discovery(7)`,
+  `bolt_unpair(3)` проходят на Bolt-симуляторе;
+- `bolt_plan_on_a_unifying_simulator_is_a_family_mismatch` —
+  `PlanError::WrongFamily { step: 0, request: "Bolt" }`;
+- `a_unifying_simulator_rejects_bolt_packets` — `WrongFamily`, затем
+  успешный `UnifyingLockOpen`;
+- `pair_before_the_discovery_window_opens_is_rejected` — пара до окна
+  отклоняется;
+- `closing_discovery_with_a_different_window_is_rejected` — стоп
+  чужой длины отклонён, своей длины — закрывает окно;
+- `cancelling_an_open_window_closes_it` — отмена без окна отклонена,
+  после старта закрывает окно, новый старт снова принимается;
+- `unpair_requires_a_slot_the_receiver_can_address` — `0` и
+  `MAX_SLOTS + 1` отклонены, `MAX_SLOTS` принят;
+- `entropy_beyond_twenty_bits_is_rejected` — 21 бит отклонены;
+- `unifying_lock_open_is_a_pair_once_and_close_needs_it_open` —
+  закрытие до открытия и повторный `LockOpen` отклонены;
+- `empty_plan_verifies_without_steps` — `steps_checked: 0`;
+- `a_failing_step_stops_the_replay` — `BoltPair` первым шагом:
+  `PlanError::Rejected { step: 0, reason: "the discovery window is not open" }`.
+
+## 6. Выбор ресивера
 
 `ReceiverSelector` (`openlogi-core/src/hid/pairing.rs`): `First`,
 `BoltUid(String)`, `ReceiverUid { product_id, uid }`. Явный
@@ -178,7 +315,7 @@ slot]` / `0xb2 [0x03, slot, 0]`; `Direct`/`RawHid` →
 инвентарь в другие процессы в это время проходит мимо, подхватит
 новые пейринг-события после освобождения.
 
-## 6. CLI: `openlogi receiver` (`crates/openlogi-cli/src/cmd/receiver.rs`)
+## 7. CLI: `openlogi receiver` (`crates/openlogi-cli/src/cmd/receiver.rs`)
 
 `slots` — живое чтение `0xB5` (только чтение, под фазой; чужие узлы
 пропускаются с пометкой в `stderr`). `pair`/`unpair` — **только**
@@ -242,7 +379,7 @@ unifying unpair dry-run (nothing sent):
 `a_bolt_receiver_projects_the_registry_capacity`; список слотов —
 из ответа `0xB5`.
 
-## 7. Ограничения
+## 8. Ограничения
 
 - **Протокол — реверс-инжиниринг** (Solaar + парсер `0x41` в
   `hidpp 0.2`); каждый байт помечен в коде. Единственный арбитр —
@@ -262,8 +399,11 @@ unifying unpair dry-run (nothing sent):
   игнорируются** (ветки `match` в `drive`): сессия ждёт дальше, не
  меняя фазу.
 
-## 8. Источники
+## 9. Источники
 
+- `crates/openlogi-device/src/pairing/plan.rs` — `ReceiverPairingPlan`,
+  `PlanStep`, `ReceiverSimulator`, `SimulatorReject`, `PlanError`,
+  `Verification`, `encode`, `verify_with`, тесты плана.
 - `crates/openlogi-device/src/pairing.rs` — `RECEIVER_INDEX`,
   `SESSION_TIMEOUT`, `DISCOVERY_TIMEOUT`,
   `LOCK_CONFIRMATION_TIMEOUT`, `SessionState`, `run_pairing`,
