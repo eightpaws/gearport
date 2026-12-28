@@ -1,12 +1,12 @@
-===== e2e-migrate 28.12.2026 10:19:36,66 =====
-worktree: D:\work\gearport-wt\w4
-commit: bacb76d7
-песочница (свежая, C:\Users\GREENS~1\AppData\Local\Temp): C:\Users\GREENS~1\AppData\Local\Temp\gearport-e2e-migrate-12992
+===== e2e-migrate 28.12.2026 11:54:52,18 =====
+worktree: D:\work\gearport-wt\w2
+commit: 9b69985a
+песочница (свежая, C:\Users\GREENS~1\AppData\Local\Temp): C:\Users\GREENS~1\AppData\Local\Temp\gearport-e2e-migrate-31658
 
 warning: unused field `description` in `workspace.package`
-  --> Cargo.toml:47:1
+  --> Cargo.toml:48:1
    |
-47 | description = "Lightweight, local-first alternative to Logitech Options+ for HID++ devices"
+48 | description = "Lightweight, local-first alternative to Logitech Options+ for HID++ devices"
    | ^^^^^^^^^^^
    |
    = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
@@ -20,14 +20,14 @@ sha256: 9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6
 {
   "schema_version": 1,
   "kind": "gearport-migration-detection",
-  "generated_at": "2026-12-28T07:19:39Z",
+  "generated_at": "2026-12-28T08:54:54Z",
   "ghub": {
     "present": true,
     "settings_db": "C:\\Users\\Greensneak\\AppData\\Local\\LGHUB\\settings.db",
     "size_bytes": 90112,
     "sha256": "9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6",
     "wal_bytes": 4190072,
-    "wal_sha256": "1c65d84120c5545572f70707a8f6df9298a8dcf837d6766222c6d6cc50e88ad7",
+    "wal_sha256": "1096dca80a3e4c6219d331b03393a2bebbe936ad8bd8643ccc7faec8d8e2145c",
     "shm_bytes": 32768,
     "header_ok": true,
     "user_version": 0,
@@ -490,7 +490,7 @@ sha256: 9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6
 {
   "schema_version": 1,
   "kind": "gearport-migration-plan",
-  "built_at": "2026-12-28T07:19:39Z",
+  "built_at": "2026-12-28T08:54:54Z",
   "source": {
     "id": "lgs",
     "version": "9.04.49"
@@ -564,7 +564,7 @@ sha256: 9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6
       },
       "target": {
         "kind": "gearport-profile",
-        "path": "profile.json#game-applets"
+        "path": "profile.json#game-applets/75cbd8f8"
       },
       "sha256": "b885df8b3473b49ba18868fa31e1d707c99bf8f9a77e83e3b091b73311fccf65"
     },
@@ -576,7 +576,7 @@ sha256: 9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6
       },
       "target": {
         "kind": "gearport-profile",
-        "path": "profile.json#game-applets"
+        "path": "profile.json#game-applets/a2723468"
       },
       "sha256": "b885df8b3473b49ba18868fa31e1d707c99bf8f9a77e83e3b091b73311fccf65"
     },
@@ -588,7 +588,7 @@ sha256: 9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6
       },
       "target": {
         "kind": "gearport-profile",
-        "path": "profile.json#game-applets"
+        "path": "profile.json#game-applets/300db630"
       },
       "sha256": "b885df8b3473b49ba18868fa31e1d707c99bf8f9a77e83e3b091b73311fccf65"
     },
@@ -600,7 +600,7 @@ sha256: 9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6
       },
       "target": {
         "kind": "gearport-profile",
-        "path": "profile.json#game-applets"
+        "path": "profile.json#game-applets/213d98cd"
       },
       "sha256": "b885df8b3473b49ba18868fa31e1d707c99bf8f9a77e83e3b091b73311fccf65"
     },
@@ -612,7 +612,7 @@ sha256: 9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6
       },
       "target": {
         "kind": "gearport-profile",
-        "path": "profile.json#game-applets"
+        "path": "profile.json#game-applets/cbccbafe"
       },
       "sha256": "b885df8b3473b49ba18868fa31e1d707c99bf8f9a77e83e3b091b73311fccf65"
     },
@@ -624,7 +624,7 @@ sha256: 9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6
       },
       "target": {
         "kind": "gearport-profile",
-        "path": "profile.json#game-applets"
+        "path": "profile.json#game-applets/690ad560"
       },
       "sha256": "b885df8b3473b49ba18868fa31e1d707c99bf8f9a77e83e3b091b73311fccf65"
     },
@@ -2062,7 +2062,7 @@ sha256: 9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6
       },
       "target": {
         "kind": "gearport-dpi",
-        "path": "dpi/Logitech.Gaming.Mouse.G600/reportrate"
+        "path": "dpi/Logitech.Gaming.Mouse.G600/1/reportrate"
       },
       "sha256": "cda36a8cf3c97e96f3c30c9c0e1af82b569eafb10f22a14fa03660fee47ffeff"
     },
@@ -2074,7 +2074,7 @@ sha256: 9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6
       },
       "target": {
         "kind": "gearport-dpi",
-        "path": "dpi/Logitech.Gaming.Mouse.G600/levels"
+        "path": "dpi/Logitech.Gaming.Mouse.G600/1/levels"
       },
       "sha256": "cda36a8cf3c97e96f3c30c9c0e1af82b569eafb10f22a14fa03660fee47ffeff"
     },
@@ -2086,7 +2086,7 @@ sha256: 9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6
       },
       "target": {
         "kind": "gearport-dpi",
-        "path": "dpi/Logitech.Gaming.Mouse.G600/reportrate"
+        "path": "dpi/Logitech.Gaming.Mouse.G600/2/reportrate"
       },
       "sha256": "cda36a8cf3c97e96f3c30c9c0e1af82b569eafb10f22a14fa03660fee47ffeff"
     },
@@ -2098,7 +2098,7 @@ sha256: 9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6
       },
       "target": {
         "kind": "gearport-dpi",
-        "path": "dpi/Logitech.Gaming.Mouse.G600/levels"
+        "path": "dpi/Logitech.Gaming.Mouse.G600/2/levels"
       },
       "sha256": "cda36a8cf3c97e96f3c30c9c0e1af82b569eafb10f22a14fa03660fee47ffeff"
     },
@@ -2110,7 +2110,7 @@ sha256: 9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6
       },
       "target": {
         "kind": "gearport-dpi",
-        "path": "dpi/Logitech.Gaming.Mouse.G600/reportrate"
+        "path": "dpi/Logitech.Gaming.Mouse.G600/3/reportrate"
       },
       "sha256": "cda36a8cf3c97e96f3c30c9c0e1af82b569eafb10f22a14fa03660fee47ffeff"
     },
@@ -2122,7 +2122,7 @@ sha256: 9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6
       },
       "target": {
         "kind": "gearport-dpi",
-        "path": "dpi/Logitech.Gaming.Mouse.G600/levels"
+        "path": "dpi/Logitech.Gaming.Mouse.G600/3/levels"
       },
       "sha256": "cda36a8cf3c97e96f3c30c9c0e1af82b569eafb10f22a14fa03660fee47ffeff"
     },
@@ -2161,31 +2161,624 @@ sha256: 9f9741c918e5e59b78f4d9e9e8c7a5bc366e122f66358053212519791567c5c6
     }
   ]
 }
------ [6/8] apply: реальный план LGS (rc=2) -----
-apply: дублирующаяся цель "profile.json#game-applets" (уже у lgs-gameapplet-75cbd8f8)
------ [6/8] демо-план (контракт §3, детерминированный) -----
+----- [6/8] apply: реальный LGS-план (rc=0) -----
 {
   "kind": "gearport-sandbox-apply-report",
   "schema_version": 1,
-  "plan_sha256": "218dd3b96899bc0b21c2c9d08aa28a162527b98897f638117d0ed5695783d8e0",
-  "sandbox": "C:\\Users\\GREENS~1\\AppData\\Local\\Temp\\gearport-e2e-migrate-12992\\sandbox",
+  "plan_sha256": "f10c24d0cd290afefa5fd0d771e07ea7e954f703da0bc4e3231125bec8b7b77f",
+  "sandbox": "C:\\Users\\GREENS~1\\AppData\\Local\\Temp\\gearport-e2e-migrate-31658\\sandbox",
   "forced": false,
   "ok": true,
   "written": [
     {
-      "id": "profile-main",
-      "path": "profiles/main/profile.json",
-      "sha256": "6b8b7d7f522fc8c07e4099811b5c480f71a54b459c1b0a38658838849d4149a6"
+      "id": "lgs-setting-current_profile_id",
+      "path": "profile.json#current_profile_id",
+      "sha256": "ca099591a882ee6118b637e05acbdb0fbafe9a2c3427606c69d9069dfa330c1a"
     },
     {
-      "id": "dpi-main",
-      "path": "profiles/main/dpi.json",
-      "sha256": "d0eef8e564ff7b1805be833ea75739cd925e28dcb51949309e4fcd57a0f46e3d"
+      "id": "lgs-setting-profiler-defaultProfile",
+      "path": "profile.json#profiler.defaultProfile",
+      "sha256": "1c486b52ceee5f1302d9e3a03bcc94d318dd473b83b52959378393aeaa915489"
     },
     {
-      "id": "autostart",
-      "path": "settings/autostart.json",
-      "sha256": "287a732255bfa741a63c4fbfb00874f7ce274be6420c170f81e2394d1be87a3e"
+      "id": "lgs-setting-profiler-lastProfile",
+      "path": "profile.json#profiler.lastProfile",
+      "sha256": "86bfc7957952ed0fe8669069b08596dcf49b4be45cad9ba59d3a100d8d434205"
+    },
+    {
+      "id": "lgs-autostart",
+      "path": "autostart.flag",
+      "sha256": "cf38df581fa689a62cbd01b7de129c797b77cd792c145b4b81cb841001e8f54f"
+    },
+    {
+      "id": "lgs-setting-mainwindow-lastUsedDevice",
+      "path": "profile.json#mainwindow.lastUsedDevice",
+      "sha256": "058112b16e2337906e4f7e5b56e8c4cd316a3e7606f24d3ee8284877860726cb"
+    },
+    {
+      "id": "lgs-gameapplet-75cbd8f8",
+      "path": "profile.json#game-applets/75cbd8f8",
+      "sha256": "92982173118e66c5fc008866667d1925dc1eecda560d3bb9dae76be8322ce2aa"
+    },
+    {
+      "id": "lgs-gameapplet-a2723468",
+      "path": "profile.json#game-applets/a2723468",
+      "sha256": "81d5e58898543f484405eb7e2b58aa4faa9c8574153321a793d0483ec7d2069b"
+    },
+    {
+      "id": "lgs-gameapplet-300db630",
+      "path": "profile.json#game-applets/300db630",
+      "sha256": "9e72821a332175d297907eb997ffc6cf62f301342f63d7672b5b839b11251de9"
+    },
+    {
+      "id": "lgs-gameapplet-213d98cd",
+      "path": "profile.json#game-applets/213d98cd",
+      "sha256": "1c4d9d99d58a8fe7ddedf76b7aae2ba8cd13c52c15836897d50a9e1891330b25"
+    },
+    {
+      "id": "lgs-gameapplet-cbccbafe",
+      "path": "profile.json#game-applets/cbccbafe",
+      "sha256": "6a5758d99ae8218ada6e343807ff13673e5c6deff6935bce63d3d43009faa700"
+    },
+    {
+      "id": "lgs-gameapplet-690ad560",
+      "path": "profile.json#game-applets/690ad560",
+      "sha256": "4b17d61e8d8daf90bff41876b8cb9508e2128e612b84f2d4a6773fa3b1cb9d1d"
+    },
+    {
+      "id": "lgs-macro-{0E5FBC48-AEF2-4D47-AB9A-52FF8DE7A581}",
+      "path": "macros/{0E5FBC48-AEF2-4D47-AB9A-52FF8DE7A581}",
+      "sha256": "84f25af34fd7c0c8eb35190eccb2b0373f7d41b7ca8eda29e69de78bd482b046"
+    },
+    {
+      "id": "lgs-macro-{63BE7C7A-4937-4CC4-89A1-EA58900D686A}",
+      "path": "macros/{63BE7C7A-4937-4CC4-89A1-EA58900D686A}",
+      "sha256": "28f6aa8e451bd71ea3688cbd670127d61ccd1685d9cca5e2761206f6ada24e45"
+    },
+    {
+      "id": "lgs-macro-{719E14B7-92C8-4231-AD72-C30450EBFC10}",
+      "path": "macros/{719E14B7-92C8-4231-AD72-C30450EBFC10}",
+      "sha256": "b578459185de3905389d99976977a0e20cdd999067b7a2287cfd83334aa63bef"
+    },
+    {
+      "id": "lgs-macro-{438FEFE1-A4AC-40C2-9247-B31379391066}",
+      "path": "macros/{438FEFE1-A4AC-40C2-9247-B31379391066}",
+      "sha256": "01f482c100ce6aeab1157f3824699c8d8bf03eadbbe657fce36e0808a441821d"
+    },
+    {
+      "id": "lgs-macro-{053C4FB8-E85A-4993-9C29-6E504C75DB2F}",
+      "path": "macros/{053C4FB8-E85A-4993-9C29-6E504C75DB2F}",
+      "sha256": "cfe71f026d1f4b5dbb8a1ea4758a99fc286071439e94ba3f6630af439b949ee4"
+    },
+    {
+      "id": "lgs-macro-{C76A7B08-F7A1-4CB1-A05B-F376B76FEB3C}",
+      "path": "macros/{C76A7B08-F7A1-4CB1-A05B-F376B76FEB3C}",
+      "sha256": "297cbf2c3cd2d7ce9761a17a76b8d7fee0faebd68acc42bea1acc0cb30138461"
+    },
+    {
+      "id": "lgs-macro-{B6A5C255-A379-498D-AAD9-290F1EB43B98}",
+      "path": "macros/{B6A5C255-A379-498D-AAD9-290F1EB43B98}",
+      "sha256": "b2d29d8ec74021a289a711aefa5ab9299e3e948cf4b4738a760ea6888ae818e6"
+    },
+    {
+      "id": "lgs-macro-{474C3E34-3395-4059-93C8-3D4076673135}",
+      "path": "macros/{474C3E34-3395-4059-93C8-3D4076673135}",
+      "sha256": "39d5bcba916f05c23ebbfb00fcbc648bdbb24b68d7520528b05559a3f0d58541"
+    },
+    {
+      "id": "lgs-macro-{AEB183E0-9019-4392-896B-4DAC8330FA67}",
+      "path": "macros/{AEB183E0-9019-4392-896B-4DAC8330FA67}",
+      "sha256": "55bd78e23d50f4d4abe14f9bac756028b3eeceaea8814d9a9819a16b24e256f8"
+    },
+    {
+      "id": "lgs-macro-{0BD1FF8D-B460-46A4-9866-EAFB2ECF3617}",
+      "path": "macros/{0BD1FF8D-B460-46A4-9866-EAFB2ECF3617}",
+      "sha256": "1649f87f7b3e2cfb7e480e66189527caecc302688b36fcc67973a77bf3213656"
+    },
+    {
+      "id": "lgs-macro-{33F8DE88-FEAC-42ED-BA8A-3C4755FA6D67}",
+      "path": "macros/{33F8DE88-FEAC-42ED-BA8A-3C4755FA6D67}",
+      "sha256": "47711aff86d76552e735d039773256c6ea419271e568fc1d303b41c5a397cf0e"
+    },
+    {
+      "id": "lgs-macro-{244636E5-5C47-4982-8A76-E216A920F49F}",
+      "path": "macros/{244636E5-5C47-4982-8A76-E216A920F49F}",
+      "sha256": "2a683933854402f51273c83e19dd70d7faac86c6ceb0a3a2561d2c19fc1c6b63"
+    },
+    {
+      "id": "lgs-macro-{6631B94C-725B-4541-B7FD-E0FEDA3156F3}",
+      "path": "macros/{6631B94C-725B-4541-B7FD-E0FEDA3156F3}",
+      "sha256": "4333e81c809145c9628a0580c450387becc8af67a93e13e924df05fba53ccd44"
+    },
+    {
+      "id": "lgs-macro-{93ECFD56-95ED-4B57-A385-8CF72DB5F6B6}",
+      "path": "macros/{93ECFD56-95ED-4B57-A385-8CF72DB5F6B6}",
+      "sha256": "5332b6cc2434d4a5d828bc6af0c99694b2870111acb9375fd708d93f95c513a2"
+    },
+    {
+      "id": "lgs-macro-{012C64E4-210B-4199-97BC-F051CE3488E6}",
+      "path": "macros/{012C64E4-210B-4199-97BC-F051CE3488E6}",
+      "sha256": "b792ef3ce1d20747beb8983720f305ab2a060770ee99547ac650ad649aee8c5c"
+    },
+    {
+      "id": "lgs-macro-{CB9CC75B-A8ED-444E-8EDB-B28802D714CF}",
+      "path": "macros/{CB9CC75B-A8ED-444E-8EDB-B28802D714CF}",
+      "sha256": "73d00af7cb9139ad153806ed1876bfc57da24437e019f651b32790ad626c2a39"
+    },
+    {
+      "id": "lgs-macro-{D0AE6D96-FA68-44C3-9962-F25237E48823}",
+      "path": "macros/{D0AE6D96-FA68-44C3-9962-F25237E48823}",
+      "sha256": "d80ab211a9f6000aa1cc650151b2cf45dfda613ab8cf024b4592aa6e1d35d901"
+    },
+    {
+      "id": "lgs-macro-{6FDA729B-2DD1-4505-9693-A8D2CC88A956}",
+      "path": "macros/{6FDA729B-2DD1-4505-9693-A8D2CC88A956}",
+      "sha256": "bf3a30b7e936fca3fb3a67f6ed27aa5068ea0c828cb726cad4311c11e06b451f"
+    },
+    {
+      "id": "lgs-macro-{D9ED5310-3F5A-42C8-803C-32CF24C0A3CE}",
+      "path": "macros/{D9ED5310-3F5A-42C8-803C-32CF24C0A3CE}",
+      "sha256": "acbbe132b515e9ff2dd509588d4ea0ab29b3202008a8ca5766b948ad64462296"
+    },
+    {
+      "id": "lgs-macro-{088F6952-C5AF-4CD9-8596-C1744B12501F}",
+      "path": "macros/{088F6952-C5AF-4CD9-8596-C1744B12501F}",
+      "sha256": "432722f27c552bae26061bfaf7259ffa11cc62538f806e93c42310c0a4dee17f"
+    },
+    {
+      "id": "lgs-macro-{35060C60-D9F5-4F61-B7F0-351005026E00}",
+      "path": "macros/{35060C60-D9F5-4F61-B7F0-351005026E00}",
+      "sha256": "e3d5a128d6c661f06845c38a76226916e01ce7ad1efd2701add99a8be8c95938"
+    },
+    {
+      "id": "lgs-macro-{CEBC90AE-8677-4F05-BA4F-A8436AC9EAB6}",
+      "path": "macros/{CEBC90AE-8677-4F05-BA4F-A8436AC9EAB6}",
+      "sha256": "4c32971972198762657b6ea9fabda09b6077e46bb2a5ed614ddf06d67d67b7de"
+    },
+    {
+      "id": "lgs-macro-{569B3CF7-7D76-4E72-94A3-D8B6DA43C6A2}",
+      "path": "macros/{569B3CF7-7D76-4E72-94A3-D8B6DA43C6A2}",
+      "sha256": "b1c772c5ca78088e52ce52d7311ecbfc68d236619996e396fc4e3a97256b53d1"
+    },
+    {
+      "id": "lgs-macro-{7C5CEB62-4CC5-425F-A442-8ADB5C713D73}",
+      "path": "macros/{7C5CEB62-4CC5-425F-A442-8ADB5C713D73}",
+      "sha256": "146f9b4a3d12f2cc0585c658d76532ab322f2b231d0f139f619f1ffb9d91a909"
+    },
+    {
+      "id": "lgs-macro-{585D6928-6DA4-4865-A4CD-6E6A40687F75}",
+      "path": "macros/{585D6928-6DA4-4865-A4CD-6E6A40687F75}",
+      "sha256": "bdf0a705d1068b01d522eb72355689c56ee868f574363f07aec320a9bec4d08a"
+    },
+    {
+      "id": "lgs-macro-{FF54FEB5-843F-465A-B8BA-9CAA2C4B70B9}",
+      "path": "macros/{FF54FEB5-843F-465A-B8BA-9CAA2C4B70B9}",
+      "sha256": "88aef0e737c365a16d5d90cac303bf1ebecdd3b9381810f2f77b8e6c12becae7"
+    },
+    {
+      "id": "lgs-macro-{1ED530F3-5A13-4EB1-800C-DF0D6873ED88}",
+      "path": "macros/{1ED530F3-5A13-4EB1-800C-DF0D6873ED88}",
+      "sha256": "af994280e4c5da0cb41e7c7463c1e5f8bbb66e464622cc6369e9504ea8fb20f1"
+    },
+    {
+      "id": "lgs-macro-{002D4039-63A2-4FFB-B9A6-4F2337042B54}",
+      "path": "macros/{002D4039-63A2-4FFB-B9A6-4F2337042B54}",
+      "sha256": "f10f5f1ea359103a909059477f2e0ce9d46e99465848ac5d52b65b71cede8c29"
+    },
+    {
+      "id": "lgs-macro-{E432B456-E65C-4009-9115-FFF884011BEF}",
+      "path": "macros/{E432B456-E65C-4009-9115-FFF884011BEF}",
+      "sha256": "fed26099fed1158c9fb219730f65c98b0cc68f17298ce17bea90d514229b239e"
+    },
+    {
+      "id": "lgs-macro-{A36371DC-A978-440E-85B5-336C2AFCA14F}",
+      "path": "macros/{A36371DC-A978-440E-85B5-336C2AFCA14F}",
+      "sha256": "f15eede4bbf652840450770b6fca439e97aa6061eea2fba9a1cb87b3ff26161c"
+    },
+    {
+      "id": "lgs-macro-{793AC04D-F6DB-4E47-8D93-068B95FD54E3}",
+      "path": "macros/{793AC04D-F6DB-4E47-8D93-068B95FD54E3}",
+      "sha256": "c3f36e0b0d4d721fbfc89a3049644104669d635a1d5c68d1d095c2e7187f2002"
+    },
+    {
+      "id": "lgs-macro-{2FDFE890-93C0-4BDB-851B-03D0E06337C1}",
+      "path": "macros/{2FDFE890-93C0-4BDB-851B-03D0E06337C1}",
+      "sha256": "8c0fc3f365d6ff76501130ac4dd1a5767e3012db6be0e3dae36def049342c225"
+    },
+    {
+      "id": "lgs-macro-{23A95548-5C2F-423A-A76C-0A341F636BF5}",
+      "path": "macros/{23A95548-5C2F-423A-A76C-0A341F636BF5}",
+      "sha256": "49da290a24ad9f4babab3c83fa0314232c17082291b654a105337fcf0896e532"
+    },
+    {
+      "id": "lgs-macro-{A83EA296-1C6B-4523-996A-69D7830524CD}",
+      "path": "macros/{A83EA296-1C6B-4523-996A-69D7830524CD}",
+      "sha256": "13b5db5f0bc18399f90380d91f8aac12c8e7cc9a86ef4997e74c38de1062b20d"
+    },
+    {
+      "id": "lgs-macro-{5DAFA657-7E0B-4D37-9F7A-FA252ED551E6}",
+      "path": "macros/{5DAFA657-7E0B-4D37-9F7A-FA252ED551E6}",
+      "sha256": "d626c3873039f81d789494252e73106901bece0031088b42dc2ef9f9106c30a5"
+    },
+    {
+      "id": "lgs-macro-{9D0F4485-F6CE-49AF-B3FB-328DBF996F1E}",
+      "path": "macros/{9D0F4485-F6CE-49AF-B3FB-328DBF996F1E}",
+      "sha256": "90556329cdbe0675b14f9d0a20333df5f9c98bdc5209949ca9d49b1cc79ffa1c"
+    },
+    {
+      "id": "lgs-macro-{8B615B23-6FDC-4430-9E57-E5CCBCAC4575}",
+      "path": "macros/{8B615B23-6FDC-4430-9E57-E5CCBCAC4575}",
+      "sha256": "06b5e6754821de9f7695f2179bb96e676067397d3aa7d087e9b4b5148556e977"
+    },
+    {
+      "id": "lgs-macro-{A0D817F6-1D5D-483B-ADD0-2634CD93D42A}",
+      "path": "macros/{A0D817F6-1D5D-483B-ADD0-2634CD93D42A}",
+      "sha256": "2be042e1c71b4135e1191467e5eee74cd9dd292c8ae6bcfd80d0416910032ca5"
+    },
+    {
+      "id": "lgs-macro-{8B13562D-60F2-460F-9588-8C84168C81BC}",
+      "path": "macros/{8B13562D-60F2-460F-9588-8C84168C81BC}",
+      "sha256": "9dced27f63871c6fddb19ea2912ede5949b56df6623ca53d31c66f9c96fa49ed"
+    },
+    {
+      "id": "lgs-macro-{68A1C0B2-2996-4992-9CC5-3285AC8E9740}",
+      "path": "macros/{68A1C0B2-2996-4992-9CC5-3285AC8E9740}",
+      "sha256": "58840f137dd6fd604ae96f7555fb012aa4bbb42a605db151cd207fe103ba8bf2"
+    },
+    {
+      "id": "lgs-macro-{12C9716B-4D7A-4F6F-AF20-A0369219119A}",
+      "path": "macros/{12C9716B-4D7A-4F6F-AF20-A0369219119A}",
+      "sha256": "9435a5f6305b4b26658b2d5b352567f702b8999e959e341cb9dca4e841e1cc04"
+    },
+    {
+      "id": "lgs-macro-{89F0C712-9AF7-4099-9C53-1868BF5B9A4E}",
+      "path": "macros/{89F0C712-9AF7-4099-9C53-1868BF5B9A4E}",
+      "sha256": "2de90ec44be90ffef265a6c3f199b05123a9e49372c9902ee1641d078ff7cb6b"
+    },
+    {
+      "id": "lgs-macro-{53E81537-5916-4AB3-B052-ABF88B5DD218}",
+      "path": "macros/{53E81537-5916-4AB3-B052-ABF88B5DD218}",
+      "sha256": "3a9136464dccf400e7fbc14d886c482ea1f57f3088995395700578ac67b8d8ea"
+    },
+    {
+      "id": "lgs-macro-{A1FEC5BC-9A8A-49C5-B085-0E2EDCEF1F55}",
+      "path": "macros/{A1FEC5BC-9A8A-49C5-B085-0E2EDCEF1F55}",
+      "sha256": "e0dce992435bc319262f06eb258ace59f0ac269dbd7a0f9b5afafc478af4bfa9"
+    },
+    {
+      "id": "lgs-macro-{28F1F32A-678A-4CD8-A0F4-41283A737EFC}",
+      "path": "macros/{28F1F32A-678A-4CD8-A0F4-41283A737EFC}",
+      "sha256": "71b8ff86afe1cb475ef0cc104dae323e70d7bd5fa47941c342b52334aae0aee6"
+    },
+    {
+      "id": "lgs-macro-{F7899D9E-8B25-45CB-B4BC-AAF99E4C87D4}",
+      "path": "macros/{F7899D9E-8B25-45CB-B4BC-AAF99E4C87D4}",
+      "sha256": "183853b0a72192d0725dc409979076be1a267e8de33db3ca988c1efb2050d822"
+    },
+    {
+      "id": "lgs-macro-{5638A489-F156-4122-A7DB-E0F880FACC0E}",
+      "path": "macros/{5638A489-F156-4122-A7DB-E0F880FACC0E}",
+      "sha256": "2ad2e36bdc9dce0e6a395393b83c6684371d0dc28025c834e6e7994083c557b7"
+    },
+    {
+      "id": "lgs-macro-{2F5C8F56-C184-4143-8852-2EB924626DCC}",
+      "path": "macros/{2F5C8F56-C184-4143-8852-2EB924626DCC}",
+      "sha256": "29a8a8c7d96cdb0f1b2f1eedf23aeb546eb3d6aae74563b7cb317ac3b3bf8032"
+    },
+    {
+      "id": "lgs-macro-{D5AC487F-B970-4F70-9B59-6EC8A53684A4}",
+      "path": "macros/{D5AC487F-B970-4F70-9B59-6EC8A53684A4}",
+      "sha256": "8837f0fcf02fd610c8b531930cb4ff667d2d36dd1cbc5d478d0b327a0a8719cb"
+    },
+    {
+      "id": "lgs-macro-{015CB0BB-B7EB-4A20-BFFD-8825E388F894}",
+      "path": "macros/{015CB0BB-B7EB-4A20-BFFD-8825E388F894}",
+      "sha256": "03b3ceefda814009f8e28bb7c5a315f4e966986a3a7bd39c74513030936683fd"
+    },
+    {
+      "id": "lgs-macro-{7A014AFE-618E-43D6-B296-D61483211066}",
+      "path": "macros/{7A014AFE-618E-43D6-B296-D61483211066}",
+      "sha256": "7f1dee8a511b997d280c77cab8ba69be10840eb7ac5fafd3c3bc86f7bc677125"
+    },
+    {
+      "id": "lgs-macro-{DA05951F-18ED-44E6-9BA6-E08937AA880B}",
+      "path": "macros/{DA05951F-18ED-44E6-9BA6-E08937AA880B}",
+      "sha256": "bb4bf0e71188ff5ea4b9b6bf7f0de4e259a714b0a7a7570170f7c0d0cd5cf208"
+    },
+    {
+      "id": "lgs-macro-{4A68DBDE-D3B9-4E9E-A6D9-28EF552BE9DD}",
+      "path": "macros/{4A68DBDE-D3B9-4E9E-A6D9-28EF552BE9DD}",
+      "sha256": "43682b37ecf156c6e7fa23f1a70d65caeaddbcc24fd4b237fba6905c04b91e60"
+    },
+    {
+      "id": "lgs-macro-{1F2CC23B-86C8-4FBA-B4CE-9F025459FAE4}",
+      "path": "macros/{1F2CC23B-86C8-4FBA-B4CE-9F025459FAE4}",
+      "sha256": "af5cd912d460c1ca8bf268ebd393468a7bf4204d1cdce9cf6cac9d4283cfae5b"
+    },
+    {
+      "id": "lgs-macro-{9E4F6006-03FB-44AC-85CF-14A74BA0C126}",
+      "path": "macros/{9E4F6006-03FB-44AC-85CF-14A74BA0C126}",
+      "sha256": "73d3cb326fd2c383b7e9dcee3446e4bf46d7ca445fed192195ba39e088f97e0d"
+    },
+    {
+      "id": "lgs-macro-{3D087F0F-971C-4E23-860B-ACE762C96CC4}",
+      "path": "macros/{3D087F0F-971C-4E23-860B-ACE762C96CC4}",
+      "sha256": "8436e0993d0afae3ff52cda76b7bac42b1cc7f9a1c281b8273d3983a0c0eb08f"
+    },
+    {
+      "id": "lgs-macro-{E8744FC0-9710-45E8-A427-7BA80359FE68}",
+      "path": "macros/{E8744FC0-9710-45E8-A427-7BA80359FE68}",
+      "sha256": "fd6c8b0b718dcb0d5e2788ed1eb99f99bcca4b19343a1d5cfd2a7b279c73fe15"
+    },
+    {
+      "id": "lgs-macro-{D5A173BE-C5B3-4C75-89CE-162E33876F5B}",
+      "path": "macros/{D5A173BE-C5B3-4C75-89CE-162E33876F5B}",
+      "sha256": "d7e4321a3efcca3c4d81fcf903d2b8d00e2670924faedbf1787ea5f602d50558"
+    },
+    {
+      "id": "lgs-macro-{E29676E8-DC26-4518-A319-952C4A3D3D35}",
+      "path": "macros/{E29676E8-DC26-4518-A319-952C4A3D3D35}",
+      "sha256": "89fe689a9289c2fd86e367f1f589883d7f4174652c55c795b57c7fae6315fbdf"
+    },
+    {
+      "id": "lgs-macro-{7016AAD1-1A1C-4301-9441-1DB8A854E81E}",
+      "path": "macros/{7016AAD1-1A1C-4301-9441-1DB8A854E81E}",
+      "sha256": "5019ba3e7a6f4b71d01dc3f0d6b299f889a0102df570b18d7013c68494845cbc"
+    },
+    {
+      "id": "lgs-macro-{0EF4BD7D-3402-4433-B6B0-5D301509417D}",
+      "path": "macros/{0EF4BD7D-3402-4433-B6B0-5D301509417D}",
+      "sha256": "5e35497b7e58533dc56aa4efaa05db8db112911e85a77adeec914e20faa7cad2"
+    },
+    {
+      "id": "lgs-macro-{B06BEC6C-12A7-4F2A-AC97-BBF7B7EDF353}",
+      "path": "macros/{B06BEC6C-12A7-4F2A-AC97-BBF7B7EDF353}",
+      "sha256": "510dc5afcff42628b38ad644694ecca86e4f70c8367e82ce60ba2df5221c4553"
+    },
+    {
+      "id": "lgs-macro-{33BDD50A-3E5C-4EE3-A440-91C2A94230CB}",
+      "path": "macros/{33BDD50A-3E5C-4EE3-A440-91C2A94230CB}",
+      "sha256": "27ec9a341115d25829f810efbe157471fe7cf682087cc8b627befd044fb17be3"
+    },
+    {
+      "id": "lgs-macro-{FA55D2A3-9611-4B9A-8705-17C74B82FB64}",
+      "path": "macros/{FA55D2A3-9611-4B9A-8705-17C74B82FB64}",
+      "sha256": "43d8a26f880a0d88ba2a4cebe9f171ed8ab0b496e710a4d537e88206b81cb6b7"
+    },
+    {
+      "id": "lgs-macro-{035A0274-52FD-4530-A7B9-EB66B6BEB647}",
+      "path": "macros/{035A0274-52FD-4530-A7B9-EB66B6BEB647}",
+      "sha256": "ddf38be0b905b39d9cfeca19166a18c45526e79d879d089d9ca0c00bce271fb0"
+    },
+    {
+      "id": "lgs-binding-Button1",
+      "path": "bindings/button1",
+      "sha256": "7a94e992cbc94e62410fc29cf1f28d4af46798c04a3bffa77a41f5ab06543516"
+    },
+    {
+      "id": "lgs-binding-Button2",
+      "path": "bindings/button2",
+      "sha256": "010fc4aa0f89b299264ef4d7463a82558aadd6fed5a37851fd77a6e933f32477"
+    },
+    {
+      "id": "lgs-binding-Button3",
+      "path": "bindings/button3",
+      "sha256": "be444adca804d3a6bb781a05939727dfc20d18d64917b1955064f91ec9f59474"
+    },
+    {
+      "id": "lgs-binding-Button4",
+      "path": "bindings/button4",
+      "sha256": "2743ba356c3ba775191b7c72d91d1c8326cb254ce9c08572639e4bbf3a6c680d"
+    },
+    {
+      "id": "lgs-binding-Button5",
+      "path": "bindings/button5",
+      "sha256": "10f8f6e87763776caba842e9c616c18878235336f38ce7ac48fd70de0f8c3c97"
+    },
+    {
+      "id": "lgs-binding-Button6",
+      "path": "bindings/button6",
+      "sha256": "2b2a851d02f3b96af0068829020f4709f23f96ec2d7f7883a50964a9598a89a6"
+    },
+    {
+      "id": "lgs-binding-Button7",
+      "path": "bindings/button7",
+      "sha256": "a02367fbbd0f247981958efa55889bea11bbf8ea5cdedae5880b01b347387f60"
+    },
+    {
+      "id": "lgs-binding-Button8",
+      "path": "bindings/button8",
+      "sha256": "2fc672e855423a586d38bc45cac3396398c33edfaaf9d775e3fd92dff0c92189"
+    },
+    {
+      "id": "lgs-binding-Button9",
+      "path": "bindings/button9",
+      "sha256": "2f3184e5b218be89e03af6dd704e4e490024866b4cf171cf5813c2e455fca06a"
+    },
+    {
+      "id": "lgs-binding-G1",
+      "path": "bindings/g1",
+      "sha256": "7072dd53df16cbd7b112158340eeb432cffc128e01a9eedf8032fbb9962bcfd9"
+    },
+    {
+      "id": "lgs-binding-G10",
+      "path": "bindings/g10",
+      "sha256": "ed9eebaf5d5541a9e3ca089da99d894ea64f8310afde1d755d25f144433cfff3"
+    },
+    {
+      "id": "lgs-binding-G11",
+      "path": "bindings/g11",
+      "sha256": "6e0fa202e5a9d63bdb22ddbe29fab10a128505f3607aaf239c5ad29bcff68deb"
+    },
+    {
+      "id": "lgs-binding-G12",
+      "path": "bindings/g12",
+      "sha256": "934d6b45ca257c7256072b6b5b38a2c8a09be9ed167ee5474a6b8e222ae6d78d"
+    },
+    {
+      "id": "lgs-binding-G13",
+      "path": "bindings/g13",
+      "sha256": "e90b9281b2a9115c56fc4609f6aeb1d5890d6f7e98bcf148d262e90776b21044"
+    },
+    {
+      "id": "lgs-binding-G14",
+      "path": "bindings/g14",
+      "sha256": "a6412a018251cf22d2ff0e57b22daadb9a2031a239bb6d0e89735c1c385594dd"
+    },
+    {
+      "id": "lgs-binding-G15",
+      "path": "bindings/g15",
+      "sha256": "5bf92c2f43997b71c5189844a3d5a7b6565deabc056f4a2766daaeef84c2cb16"
+    },
+    {
+      "id": "lgs-binding-G16",
+      "path": "bindings/g16",
+      "sha256": "3cb481631c6384e72b3fb08a2372f6e350b81286546715b4a922dd2ff423dd33"
+    },
+    {
+      "id": "lgs-binding-G17",
+      "path": "bindings/g17",
+      "sha256": "edc907cb9c752370893cebb311abb68e3a3a1bf284797e9d5f7316843f703aaf"
+    },
+    {
+      "id": "lgs-binding-G18",
+      "path": "bindings/g18",
+      "sha256": "fa3e3fa44871fe5c0930ee9d66e3052f0e92f16ff9ad80b5683b4515e1499137"
+    },
+    {
+      "id": "lgs-binding-G19",
+      "path": "bindings/g19",
+      "sha256": "2b89d45b75744a83b40779b973651725bd42e9a4890d3248c456d5f8948b6b3f"
+    },
+    {
+      "id": "lgs-binding-G2",
+      "path": "bindings/g2",
+      "sha256": "a00149e0f0aeeb80e3d9e9af00a8fabfdf2c10ddabc621a0b19e9dd1cb6383c2"
+    },
+    {
+      "id": "lgs-binding-G20",
+      "path": "bindings/g20",
+      "sha256": "c8450a5fb71d3b7c1aca63bf987555e83f02340ae05b3356fae5b000d399a215"
+    },
+    {
+      "id": "lgs-binding-G21",
+      "path": "bindings/g21",
+      "sha256": "419a5613074b1ead41e1a58bfd419122ab614c393592f212baff6def01f5e9c9"
+    },
+    {
+      "id": "lgs-binding-G22",
+      "path": "bindings/g22",
+      "sha256": "37197dce9a100c2bbca191daedd3aa36d0c394a8e69e22e33ebe3eaf2c3014c9"
+    },
+    {
+      "id": "lgs-binding-G23",
+      "path": "bindings/g23",
+      "sha256": "c839cfb98f70264bd542f10a31fef1f2ef44715bdb3335fb4c4f9101b6665501"
+    },
+    {
+      "id": "lgs-binding-G24",
+      "path": "bindings/g24",
+      "sha256": "fa6242e2b2e55b645bf4e587027357c7103d3137f0256d20d4d55f726f936acf"
+    },
+    {
+      "id": "lgs-binding-G25",
+      "path": "bindings/g25",
+      "sha256": "b9043131acf677d69cdd330d66d7dd732b11fbf815faece968115a73ca38687e"
+    },
+    {
+      "id": "lgs-binding-G26",
+      "path": "bindings/g26",
+      "sha256": "7d20b1bcb476579b22dc06beedc251d69623d25813badc550de7367ec1f03db8"
+    },
+    {
+      "id": "lgs-binding-G27",
+      "path": "bindings/g27",
+      "sha256": "2198ac2aae98d79beab7671bf8bbeb755708f5ea2316041230054ad88e150319"
+    },
+    {
+      "id": "lgs-binding-G28",
+      "path": "bindings/g28",
+      "sha256": "fefbc002f847dad83c4b838edd121c4e9789ab0f31bde2eb563c943a855e2cd6"
+    },
+    {
+      "id": "lgs-binding-G29",
+      "path": "bindings/g29",
+      "sha256": "d817fe9c887e0aca827fea4deb7d5f397eb18a4c971f68d9da2886ece22c0b47"
+    },
+    {
+      "id": "lgs-binding-G3",
+      "path": "bindings/g3",
+      "sha256": "af69d4c19b3b4ea0789a45f746e78f1e8633dacf6876303ac1b303beecc14e15"
+    },
+    {
+      "id": "lgs-binding-G4",
+      "path": "bindings/g4",
+      "sha256": "95211f12b0d302e356c6eff734f2b4798af82324d833c9970d915ba4111b3962"
+    },
+    {
+      "id": "lgs-binding-G5",
+      "path": "bindings/g5",
+      "sha256": "d81087a82fe7ff5fb36fdde1e830480129e45f8c3bd5204b89813b2f3783ba27"
+    },
+    {
+      "id": "lgs-binding-G6",
+      "path": "bindings/g6",
+      "sha256": "e9707cd9a9a5f48da9c075463c229c5fcb771d3ab9a4b1655da69807dc926332"
+    },
+    {
+      "id": "lgs-binding-G7",
+      "path": "bindings/g7",
+      "sha256": "31dff99ed4e50e57f4b01ed08e9a608190ee3a46e0c9a704f51a855b6406336e"
+    },
+    {
+      "id": "lgs-binding-G8",
+      "path": "bindings/g8",
+      "sha256": "7b44816add1e49a9495027eb5588efe2f2837d1352627441c0f1b15b060d6dc9"
+    },
+    {
+      "id": "lgs-binding-G9",
+      "path": "bindings/g9",
+      "sha256": "8f32a24e484c247b9a172128c2ea43b71e079b28fa478dc378dfe59e3e352cc4"
+    },
+    {
+      "id": "lgs-reportrate-Logitech.Gaming.Mouse.G600-1",
+      "path": "dpi/Logitech.Gaming.Mouse.G600/1/reportrate",
+      "sha256": "a781406fa09a677d827726cfa6f39bd9ad584bff5e2d9ccde8df29be2e405186"
+    },
+    {
+      "id": "lgs-dpi-Logitech.Gaming.Mouse.G600-1",
+      "path": "dpi/Logitech.Gaming.Mouse.G600/1/levels",
+      "sha256": "6dcb6f7a79a4ae57839fa00f385d3e95e75b129476ed0d3b344dfd29b625eb26"
+    },
+    {
+      "id": "lgs-reportrate-Logitech.Gaming.Mouse.G600-2",
+      "path": "dpi/Logitech.Gaming.Mouse.G600/2/reportrate",
+      "sha256": "b922acdb88afe2b4c7f077f4b471602ed29bfc98aba4adb098678735fc52b1c0"
+    },
+    {
+      "id": "lgs-dpi-Logitech.Gaming.Mouse.G600-2",
+      "path": "dpi/Logitech.Gaming.Mouse.G600/2/levels",
+      "sha256": "614f598c183783041fcf60595ab7304c1c9345cf47fbff1d8652ed66eab6001b"
+    },
+    {
+      "id": "lgs-reportrate-Logitech.Gaming.Mouse.G600-3",
+      "path": "dpi/Logitech.Gaming.Mouse.G600/3/reportrate",
+      "sha256": "64f0f1e3ff667d0b8c9a8ef704e087f2257951799036081e2df8d6d45f3e99e8"
+    },
+    {
+      "id": "lgs-dpi-Logitech.Gaming.Mouse.G600-3",
+      "path": "dpi/Logitech.Gaming.Mouse.G600/3/levels",
+      "sha256": "28ec79cf005efad8adca5e1b01bd91b4e1266244f60397e7c8f23228a086fde3"
+    },
+    {
+      "id": "lgs-backlight-Logitech.Gaming.Mouse.G300",
+      "path": "backlight/Logitech.Gaming.Mouse.G300",
+      "sha256": "c44d65886de166c4f15a5819dda3a40269da15cd6f681868f07e405dd4cacd1b"
+    },
+    {
+      "id": "lgs-backlight-Logitech.Gaming.Keyboard.G710",
+      "path": "backlight/Logitech.Gaming.Keyboard.G710",
+      "sha256": "01ba684450c97d36e8821d9605cfa519174d77a979d3f5d7bbb5da98639f1c29"
     }
   ],
   "skipped": [],
@@ -2195,14 +2788,14 @@ apply: дублирующаяся цель "profile.json#game-applets" (уже �
   "kind": "gearport-migration-verify-report",
   "schema_version": 1,
   "ok": true,
-  "checked": 3,
+  "checked": 122,
   "mismatches": []
 }
 {
   "kind": "gearport-sandbox-verify-report",
   "schema_version": 1,
   "ok": true,
-  "checked": 3,
+  "checked": 122,
   "mismatches": []
 }
 verify: 0
@@ -2213,16 +2806,492 @@ verify: 0
   "restored": [],
   "removed": [
     {
-      "id": "profile-main",
-      "path": "profiles/main/profile.json"
+      "id": "lgs-setting-profiler-lastProfile",
+      "path": "profile.json#profiler.lastProfile"
     },
     {
-      "id": "dpi-main",
-      "path": "profiles/main/dpi.json"
+      "id": "lgs-setting-profiler-defaultProfile",
+      "path": "profile.json#profiler.defaultProfile"
     },
     {
-      "id": "autostart",
-      "path": "settings/autostart.json"
+      "id": "lgs-setting-mainwindow-lastUsedDevice",
+      "path": "profile.json#mainwindow.lastUsedDevice"
+    },
+    {
+      "id": "lgs-setting-current_profile_id",
+      "path": "profile.json#current_profile_id"
+    },
+    {
+      "id": "lgs-reportrate-Logitech.Gaming.Mouse.G600-3",
+      "path": "dpi/Logitech.Gaming.Mouse.G600/3/reportrate"
+    },
+    {
+      "id": "lgs-reportrate-Logitech.Gaming.Mouse.G600-2",
+      "path": "dpi/Logitech.Gaming.Mouse.G600/2/reportrate"
+    },
+    {
+      "id": "lgs-reportrate-Logitech.Gaming.Mouse.G600-1",
+      "path": "dpi/Logitech.Gaming.Mouse.G600/1/reportrate"
+    },
+    {
+      "id": "lgs-macro-{FF54FEB5-843F-465A-B8BA-9CAA2C4B70B9}",
+      "path": "macros/{FF54FEB5-843F-465A-B8BA-9CAA2C4B70B9}"
+    },
+    {
+      "id": "lgs-macro-{FA55D2A3-9611-4B9A-8705-17C74B82FB64}",
+      "path": "macros/{FA55D2A3-9611-4B9A-8705-17C74B82FB64}"
+    },
+    {
+      "id": "lgs-macro-{F7899D9E-8B25-45CB-B4BC-AAF99E4C87D4}",
+      "path": "macros/{F7899D9E-8B25-45CB-B4BC-AAF99E4C87D4}"
+    },
+    {
+      "id": "lgs-macro-{E8744FC0-9710-45E8-A427-7BA80359FE68}",
+      "path": "macros/{E8744FC0-9710-45E8-A427-7BA80359FE68}"
+    },
+    {
+      "id": "lgs-macro-{E432B456-E65C-4009-9115-FFF884011BEF}",
+      "path": "macros/{E432B456-E65C-4009-9115-FFF884011BEF}"
+    },
+    {
+      "id": "lgs-macro-{E29676E8-DC26-4518-A319-952C4A3D3D35}",
+      "path": "macros/{E29676E8-DC26-4518-A319-952C4A3D3D35}"
+    },
+    {
+      "id": "lgs-macro-{DA05951F-18ED-44E6-9BA6-E08937AA880B}",
+      "path": "macros/{DA05951F-18ED-44E6-9BA6-E08937AA880B}"
+    },
+    {
+      "id": "lgs-macro-{D9ED5310-3F5A-42C8-803C-32CF24C0A3CE}",
+      "path": "macros/{D9ED5310-3F5A-42C8-803C-32CF24C0A3CE}"
+    },
+    {
+      "id": "lgs-macro-{D5AC487F-B970-4F70-9B59-6EC8A53684A4}",
+      "path": "macros/{D5AC487F-B970-4F70-9B59-6EC8A53684A4}"
+    },
+    {
+      "id": "lgs-macro-{D5A173BE-C5B3-4C75-89CE-162E33876F5B}",
+      "path": "macros/{D5A173BE-C5B3-4C75-89CE-162E33876F5B}"
+    },
+    {
+      "id": "lgs-macro-{D0AE6D96-FA68-44C3-9962-F25237E48823}",
+      "path": "macros/{D0AE6D96-FA68-44C3-9962-F25237E48823}"
+    },
+    {
+      "id": "lgs-macro-{CEBC90AE-8677-4F05-BA4F-A8436AC9EAB6}",
+      "path": "macros/{CEBC90AE-8677-4F05-BA4F-A8436AC9EAB6}"
+    },
+    {
+      "id": "lgs-macro-{CB9CC75B-A8ED-444E-8EDB-B28802D714CF}",
+      "path": "macros/{CB9CC75B-A8ED-444E-8EDB-B28802D714CF}"
+    },
+    {
+      "id": "lgs-macro-{C76A7B08-F7A1-4CB1-A05B-F376B76FEB3C}",
+      "path": "macros/{C76A7B08-F7A1-4CB1-A05B-F376B76FEB3C}"
+    },
+    {
+      "id": "lgs-macro-{B6A5C255-A379-498D-AAD9-290F1EB43B98}",
+      "path": "macros/{B6A5C255-A379-498D-AAD9-290F1EB43B98}"
+    },
+    {
+      "id": "lgs-macro-{B06BEC6C-12A7-4F2A-AC97-BBF7B7EDF353}",
+      "path": "macros/{B06BEC6C-12A7-4F2A-AC97-BBF7B7EDF353}"
+    },
+    {
+      "id": "lgs-macro-{AEB183E0-9019-4392-896B-4DAC8330FA67}",
+      "path": "macros/{AEB183E0-9019-4392-896B-4DAC8330FA67}"
+    },
+    {
+      "id": "lgs-macro-{A83EA296-1C6B-4523-996A-69D7830524CD}",
+      "path": "macros/{A83EA296-1C6B-4523-996A-69D7830524CD}"
+    },
+    {
+      "id": "lgs-macro-{A36371DC-A978-440E-85B5-336C2AFCA14F}",
+      "path": "macros/{A36371DC-A978-440E-85B5-336C2AFCA14F}"
+    },
+    {
+      "id": "lgs-macro-{A1FEC5BC-9A8A-49C5-B085-0E2EDCEF1F55}",
+      "path": "macros/{A1FEC5BC-9A8A-49C5-B085-0E2EDCEF1F55}"
+    },
+    {
+      "id": "lgs-macro-{A0D817F6-1D5D-483B-ADD0-2634CD93D42A}",
+      "path": "macros/{A0D817F6-1D5D-483B-ADD0-2634CD93D42A}"
+    },
+    {
+      "id": "lgs-macro-{9E4F6006-03FB-44AC-85CF-14A74BA0C126}",
+      "path": "macros/{9E4F6006-03FB-44AC-85CF-14A74BA0C126}"
+    },
+    {
+      "id": "lgs-macro-{9D0F4485-F6CE-49AF-B3FB-328DBF996F1E}",
+      "path": "macros/{9D0F4485-F6CE-49AF-B3FB-328DBF996F1E}"
+    },
+    {
+      "id": "lgs-macro-{93ECFD56-95ED-4B57-A385-8CF72DB5F6B6}",
+      "path": "macros/{93ECFD56-95ED-4B57-A385-8CF72DB5F6B6}"
+    },
+    {
+      "id": "lgs-macro-{8B615B23-6FDC-4430-9E57-E5CCBCAC4575}",
+      "path": "macros/{8B615B23-6FDC-4430-9E57-E5CCBCAC4575}"
+    },
+    {
+      "id": "lgs-macro-{8B13562D-60F2-460F-9588-8C84168C81BC}",
+      "path": "macros/{8B13562D-60F2-460F-9588-8C84168C81BC}"
+    },
+    {
+      "id": "lgs-macro-{89F0C712-9AF7-4099-9C53-1868BF5B9A4E}",
+      "path": "macros/{89F0C712-9AF7-4099-9C53-1868BF5B9A4E}"
+    },
+    {
+      "id": "lgs-macro-{7C5CEB62-4CC5-425F-A442-8ADB5C713D73}",
+      "path": "macros/{7C5CEB62-4CC5-425F-A442-8ADB5C713D73}"
+    },
+    {
+      "id": "lgs-macro-{7A014AFE-618E-43D6-B296-D61483211066}",
+      "path": "macros/{7A014AFE-618E-43D6-B296-D61483211066}"
+    },
+    {
+      "id": "lgs-macro-{793AC04D-F6DB-4E47-8D93-068B95FD54E3}",
+      "path": "macros/{793AC04D-F6DB-4E47-8D93-068B95FD54E3}"
+    },
+    {
+      "id": "lgs-macro-{719E14B7-92C8-4231-AD72-C30450EBFC10}",
+      "path": "macros/{719E14B7-92C8-4231-AD72-C30450EBFC10}"
+    },
+    {
+      "id": "lgs-macro-{7016AAD1-1A1C-4301-9441-1DB8A854E81E}",
+      "path": "macros/{7016AAD1-1A1C-4301-9441-1DB8A854E81E}"
+    },
+    {
+      "id": "lgs-macro-{6FDA729B-2DD1-4505-9693-A8D2CC88A956}",
+      "path": "macros/{6FDA729B-2DD1-4505-9693-A8D2CC88A956}"
+    },
+    {
+      "id": "lgs-macro-{68A1C0B2-2996-4992-9CC5-3285AC8E9740}",
+      "path": "macros/{68A1C0B2-2996-4992-9CC5-3285AC8E9740}"
+    },
+    {
+      "id": "lgs-macro-{6631B94C-725B-4541-B7FD-E0FEDA3156F3}",
+      "path": "macros/{6631B94C-725B-4541-B7FD-E0FEDA3156F3}"
+    },
+    {
+      "id": "lgs-macro-{63BE7C7A-4937-4CC4-89A1-EA58900D686A}",
+      "path": "macros/{63BE7C7A-4937-4CC4-89A1-EA58900D686A}"
+    },
+    {
+      "id": "lgs-macro-{5DAFA657-7E0B-4D37-9F7A-FA252ED551E6}",
+      "path": "macros/{5DAFA657-7E0B-4D37-9F7A-FA252ED551E6}"
+    },
+    {
+      "id": "lgs-macro-{585D6928-6DA4-4865-A4CD-6E6A40687F75}",
+      "path": "macros/{585D6928-6DA4-4865-A4CD-6E6A40687F75}"
+    },
+    {
+      "id": "lgs-macro-{569B3CF7-7D76-4E72-94A3-D8B6DA43C6A2}",
+      "path": "macros/{569B3CF7-7D76-4E72-94A3-D8B6DA43C6A2}"
+    },
+    {
+      "id": "lgs-macro-{5638A489-F156-4122-A7DB-E0F880FACC0E}",
+      "path": "macros/{5638A489-F156-4122-A7DB-E0F880FACC0E}"
+    },
+    {
+      "id": "lgs-macro-{53E81537-5916-4AB3-B052-ABF88B5DD218}",
+      "path": "macros/{53E81537-5916-4AB3-B052-ABF88B5DD218}"
+    },
+    {
+      "id": "lgs-macro-{4A68DBDE-D3B9-4E9E-A6D9-28EF552BE9DD}",
+      "path": "macros/{4A68DBDE-D3B9-4E9E-A6D9-28EF552BE9DD}"
+    },
+    {
+      "id": "lgs-macro-{474C3E34-3395-4059-93C8-3D4076673135}",
+      "path": "macros/{474C3E34-3395-4059-93C8-3D4076673135}"
+    },
+    {
+      "id": "lgs-macro-{438FEFE1-A4AC-40C2-9247-B31379391066}",
+      "path": "macros/{438FEFE1-A4AC-40C2-9247-B31379391066}"
+    },
+    {
+      "id": "lgs-macro-{3D087F0F-971C-4E23-860B-ACE762C96CC4}",
+      "path": "macros/{3D087F0F-971C-4E23-860B-ACE762C96CC4}"
+    },
+    {
+      "id": "lgs-macro-{35060C60-D9F5-4F61-B7F0-351005026E00}",
+      "path": "macros/{35060C60-D9F5-4F61-B7F0-351005026E00}"
+    },
+    {
+      "id": "lgs-macro-{33F8DE88-FEAC-42ED-BA8A-3C4755FA6D67}",
+      "path": "macros/{33F8DE88-FEAC-42ED-BA8A-3C4755FA6D67}"
+    },
+    {
+      "id": "lgs-macro-{33BDD50A-3E5C-4EE3-A440-91C2A94230CB}",
+      "path": "macros/{33BDD50A-3E5C-4EE3-A440-91C2A94230CB}"
+    },
+    {
+      "id": "lgs-macro-{2FDFE890-93C0-4BDB-851B-03D0E06337C1}",
+      "path": "macros/{2FDFE890-93C0-4BDB-851B-03D0E06337C1}"
+    },
+    {
+      "id": "lgs-macro-{2F5C8F56-C184-4143-8852-2EB924626DCC}",
+      "path": "macros/{2F5C8F56-C184-4143-8852-2EB924626DCC}"
+    },
+    {
+      "id": "lgs-macro-{28F1F32A-678A-4CD8-A0F4-41283A737EFC}",
+      "path": "macros/{28F1F32A-678A-4CD8-A0F4-41283A737EFC}"
+    },
+    {
+      "id": "lgs-macro-{244636E5-5C47-4982-8A76-E216A920F49F}",
+      "path": "macros/{244636E5-5C47-4982-8A76-E216A920F49F}"
+    },
+    {
+      "id": "lgs-macro-{23A95548-5C2F-423A-A76C-0A341F636BF5}",
+      "path": "macros/{23A95548-5C2F-423A-A76C-0A341F636BF5}"
+    },
+    {
+      "id": "lgs-macro-{1F2CC23B-86C8-4FBA-B4CE-9F025459FAE4}",
+      "path": "macros/{1F2CC23B-86C8-4FBA-B4CE-9F025459FAE4}"
+    },
+    {
+      "id": "lgs-macro-{1ED530F3-5A13-4EB1-800C-DF0D6873ED88}",
+      "path": "macros/{1ED530F3-5A13-4EB1-800C-DF0D6873ED88}"
+    },
+    {
+      "id": "lgs-macro-{12C9716B-4D7A-4F6F-AF20-A0369219119A}",
+      "path": "macros/{12C9716B-4D7A-4F6F-AF20-A0369219119A}"
+    },
+    {
+      "id": "lgs-macro-{0EF4BD7D-3402-4433-B6B0-5D301509417D}",
+      "path": "macros/{0EF4BD7D-3402-4433-B6B0-5D301509417D}"
+    },
+    {
+      "id": "lgs-macro-{0E5FBC48-AEF2-4D47-AB9A-52FF8DE7A581}",
+      "path": "macros/{0E5FBC48-AEF2-4D47-AB9A-52FF8DE7A581}"
+    },
+    {
+      "id": "lgs-macro-{0BD1FF8D-B460-46A4-9866-EAFB2ECF3617}",
+      "path": "macros/{0BD1FF8D-B460-46A4-9866-EAFB2ECF3617}"
+    },
+    {
+      "id": "lgs-macro-{088F6952-C5AF-4CD9-8596-C1744B12501F}",
+      "path": "macros/{088F6952-C5AF-4CD9-8596-C1744B12501F}"
+    },
+    {
+      "id": "lgs-macro-{053C4FB8-E85A-4993-9C29-6E504C75DB2F}",
+      "path": "macros/{053C4FB8-E85A-4993-9C29-6E504C75DB2F}"
+    },
+    {
+      "id": "lgs-macro-{035A0274-52FD-4530-A7B9-EB66B6BEB647}",
+      "path": "macros/{035A0274-52FD-4530-A7B9-EB66B6BEB647}"
+    },
+    {
+      "id": "lgs-macro-{015CB0BB-B7EB-4A20-BFFD-8825E388F894}",
+      "path": "macros/{015CB0BB-B7EB-4A20-BFFD-8825E388F894}"
+    },
+    {
+      "id": "lgs-macro-{012C64E4-210B-4199-97BC-F051CE3488E6}",
+      "path": "macros/{012C64E4-210B-4199-97BC-F051CE3488E6}"
+    },
+    {
+      "id": "lgs-macro-{002D4039-63A2-4FFB-B9A6-4F2337042B54}",
+      "path": "macros/{002D4039-63A2-4FFB-B9A6-4F2337042B54}"
+    },
+    {
+      "id": "lgs-gameapplet-cbccbafe",
+      "path": "profile.json#game-applets/cbccbafe"
+    },
+    {
+      "id": "lgs-gameapplet-a2723468",
+      "path": "profile.json#game-applets/a2723468"
+    },
+    {
+      "id": "lgs-gameapplet-75cbd8f8",
+      "path": "profile.json#game-applets/75cbd8f8"
+    },
+    {
+      "id": "lgs-gameapplet-690ad560",
+      "path": "profile.json#game-applets/690ad560"
+    },
+    {
+      "id": "lgs-gameapplet-300db630",
+      "path": "profile.json#game-applets/300db630"
+    },
+    {
+      "id": "lgs-gameapplet-213d98cd",
+      "path": "profile.json#game-applets/213d98cd"
+    },
+    {
+      "id": "lgs-dpi-Logitech.Gaming.Mouse.G600-3",
+      "path": "dpi/Logitech.Gaming.Mouse.G600/3/levels"
+    },
+    {
+      "id": "lgs-dpi-Logitech.Gaming.Mouse.G600-2",
+      "path": "dpi/Logitech.Gaming.Mouse.G600/2/levels"
+    },
+    {
+      "id": "lgs-dpi-Logitech.Gaming.Mouse.G600-1",
+      "path": "dpi/Logitech.Gaming.Mouse.G600/1/levels"
+    },
+    {
+      "id": "lgs-binding-G9",
+      "path": "bindings/g9"
+    },
+    {
+      "id": "lgs-binding-G8",
+      "path": "bindings/g8"
+    },
+    {
+      "id": "lgs-binding-G7",
+      "path": "bindings/g7"
+    },
+    {
+      "id": "lgs-binding-G6",
+      "path": "bindings/g6"
+    },
+    {
+      "id": "lgs-binding-G5",
+      "path": "bindings/g5"
+    },
+    {
+      "id": "lgs-binding-G4",
+      "path": "bindings/g4"
+    },
+    {
+      "id": "lgs-binding-G3",
+      "path": "bindings/g3"
+    },
+    {
+      "id": "lgs-binding-G29",
+      "path": "bindings/g29"
+    },
+    {
+      "id": "lgs-binding-G28",
+      "path": "bindings/g28"
+    },
+    {
+      "id": "lgs-binding-G27",
+      "path": "bindings/g27"
+    },
+    {
+      "id": "lgs-binding-G26",
+      "path": "bindings/g26"
+    },
+    {
+      "id": "lgs-binding-G25",
+      "path": "bindings/g25"
+    },
+    {
+      "id": "lgs-binding-G24",
+      "path": "bindings/g24"
+    },
+    {
+      "id": "lgs-binding-G23",
+      "path": "bindings/g23"
+    },
+    {
+      "id": "lgs-binding-G22",
+      "path": "bindings/g22"
+    },
+    {
+      "id": "lgs-binding-G21",
+      "path": "bindings/g21"
+    },
+    {
+      "id": "lgs-binding-G20",
+      "path": "bindings/g20"
+    },
+    {
+      "id": "lgs-binding-G2",
+      "path": "bindings/g2"
+    },
+    {
+      "id": "lgs-binding-G19",
+      "path": "bindings/g19"
+    },
+    {
+      "id": "lgs-binding-G18",
+      "path": "bindings/g18"
+    },
+    {
+      "id": "lgs-binding-G17",
+      "path": "bindings/g17"
+    },
+    {
+      "id": "lgs-binding-G16",
+      "path": "bindings/g16"
+    },
+    {
+      "id": "lgs-binding-G15",
+      "path": "bindings/g15"
+    },
+    {
+      "id": "lgs-binding-G14",
+      "path": "bindings/g14"
+    },
+    {
+      "id": "lgs-binding-G13",
+      "path": "bindings/g13"
+    },
+    {
+      "id": "lgs-binding-G12",
+      "path": "bindings/g12"
+    },
+    {
+      "id": "lgs-binding-G11",
+      "path": "bindings/g11"
+    },
+    {
+      "id": "lgs-binding-G10",
+      "path": "bindings/g10"
+    },
+    {
+      "id": "lgs-binding-G1",
+      "path": "bindings/g1"
+    },
+    {
+      "id": "lgs-binding-Button9",
+      "path": "bindings/button9"
+    },
+    {
+      "id": "lgs-binding-Button8",
+      "path": "bindings/button8"
+    },
+    {
+      "id": "lgs-binding-Button7",
+      "path": "bindings/button7"
+    },
+    {
+      "id": "lgs-binding-Button6",
+      "path": "bindings/button6"
+    },
+    {
+      "id": "lgs-binding-Button5",
+      "path": "bindings/button5"
+    },
+    {
+      "id": "lgs-binding-Button4",
+      "path": "bindings/button4"
+    },
+    {
+      "id": "lgs-binding-Button3",
+      "path": "bindings/button3"
+    },
+    {
+      "id": "lgs-binding-Button2",
+      "path": "bindings/button2"
+    },
+    {
+      "id": "lgs-binding-Button1",
+      "path": "bindings/button1"
+    },
+    {
+      "id": "lgs-backlight-Logitech.Gaming.Mouse.G300",
+      "path": "backlight/Logitech.Gaming.Mouse.G300"
+    },
+    {
+      "id": "lgs-backlight-Logitech.Gaming.Keyboard.G710",
+      "path": "backlight/Logitech.Gaming.Keyboard.G710"
+    },
+    {
+      "id": "lgs-autostart",
+      "path": "autostart.flag"
     }
   ]
 }

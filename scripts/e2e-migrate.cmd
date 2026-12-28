@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 rem ============================================================================
-rem  e2e-migrate.cmd - end-to-end конвейер миграции в песочнице (WP7):
+rem  e2e-migrate.cmd - end-to-end конвейер миграции на РЕАЛЬНОМ плане (WP7):
 rem
 rem    1. detect    (read-only; контракт §1.1)
 rem    2. plan      (ghub + lgs; read-only; контракт §1.2)
@@ -20,8 +20,12 @@ rem  Сборка и тесты - только через D:\work\gearport\cargo
 rem  (VsDevCmd + RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc); обёртка
 rem  не задаёт каталог, поэтому скрипт cd в корень этого чекаута.
 rem
+rem  Демо-план не используется: единственный сценарий - реальный
+rem  источник (шаги [4/8]-[5/8]) и реальный план; при любом отказе
+rem  конвейер красный, подмены нет.
+rem
 rem  Полное доказательство прогона: docs\reports\e2e-migrate.log.
-rem  Отчёт волны: docs\reports\72h-H-w4.md.
+rem  Отчёт волны: docs\reports\72h-H-w2b.md.
 rem ============================================================================
 
 cd /d "%~dp0.."
@@ -33,7 +37,6 @@ set TWN=tools\sandbox_apply.py
 set WORK=%TEMP%\gearport-e2e-migrate-%RANDOM%
 set LOG=docs\reports\e2e-migrate.log
 set PLANFILE=
-set APPLIED=
 
 > "%LOG%" echo ===== e2e-migrate %date% %time% =====
 >> "%LOG%" echo worktree: %CD%
@@ -106,31 +109,23 @@ set RC=!ERRORLEVEL!
 >> "%LOG%" type "%WORK%\lgs-plan.json"
 echo   код: !RC! (допустимо 0 2)
 
-echo [6/8] migrate apply (песочница: %WORK%\sandbox)
-set PLANFILE=%WORK%\lgs-plan.json
-if exist "%WORK%\lgs-plan.json" (
-    %EXE% migrate apply --plan "%WORK%\lgs-plan.json" --sandbox "%WORK%\sandbox" --json > "%WORK%\apply-real.log" 2>&1
-    set RC=!ERRORLEVEL!
-    >> "%LOG%" echo ----- [6/8] apply: реальный план LGS ^(rc=!RC!^) -----
-    >> "%LOG%" type "%WORK%\apply-real.log"
-    if "!RC!"=="0" set APPLIED=1
-)
-if not defined APPLIED (
-    echo   реальный план отклонён/недоступен - демо-план §3.
-    >> "%LOG%" echo ----- [6/8] демо-план ^(контракт §3, детерминированный^) -----
-    %PY% "%TWN%" demo --plan "%WORK%\demo-plan.json" > nul 2>&1
-    if exist "%WORK%\sandbox" rd /s /q "%WORK%\sandbox" > nul 2>&1
-    %EXE% migrate apply --plan "%WORK%\demo-plan.json" --sandbox "%WORK%\sandbox" --json > "%WORK%\apply-demo.log" 2>&1
-    set RC=!ERRORLEVEL!
-    >> "%LOG%" type "%WORK%\apply-demo.log"
-    set PLANFILE=%WORK%\demo-plan.json
-)
-echo   код: !RC! (допустимо 0)
-if not "!RC!"=="0" (
-    echo e2e-migrate FAILED: apply красная ^(код !RC!^), см. %LOG%.
-    >> "%LOG%" echo FAILED: apply
+echo [6/8] migrate apply: реальный LGS - песочница %WORK%\sandbox
+if not exist "%WORK%\lgs-plan.json" (
+    echo e2e-migrate FAILED: реальный LGS-план не построен ^(шаг [5/8]^).
+    >> "%LOG%" echo FAILED: lgs-plan.json отсутствует
     exit /b 1
 )
+%EXE% migrate apply --plan "%WORK%\lgs-plan.json" --sandbox "%WORK%\sandbox" --json > "%WORK%\apply-real.log" 2>&1
+set RC=!ERRORLEVEL!
+>> "%LOG%" echo ----- [6/8] apply: реальный LGS-план (rc=!RC!^) -----
+>> "%LOG%" type "%WORK%\apply-real.log"
+echo   код: !RC! (допустимо 0)
+if not "!RC!"=="0" (
+    echo e2e-migrate FAILED: apply реального плана ^(код !RC!^), демо-план не допускается, см. %LOG%.
+    >> "%LOG%" echo FAILED: apply ^(реальный LGS-план^)
+    exit /b 1
+)
+set PLANFILE=%WORK%\lgs-plan.json
 
 echo [7/8] verify + rollback (контрактный двойник §1.4-§1.5)
 %PY% "%TWN%" verify --plan "%PLANFILE%" --sandbox "%WORK%\sandbox" --json >> "%LOG%" 2>&1
