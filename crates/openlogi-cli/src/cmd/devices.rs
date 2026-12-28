@@ -87,6 +87,15 @@ pub(crate) fn mask_serial(serial: Option<String>, policy: SerialPolicy) -> Optio
     }
 }
 
+/// One pairing slot of a receiver: its slot number, the product the receiver
+/// reports for it (`codename`), and whether that link is live right now.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct ReceiverSlotEntry {
+    slot: u8,
+    product: Option<String>,
+    online: bool,
+}
+
 /// One flat projection of any enumerable Logitech hardware.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct DeviceRow {
@@ -124,6 +133,21 @@ pub(crate) struct DeviceRow {
     /// entries with no HID++ feature table (receivers, cameras, HID-only
     /// products).
     features_count: usize,
+    /// The receiver's pairing slots, `null` on every row that is not a
+    /// receiver. Each entry carries the slot number, the product the
+    /// receiver reports for it, and whether the link is live. `capacity`
+    /// is `null` where the registry does not record a count (Nano,
+    /// Lightspeed — e.g. C547).
+    slots: Option<ReceiverSlots>,
+}
+
+/// A receiver's pairing slots: the recorded capacity (or `None` where the
+/// registry does not fix one) plus every slot the inventory reports, sorted
+/// by slot number.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct ReceiverSlots {
+    capacity: Option<u8>,
+    slots: Vec<ReceiverSlotEntry>,
 }
 
 /// Print the connected Logitech inventory as a table, or as JSON with
@@ -244,7 +268,29 @@ fn receiver_row(inventory: &DeviceInventory) -> DeviceRow {
         battery: None,
         firmware: None,
         features_count: 0,
+        slots: Some(receiver_slots(inventory)),
     }
+}
+
+/// The receiver's slots from the inventory it built: one entry per paired
+/// device plus the pairing capacity the device registry records
+/// (`find_receiver(...).pairing_slots()`). C547 (Lightspeed) has no recorded
+/// capacity — its count stays `null` and only the reported slots are listed.
+fn receiver_slots(inventory: &DeviceInventory) -> ReceiverSlots {
+    let capacity =
+        openlogi_hid::find_receiver(inventory.receiver.vendor_id, inventory.receiver.product_id)
+            .and_then(openlogi_device::ReceiverDescriptor::pairing_slots);
+    let mut slots: Vec<ReceiverSlotEntry> = inventory
+        .paired
+        .iter()
+        .map(|paired| ReceiverSlotEntry {
+            slot: paired.slot,
+            product: paired.codename.clone(),
+            online: paired.online,
+        })
+        .collect();
+    slots.sort_by_key(|entry| entry.slot);
+    ReceiverSlots { capacity, slots }
 }
 
 fn paired_row(inventory: &DeviceInventory, paired: &PairedDevice) -> DeviceRow {
@@ -275,6 +321,7 @@ fn paired_row(inventory: &DeviceInventory, paired: &PairedDevice) -> DeviceRow {
         features_count: paired
             .capabilities
             .map_or(0, |capabilities| capability_count(&capabilities)),
+        slots: None,
     }
 }
 
@@ -291,6 +338,7 @@ fn standalone_row(device: &StandaloneDevice) -> DeviceRow {
         battery: None,
         firmware: None,
         features_count: device.capabilities.as_ref().map_or(0, capability_count),
+        slots: None,
     }
 }
 
@@ -307,6 +355,7 @@ fn camera_row(camera: &Camera) -> DeviceRow {
         battery: None,
         firmware: None,
         features_count: 0,
+        slots: None,
     }
 }
 
@@ -323,6 +372,7 @@ fn hid_only_row(product: &HidOnlyProduct) -> DeviceRow {
         battery: None,
         firmware: None,
         features_count: 0,
+        slots: None,
     }
 }
 
@@ -893,5 +943,94 @@ mod tests {
             categories,
             ["receiver", "paired", "standalone", "camera", "hid-only"]
         );
+    }
+
+    fn lightspeed_inventory() -> DeviceInventory {
+        DeviceInventory {
+            receiver: ReceiverInfo {
+                name: "Lightspeed Receiver".to_string(),
+                vendor_id: 0x046d,
+                product_id: 0xc547,
+                unique_id: Some("4F4C5201".to_string()),
+            },
+            paired: {
+                let mut p = paired();
+                p.slot = 2;
+                p.online = false;
+                vec![
+                    {
+                        let mut q = p.clone();
+                        q.slot = 1;
+                        q.online = true;
+                        q
+                    },
+                    p,
+                ]
+            },
+        }
+    }
+
+    #[test]
+    fn a_lightspeed_receiver_row_lists_paired_slots_without_a_recorded_capacity() {
+        // C547 is a Lightspeed receiver: the registry records no pairing
+        // capacity, so only the slots the inventory reports are listed, and
+        // they are sorted by slot number even when the report is not.
+        let rows = device_rows(&[lightspeed_inventory()], &[], &[], &[]);
+        let slots = rows[0].slots.as_ref().expect("receiver row has slots");
+        assert_eq!(slots.capacity, None, "C547 has no recorded capacity");
+        let numbers: Vec<u8> = slots.slots.iter().map(|entry| entry.slot).collect();
+        assert_eq!(numbers, [1, 2], "slots sorted by number");
+        assert_eq!(slots.slots[0].product.as_deref(), Some("MX Master 3S"));
+        assert!(slots.slots[0].online);
+        assert!(!slots.slots[1].online, "the offline slot stays offline");
+    }
+
+    #[test]
+    fn a_bolt_receiver_row_reports_the_recorded_pairing_capacity() {
+        // C548 (Bolt): the registry fixes six pairing slots, and the row
+        // carries that count alongside the reported pairings.
+        let rows = device_rows(&[receiver_inventory()], &[], &[], &[]);
+        let slots = rows[0].slots.as_ref().expect("receiver row has slots");
+        assert_eq!(slots.capacity, Some(6));
+        assert_eq!(slots.slots.len(), 1);
+        assert_eq!(slots.slots[0].slot, 1);
+    }
+
+    fn receiver_inventory() -> DeviceInventory {
+        DeviceInventory {
+            receiver: receiver(),
+            paired: vec![paired()],
+        }
+    }
+
+    #[test]
+    fn only_receiver_rows_carry_slots_in_json() {
+        let inventory = lightspeed_inventory();
+        let standalone = standalone();
+        let rows = device_rows(
+            &[inventory],
+            &[standalone],
+            &[camera()],
+            &[HidOnlyProduct {
+                product_id: 0xc24d,
+                name: "G710".to_string(),
+            }],
+        );
+        let json: Vec<serde_json::Value> = rows
+            .iter()
+            .map(|row| serde_json::to_value(row).expect("row serializes"))
+            .collect();
+        assert_eq!(json[0]["category"], "receiver");
+        assert!(json[0]["slots"]["capacity"].is_null());
+        assert_eq!(json[0]["slots"]["slots"][0]["slot"], 1);
+        assert_eq!(json[0]["slots"]["slots"][0]["product"], "MX Master 3S");
+        assert_eq!(json[0]["slots"]["slots"][1]["online"], false);
+        for row in &json[1..] {
+            assert!(
+                row["slots"].is_null(),
+                "only receivers carry slots, got {}",
+                row["category"]
+            );
+        }
     }
 }
