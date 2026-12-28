@@ -151,6 +151,8 @@ mod tests {
 
     #[test]
     fn non_zero_payload_is_not_mirror_disabled() {
-        assert!(!is_mirror_disabled(&[0x00; 12].into_iter().chain([0x01]).collect::<Vec<_>>()));
+        assert!(!is_mirror_disabled(
+            &[0x00; 12].into_iter().chain([0x01]).collect::<Vec<_>>()
+        ));
     }
 }

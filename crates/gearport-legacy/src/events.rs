@@ -56,7 +56,7 @@ impl Report3 {
                 return Err(LegacyError::UnknownCode {
                     context: "report 3 event",
                     code: other,
-                })
+                });
             }
         };
         Ok(Self { event })
@@ -138,6 +138,9 @@ mod tests {
             Report3::decode(&[0x13, 0, 0, 0]).expect("M3").event(),
             Key3Event::MKey(3)
         );
-        assert!(Report3::decode(&[0x07, 0, 0, 0]).is_err(), "gap code 0x07 must fail");
+        assert!(
+            Report3::decode(&[0x07, 0, 0, 0]).is_err(),
+            "gap code 0x07 must fail"
+        );
     }
 }

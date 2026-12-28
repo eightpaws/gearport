@@ -613,7 +613,10 @@ mod tests {
         );
         for layout in LAYOUTS {
             assert!(
-                !layout.slots.iter().any(|slot| slot.stock == Some(Action::GShift)),
+                !layout
+                    .slots
+                    .iter()
+                    .any(|slot| slot.stock == Some(Action::GShift)),
                 "{:?} keeps G-Shift out of its stock table",
                 layout.model_keys
             );

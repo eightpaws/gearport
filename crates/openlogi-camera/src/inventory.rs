@@ -658,13 +658,12 @@ mod tests {
     fn audio_enumeration_survives_a_bare_thread() {
         std::thread::spawn(|| {
             let mics = list_microphones();
-            assert!(mics
-                .iter()
-                .all(|endpoint| endpoint.direction == AudioDirection::Capture));
+            assert!(
+                mics.iter()
+                    .all(|endpoint| endpoint.direction == AudioDirection::Capture)
+            );
             let headsets = list_headsets();
-            assert!(headsets
-                .iter()
-                .all(|headset| !headset.managed));
+            assert!(headsets.iter().all(|headset| !headset.managed));
         })
         .join()
         .expect("enumeration completed on a bare thread");

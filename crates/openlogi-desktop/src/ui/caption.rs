@@ -11,8 +11,8 @@ use gpui::{
 };
 use gpui_kit::component::h_flex;
 
-use openlogi_core::brand::APP_NAME;
 use crate::ui::theme::{CONTROL_H, HEADER_H, Palette, Typography as _};
+use openlogi_core::brand::APP_NAME;
 
 /// Ships with every supported Windows, unlike the newer Segoe Fluent Icons.
 const GLYPH_FONT: &str = "Segoe MDL2 Assets";

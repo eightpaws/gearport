@@ -51,8 +51,9 @@ pub fn default_policy(deny_device_ids: &[String]) -> Result<Vec<PolicyValue>, Bl
     // §5: разрешённые HWID — по одному значению на строку в подразделе.
     if !deny_device_ids.is_empty() {
         values.push(PolicyValue {
-            key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions\DenyDeviceIDs"
-                .into(),
+            key:
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions\DenyDeviceIDs"
+                    .into(),
             name: "DenyDeviceIDs".into(),
             dword: 1,
         });
@@ -126,14 +127,14 @@ mod tests {
         let keys: Vec<&str> = policy.iter().map(|v| v.key.as_str()).collect();
         assert!(keys.contains(&r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate"));
         assert!(keys.contains(&r"HKLM\SOFTWARE\Policies\Microsoft\Windows\Device Metadata"));
-        assert!(keys.contains(&r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions"));
+        assert!(
+            keys.contains(&r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions")
+        );
         // Все целевые значения — 1.
         assert!(policy.iter().all(|v| v.dword == 1));
         // Без deny-списка подраздел `DenyDeviceIDs` не появляется.
         let no_deny = default_policy(&[]).expect("empty deny list");
-        assert!(!no_deny
-            .iter()
-            .any(|v| v.name == "DenyDeviceIDs"));
+        assert!(!no_deny.iter().any(|v| v.name == "DenyDeviceIDs"));
     }
 
     /// `DenyDeviceIDs` с Logitech HWID — ошибка на уровне политики.

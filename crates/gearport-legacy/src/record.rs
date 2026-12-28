@@ -137,8 +137,11 @@ mod tests {
             G710Record::GKeyMapping(entries) if entries.len() == 2
         ));
         assert_eq!(
-            decode_record(REPORT_ID_GAME_MODE, &[0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff])
-                .expect("game mode decodes"),
+            decode_record(
+                REPORT_ID_GAME_MODE,
+                &[0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff]
+            )
+            .expect("game mode decodes"),
             G710Record::GameMode(GameModeState::On)
         );
     }

@@ -20,5 +20,5 @@ pub mod journal;
 pub mod policy;
 
 pub use apply::{apply_policy, rollback_journal};
-pub use backend::{MemoryBackend, RegistryBackend, RegValue, SetValueError};
+pub use backend::{MemoryBackend, RegValue, RegistryBackend, SetValueError};
 pub use policy::{PolicyValue, blocked_ids};
