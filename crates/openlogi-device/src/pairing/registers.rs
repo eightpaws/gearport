@@ -2,6 +2,7 @@ use hidpp::protocol::v10::{ErrorType, Hidpp10Error};
 use hidpp::{channel::HidppChannel, receiver::NotificationFlags};
 use tracing::warn;
 
+use super::requests::{ReceiverRequest, RequestPayload};
 use super::{PairingError, RECEIVER_INDEX};
 
 /// Unifying pairing lock + unpair.
@@ -80,6 +81,21 @@ pub(super) async fn write_long_register(
             );
             register_error(&e)
         })
+}
+
+/// Sends one [`ReceiverRequest`]: the request encodes to its register and
+/// payload, and the register width picks the write form.
+pub(super) async fn send_request(
+    channel: &HidppChannel,
+    request: &ReceiverRequest,
+) -> Result<(), PairingError> {
+    let encoded = request.encode();
+    match encoded.payload {
+        RequestPayload::Short(payload) => write_register(channel, encoded.register, payload).await,
+        RequestPayload::Long(payload) => {
+            write_long_register(channel, encoded.register, payload).await
+        }
+    }
 }
 
 #[cfg(test)]

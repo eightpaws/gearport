@@ -42,17 +42,18 @@ use openlogi_core::hid::DeviceRoute;
 
 use crate::backend::{HidBackend, NodeId};
 use crate::host_lock::{RECEIVER_REGISTER_TIMEOUT, ReceiverRegisterPhase, lock_receiver_registers};
+use requests::ReceiverRequest;
 
 mod identities;
 mod notification;
 mod registers;
+pub(crate) mod requests;
 
 pub use identities::ReceiverIdentityCache;
 
 use notification::{Notification, decode, parse_notification, subscribe};
 use registers::{
-    BOLT_DISCOVERY, BOLT_PAIRING, PAIRING_NOTIFICATIONS, UNIFYING_PAIRING, read_notification_flags,
-    write_long_register, write_notification_flags, write_register,
+    PAIRING_NOTIFICATIONS, read_notification_flags, send_request, write_notification_flags,
 };
 
 /// HID++ device index addressing the receiver itself (not a paired device).
@@ -91,10 +92,22 @@ impl SessionState {
     async fn open(&self, channel: &HidppChannel) -> Result<(), PairingError> {
         match self {
             Self::BoltDiscovery(_) => {
-                write_register(channel, BOLT_DISCOVERY, [DISCOVERY_TIMEOUT, 0x01, 0x00]).await
+                send_request(
+                    channel,
+                    &ReceiverRequest::BoltDiscoveryStart {
+                        timeout_seconds: DISCOVERY_TIMEOUT,
+                    },
+                )
+                .await
             }
             Self::UnifyingOpening => {
-                write_register(channel, UNIFYING_PAIRING, [0x01, 0x00, DISCOVERY_TIMEOUT]).await
+                send_request(
+                    channel,
+                    &ReceiverRequest::UnifyingLockOpen {
+                        timeout_seconds: DISCOVERY_TIMEOUT,
+                    },
+                )
+                .await
             }
             Self::BoltPairing(_) | Self::UnifyingPairing => {
                 unreachable!("a session starts in receiver-open state")
@@ -679,30 +692,34 @@ async fn pair_bolt_device(
     channel: &HidppChannel,
     device: &DiscoveredDevice,
 ) -> Result<(), PairingError> {
-    let mut payload = [0u8; 16];
-    payload[0] = 0x01; // action: pair
-    payload[1] = 0x00; // slot: auto-assign
-    payload[2..8].copy_from_slice(&device.address);
-    payload[8] = device.authentication;
-    payload[9] = device.entropy();
-    write_long_register(channel, BOLT_PAIRING, payload).await
+    send_request(
+        channel,
+        &ReceiverRequest::BoltPair {
+            address: device.address,
+            authentication: device.authentication,
+            entropy: device.entropy(),
+        },
+    )
+    .await
 }
 
 /// Best-effort cancel of an in-progress flow.
 async fn cancel(channel: &HidppChannel, state: &SessionState) {
     let res = match state {
         SessionState::BoltDiscovery(_) => {
-            write_register(channel, BOLT_DISCOVERY, [DISCOVERY_TIMEOUT, 0x02, 0x00]).await
+            send_request(
+                channel,
+                &ReceiverRequest::BoltDiscoveryStop {
+                    timeout_seconds: DISCOVERY_TIMEOUT,
+                },
+            )
+            .await
         }
-        SessionState::BoltPairing(_) => {
-            let mut payload = [0u8; 16];
-            payload[0] = 0x02;
-            write_long_register(channel, BOLT_PAIRING, payload).await
-        }
+        SessionState::BoltPairing(_) => send_request(channel, &ReceiverRequest::BoltCancel).await,
         // The lock may have opened without the notification arriving, so a
         // session still waiting for it closes the lock as well.
         SessionState::UnifyingOpening | SessionState::UnifyingPairing => {
-            write_register(channel, UNIFYING_PAIRING, [0x02, 0x00, 0x00]).await
+            send_request(channel, &ReceiverRequest::UnifyingLockClose).await
         }
     };
     if let Err(e) = res {
@@ -732,14 +749,9 @@ pub async fn unpair(backend: &dyn HidBackend, route: &DeviceRoute) -> Result<(),
     let receiver = open_receiver(backend, &ReceiverTarget::Route { family, uid }).await?;
     let channel = &receiver.channel;
     match receiver.family {
-        ReceiverFamily::Bolt => {
-            let mut payload = [0u8; 16];
-            payload[0] = 0x03; // action: unpair
-            payload[1] = slot;
-            write_long_register(channel, BOLT_PAIRING, payload).await
-        }
+        ReceiverFamily::Bolt => send_request(channel, &ReceiverRequest::BoltUnpair { slot }).await,
         ReceiverFamily::Unifying => {
-            write_register(channel, UNIFYING_PAIRING, [0x03, slot, 0x00]).await
+            send_request(channel, &ReceiverRequest::UnifyingUnpair { slot }).await
         }
     }
 }
