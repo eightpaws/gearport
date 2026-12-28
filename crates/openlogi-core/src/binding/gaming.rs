@@ -64,6 +64,13 @@ pub struct GamingLayout {
     pub slots: &'static [Slot],
     /// Stock DPI levels, used until the user sets presets.
     pub stock_dpi_presets: &'static [u16],
+    /// The index of the rung this layout boots on: its single owner of the
+    /// default DPI level, so a stepped cycle starts on the documented
+    /// rung instead of `stock_dpi_presets[0]`. Only meaningful together
+    /// with [`stock_dpi_presets`](Self::stock_dpi_presets); read it through
+    /// [`default_dpi`](Self::default_dpi), which answers `None` for a
+    /// layout without a ladder.
+    pub default_dpi_index: usize,
 }
 
 /// G502 LIGHTSPEED (wpid `0x407f`). The extended model id tells the colours
@@ -89,6 +96,7 @@ pub const G502_LIGHTSPEED: GamingLayout = GamingLayout {
         Slot::silent(ButtonId::WheelTiltLeft),
     ],
     stock_dpi_presets: &[400, 800, 1600, 3200, 6400],
+    default_dpi_index: 0,
 };
 
 /// G903 LIGHTSPEED (wpid `0x4087`), dumped in #2178. Ambidextrous: the left
@@ -111,6 +119,7 @@ pub const G903_LIGHTSPEED: GamingLayout = GamingLayout {
         Slot::silent(ButtonId::WheelTiltRight),
     ],
     stock_dpi_presets: &[400, 800, 1600, 3200, 6400],
+    default_dpi_index: 0,
 };
 
 /// G502 X LIGHTSPEED (wpid `0x409f`, `0x8110` slot table measured on real
@@ -144,6 +153,8 @@ pub const G502_X_LIGHTSPEED: GamingLayout = GamingLayout {
         Slot::stock(ButtonId::G7, Action::PreviousDpiPreset),
     ],
     stock_dpi_presets: &[800, 1200, 1600, 2400, 3200],
+    // The third level (1600) was read from the mouse's ROM profile 1.
+    default_dpi_index: 2,
 };
 
 /// A gaming mouse whose layout nobody has dumped. Its first five slots are
@@ -162,6 +173,7 @@ pub const STANDARD_BUTTONS: GamingLayout = GamingLayout {
         Slot::native(ButtonId::Forward),
     ],
     stock_dpi_presets: &[],
+    default_dpi_index: 0,
 };
 
 const LAYOUTS: &[&GamingLayout] = &[&G502_LIGHTSPEED, &G502_X_LIGHTSPEED, &G903_LIGHTSPEED];
@@ -251,6 +263,15 @@ impl GamingLayout {
     #[must_use]
     pub fn stock_action(&self, button: ButtonId) -> Option<Action> {
         self.slot(button)?.stock.clone()
+    }
+
+    /// The DPI level this layout boots on: [`default_dpi_index`] into
+    /// [`stock_dpi_presets`](Self::stock_dpi_presets). `None` for a layout
+    /// with no ladder, such as [`STANDARD_BUTTONS`]; the agent must start a
+    /// stepped cycle on this rung, not on `stock_dpi_presets[0]`.
+    #[must_use]
+    pub fn default_dpi(&self) -> Option<u16> {
+        self.stock_dpi_presets.get(self.default_dpi_index).copied()
     }
 
     fn slot(&self, button: ButtonId) -> Option<&Slot> {
@@ -673,5 +694,31 @@ mod tests {
             );
         }
         assert!(STANDARD_BUTTONS.stock_dpi_presets.is_empty());
+    }
+
+    /// Every dumped layout names its boot rung within its own ladder, and
+    /// the undumped `STANDARD_BUTTONS` names none (an empty ladder has no
+    /// rung for the agent to start on).
+    #[test]
+    fn every_dumped_layout_boots_on_a_rung_of_its_own_ladder() {
+        for layout in LAYOUTS {
+            assert_eq!(
+                layout.default_dpi(),
+                Some(layout.stock_dpi_presets[layout.default_dpi_index]),
+                "{:?} boots on an in-bounds rung",
+                layout.model_keys
+            );
+        }
+        assert_eq!(STANDARD_BUTTONS.default_dpi(), None);
+    }
+
+    /// The G502 X boots on the third level (1600): the default rung is a
+    /// model-table fact, so the agent's rebuild of a fresh device starts
+    /// there instead of snapping to `presets[0]` (G HUB parity, spec
+    /// WP4 2.2/3.1).
+    #[test]
+    fn g502x_boots_on_its_third_dpi_level() {
+        assert_eq!(G502_X_LIGHTSPEED.default_dpi_index, 2);
+        assert_eq!(G502_X_LIGHTSPEED.default_dpi(), Some(1600));
     }
 }
