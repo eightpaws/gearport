@@ -11,6 +11,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use openlogi_core::binding::GamingButtons;
+use openlogi_core::brand::APP_NAME;
 use openlogi_core::device::DeviceKind;
 use openlogi_ipc::InventoryHealth;
 use tracing::info;
@@ -615,7 +616,7 @@ fn app_title_bar(cx: &App) -> impl IntoElement {
             .justify_center()
             .text_body()
             .text_color(pal.text_muted)
-            .child("Gearport"),
+            .child(APP_NAME),
     )
 }
 
@@ -674,7 +675,7 @@ impl AppView {
             .map(gpui::SharedString::from);
         self.config_issue_visible = config_issue.is_some();
         if let Some(issue) = config_issue {
-            window.set_window_title("Gearport");
+            window.set_window_title(APP_NAME);
             return bare(root, pal)
                 .child(status::config_issue_body(issue, cx))
                 .into_any_element();
@@ -695,20 +696,20 @@ impl AppView {
         // content, so the header's Settings stays reachable.
         let (status, reconnecting) = match link {
             AgentLink::Connecting => {
-                window.set_window_title("Gearport");
+                window.set_window_title(APP_NAME);
                 return bare(root, pal)
                     .child(status::connecting_body(cx))
                     .into_any_element();
             }
             AgentLink::Unreachable { retrying } => {
-                window.set_window_title("Gearport");
+                window.set_window_title(APP_NAME);
                 return bare(root, pal)
                     .child(home::home_header(cx))
                     .child(status::unreachable_body(retrying, cx))
                     .into_any_element();
             }
             AgentLink::OutdatedGui => {
-                window.set_window_title("Gearport");
+                window.set_window_title(APP_NAME);
                 return bare(root, pal)
                     .child(status::outdated_gui_body(cx))
                     .into_any_element();
@@ -719,7 +720,7 @@ impl AppView {
 
         let granted = status.accessibility_granted;
         if !granted && !self.accessibility_dismissed {
-            window.set_window_title("Gearport");
+            window.set_window_title(APP_NAME);
             return bare(root, pal)
                 .child(Self::accessibility_gate(cx))
                 .into_any_element();

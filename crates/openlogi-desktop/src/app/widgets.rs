@@ -11,6 +11,7 @@ use gpui_kit::component::{
     button::{Button, ButtonVariants as _},
     h_flex,
 };
+use openlogi_core::brand::APP_NAME;
 use openlogi_core::device::DeviceKind;
 use openlogi_core::hid::{DeviceRoute, ReceiverBrand};
 
@@ -143,14 +144,14 @@ impl RenderOnce for AddDeviceButton {
 
 pub(super) fn main_window_title(show_device: bool, cx: &Context<AppView>) -> SharedString {
     if !show_device {
-        return SharedString::from("Gearport");
+        return SharedString::from(APP_NAME);
     }
     AppState::try_global(cx)
         .map(|state| state.read(cx))
         .and_then(AppState::current_record)
         .map_or_else(
-            || SharedString::from("Gearport"),
-            |record| SharedString::from(format!("Gearport - {}", record.display_name)),
+            || SharedString::from(APP_NAME),
+            |record| SharedString::from(format!("{} - {}", APP_NAME, record.display_name)),
         )
 }
 
