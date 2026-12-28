@@ -26,9 +26,19 @@ Key rules mirror the Rust owners:
   removed) is the only meaningful cross-device projection.
 
 Usage:
-    python tools/differential_runner.py trace  <fixture-dir> [--json] [--out FILE]
-    python tools/differential_runner.py diff <fixture-dir-a> <fixture-dir-b> [--json]
+    python tools/differential_runner.py trace  <fixture-dir> [--json] [--markdown] [--out FILE]
+    python tools/differential_runner.py diff <fixture-dir-a> <fixture-dir-b> [--json] [--markdown]
+    python tools/differential_runner.py raw <records.json> [--json] [--markdown] [--out FILE]
     python tools/differential_runner.py selftest [--fixture-a DIR] [--fixture-b DIR] [--json]
+
+Raw-hid records (`fixtures/raw-hid/<specimen>/records.json`, report ids
+3/5/6/8/9, G710+ second-interface layout per docs/specs/g710-protocol.md
+sections 4-6) are loaded by the `raw` subcommand; they never enter the
+HID++ fixture corpus (ReportSupport knows only 0x10/0x11/0x12). Every
+command renders as plain text, `--json` (structured) or `--markdown`
+(the same contract as `DiffReport::render_markdown()` in
+crates/gearport-qa/src/differential.rs: scope, totals, `## Case`
+sections, verdict).
 
 Exit codes:
     0  converged (no divergence inside the comparable scope; same device)
@@ -193,11 +203,132 @@ def build_trace(fixture: dict) -> dict:
 
 
 # --------------------------------------------------------------------------
+# raw-hid records (fixtures/raw-hid/<specimen>/records.json)
+#
+# Second-interface reports of the G710+ stand (docs/specs/g710-protocol.md
+# sections 4-6). Layout is a documented hypothesis until the USBPcap
+# capture (g710-hidpp10-ids.md section 5), so validation here is advisory:
+# payload-width problems become issues on the record, never hard errors.
+# These records never enter the HID++ corpus (ReportSupport knows only
+# 0x10/0x11/0x12), so they are compared as exact raw byte keys only.
+# --------------------------------------------------------------------------
+
+RAW_REPORT_IDS = {3, 5, 6, 8, 9}
+# report id -> allowed payload lengths (g710-protocol.md sections 4-6):
+#   3: 4-byte key event (KEY_MACRO* / KEY_MACRO_RECORD_START)
+#   5: 0x0305 game-mode frame, report byte INCLUDED (7 bytes)
+#   6: LED nibble (leds << 4)
+#   8: backlight brightness
+#   9: 12 bytes = 6 keys x 2 bytes, or 13 zero bytes = mirroring off
+RAW_PAYLOAD_LENGTHS = {
+    3: (4,),
+    5: (7,),
+    6: (1,),
+    8: (1,),
+    9: (12, 13),
+}
+
+
+def load_raw_records(path: Path) -> dict:
+    """Load fixtures/raw-hid/<specimen>/records.json (schema_version 1)."""
+    path = Path(path)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise RunnerError(f"{path}: no such file") from exc
+    if data.get("schema_version") != 1:
+        raise RunnerError(f"{path}: unsupported schema_version")
+    specimen = data.get("specimen")
+    if not specimen or not isinstance(specimen, str):
+        raise RunnerError(f"{path}: 'specimen' is required")
+    cases = data.get("cases")
+    if not isinstance(cases, list) or not cases:
+        raise RunnerError(f"{path}: 'cases' must be a non-empty list")
+    for case in cases:
+        name = case.get("name")
+        if not name or not isinstance(name, str):
+            raise RunnerError(f"{path}: case without 'name'")
+        steps = case.get("steps")
+        if not isinstance(steps, list) or not steps:
+            raise RunnerError(f"{path}: case '{name}' has no steps")
+        for idx, step in enumerate(steps):
+            report = step.get("report")
+            if not isinstance(report, int) or report < 1:
+                raise RunnerError(
+                    f"{path}: {name}#{idx}: 'report' must be a positive int")
+            payload = step.get("payload")
+            if not isinstance(payload, str):
+                raise RunnerError(
+                    f"{path}: {name}#{idx}: 'payload' must be a hex string")
+            decode_hex(payload)  # validates lowercase hex
+            expect = step.get("expect")
+            if not isinstance(expect, dict) or "kind" not in expect:
+                raise RunnerError(
+                    f"{path}: {name}#{idx}: 'expect' with 'kind' is required")
+    return data
+
+
+def raw_payload_issues(report: int, payload: bytes) -> list[str]:
+    """Advisory layout checks for one raw-hid record (spec sections 4-6)."""
+    issues = []
+    if report not in RAW_REPORT_IDS:
+        issues.append(f"unknown raw-HID report id {report}")
+        return issues
+    allowed = RAW_PAYLOAD_LENGTHS[report]
+    if len(payload) not in allowed:
+        variants = "|".join(str(n) for n in allowed)
+        issues.append(
+            f"payload has {len(payload)} bytes, expected {variants} "
+            f"for report id {report}"
+        )
+    return issues
+
+
+def build_raw_trace(records: dict) -> dict:
+    """Outgoing records of one raw-hid specimen, grouped per case."""
+    specimen = records["specimen"]
+    trace = {
+        "kind": "raw-trace",
+        "device": f"raw-hid/{specimen}",
+        "profile_id": None,
+        "route": "raw-hid (second interface)"
+                 + (f" via {', '.join(records['source'])}"
+                    if records.get("source") else ""),
+        "source_file": None,
+        "note": records.get("note"),
+        "records": [],
+        "issues": [],
+    }
+    for case in records["cases"]:
+        for idx, step in enumerate(case["steps"]):
+            report = step["report"]
+            payload = decode_hex(step["payload"])
+            issues = raw_payload_issues(report, payload)
+            trace["issues"].extend(
+                f"{case['name']}#{idx}: {issue}" for issue in issues
+            )
+            trace["records"].append({
+                "case": case["name"],
+                "idx": idx,
+                "node": "device-1",
+                "report_id": f"0x{report:02x}",
+                "match": "raw",
+                "req_hex": payload.hex(),
+                "req_len": len(payload),
+                "key_hex": payload.hex(),  # exact raw bytes, never masked
+                "required": True,
+                "issues": issues,
+                "expect": step["expect"],
+            })
+    return trace
+
+
+# --------------------------------------------------------------------------
 # divergence comparison
 # --------------------------------------------------------------------------
 
 
-def projected_key(record: dict) -> tuple:
+def projected_key(record: dict) -> tuple | None:
     """Cross-device projection: feature byte + report arguments.
 
     The device index (byte[1]) and the sw_id nibble are device-local by
@@ -206,9 +337,15 @@ def projected_key(record: dict) -> tuple:
     data zero-padded (see production channel widening in schema.rs,
     ReportSupport::LongOnly). The projected args are therefore padded
     to 16 bytes with 0x00.
+
+    Frames without an argument section (fewer than 5 bytes - raw-hid
+    feature writes like a bare LED byte) carry nothing to project and
+    are skipped.
     """
     raw = bytes.fromhex(record["req_hex"])
-    args = raw[4:].ljust(16, b"\x00") if len(raw) > 4 else b"\x00" * 16
+    if len(raw) < 5:
+        return None
+    args = raw[4:].ljust(16, b"\x00")
     return (raw[2], args)
 
 
@@ -272,10 +409,14 @@ def compare_traces(left: dict, right: dict) -> dict:
 
         lproj: dict[tuple, dict] = {}
         for r in lrec:
-            lproj.setdefault(projected_key(r), r)
+            k = projected_key(r)
+            if k is not None:
+                lproj.setdefault(k, r)
         rproj: dict[tuple, dict] = {}
         for r in rrec:
-            rproj.setdefault(projected_key(r), r)
+            k = projected_key(r)
+            if k is not None:
+                rproj.setdefault(k, r)
         for k in sorted(set(lproj) & set(rproj), key=repr):
             l_side, r_side = lproj[k], rproj[k]
             item = {
@@ -370,6 +511,83 @@ def render_diff(diff: dict, out) -> None:
     )
 
 
+def render_trace_markdown(trace: dict) -> str:
+    lines = [
+        f"# Trace: `{trace['device']}`",
+        "",
+        f"- Route: {trace['route']}",
+        f"- Records: {len(trace['records'])}",
+    ]
+    if trace.get("note"):
+        lines.append(f"- Note: {trace['note']}")
+    if trace["issues"]:
+        lines.append("")
+        lines.append("## Validation issues")
+        lines.append("")
+        for issue in trace["issues"]:
+            lines.append(f"- {issue}")
+    lines.append("")
+    lines.append("## Records")
+    lines.append("")
+    lines.append("| Case | # | Report | Match | Request | Key |")
+    lines.append("|---|---|---|---|---|---|")
+    for rec in trace["records"]:
+        flag = " \\*" if rec["issues"] else ""
+        lines.append(
+            f"| {rec['case']} | {rec['idx']} | {rec['report_id']} "
+            f"| {rec['match']} | `{rec['req_hex']}`{flag} "
+            f"| `{rec['key_hex']}` |"
+        )
+    if any(rec["issues"] for rec in trace["records"]):
+        lines.append("")
+        lines.append("\\* record carries validation issues; see the "
+                     "issues column in the JSON output")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def render_diff_markdown(diff: dict) -> str:
+    tag = "CROSS-DEVICE" if diff["cross_device"] else "SAME-DEVICE"
+    lines = [
+        f"# Diff: `{diff['left_device']}` vs `{diff['right_device']}`",
+        "",
+        f"- Scope: **{tag}**",
+    ]
+    if diff["cross_device"]:
+        lines.append("- Note: cassettes of different devices are not one "
+                     "trace; byte-level keys differ by construction")
+    lines.append(f"- Left `{diff['left_device']}`: {diff['left_total']} records")
+    lines.append(f"- Right `{diff['right_device']}`: {diff['right_total']} records")
+    verdict = "CONVERGED" if diff["converged"] else "DIVERGENCE"
+    if diff["cross_device"] and diff["converged"]:
+        verdict += " (projection only)"
+    lines.append(f"- Verdict: **{verdict}**")
+    for case in diff["cases"]:
+        if not (case["left_only"] or case["right_only"]
+                or case.get("order_different")):
+            continue
+        lines.append("")
+        lines.append(f"## Case `{case['case']}`")
+        lines.append("")
+        if case["left_only"]:
+            lines.append("Left-only records:")
+            lines.append("")
+            for hex_ in case["left_only"]:
+                lines.append(f"- `{hex_}`")
+            lines.append("")
+        if case["right_only"]:
+            lines.append("Right-only records:")
+            lines.append("")
+            for hex_ in case["right_only"]:
+                lines.append(f"- `{hex_}`")
+            lines.append("")
+        if case.get("order_different"):
+            lines.append("- Order differs under equal key multiset")
+            lines.append("")
+    lines.append("")
+    return "\n".join(lines)
+
+
 # --------------------------------------------------------------------------
 # commands
 # --------------------------------------------------------------------------
@@ -388,6 +606,8 @@ def cmd_trace(args: argparse.Namespace) -> int:
         return 0
     if args.as_json:
         print(json.dumps(payload, indent=2, ensure_ascii=False))
+    elif args.as_markdown:
+        print(render_trace_markdown(trace))
     else:
         render_trace(trace, print)
     return 0 if not trace["issues"] else 1
@@ -407,9 +627,32 @@ def cmd_diff(args: argparse.Namespace) -> int:
             "right": right,
             "comparison": diff,
         }, indent=2, ensure_ascii=False))
+    elif args.as_markdown:
+        print(render_diff_markdown(diff))
     else:
         render_diff(diff, print)
     return exit_code
+
+
+def cmd_raw(args: argparse.Namespace) -> int:
+    records = load_raw_records(Path(args.records))
+    trace = build_raw_trace(records)
+    payload = dict(trace)
+    payload["source_file"] = str(Path(args.records).resolve())
+    if args.out_file:
+        Path(args.out_file).write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        print(f"wrote {args.out_file}")
+        return 0
+    if args.as_json:
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+    elif args.as_markdown:
+        print(render_trace_markdown(trace))
+    else:
+        render_trace(trace, print)
+    return 0 if not trace["issues"] else 1
 
 
 def make_synthetic_traces() -> tuple[dict, dict]:
@@ -516,15 +759,35 @@ def cmd_selftest(args: argparse.Namespace) -> int:
     selfdiff = compare_traces(t_a, build_trace(load_fixture(dir_a)))
     check("self-comparison-converges", selfdiff["converged"])
 
+    # 7. raw-hid records (fixtures/raw-hid/g710-001/records.json): 4 cases,
+    #    19 steps, reports 3/5/6/8/9, layout per g710-protocol.md sections 4-6
+    raw_path = REPO_ROOT / "fixtures" / "raw-hid" / "g710-001" / "records.json"
+    try:
+        raw_records = load_raw_records(raw_path)
+        raw_trace = build_raw_trace(raw_records)
+        check("raw-records-load",
+              len(raw_trace["records"]) == 19
+              and len({r["case"] for r in raw_trace["records"]}) == 4
+              and not raw_trace["issues"],
+              "19 records in 4 cases, no layout issues")
+        check("raw-records-md-render",
+              "m1-m3" in render_trace_markdown(raw_trace)
+              and "## Records" in render_trace_markdown(raw_trace))
+    except (RunnerError, OSError) as exc:
+        check("raw-records-load", False, str(exc))
+
     # render the live reports while running the real commands
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         cmd_trace(argparse.Namespace(
-            fixture=str(dir_a), as_json=False, out_file=None))
+            fixture=str(dir_a), as_json=False, as_markdown=False,
+            out_file=None))
         cmd_trace(argparse.Namespace(
-            fixture=str(dir_b), as_json=False, out_file=None))
+            fixture=str(dir_b), as_json=False, as_markdown=False,
+            out_file=None))
         cmd_diff(argparse.Namespace(
-            left=str(dir_a), right=str(dir_b), as_json=False))
+            left=str(dir_a), right=str(dir_b), as_json=False,
+            as_markdown=False))
     rendered = buf.getvalue()
 
     if args.as_json:
@@ -556,6 +819,7 @@ def main(argv: list[str] | None = None) -> int:
     p_trace = sub.add_parser("trace", help="build one device's outgoing trace")
     p_trace.add_argument("fixture", help="fixture directory")
     p_trace.add_argument("--json", dest="as_json", action="store_true")
+    p_trace.add_argument("--markdown", dest="as_markdown", action="store_true")
     p_trace.add_argument("--out", dest="out_file", help="write trace JSON here")
     p_trace.set_defaults(func=cmd_trace)
 
@@ -563,7 +827,18 @@ def main(argv: list[str] | None = None) -> int:
     p_diff.add_argument("left", help="fixture directory A")
     p_diff.add_argument("right", help="fixture directory B")
     p_diff.add_argument("--json", dest="as_json", action="store_true")
+    p_diff.add_argument("--markdown", dest="as_markdown", action="store_true")
     p_diff.set_defaults(func=cmd_diff)
+
+    p_raw = sub.add_parser(
+        "raw",
+        help="trace fixtures/raw-hid/<specimen>/records.json",
+    )
+    p_raw.add_argument("records", help="raw-hid records.json path")
+    p_raw.add_argument("--json", dest="as_json", action="store_true")
+    p_raw.add_argument("--markdown", dest="as_markdown", action="store_true")
+    p_raw.add_argument("--out", dest="out_file", help="write trace JSON here")
+    p_raw.set_defaults(func=cmd_raw)
 
     p_st = sub.add_parser("selftest", help="run the built-in checks")
     p_st.add_argument("--fixture-a", help="override fixture A directory")
@@ -572,6 +847,8 @@ def main(argv: list[str] | None = None) -> int:
     p_st.set_defaults(func=cmd_selftest)
 
     args = parser.parse_args(argv)
+    if not hasattr(args, "as_markdown"):
+        args.as_markdown = False
     try:
         return args.func(args)
     except (RunnerError, OSError, KeyError, json.JSONDecodeError) as exc:
