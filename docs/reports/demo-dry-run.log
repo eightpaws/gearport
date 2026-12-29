@@ -1,7 +1,7 @@
-===== demo-dry-run 29.12.2026 10:07:16,58 =====
-worktree: D:\work\gearport-wt\w9
+===== demo-dry-run 29.12.2026 12:30:06,56 =====
+worktree: D:\work\gearport-wt\w6
 read-only dry-run; no write path invoked.
-commit: de3e5218
+commit: 413412d1
 
 ----- [devices --json] -----
 (inventory read from the agent; cameras, microphones and headsets read from the host)
@@ -337,7 +337,16 @@ exit: 0  (allowed: 0 2)
 receiver USB Receiver (c547) : slot read failed: receiver slot read failed: no pairing slot could be read
 {
   "count": 0,
+  "hint": "не удалось прочитать слоты ресивера - проверь, что ресивер подключён и распознаётся, и повтори команду",
   "private_suppressed": true,
+  "problems": [
+    {
+      "hint": "не удалось прочитать слоты ресивера - проверь, что ресивер подключён и распознаётся, и повтори команду",
+      "kind": "unreadable",
+      "name": "USB Receiver",
+      "product_id": "c547"
+    }
+  ],
   "receivers": [],
   "schema_version": 1
 }
@@ -347,7 +356,7 @@ exit: 0  (allowed: 0 2)
 {
   "schema_version": 1,
   "kind": "gearport-migration-detection",
-  "generated_at": "2026-12-29T07:07:18Z",
+  "generated_at": "2026-12-29T09:30:07Z",
   "ghub": {
     "present": true,
     "settings_db": "C:\\Users\\[MASKED]\\AppData\\Local\\LGHUB\\settings.db",
@@ -821,7 +830,7 @@ exit: 0  (allowed: 0 2)
 {
   "schema_version": 1,
   "kind": "gearport-migration-plan",
-  "built_at": "2026-12-29T07:07:18Z",
+  "built_at": "2026-12-29T09:30:08Z",
   "source": {
     "id": "lgs",
     "version": "9.04.49"
@@ -2562,11 +2571,11 @@ exit: 0  (allowed: 0)
 ----- [help g502x] -----
 == g502x ==
 [DPI] Как проверить и изменить DPI на G502 X?
-DPI читается и пишется через фичу HID++ 2.0 adjustable DPI (0x2202). Для проверки: `openlogi diag dpi` - чтение, маленькая дельта, обратное чтение, откат.
+DPI читается и пишется через фичу HID++ 2.0 adjustable DPI (0x2201/0x2202). Для проверки: `openlogi diag dpi` - чтение, маленькая дельта, обратное чтение, откат.
   - Подключите мышь к ресиверу или по USB.
-  - Запустите `openlogi diag dpi` - команда читает текущее значение, пишет тестовую дельту, читает обратно и откатывается.
-  - Для постоянной настройки используйте профиль в приложении gears/gearport.
-  (источник: docs/DEVELOPMENT.md (Лок-фичи агент-ядро, `crates/openlogi-device/src/write/dpi.rs`); обновлено 2026-12-29)
+  - `openlogi diag dpi` - команда читает текущее значение, пишет тестовую дельту, читает обратно и откатывается.
+  - Для постоянной настройки используйте профиль в приложении (профили - в `config.toml`).
+  (источник: crates/openlogi-device/src/write/dpi.rs (фичи 0x2201/0x2202); `openlogi diag dpi`; обновлено 2026-12-29)
 [Wheel mouse wheel] Как меняется разрешение колесика (run/smart scroll)?
 Колесо - это HID++ 0x2121 (wheel reporting resolution). Чтение и запись: `openlogi diag wheel`.
   - Запустите `openlogi diag wheel`.
@@ -2597,15 +2606,21 @@ SmartShift - автоматическое переключение свобод�
   - `gearport battery health` - отчёт состояния.
   (источник: docs/specs/g502x-live-checklist.md (чтение 69% good, бодрствование); crates/openlogi-cli/src/cmd/battery.rs; обновлено 2026-12-29)
 [Battery] Какую батарею купить для замены?
-Официальный парт-номер сменной батареи для G502 X не опубликован - выдумывать его нельзя. Практичный путь: сервисный центр Logitech или библиотека с маркировкой, совпадающей с оригиналом (напряжение/ёмкость - по надписи на корпусе, не по слухам). Точные параметры сменной батареи - проверить.
-  - Сфотографируйте шильдик/маркировку на корпусе мыши.
-  - Свяжитесь с сервисом Logitech для подбора.
-  (источник: проверить (официального каталога сменных батарей нет); обновлено 2026-12-29)
-[Battery] Как безопасно заменить батарею и утилизировать Li-Po?
-Замена внутри корпуса - не пользовательская процедура: официальное руководство её не описывает, поэтому не разбирайте мышь, если не уверены; при вздутии, нагреве или запахе - прекратите эксплуатацию. Утилизация: Li-Po не в мусор, а в пункт приёма батареей/аккумуляторов. Конкретная процедура разборки G502 X - проверить.
-  - Не вскрывайте корпус без необходимости.
-  - Отвезите отработанный аккумулятор в пункт приёма.
-  (источник: проверить (замена пользователем в руководстве не описана; утилизация - общие правила Li-Po); обновлено 2026-12-29)
+Официальные параметры - Li-Pol, 500 мАч (руководство G502 X). Напряжение, габариты и тип разъёма официально не опубликованы - смотреть маркировку на старом аккумуляторе или в сервис-центре Logitech. При замене берите ёмкость не ниже 500 мАч; совместимость разъёма - проверить.
+  - Сфотографируйте маркировку старого аккумулятора (напряжение, ёмкость, габариты).
+  - Сверьте параметры с сервис-центром Logitech - проверить.
+  - Купите Li-Pol не ниже 500 мАч; тип разъёма/пайки - проверить по ревизии.
+  (источник: проверить (Logitech не опубликовал каталог сменных батарей; тип/напряжение/ёмкость - по маркировке на корпусе; 500 мАч - руководство G502 X); обновлено 2026-12-29)
+[Battery] Как заменить и утилизировать батарею G502 X (пошагово)?
+Замена в руководстве G502 X не описана - делайте на свой риск, фиксируйте каждый шаг фото. Порядок: отключение, разборка корпуса, отсоединение аккумулятора (разъём или пайка - по ревизии), установка нового Li-Po не ниже 500 мАч с соблюдением полярности, сборка, проверка заряда. Безопасность Li-Po: не протыкать, не гнуть, не перегревать, не бросать в огонь, не разряжать в ноль; при вздутии, нагреве или запахе - не пользоваться. Утилизация: только в пункт приёма Li-Po, не в мусор. Калибровка - полный цикл заряд/разряд; счётчика циклов в проекте нет, контроль по проценту.
+  - Отключите мышь (кабель/ресивер), извлеките питание.
+  - Разберите корпус (винты под ножками, клипсы - конкретный способ - проверить по сервис-мануалу G502 X).
+  - Найдите аккумулятор; отсоедините разъём или отпаяйте провода (тип подключения - проверить по ревизии).
+  - Установите новый Li-Po (ёмкость не ниже 500 мАч, напряжение - по маркировке старого), соблюдая полярность.
+  - Соберите корпус, подключите мышь и проверьте уровень: `openlogi diag battery`.
+  - Калибровка: полный цикл заряд-разряд; контроль по проценту в `openlogi list`.
+  - Отработанный Li-Po отнесите в пункт приёма батарей/аккумуляторов.
+  (источник: проверить (разборка/подключение в руководстве G502 X не описаны; безопасность и утилизация Li-Po - общие правила; 500 мАч - руководство G502 X); обновлено 2026-12-29)
 [Pairing] Как выполнить сопряжение G502 X с ресивером?
 Ресивер C547 (046d:c547) - в реестре `openlogi-device-registry` бренд `lightspeed`, а на проводе протокол `unifying`; он проверен с G915 (WPID 0x407c) и G502 X. В CLI семейство для него - `unifying`: `openlogi receiver pair unifying` (предпросмотр `--dry-run`, запись `--confirm`). G502 X несёт беспроводной wpid 0x409f.
   - `openlogi receiver slots` - текущие слоты.
@@ -2654,20 +2669,118 @@ SmartShift - автоматическое переключение свобод�
   (источник: проверить (разборка в руководстве не описана); обновлено 2026-12-29)
 exit: 0  (allowed: 0)
 
------ [mic list] -----
-(private)  volume=87%  mute=off  id=[MASKED])
-(private)  volume=n/a  mute=n/a  id=[MASKED])
-(private)  volume=n/a  mute=n/a  id=[MASKED])
-(private)  volume=n/a  mute=n/a  id=[MASKED])
-(private)  volume=n/a  mute=n/a  id=[MASKED])
-(private)  volume=n/a  mute=n/a  id=[MASKED])
-(private)  volume=54%  mute=off  id=[MASKED])
-(private)  volume=n/a  mute=n/a  id=[MASKED])
-(private)  volume=71%  mute=off  id=[MASKED])
-(private)  volume=n/a  mute=n/a  id=[MASKED])
-(private)  volume=76%  mute=off  id=[MASKED])
-(private)  volume=n/a  mute=n/a  id=[MASKED])
-(private)  volume=54%  mute=off  id=[MASKED])
+----- [mic list --json] -----
+{
+  "count": 13,
+  "endpoints": [
+    {
+      "default": false,
+      "id": "(private)",
+      "muted": false,
+      "name": "(private)",
+      "state": "active",
+      "volume_pct": 87
+    },
+    {
+      "default": false,
+      "id": "(private)",
+      "muted": null,
+      "name": "(private)",
+      "state": "notpresent",
+      "volume_pct": null
+    },
+    {
+      "default": false,
+      "id": "(private)",
+      "muted": null,
+      "name": "(private)",
+      "state": "notpresent",
+      "volume_pct": null
+    },
+    {
+      "default": false,
+      "id": "(private)",
+      "muted": null,
+      "name": "(private)",
+      "state": "notpresent",
+      "volume_pct": null
+    },
+    {
+      "default": false,
+      "id": "(private)",
+      "muted": null,
+      "name": "(private)",
+      "state": "notpresent",
+      "volume_pct": null
+    },
+    {
+      "default": false,
+      "id": "(private)",
+      "muted": null,
+      "name": "(private)",
+      "state": "notpresent",
+      "volume_pct": null
+    },
+    {
+      "default": false,
+      "id": "(private)",
+      "muted": false,
+      "name": "(private)",
+      "state": "disabled",
+      "volume_pct": 54
+    },
+    {
+      "default": false,
+      "id": "(private)",
+      "muted": null,
+      "name": "(private)",
+      "state": "notpresent",
+      "volume_pct": null
+    },
+    {
+      "default": false,
+      "id": "(private)",
+      "muted": false,
+      "name": "(private)",
+      "state": "unplugged",
+      "volume_pct": 71
+    },
+    {
+      "default": false,
+      "id": "(private)",
+      "muted": null,
+      "name": "(private)",
+      "state": "notpresent",
+      "volume_pct": null
+    },
+    {
+      "default": true,
+      "id": "(private)",
+      "muted": false,
+      "name": "(private)",
+      "state": "active",
+      "volume_pct": 76
+    },
+    {
+      "default": false,
+      "id": "(private)",
+      "muted": null,
+      "name": "(private)",
+      "state": "notpresent",
+      "volume_pct": null
+    },
+    {
+      "default": false,
+      "id": "(private)",
+      "muted": false,
+      "name": "(private)",
+      "state": "unplugged",
+      "volume_pct": 54
+    }
+  ],
+  "private_suppressed": true,
+  "schema_version": 1
+}
 exit: 0  (allowed: 0)
 
 ----- [list] -----
