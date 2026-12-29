@@ -15,6 +15,77 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--dry-run` (только чтение); `dry-run`/`--confirm` относятся к
   `apply`/`rollback`
 
+## [0.4.0-alpha] - 2026-12-29
+
+Рабочее имя релиза - 0.4-alpha; версия в `Cargo.toml` остаётся `0.9.0`
+(наследие форка; та же договорённость, что и для 0.2/0.2.1/0.3). Состав
+закреплён отчётами волны 44 (`docs/reports/0.4-advice-cli.md`,
+`0.4-optionsplus-synthetic.md`, `0.4-ui-light-keypad.md`,
+`0.4-linux-build.md`, `0.4-arm64-check.md`, `0.4-gates.md`,
+`0.4-progress.md`); сводка со ссылками - `docs/reports/0.4-progress.md`.
+Хед волны - `8f9c3e54` (merge `wave44/w6`).
+
+### Added
+
+- *(cli)* `advice`: `--topic` - фильтр по теме (регистр не важен,
+  подстрока; работает и с запросом, и сам по себе); слово-поиск -
+  пункт печатается, если несёт все слова запроса, `hits` - слова,
+  найденные в самом пункте; JSON-схема v2 (`question`/`answer`
+  вместо `q`/`a`, `matched_devices`, `topic_filter`, `query`-эхо)
+  (`d87331ab`).
+- *(migrate)* Logi Options+ синтетика: фикстура
+  `crates/gearport-migrate/tests/fixtures/optionsplus/` (`cfg.json` +
+  `profiles\`) в схеме, которую адаптер реально читает (SQLite
+  `settings.db` не участвует - адаптер его не читает; тест
+  доказывает, что в каталог ничего не пишется); 5 интеграционных
+  тестов: форма плана, детект, read-only, пустой файл, битые данные
+  (`2982b1ce`).
+- *(gui)* Read-only инспектор: строки «Категория», «Семейство»,
+  «Подтверждение» из `category::detect` (`openlogi-device-registry`):
+  Litra - «Подтверждено, HID++ 0x1990 Illumination», MX Creative
+  Keypad - «Только план, dry-run», пара вне таблиц - «Нет вердикта»
+  без выдуманной категории; `openlogi-desktop` подключает
+  `openlogi-device-registry` (чистый крейт, IH-путь не создан)
+  (`7b421a8b`).
+- *(i18n)* 8 ключей `inspector.*`/`category_*`/`confirmation*`/
+  `family`/`no_verdict` во всех 24 каталогах `crates/openlogi-ui/
+  locales/`: `ru.toml` переведён, остальные - английские до Crowdin;
+  parity-тест `locale_files_have_the_same_keys` зелёный
+  (`7b421a8b`).
+
+### Notes
+
+- *(linux)* `check --target x86_64-unknown-linux-gnu` проходит чисто
+  13 крейтов рабочего контура, включая Linux-ветки `hook`/`inject`/
+  `hid`/`permissions` - кодовых cfg-дефектов нет. Полный
+  `--workspace` блокируют нативные C-зависимости: `ring` (нужен
+  кросс-`gcc`) и `v4l2-sys-mit` (нужен `libclang`) - ресурс хоста,
+  не дефект репозитория (`b9c73f95`).
+- *(windows)* `aarch64-pc-windows-msvc`: `rust-std`-таргет
+  установлен (обязателен явный `--toolchain`); выборка из 19
+  крейтов без `ring`-цепочек проходит
+  `check --target aarch64-pc-windows-msvc` чисто (45.11s); Rust-код
+  `ring`-крейтов непроверен - C-компиляция блокуется отсутствием
+  ARM64-компилятора (нужен VS-компонент ARM64 или LLVM)
+  (`26dd969f`).
+- *(гейты)* `fmt --all -- --check` - exit 0 (контрольная проба со
+  сломанным форматом - exit 1); `clippy --all-targets -- -D
+  warnings` - 7 крейтов зоны (`openlogi-cli`, `openlogi-desktop`,
+  `gearport-advice`, `gearport-migrate`, `gearport-legacy`,
+  `gearport-guard`, `openlogi-device-registry`) - 0
+  предупреждений (`300063f9`).
+- Тесты контура на хеде волны: `openlogi-cli` 441 passed,
+  `gearport-advice` 19, `gearport-migrate` 125 + 5
+  интеграционных, `openlogi-desktop` (inspector) 27 - все зелёные
+  (`0.4-advice-cli.md`, `0.4-optionsplus-synthetic.md`,
+  `0.4-ui-light-keypad.md`).
+- *(docs)* `README-GEARPORT.md`, `docs/USAGE.md`,
+  `docs/CONFIGURATION.md` актуализированы по состоянию команд
+  (`e68d4622`); `docs/reports/0.4-progress.md` - сводка и ссылки
+  волны 44.
+- Артефакт и тег 0.4-alpha не создавались: по образцу 0.3-alpha
+  они выходят отдельной волной сборки из хеда волны.
+
 ## [0.3.0-alpha] - 2026-12-29
 
 Рабочее имя релиза - 0.3-alpha; версия в `Cargo.toml` остаётся `0.9.0`

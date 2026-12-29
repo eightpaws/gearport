@@ -9,7 +9,7 @@ Logitech по протоколу HID++ (приёмники Logi Bolt / Unifying,
 переназначение кнопок, DPI, SmartShift, профили по приложениям, подсветка. Три процесса
 в бандле: GUI (`openlogi-desktop`), демон (`openlogi-agent`), overlay (`openlogi-overlay`);
 командный вход - бинарь `gearport`. Ядро и инструменты - Rust (workspace-версия
-`0.9.0`; рабочее имя релиза - 0.3-alpha), конфиг - один TOML-файл.
+`0.9.0`; рабочее имя релиза - 0.4-alpha), конфиг - один TOML-файл.
 Имена крейтов `openlogi-*`
 сохранены осознанно (переименование не входит в объём волн); отображаемое имя и пути -
 `Gearport` (`APP_ID=org.gearport.gearport`, `~/.config/gearport`, старый `openlogi/`
@@ -18,6 +18,56 @@ Logitech по протоколу HID++ (приёмники Logi Bolt / Unifying,
 
 Документация по устройству кода: `docs/GEARPORT-CODE-MAP.md` (карта крейтов, зон и
 статусов волн).
+
+## 0.4-alpha - что нового
+
+Рабочее имя релиза - 0.4-alpha (версия в `Cargo.toml` - `0.9.0`, как и
+для 0.2/0.2.1/0.3). Итоги волн 44-45; состав закреплён в
+[`docs/reports/0.4-progress.md`](docs/reports/0.4-progress.md),
+секции - [`[0.4.0-alpha]` в `CHANGELOG.md`](CHANGELOG.md).
+
+- **`advice`: `--topic`, слово-поиск, JSON v2.** `--topic <TEMA>` -
+  фильтр по теме (с запросом и отдельно); слово-поиск: пункт
+  печатается, если содержит все слова запроса, `hits` - найденные
+  слова; JSON-схема v2: `question`/`answer` вместо `q`/`a`,
+  `matched_devices`, `topic_filter`, `query`-эхо
+  ([`0.4-advice-cli.md`](docs/reports/0.4-advice-cli.md), `d87331ab`).
+- **Logi Options+ синтетика.** Фикстура
+  `crates/gearport-migrate/tests/fixtures/optionsplus/` (`cfg.json` +
+  `profiles\`) в схеме, которую адаптер реально читает (SQLite не
+  участвует; тест доказывает read-only); 5 интеграционных тестов
+  ([`0.4-optionsplus-synthetic.md`](docs/reports/0.4-optionsplus-synthetic.md),
+  `2982b1ce`).
+- **Инспектор: категория/семейство/подтверждение.** Строки «Категория»,
+  «Семейство», «Подтверждение» из `category::detect`
+  (`openlogi-device-registry`): Litra - «Подтверждено, HID++ 0x1990
+  Illumination», MX Creative Keypad - «Только план, dry-run», не
+  опознанная пара - «Нет вердикта» ([`0.4-ui-light-keypad.md`](docs/reports/0.4-ui-light-keypad.md),
+  `7b421a8b`).
+- **Локали.** 8 новых ключей (`inspector.*`, `category_light`,
+  `category_keypad`, `family`, `confirmation_illumination`,
+  `confirmation_dry_run`, `no_verdict`, …) во всех 24 каталогах
+  `openlogi-ui/locales/`: `ru` переведён, остальные - английские до
+  Crowdin; parity-тест зелёный.
+- **Linux `check`.** 13 крейтов рабочего контура (включая Linux-ветки
+  `hook`/`inject`/`hid`) проходят `--target x86_64-unknown-linux-gnu`
+  чисто; полный `--workspace` блокируют `ring` (кросс-`gcc`) и
+  `v4l2-sys-mit` (`libclang`) - ресурс хоста, не код
+  ([`0.4-linux-build.md`](docs/reports/0.4-linux-build.md), `b9c73f95`).
+- **ARM64 `check`.** Установлен таргет `aarch64-pc-windows-msvc`
+  (явный `--toolchain`); 19 крейтов без `ring`-цепочек проходят
+  `check` чисто; `ring`-крейтам нужен ARM64-компилятор (VS/LLVM)
+  ([`0.4-arm64-check.md`](docs/reports/0.4-arm64-check.md), `26dd969f`).
+- **Гейты.** `fmt --all -- --check` - exit 0; `clippy --all-targets
+  -- -D warnings` - 7 крейтов зоны, 0 предупреждений
+  ([`0.4-gates.md`](docs/reports/0.4-gates.md), `300063f9`).
+- **Docs.** `README-GEARPORT.md`, `docs/USAGE.md`,
+  `docs/CONFIGURATION.md` актуализированы (`e68d4622`); сводка со
+  ссылками - [`0.4-progress.md`](docs/reports/0.4-progress.md).
+
+Артефакт и тег 0.4-alpha не создавались: по образцу 0.3-alpha
+они выходят отдельной волной сборки из хеда волны (`8f9c3e54` - хед
+волны 44).
 
 ## 0.3-alpha - что нового
 
@@ -87,22 +137,31 @@ temperature`) идёт без `--confirm`-гейта - гейт и `light plan`/
 
 ## 0.4 - состояние команд (после 0.3-alpha)
 
-0.4 - документационная волна (волна 44): код не менялся, зафиксировано
-состояние командного контура для следующего артефакта. Сводка, пруфы
-и откат - [`docs/reports/0.4-progress.md`](docs/reports/0.4-progress.md).
+0.4-alpha - итог волн 44-45: документационная фиксация состояния
+командного контура (`0.4-progress.md`, волна 44/w7) плюс три
+кодовых изменения той же волны: `advice --topic`/слово-поиск/JSON
+v2 (`d87331ab`), фикстура и тесты Logi Options+ (`2982b1ce`),
+инспектор «Категория/Семейство/Подтверждение» (`7b421a8b`).
+Быстрый старт 0.4-alpha (сборка из хеда волны):
 
-Четыре поверхности 0.4 (сверены с `crates/openlogi-cli/src/cmd.rs`
-на хеде `2e521ac5` = тег `0.3-alpha`):
+```bat
+cargo-msvc.cmd build -p openlogi-cli
+target\debug\gearport.exe advice g502x --topic battery --json
+target\debug\gearport.exe advice --topic battery
+```
+
+Четыре поверхности контура (сверены с `crates/openlogi-cli/src/cmd.rs`
+на хеде `2e521ac5` = тег `0.3-alpha`, с поправками волны 44):
 
 - **`advice` (темы).** Каноническое имя команды - `advice`, видимый
   алиас - `help`. ЗАПРОС - имя устройства (`g502x`, `g710`, `c547`,
-  `c310`, `mic-c310`, `common`), USB-пара `vid:pid` или подстрока;
-  подстрока ищется по полям `topic`/`q`/`a` каждого пункта, так что
-  совет находится и по теме; `--json` печатает стабильный документ
-  (`schema_version`, `count`, `private_suppressed`, `items[]` с
-  `device`, `matches`, `topic`, `q`, `a`, `steps`, `source`,
-  `updated`, `hits`). Отдельного флага `--topic` нет - поиск по
-  теме идёт позиционным запросом.
+  `c310`, `mic-c310`, `common`), USB-пара `vid:pid` или слова
+  запроса; `--topic` сужает выдачу по теме (с запросом и само по
+  себе); слово-поиск оставляет пункты, несущие все слова; `--json` -
+  схема v2 (`schema_version: 2`, `query`, `count`,
+  `matched_devices`, `private_suppressed`, `topic_filter`,
+  `items[]` с `device`, `matches`, `topic`, `question`, `answer`,
+  `steps`, `source`, `updated`, `hits`).
 - **`light --confirm`.** Запись света (`on`/`off`/`brightness`/
   `temperature`) - только с `--confirm`; без флага - dry-run план
   (`light plan`, алиас `describe`), байты не уходят. Справка `--help`
@@ -712,8 +771,12 @@ gearport help ЗАПРОС [--json]   :: тот же алиас
 - `0.3-gates.md`, `0.3-gates-final.md`, `0.3-workspace-tests.md`,
   `0.3-verification.md`, `0.3-release-verify.md`, `0.3-pr-draft.md`,
   `acceptance-0.3.md` - гейты, верификация сборки и приёмка 0.3-alpha
-- `0.4-progress.md` - волна 0.4: состояние команд `advice`/`light`/
-  `legacy`/`guard`, исправление тегов и хеши (wave42 review M-1/M-2)
+- [`0.4-progress.md`](docs/reports/0.4-progress.md) - волна 0.4:
+  состояние команд `advice`/`light`/`legacy`/`guard`, исправление
+  тегов и хеши (wave42 review M-1/M-2), итог волны 44 (0.4-alpha):
+  `0.4-advice-cli.md`, `0.4-optionsplus-synthetic.md`,
+  `0.4-ui-light-keypad.md`, `0.4-linux-build.md`,
+  `0.4-arm64-check.md`, `0.4-gates.md`
 - `0.1-g710-cli.md`, `hw-g710-verify.md`, `hw-g710-write.md` - G710+
   живой прогон и запись
 - `e2e-migrate.log`, `demo-dry-run.log` - логи живых прогонов
