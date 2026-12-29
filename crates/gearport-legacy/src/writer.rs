@@ -703,7 +703,10 @@ mod tests {
         assert_eq!(device.frames().len(), 1);
         let frame = &device.frames()[0];
         assert_eq!(frame.id(), REPORT_ID_GAME_MODE);
-        assert_eq!(frame.payload(), [0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff]);
+        assert_eq!(
+            frame.payload(),
+            [0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff, 0xff]
+        );
         assert!(frame.at() <= SystemTime::now());
     }
 }

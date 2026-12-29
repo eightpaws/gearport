@@ -9,7 +9,8 @@
 //! - feature id `8`: backlight brightness byte,
 //! - feature id `9`: G-key mapping (2 bytes per key) or the 13-zero
 //!   mirroring-disable payload,
-//! - report id `5`: the `0x0305` game-mode frame `05 [mode] 19 49 51 ff ff`.
+//! - report id `5`: the `0x0305` game-mode frame `05 [mode] 19 49 51
+//!   ff ff ff`, 8 bytes as the live G710+ answers it.
 //!
 //! Every layout is marked `[hypothesis]` in the spec until the USBPcap capture
 //! confirms it; unknown ids and malformed payloads are errors, never silent
@@ -139,7 +140,7 @@ mod tests {
         assert_eq!(
             decode_record(
                 REPORT_ID_GAME_MODE,
-                &[0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff]
+                &[0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff, 0xff]
             )
             .expect("game mode decodes"),
             G710Record::GameMode(GameModeState::On)

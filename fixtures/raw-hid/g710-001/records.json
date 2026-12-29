@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "specimen": "g710-001",
-  "note": "Synthetic raw reports transcribed from docs/specs/g710-protocol.md sections 4-6 and docs/specs/g710-hidpp10-ids.md section 2. No live G710+ was captured; every layout is a documented hypothesis until the USBPcap capture in g710-hidpp10-ids.md section 5.",
+  "note": "Synthetic raw reports transcribed from docs/specs/g710-protocol.md sections 4-6 and docs/specs/g710-hidpp10-ids.md section 2. The game-mode frame length was settled by the live run in docs/reports/hw-g710-live.md: the G710+ answers report 5 with 8 bytes `05 [mode] 19 49 51 ff ff ff`; the remaining layouts are documented hypotheses until the USBPcap capture in g710-hidpp10-ids.md section 5.",
   "source": [
     "docs/specs/g710-protocol.md",
     "docs/specs/g710-hidpp10-ids.md"
@@ -161,11 +161,11 @@
     },
     {
       "name": "game-mode",
-      "description": "The 0x0305 game-mode frame, on and off, on the Windows path.",
+      "description": "The 0x0305 game-mode frame, on and off, the 8-byte layout the live G710+ answers (docs/reports/hw-g710-live.md).",
       "steps": [
         {
           "report": 5,
-          "payload": "0501194951ffff",
+          "payload": "0501194951ffffff",
           "expect": {
             "kind": "game-mode",
             "on": true
@@ -173,7 +173,7 @@
         },
         {
           "report": 5,
-          "payload": "0500194951ffff",
+          "payload": "0500194951ffffff",
           "expect": {
             "kind": "game-mode",
             "on": false

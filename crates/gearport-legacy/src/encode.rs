@@ -93,15 +93,15 @@ pub const fn encode_backlight(brightness: u8) -> [u8; 1] {
     [brightness]
 }
 
-/// Encode the game-mode `0x0305` frame for a state: `05 [state] 19 49 51
-/// ff ff` (`g710-hidpp10-ids.md`, row 7), the Windows path of LGS. The
-/// frame is self-framing - its payload starts with its own `0x05`, exactly
-/// as [`crate::decode_game_mode`] consumes it.
+/// Encode the game-mode `0x0305` frame for a state: `05 [state] 19
+/// 49 51 ff ff ff` (`docs/reports/hw-g710-live.md`), the Windows path
+/// of LGS. The frame is self-framing - its payload starts with its own
+/// `0x05`, exactly as [`crate::decode_game_mode`] consumes it.
 ///
-/// [hypothesis] Per K900/g710; row 7 itself carries the frame's typo (8
-/// tokens for a 7-byte frame), so the capture (scenario 5) decides the
-/// final suffix. The frame bytes here come from the same constants the
-/// decoder validates.
+/// The live G710+ answers with this 8-byte frame; the former 7-byte
+/// layout (`... ff ff`) is rejected by the decoder and never produced
+/// here. The frame bytes come from the same constants the decoder
+/// validates.
 #[must_use]
 pub fn encode_game_mode(state: GameModeState) -> [u8; GAME_MODE_REPORT_LEN] {
     let state_byte = match state {
@@ -208,11 +208,12 @@ mod tests {
     }
 
     #[test]
-    fn game_mode_frames_match_the_documented_bytes() {
-        // Row 7 of g710-hidpp10-ids.md lists 8 tokens for a 7-byte frame;
-        // the spec text (and the decoder) own the 7-byte layout.
-        let on = [0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff];
-        let off = [0x05, 0x00, 0x19, 0x49, 0x51, 0xff, 0xff];
+    fn game_mode_frames_match_the_live_bytes() {
+        // The live G710+ answers the feature-5 GET with this 8-byte
+        // frame (docs/reports/hw-g710-live.md); row 7 of
+        // g710-hidpp10-ids.md enumerates the same 8 tokens.
+        let on = [0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff, 0xff];
+        let off = [0x05, 0x00, 0x19, 0x49, 0x51, 0xff, 0xff, 0xff];
         assert_eq!(encode_game_mode(GameModeState::On), on);
         assert_eq!(encode_game_mode(GameModeState::Off), off);
     }

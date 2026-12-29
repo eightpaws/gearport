@@ -512,7 +512,7 @@ mod tests {
                 id: 0x06,
                 payload: vec![0x30],
             }],
-            notes: vec!["feature 5: expected 7 bytes, got 8".to_owned()],
+            notes: vec!["feature 5: read-back did not decode".to_owned()],
         };
         let json = status_json(&snapshot);
         assert!(json.starts_with("{\n"));
@@ -522,7 +522,7 @@ mod tests {
         // 0x03, not the raw wire byte.
         assert!(json.contains("0x03"));
         assert!(json.contains("\"id\": 6"));
-        assert!(json.contains("expected 7 bytes"));
+        assert!(json.contains("read-back did not decode"));
         assert!(json.contains("\"game_mode\": \"on\""));
         // Empty execution stays honest: nulls, not guesses.
         let empty = G710LiveSnapshot {

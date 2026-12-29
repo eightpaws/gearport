@@ -288,7 +288,7 @@ mod tests {
     use super::*;
     use crate::game_mode::GameModeState;
 
-    const FRAME_GAME_MODE_ON: [u8; 7] = [0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff];
+    const FRAME_GAME_MODE_ON: [u8; 8] = [0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff, 0xff];
 
     #[test]
     fn snapshot_decodes_the_spec_frames() {
@@ -348,21 +348,24 @@ mod tests {
 
     #[test]
     fn game_mode_reframes_a_payload_without_the_id_prefix() {
-        // Windows GET feature response: the id arrives separately, the payload
-        // starts at the state byte.
+        // Windows GET feature response: the id arrives separately, the
+        // payload starts at the state byte.
         assert!(matches!(
-            decode_live_record(REPORT_ID_GAME_MODE, &[0x01, 0x19, 0x49, 0x51, 0xff, 0xff]),
+            decode_live_record(
+                REPORT_ID_GAME_MODE,
+                &[0x01, 0x19, 0x49, 0x51, 0xff, 0xff, 0xff]
+            ),
             Ok(record::G710Record::GameMode(GameModeState::On))
         ));
     }
 
     #[test]
     fn game_mode_accepts_a_payload_that_carries_its_own_prefix() {
-        // The spec frame on its own: payload starts with the `0x05`.
+        // The live frame on its own: payload starts with the `0x05`.
         assert!(matches!(
             decode_live_record(
                 REPORT_ID_GAME_MODE,
-                &[0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff]
+                &[0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff, 0xff]
             ),
             Ok(record::G710Record::GameMode(GameModeState::On))
         ));
