@@ -860,4 +860,96 @@ mod tests {
         assert!(data.slots[1..].iter().all(|slot| !slot.occupied));
         assert!(data.source.is_some());
     }
+
+    /// The Litra family member the task names: a standalone light the agent
+    /// reads over its raw-HID node. The inspector shows what the snapshot
+    /// already holds — name, `046d:c900`, the light kind — and never opens a
+    /// device channel of its own.
+    #[test]
+    fn the_litra_light_projects_name_vid_pid_and_kind_read_only() {
+        use openlogi_core::device::{DeviceKind, RawDeviceAddress, StandaloneDevice};
+
+        let resolver = AssetResolver::new();
+        let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+        let light = StandaloneDevice {
+            address: RawDeviceAddress {
+                vendor_id: 0x046d,
+                product_id: 0xc900,
+                usage_page: 0xff43,
+                usage_id: 0x0202,
+                identity: "serial:glow-1".into(),
+            },
+            display_name: "Litra Glow".into(),
+            manufacturer: Some("Logitech".into()),
+            serial_number: Some("glow-1".into()),
+            unit_id: [0; 4],
+            kind: DeviceKind::Light,
+            online: true,
+            capabilities: None,
+            light_capabilities: None,
+            driver_id: "litra".into(),
+            registry_model_id: Some("8c900".into()),
+        };
+        let state = AppState::new(Sources {
+            standalone: std::slice::from_ref(&light),
+            ..Sources::in_memory(Config::ephemeral(), &resolver, commands)
+        });
+
+        let data = InspectorData::from_state(&state);
+        assert!(data.has_device());
+        assert_eq!(data.name.as_deref(), Some("Litra Glow"));
+        assert_eq!(data.vid_pid.as_deref(), Some("046d:c900"));
+        assert_eq!(data.kind, Some(DeviceKind::Light));
+        assert!(data.source.is_some());
+        assert!(data.channel.is_some());
+        // The light's own HID++ capability node is not in the snapshot, so the
+        // measured list stays empty; the serial is masked, and firmware stays
+        // "no data" rather than a fabricated version.
+        assert!(data.capabilities.is_empty());
+        assert_ne!(data.serial.as_deref(), Some("glow-1"));
+        assert_eq!(data.firmware, None);
+        assert!(data.slots.is_empty());
+    }
+
+    /// The MX Creative Keypad is the number-pad family's representative: a
+    /// direct, wired node whose identity comes from the crate's tables.
+    #[test]
+    fn the_keypad_projects_name_vid_pid_and_kind_read_only() {
+        use openlogi_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
+
+        let resolver = AssetResolver::new();
+        let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+        let inventory = DeviceInventory {
+            receiver: ReceiverInfo {
+                name: "MX Creative Keypad".into(),
+                vendor_id: 0x046d,
+                product_id: 0xc354,
+                unique_id: None,
+            },
+            paired: vec![PairedDevice {
+                slot: openlogi_core::hid::DIRECT_DEVICE_INDEX,
+                codename: Some("MX Creative Keypad".into()),
+                wpid: None,
+                kind: DeviceKind::Numpad,
+                online: true,
+                battery: None,
+                model_info: None,
+                capabilities: None,
+                settings_revision: 0,
+                hidpp10: false,
+            }],
+        };
+        let state = AppState::new(Sources {
+            inventories: std::slice::from_ref(&inventory),
+            ..Sources::in_memory(Config::ephemeral(), &resolver, commands)
+        });
+
+        let data = InspectorData::from_state(&state);
+        assert!(data.has_device());
+        assert_eq!(data.name.as_deref(), Some("MX Creative Keypad"));
+        assert_eq!(data.vid_pid.as_deref(), Some("046d:c354"));
+        assert_eq!(data.kind, Some(DeviceKind::Numpad));
+        assert!(data.source.is_some());
+        assert!(data.slots.is_empty(), "a direct pad has no receiver slots");
+    }
 }
