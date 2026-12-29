@@ -23,7 +23,6 @@ openlogi-camera = { path = "../openlogi-camera" }
 openlogi-hook = { path = "../openlogi-hook" }
 openlogi-assets = { path = "../openlogi-assets" }
 openlogi-ipc = { path = "../openlogi-ipc" }
-openlogi-permissions = { path = "../openlogi-permissions" }
 tarpc = { workspace = true }
 gpui-kit = { workspace = true }
 swr-core = { workspace = true }
@@ -71,6 +70,11 @@ gpui-tcc = { git = "https://github.com/AprilNEA/gpui-tcc", tag = "v0.1.1" }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 winreg = "0.55"
+
+# Privacy grants (TCC/udev) and the Settings permissions page exist only on
+# macOS and Linux; the Windows build never compiles them.
+[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
+openlogi-permissions = { path = "../openlogi-permissions" }
 
 [lints]
 workspace = true

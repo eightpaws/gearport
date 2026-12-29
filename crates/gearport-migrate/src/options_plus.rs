@@ -342,7 +342,8 @@ fn default_plan(data_dir: &Path) -> OptionsPlusPlan {
         assignments: Vec::new(),
         unmapped_assignments: Vec::new(),
         notes: vec![
-            "read-only: каталог Options+ открывается только на чтение; ничего не пишется".to_string(),
+            "read-only: каталог Options+ открывается только на чтение; ничего не пишется"
+                .to_string(),
             "значения действий не копируются в план; остаётся только тип".to_string(),
             "маппинг: см. ACTION_MAP; UNMAPPED = слот без кандидата в Gearport".to_string(),
         ],
@@ -352,13 +353,22 @@ fn default_plan(data_dir: &Path) -> OptionsPlusPlan {
 /// Build the read-only plan from one Options+ data directory. Never writes;
 /// failures are recorded in [`OptionsPlusPlan::errors`] with `ok = false`
 /// instead of panicking.
+#[expect(
+    clippy::too_many_lines,
+    reason = "связный построитель плана Options+: чтение, валидация, маппинг \
+              и диагностика идут подряд; разбиение только разорвёт \
+              последовательность шагов разбора"
+)]
 #[must_use]
 pub fn plan(data_dir: &Path) -> OptionsPlusPlan {
     let mut plan = default_plan(data_dir);
     let config = data_dir.join(OPTIONS_PLUS_CONFIG);
     if !config.is_file() {
-        plan.errors
-            .push(format!("не найдено {}: {}", config.display(), OPTIONS_PLUS_CONFIG));
+        plan.errors.push(format!(
+            "не найдено {}: {}",
+            config.display(),
+            OPTIONS_PLUS_CONFIG
+        ));
         return plan;
     }
     let text = match std::fs::read_to_string(&config) {
@@ -371,7 +381,10 @@ pub fn plan(data_dir: &Path) -> OptionsPlusPlan {
     let doc: Value = match serde_json::from_str(&text) {
         Ok(doc) => doc,
         Err(e) => {
-            plan.errors.push(format!("{}: не JSON, план не строится: {e}", config.display()));
+            plan.errors.push(format!(
+                "{}: не JSON, план не строится: {e}",
+                config.display()
+            ));
             return plan;
         }
     };
@@ -409,7 +422,10 @@ pub fn plan(data_dir: &Path) -> OptionsPlusPlan {
             profile_count: profile_list.map_or(0, std::vec::Vec::len),
         });
         for profile in profile_list.into_iter().flatten() {
-            let profile_id = profile.get("id").and_then(Value::as_str).unwrap_or_default();
+            let profile_id = profile
+                .get("id")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
             plan.profiles.push(OPlusProfilePlan {
                 device: id.to_string(),
                 id: profile_id.to_string(),
@@ -426,7 +442,10 @@ pub fn plan(data_dir: &Path) -> OptionsPlusPlan {
                 .into_iter()
                 .flatten()
             {
-                let slot = assignment.get("slot").and_then(Value::as_str).unwrap_or_default();
+                let slot = assignment
+                    .get("slot")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
                 let action_type = assignment
                     .get("action")
                     .and_then(|a| a.get("type"))
@@ -462,15 +481,15 @@ fn sort_plan(plan: &mut OptionsPlusPlan) {
     plan.devices.sort_by(|a, b| {
         (a.id.as_str(), a.model_id.as_str()).cmp(&(b.id.as_str(), b.model_id.as_str()))
     });
-    plan.profiles
-        .sort_by(|a, b| (a.device.as_str(), a.id.as_str()).cmp(&(b.device.as_str(), b.id.as_str())));
+    plan.profiles.sort_by(|a, b| {
+        (a.device.as_str(), a.id.as_str()).cmp(&(b.device.as_str(), b.id.as_str()))
+    });
     plan.assignments.sort_by(|a, b| {
-        (
-            a.device.as_str(),
-            a.profile.as_str(),
-            a.slot.as_str(),
-        )
-            .cmp(&(b.device.as_str(), b.profile.as_str(), b.slot.as_str()))
+        (a.device.as_str(), a.profile.as_str(), a.slot.as_str()).cmp(&(
+            b.device.as_str(),
+            b.profile.as_str(),
+            b.slot.as_str(),
+        ))
     });
     plan.unmapped_assignments.sort();
 }
@@ -663,7 +682,10 @@ mod tests {
         let json = result.to_json().expect("serialize");
         assert!(!json.contains("SN-SECRET-VALUE"), "план вытек serial");
         assert!(!json.contains("OP-SECRET-TOKEN"), "план вытек токен");
-        assert!(!json.contains("OP-SECRET-TEXT"), "план вытек значение действия");
+        assert!(
+            !json.contains("OP-SECRET-TEXT"),
+            "план вытек значение действия"
+        );
         std::fs::remove_dir_all(&dir).ok();
     }
 
@@ -673,7 +695,12 @@ mod tests {
         write_cfg(&dir, r#"{"version": "1.0"}"#);
         let result = plan(&dir);
         assert!(!result.ok);
-        assert!(result.errors.iter().any(|e| e.contains("нет массива devices")));
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|e| e.contains("нет массива devices"))
+        );
         std::fs::remove_dir_all(&dir).ok();
     }
 

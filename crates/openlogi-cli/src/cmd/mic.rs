@@ -205,9 +205,7 @@ mod tests {
     /// The real CLI parser, for the parsing tests (same pattern as
     /// `cmd::camera`). `disable_help_subcommand` - как в живом `Cli`.
     fn mic_command() -> clap::Command {
-        Command::augment_subcommands(
-            clap::Command::new("openlogi").disable_help_subcommand(true),
-        )
+        Command::augment_subcommands(clap::Command::new("openlogi").disable_help_subcommand(true))
     }
 
     /// `mic volume 50 --confirm --uid X` parses; the private flags keep
