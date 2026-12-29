@@ -8,7 +8,9 @@ rem  D:\work\gearport\cargo-msvc.cmd (VsDevCmd + RUSTUP_TOOLCHAIN=stable-x86_64-
 rem  pc-windows-msvc), then runs the read-only demo surface:
 rem
 rem    openlogi devices --json          (devinfo-contract: serials suppressed)
-rem    openlogi receiver slots --json   (receiver pairing slots, read-only)
+rem    openlogi receiver slots --json   (receiver pairing slots, read-only;
+rem                                      0.2.1: problems[] + hint per skipped
+rem                                      receiver and a document-wide hint)
 rem    openlogi migrate detect --json   (read-only probe, no secret values)
 rem    openlogi migrate plan --json     (read-only plan, G HUB settings.db)
 rem    openlogi migrate plan --source lgs --json (read-only plan, LGS dir)
@@ -21,8 +23,9 @@ rem    openlogi guard apply --json      (0.2: dry-run by default, writes only
 rem                                      with --confirm, which is never passed)
 rem    openlogi battery health --json   (0.2: health read, honest Unknown)
 rem    openlogi help g502x              (0.2: device advice lookup, offline)
-rem    openlogi mic list                (0.2: capture endpoints, private
-rem                                      names/ids suppressed by default)
+rem    openlogi mic list --json        (0.2.1: capture endpoints JSON,
+rem                                      schema_version/count/private_suppressed;
+rem                                      private names/ids suppressed by default)
 rem    openlogi list                    (finders: the device-discovery surface)
 rem
 rem  The "finders" step is the discovery surface: openlogi list reads the
@@ -83,8 +86,16 @@ call :step "0"    "guard status --json"                     || set FAIL=1
 call :step "0"    "guard apply --json"                      || set FAIL=1
 call :step "0"    "battery health --json"                   || set FAIL=1
 call :step "0"    "help g502x"                              || set FAIL=1
-call :step "0"    "mic list"                                || set FAIL=1
+call :step "0"    "mic list --json"                          || set FAIL=1
 call :step "0 2"  "list"                                    || set FAIL=1
+
+rem  0.2.1 contract checks: receiver slots JSON must carry the hint field
+rem  (null when no problems) and mic list --json must mask private fields.
+powershell -NoProfile -Command "$t=[IO.File]::ReadAllText('%LOG%'); if ($t -notmatch '\"hint\"\s*:') { Write-Host 'receiver slots: hint field missing'; exit 1 }; if ($t -notmatch '\"private_suppressed\"\s*:\s*true') { Write-Host 'mic list --json: private_suppressed missing'; exit 1 }"
+if errorlevel 1 (
+    >> "%LOG%" echo ERROR: 0.2.1 JSON contract check failed - receiver slots hint / mic private_suppressed
+    set FAIL=1
+)
 
 rem  The live dry-run refusal must leave no directory behind.
 if exist "docs\reports\demo-live-dry-run" (
