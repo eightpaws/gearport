@@ -439,11 +439,11 @@ fn backup_live_target(
     // имени добавляется счётчик.
     let base = format!("{n}-{name}.{stamp}");
     if target.is_file() {
-        let dst = sandbox::unique_backup_path(bdir, &base, "bak");
+        let dst = sandbox::unique_backup_path(bdir, &base, "bak")?;
         fs::copy(target, &dst)?;
         Ok((Some(dst), false))
     } else {
-        let dst = sandbox::unique_backup_path(bdir, &base, "absent");
+        let dst = sandbox::unique_backup_path(bdir, &base, "absent")?;
         fs::write(dst, [])?;
         Ok((None, true))
     }
