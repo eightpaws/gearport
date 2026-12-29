@@ -570,7 +570,7 @@ fn a_selected_gesture_can_render_in_the_binding_inspector(cx: &mut TestAppContex
                 bindings: &bindings,
                 layout: None,
                 gesture_maps: &gesture_maps,
-                dpi_gestures: false,
+                dpi_actions: false,
                 virtual_thumbwheel: false,
                 wheel_hold: &BTreeSet::new(),
                 editing_app: None,

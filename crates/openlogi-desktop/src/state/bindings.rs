@@ -674,9 +674,14 @@ impl AppState {
             && !self
                 .current_record()
                 .and_then(|record| record.capabilities)
-                .is_some_and(|caps| caps.dpi_gestures)
+                .is_some_and(|caps| {
+                    // The sensor registers (0x2201/0x2202) or the 0x1b04
+                    // walker: either path lets the agent write DPI, so the
+                    // binding works without measured raw-X/Y (G502 X case).
+                    crate::features::mouse::lighting::dpi_actions_supported(&caps)
+                })
         {
-            debug!("DPI gestures require measured raw-XY support");
+            debug!("DPI actions need a sensor register or a gesture table");
             return events;
         }
         let Some(key) = self

@@ -148,6 +148,7 @@ enable_extended_durations = "Включить длительные интерв�
 extended_durations_warning = "Клавиши остаются подсвеченными дольше и расходуют больше заряда батареи."
 reading_backlight = "Чтение подсветки…"
 couldnt_read_backlight_click_to_retry = "Не удалось прочитать подсветку. Нажмите, чтобы повторить."
+mouse_lighting_unsupported = "У этой мыши нет подсветки, которую можно настроить."
 easy_switch = "Easy-Switch"
 reading_easy_switch = "Чтение каналов Easy-Switch…"
 couldnt_read_easy_switch_click_to_retry = "Не удалось прочитать каналы Easy-Switch. Нажмите, чтобы повторить."

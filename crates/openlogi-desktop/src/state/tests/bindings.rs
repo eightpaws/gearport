@@ -392,27 +392,35 @@ fn a_gesture_button_stays_one_when_the_scope_returns_to_the_default_profile() {
 }
 
 #[test]
-fn dpi_gesture_enablement_requires_measured_support_but_preserves_stored_maps() {
-    for capabilities in [
-        None,
-        Some(Capabilities::presumed_from_kind(DeviceKind::Mouse)),
+fn dpi_actions_need_a_sensor_or_a_gesture_table_before_they_enable() {
+    // The sensor registers (0x2201/0x2202) and the gesture table (0x1b04)
+    // are the two paths that let the agent answer a DPI bounce. The G502 X
+    // reports only the sensor, so its DPI actions stay assignable there.
+    for (capabilities, expected) in [
+        (None, false),
+        (Some(Capabilities::presumed_from_kind(DeviceKind::Mouse)), true),
+        (Some(Capabilities { dpi_gestures: true, ..Capabilities::default() }), true),
+        (Some(Capabilities::default()), false),
     ] {
         let mut state = state_with_a_known_mouse();
         let _ = state.commit_binding(ButtonId::DpiToggle, Action::Paste);
         state.devices.records[0].capabilities = capabilities;
         let _ = state.commit_gesture_mode(ButtonId::DpiToggle, true);
-        assert!(
-            !state
+        assert_eq!(
+            state
                 .config
-                .is_gesture_mode(KNOWN_MOUSE_KEY, ButtonId::DpiToggle)
+                .is_gesture_mode(KNOWN_MOUSE_KEY, ButtonId::DpiToggle),
+            expected,
+            "{capabilities:?}"
         );
         assert_eq!(
             state.button_bindings().get(&ButtonId::DpiToggle),
-            Some(&Action::Paste)
+            Some(&Action::Paste),
+            "the action stays stored whatever the gate says"
         );
 
-        // A stored map survives a missing/negative capability snapshot and
-        // remains editable and removable, but cannot be newly enabled.
+        // A stored map survives a blocked or negative snapshot: it remains
+        // editable and removable, but a blocked gate never re-enables it.
         state
             .config
             .edit(|config| config.set_gesture_mode(KNOWN_MOUSE_KEY, ButtonId::DpiToggle, true));
@@ -429,10 +437,12 @@ fn dpi_gesture_enablement_requires_measured_support_but_preserves_stored_maps() 
                 .is_gesture_mode(KNOWN_MOUSE_KEY, ButtonId::DpiToggle)
         );
         let _ = state.commit_gesture_mode(ButtonId::DpiToggle, true);
-        assert!(
-            !state
+        assert_eq!(
+            state
                 .config
-                .is_gesture_mode(KNOWN_MOUSE_KEY, ButtonId::DpiToggle)
+                .is_gesture_mode(KNOWN_MOUSE_KEY, ButtonId::DpiToggle),
+            expected,
+            "{capabilities:?}"
         );
     }
 }

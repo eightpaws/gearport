@@ -6,5 +6,6 @@ pub mod geometry;
 mod hotspots;
 mod inspector;
 pub mod leader_lines;
+pub mod lighting;
 pub(crate) mod thumbwheel;
 pub mod view;
