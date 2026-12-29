@@ -1,0 +1,4 @@
+    Checking serde_json v1.0.157
+    Checking serde v1.0.228
+    Checking gearport-advice v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-advice)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.98s

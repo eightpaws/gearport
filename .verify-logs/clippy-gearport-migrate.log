@@ -1,0 +1,16 @@
+    Checking windows-sys v0.61.2
+    Checking serde_json v1.0.157
+   Compiling serde_derive v1.0.228
+   Compiling clap_derive v4.6.1
+    Checking anstyle-query v1.1.5
+    Checking anstyle-wincon v3.0.11
+    Checking anstream v1.0.0
+    Checking clap_builder v4.6.0
+    Checking serde v1.0.228
+    Checking clap v4.6.1
+    Checking toml_datetime v0.6.11
+    Checking serde_spanned v0.6.9
+    Checking toml_edit v0.22.27
+    Checking toml v0.8.23
+    Checking gearport-migrate v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-migrate)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.48s

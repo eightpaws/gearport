@@ -1,0 +1,42 @@
+   Compiling serde_core v1.0.228
+   Compiling num-traits v0.2.19
+    Checking futures-lite v2.6.1
+   Compiling syn v2.0.117
+    Checking rand v0.10.2
+    Checking windows-sys v0.52.0
+    Checking tempfile v3.27.0
+    Checking rusty-fork v0.3.1
+    Checking proptest v1.12.0
+    Checking serde_json v1.0.157
+    Checking serde_ignored v0.1.14
+   Compiling serde_derive v1.0.228
+   Compiling windows-implement v0.60.2
+   Compiling windows-interface v0.59.3
+   Compiling kinded_macros v0.5.0
+   Compiling thiserror-impl v2.0.18
+   Compiling tracing-attributes v0.1.31
+   Compiling num_enum_derive v0.7.6
+   Compiling strum_macros v0.27.2
+    Checking windows-core v0.61.2
+   Compiling kinded v0.5.0
+   Compiling nutype_macros v0.7.0
+    Checking num_enum v0.7.6
+    Checking tracing v0.1.44
+    Checking thiserror v2.0.18
+    Checking windows-numerics v0.2.0
+    Checking windows-future v0.2.1
+    Checking windows-collections v0.2.0
+    Checking windows v0.61.3
+    Checking strum v0.27.2
+    Checking serde v1.0.228
+    Checking toml_datetime v0.6.11
+    Checking serde_spanned v0.6.9
+    Checking toml_edit v0.22.27
+    Checking toml v0.8.23
+    Checking nutype v0.7.0
+    Checking openlogi-core v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-core)
+    Checking openlogi-async-hid v0.5.3-openlogi.1
+    Checking gearport-legacy v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-legacy)
+    Checking openlogi-fixture v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-fixture)
+    Checking gearport-qa v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-qa)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.08s
