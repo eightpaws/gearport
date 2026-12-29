@@ -1,6 +1,9 @@
 {
   "device": "c310",
-  "matches": ["c310", "046d:081b"],
+  "matches": [
+    "c310",
+    "046d:081b"
+  ],
   "items": [
     {
       "topic": "UVC controls",
@@ -16,7 +19,7 @@
     {
       "topic": "Snapshot",
       "q": "Как сделать снимок кадра?",
-      "a": "`openlogi snapshot` - один кадр из веб-камеры Logitech в PNG; `--camera <uid>` выберает камеру.",
+      "a": "`openlogi snapshot` - один кадр из веб-камеры Logitech в PNG; `--camera <uid>` выбирает камеру.",
       "steps": [
         "Подключите камеру.",
         "Запустите `openlogi snapshot [--camera <uid>]`."
@@ -33,6 +36,107 @@
         "Для полного вывода добавьте `--include-serial`."
       ],
       "source": "crates/openlogi-cli/src/cmd/devices.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Battery",
+      "q": "Есть ли у C310 батарея?",
+      "a": "Нет: C310 - USB-камера с питанием от порта (Hi-Speed USB 2.0). Батареи/аккумулятора нет.",
+      "steps": [],
+      "source": "https://logitech.com/en-us/product/hd-webcam-c310 (тех. спецификация: USB 2.0)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Pairing",
+      "q": "Нужно ли сопряжение?",
+      "a": "Нет: C310 - проводная USB-камера, подключение - кабель USB; BT - не предусмотрено (в спецификации только USB).",
+      "steps": [
+        "Подключите USB и проверьте `openlogi list`."
+      ],
+      "source": "https://logitech.com/en-us/product/hd-webcam-c310",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Connection",
+      "q": "Какие системные требования?",
+      "a": "USB 2.0, не менее 1 Мбит/с аплоад, Intel Core 2 Duo 2.4 GHz, 2 GB RAM, 200 MB свободного места; для HD - экран 1280x720. В этом проекте камера читается через UVC: `openlogi camera`, `openlogi snapshot`.",
+      "steps": [
+        "Подключите кабель USB.",
+        "`openlogi list` / `openlogi devices` - 'Logi C310 HD WebCam' (046d:081b)."
+      ],
+      "source": "https://logitech.com/en-us/product/hd-webcam-c310; crates/openlogi-cli/src/cmd/devices.rs (тест: 046d:081b)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Lighting",
+      "q": "Есть у C310 подсветка?",
+      "a": "Нет: у C310 - автоматическая коррекция освещения (Lighting Correction), то есть обработка кадра, а не подсветка. Управляется в софте камеры, не в этом проекте.",
+      "steps": [],
+      "source": "https://logitech.com/en-us/product/hd-webcam-c310 ('720p Video with Lighting Correction'); проверить детали софта",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Buttons",
+      "q": "Есть у C310 кнопки?",
+      "a": "На корпусе - нет; управление - UVC-контролы (переменные через `openlogi camera <control>`, см. 'UVC controls').",
+      "steps": [
+        "`openlogi camera --help` - имена контролов."
+      ],
+      "source": "проверить (кнопок на корпусе в спецификации нет)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "DPI",
+      "q": "Есть у C310 DPI?",
+      "a": "Нет: DPI - параметр мышек; у камеры его нет.",
+      "steps": [],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Macros",
+      "q": "Есть у C310 макросы?",
+      "a": "Нет: у камеры нет макросов; пресеты - через контролы UVC.",
+      "steps": [],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Firmware",
+      "q": "Обновляется ли прошивка C310?",
+      "a": "В этом проекте обновление прошивки не реализовано; у Logitech для старых веб-камер - проверить.",
+      "steps": [],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Driver",
+      "q": "Нужен ли драйвер?",
+      "a": "Нет: UVC - стандартный класс, работает без драйвера в UVC-совместимых приложениях; в этом проекте - `openlogi camera`/`openlogi snapshot` поверх системного стека.",
+      "steps": [
+        "`openlogi camera zoom 50` - проверка контрола."
+      ],
+      "source": "https://logitech.com/en-us/product/hd-webcam-c310 (USB/UVC); детали UVC-стека - проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Quality",
+      "q": "Какое качество видео у C310?",
+      "a": "720p/30fps (16:9), фикс-фокус, поле зрения 60°, моно-микрофон с шумоподавлением; фото - до 5 Мп (софт-энханс). Это максимум модели; для 1080p - другие модели (например, из линейки C9xx - проверить).",
+      "steps": [
+        "`openlogi snapshot` - тестовый кадр."
+      ],
+      "source": "https://logitech.com/en-us/product/hd-webcam-c310 (720p/30fps, фикс-фокус, поле зрения 60°)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Cleaning",
+      "q": "Как чистить C310?",
+      "a": "Протрите объектив и корпус сухой микрофиброй; не разбирайте камеру; для стеклянных - проверить.",
+      "steps": [
+        "Сухая салфетка; без разборки."
+      ],
+      "source": "проверить",
       "updated": "2026-12-29"
     }
   ]
