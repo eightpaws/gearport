@@ -1,5 +1,6 @@
-//! Gearport migration toolkit (WP7): read-only detection of the two Logitech
-//! configuration sources Gearport imports from, and a verified byte-copy
+//! Gearport migration toolkit (WP7): read-only detection of the Logitech
+//! configuration sources Gearport imports from — G HUB, Logitech Gaming
+//! Software 9.04, and (wave 0.2) Logi Options+ — and a verified byte-copy
 //! backup of G HUB's `settings.db`.
 //!
 //! Contract: `docs/specs/migrate-contract.md` (WP7, Appendix A). Sources are
@@ -15,6 +16,7 @@ pub mod files;
 pub mod ghub;
 pub mod lgs;
 pub mod lgs_plan;
+pub mod options_plus;
 pub mod plan;
 pub mod rollback_manifest;
 pub mod sandbox;
