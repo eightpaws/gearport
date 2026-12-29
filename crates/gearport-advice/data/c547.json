@@ -1,6 +1,9 @@
 {
   "device": "c547",
-  "matches": ["c547", "046d:c547"],
+  "matches": [
+    "c547",
+    "046d:c547"
+  ],
   "items": [
     {
       "topic": "Receiver pairing",
@@ -34,6 +37,107 @@
         "Затем `--confirm` для записи."
       ],
       "source": "crates/openlogi-cli/src/cmd/receiver.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Identity",
+      "q": "Что это за C547?",
+      "a": "046d:c547 - Lightspeed-ресивер в реестре `openlogi-device-registry`: бренд `lightspeed`, протокол на проводе `unifying`; проверен с G915 (WPID 0x407c) и G502 X. Вместимость слотов не записана: проекция отдаёт `capacity: null`, не угадывая шесть, как у Unifying c52b.",
+      "steps": [
+        "`openlogi receiver slots` - список слотов.",
+        "`openlogi devices` - найденный ресивер."
+      ],
+      "source": "crates/openlogi-device-registry/src/receiver.rs (запись 0xc547)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Battery",
+      "q": "Есть ли у ресивера батарея?",
+      "a": "Нет: C547 - USB-ресивер, питание берётся из порта. Своя батарея/аккумулятор - проверить (в реестре и доках не описано).",
+      "steps": [],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Connection",
+      "q": "Как подключить ресивер?",
+      "a": "USB-A в компьютер: ОС видит его как стандартный USB-приёмник; в этом проекте - `openlogi list`/`openlogi devices` (реестр: 046d:c547).",
+      "steps": [
+        "Вставьте ресивер в USB-порт.",
+        "`openlogi devices` - строка 046d:c547."
+      ],
+      "source": "crates/openlogi-device-registry/src/receiver.rs (реестр)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Pairing",
+      "q": "Сколько устройств можно спарить с C547?",
+      "a": "Сопряжение - через `openlogi receiver pair` (семейство `unifying` для C547). Точная вместимость C547 в реестре не записана: `openlogi receiver slots` покажет слоты с занятыми именами, но проекция отдаёт `capacity: null` - не угадывает шесть. Ограничение - проверить.",
+      "steps": [
+        "`openlogi receiver slots`.",
+        "`openlogi receiver pair unifying --dry-run` - план."
+      ],
+      "source": "crates/openlogi-cli/src/cmd/receiver.rs (тест a_lightspeed_receiver_projects_null_capacity_and_its_slots)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Lighting",
+      "q": "Есть у C547 подсветка/индикация?",
+      "a": "Настраиваемой подсветки у USB-ресивера нет; штатная индикация - проверить (в реестре и доках не описано).",
+      "steps": [],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Buttons",
+      "q": "Есть у C547 кнопки?",
+      "a": "Нет: у ресивера нет кнопок; всё управление - через слоты и команды `openlogi receiver`.",
+      "steps": [],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "DPI",
+      "q": "Есть у C547 DPI?",
+      "a": "Нет: DPI - параметр мышек; у ресивера его нет. Про настройки мыши - см. g502x и `openlogi diag dpi`.",
+      "steps": [],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Macros",
+      "q": "Есть у C547 макросы?",
+      "a": "Нет: C547 - USB-ресивер, макросов не имеет; слоты - через `openlogi receiver`.",
+      "steps": [],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Firmware",
+      "q": "Обновляется ли прошивка ресивера?",
+      "a": "В этом проекте обновление прошивки ресивера не реализовано; через Logitech G HUB - проверить.",
+      "steps": [],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Driver",
+      "q": "Нужен ли драйвер?",
+      "a": "Отдельного драйвера ОС нет: стандартный USB; в Linux - права на устройство. Реестр `RECEIVERS` в `openlogi-device-registry` - источник истины по 046d:c547.",
+      "steps": [
+        "`openlogi devices` - строка ресивера."
+      ],
+      "source": "crates/openlogi-device-registry/src/receiver.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Cleaning",
+      "q": "Как чистить C547?",
+      "a": "Протрите корпус сухой салфеткой, не гните штекер; для остального - проверить.",
+      "steps": [
+        "Сухая салфетка; не изгибайте корпус."
+      ],
+      "source": "проверить",
       "updated": "2026-12-29"
     }
   ]

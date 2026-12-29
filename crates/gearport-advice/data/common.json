@@ -1,6 +1,9 @@
 {
   "device": "common",
-  "matches": ["common", "046d"],
+  "matches": [
+    "common",
+    "046d"
+  ],
   "items": [
     {
       "topic": "Finding a device",
@@ -67,6 +70,94 @@
         "Перезапустите."
       ],
       "source": ".agents/skills/openlogi-macos-permissions/SKILL.md",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Battery",
+      "q": "Как проверить заряд и состояние батареи?",
+      "a": "`openlogi list` - уровень и статус (charging/discharging/full); `openlogi battery health` - честная оценка состояния (при нехватке данных - `Unknown`, без выдуманных полей); `openlogi diag battery` - сырой репорт фичи. Точный счётчик циклов - проверить.",
+      "steps": [
+        "`openlogi list` - текущий уровень.",
+        "`openlogi battery health` - отчёт состояния."
+      ],
+      "source": "crates/openlogi-cli/src/cmd/battery.rs; docs/specs/devinfo-contract.md (battery: percentage/level/status)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Buttons",
+      "q": "Как переназначить кнопки?",
+      "a": "Биндинги кнопок и профили - в `config.toml` (`bindings`, секции устройства) или в приложении; для клавиатуры G-серии - G-ключи (0x8010). Конкретный путь - см. `docs/CONFIGURATION.md`.",
+      "steps": [
+        "Откройте `docs/CONFIGURATION.md` - секция bindings.",
+        "Или задайте биндинг в приложении."
+      ],
+      "source": "docs/CONFIGURATION.md",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Macros",
+      "q": "Где макросы?",
+      "a": "В этом проекте - профили и биндинги в `config.toml`; макросы мыши/клавиатуры - через Logitech G HUB (хранится ли макро в устройстве - проверить).",
+      "steps": [
+        "Проект: `config.toml`.",
+        "Макросы Logitech: G HUB (проверить)."
+      ],
+      "source": "проверить (макросы Logitech - не подтверждено в этом репозитории)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Firmware",
+      "q": "Где смотреть и обновлять прошивку?",
+      "a": "Чтение - где фича отвечает, через `openlogi devices --json` (для части устройств `firmware: null`, например G502 X через C547 в спячке); обновление - в этом проекте не реализовано, через Logitech G HUB - проверить.",
+      "steps": [
+        "`openlogi devices --json` - поле `firmware`.",
+        "Обновление - Logitech G HUB (проверить)."
+      ],
+      "source": "проверить (обновления прошивки в этом проекте нет)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Driver",
+      "q": "Нужны ли драйверы?",
+      "a": "Нет: устройства Logitech - стандартные классы (HID++, UVC, UAC) поверх USB/ресивера; нужен только рантайм-агент этого проекта. В Linux - права на устройство.",
+      "steps": [
+        "Запустите приложение/агент.",
+        "`openlogi list` - должны появиться устройства."
+      ],
+      "source": "проверить (стандартные классы; права - на стороне ОС)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "DPI",
+      "q": "Где брать точные характеристики устройства?",
+      "a": "Эта база советов + `openlogi devices --json` (devinfo) + официальные спецификации Logitech (logi.com). Реестр приёмников - `openlogi-device-registry`; точный путь - проверить по железу.",
+      "steps": [
+        "`openlogi devices --json` - инвентаризация.",
+        "logi.com - спецификации модели."
+      ],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Cleaning",
+      "q": "Как чистить устройства Logitech?",
+      "a": "Отключите устройство, протрите корпус сухой микрофиброй; для липких следов - изопропиловый 70% на салфетке, не на устройство; разборку и снятие крышек - проверить по официальной документации модели.",
+      "steps": [
+        "Отключите устройство.",
+        "Сухая чистка; разборка - по документации."
+      ],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Reset",
+      "q": "Как сбросить настройки проекта?",
+      "a": "Конфиг - `~/.config/openlogi/config.toml` (Windows: `%USERPROFILE%\\.config\\openlogi\\config.toml`); GUI держит бэкапы `config.toml.backup.1..5`. Удаление конфига - сброс; для устройств - слоты ресивера через `openlogi receiver`. Точные шаги - проверить.",
+      "steps": [
+        "Удалите/переименуйте `config.toml`.",
+        "Перезапустите приложение."
+      ],
+      "source": "docs/CONFIGURATION.md",
       "updated": "2026-12-29"
     }
   ]
