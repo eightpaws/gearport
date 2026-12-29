@@ -35,5 +35,5 @@ Installers:
     InstallerUrl: https://github.com/eightpaws/gearport/releases/download/v0.2.0/OpenLogi-v0.2.0-windows-arm64.msi
     InstallerSha256: "0000000000000000000000000000000000000000000000000000000000000000"
 InstallerSwitches:
-  Silent: /passive
-  SilentWithProgress: /passive
+  Silent: /quiet
+  SilentWithProgress: /quiet
