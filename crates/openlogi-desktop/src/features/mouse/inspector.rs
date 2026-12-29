@@ -43,7 +43,10 @@ pub(super) struct BindingInspectorData<'a> {
     /// G buttons. `None` for a device without one.
     pub layout: Option<&'a GamingLayout>,
     pub gesture_maps: &'a BTreeMap<ButtonId, BTreeMap<GestureDirection, Action>>,
-    pub dpi_gestures: bool,
+    /// The DPI actions point at a device whose sensor registers (`0x2201`,
+    /// `0x2202`) or gesture table (`0x1b04`) answer them — see
+    /// [`dpi_actions_supported`](super::lighting::dpi_actions_supported).
+    pub dpi_actions: bool,
     /// The device reports raw wheel on Back/Forward, so holding one can
     /// scroll sideways (`Capabilities::virtual_thumbwheel`).
     pub virtual_thumbwheel: bool,
@@ -262,7 +265,7 @@ fn button_inspector(
         })
         .when(can_enable_gestures(button, data.editing_app), |panel| {
             let observer = picker.view.clone();
-            let unavailable = button == ButtonId::DpiToggle && !data.dpi_gestures;
+            let unavailable = button == ButtonId::DpiToggle && !data.dpi_actions;
             panel
                 .child(
                     control_button("inspector-use-gestures")
@@ -1306,7 +1309,7 @@ mod tests {
             bindings,
             layout: None,
             gesture_maps,
-            dpi_gestures: false,
+            dpi_actions: false,
             extra_actions: &[],
             hidden_actions: &[],
             virtual_thumbwheel: true,

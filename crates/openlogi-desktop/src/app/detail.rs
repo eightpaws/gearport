@@ -34,6 +34,7 @@ use crate::features::keyboard::function_row::FunctionRowView;
 use crate::features::lighting::keyboard_rgb::LightingPanel;
 use crate::features::lighting::standalone::LightPanel;
 use crate::features::lighting::visual as light_visual;
+use crate::features::mouse::lighting::MouseLighting;
 use crate::features::mouse::view::MouseModelView;
 use crate::features::pointer::dpi::DpiPanel;
 use crate::features::pointer::momentum::{MomentumPanel, confirm_turning_off_with_smooth_wheel};
@@ -989,6 +990,7 @@ fn device_tab(
             .gap_3()
             .child(device_details_card(pal, cx))
             .when(keyboard, |column| column.child(keyboard_card(pal, cx)))
+            .children(mouse_lighting_note(pal, cx))
             .children(backlight::backlight_card(
                 backlight::BacklightFacts::current(cx),
                 pal,
@@ -1114,6 +1116,36 @@ fn device_details_card(pal: Palette, cx: &mut Context<AppView>) -> impl IntoElem
         tr!("device.device_details"),
         Icon::new(IconName::Info),
         content,
+    )
+}
+
+/// A mouse whose probed capabilities report no lighting gets one honest row
+/// instead of a silent absence: its Lighting tab can never appear. Only a
+/// measured device qualifies — a mouse that slept through startup may yet
+/// carry features the probe has not seen.
+fn mouse_lighting_note(pal: Palette, cx: &mut Context<AppView>) -> Option<impl IntoElement> {
+    let record = AppState::try_read(cx)?.current_record()?;
+    if !matches!(record.kind, DeviceKind::Mouse | DeviceKind::Trackball) {
+        return None;
+    }
+    let capabilities = record.capabilities?;
+    if MouseLighting::from_caps(&capabilities).supported() {
+        return None;
+    }
+    Some(
+        PanelCard::new(
+            tr!("device.lighting"),
+            Icon::empty().path("action-icons/palette.svg"),
+            v_flex()
+                .gap_2()
+                .child(
+                    div()
+                        .text_body()
+                        .text_color(pal.text_muted)
+                        .child(tr!("device.mouse_lighting_unsupported")),
+                ),
+        )
+        .fill(),
     )
 }
 

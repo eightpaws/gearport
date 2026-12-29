@@ -148,6 +148,7 @@ enable_extended_durations = "Ενεργοποίηση εκτεταμένων δ�
 extended_durations_warning = "Τα πλήκτρα μένουν φωτισμένα για περισσότερο χρόνο και καταναλώνεται περισσότερη μπαταρία."
 reading_backlight = "Ανάγνωση οπίσθιου φωτισμού…"
 couldnt_read_backlight_click_to_retry = "Δεν ήταν δυνατή η ανάγνωση του οπίσθιου φωτισμού. Πατήστε για νέα προσπάθεια."
+mouse_lighting_unsupported = "This mouse has no lighting feature its settings can adjust."
 easy_switch = "Easy-Switch"
 reading_easy_switch = "Ανάγνωση καναλιών Easy-Switch…"
 couldnt_read_easy_switch_click_to_retry = "Δεν ήταν δυνατή η ανάγνωση των καναλιών Easy-Switch. Πατήστε για νέα προσπάθεια."

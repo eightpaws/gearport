@@ -100,7 +100,7 @@ struct MouseWorkspaceData<'a> {
     gesture_maps: &'a BTreeMap<ButtonId, BTreeMap<GestureDirection, Action>>,
     glow: Option<(Arc<GlowGeometry>, Hsla)>,
     thumbwheel: bool,
-    dpi_gestures: bool,
+    dpi_actions: bool,
     virtual_thumbwheel: bool,
     wheel_hold: &'a BTreeSet<ButtonId>,
     editing_app: Option<String>,
@@ -130,10 +130,12 @@ impl<'a> MouseWorkspaceData<'a> {
                 .current_record()
                 .and_then(|record| record.capabilities)
                 .is_some_and(|capabilities| capabilities.thumbwheel),
-            dpi_gestures: state
+            dpi_actions: state
                 .current_record()
                 .and_then(|record| record.capabilities)
-                .is_some_and(|capabilities| capabilities.dpi_gestures),
+                .is_some_and(|capabilities| {
+                    crate::features::mouse::lighting::dpi_actions_supported(&capabilities)
+                }),
             virtual_thumbwheel: state
                 .current_record()
                 .and_then(|record| record.capabilities)
@@ -173,7 +175,7 @@ impl<'a> MouseWorkspaceData<'a> {
             gesture_maps: &NO_GESTURE_MAPS,
             glow: None,
             thumbwheel: false,
-            dpi_gestures: false,
+            dpi_actions: false,
             virtual_thumbwheel: false,
             wheel_hold: &NO_WHEEL_HOLD,
             editing_app: None,
@@ -556,7 +558,7 @@ impl Render for MouseModelView {
             gesture_maps,
             glow,
             thumbwheel,
-            dpi_gestures,
+            dpi_actions,
             virtual_thumbwheel,
             wheel_hold,
             editing_app,
@@ -629,7 +631,7 @@ impl Render for MouseModelView {
                 bindings,
                 layout,
                 gesture_maps,
-                dpi_gestures,
+                dpi_actions,
                 virtual_thumbwheel,
                 wheel_hold,
                 editing_app: editing_app.as_deref(),
