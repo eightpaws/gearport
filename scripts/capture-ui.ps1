@@ -56,6 +56,10 @@ public static class Win {
     [DllImport("user32.dll")] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int maxCount);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+    [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out RECT r);
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out RECT r, int size);
@@ -156,8 +160,21 @@ Write-Host "главное окно: '$($win.Title)' (hwnd $($win.Handle))"
 
 # --- вывод вперёд и захват --------------------------------------------------------
 [void][Win]::ShowWindow($win.Handle, 9)  # SW_RESTORE
+# AttachThreadInput обходит foreground-lock фонового процесса: иначе окно
+# остаётся под чужим (например, браузером) и CopyFromScreen снимает его.
+$fg = [Win]::GetForegroundWindow()
+$fgPid = [uint32]0
+$fgThread = [Win]::GetWindowThreadProcessId($fg, [ref]$fgPid)
+$tgtPid = [uint32]0
+$tgtThread = [Win]::GetWindowThreadProcessId($win.Handle, [ref]$tgtPid)
+$myThread = [Win]::GetCurrentThreadId()
+[void][Win]::AttachThreadInput($myThread, $fgThread, $true)
+[void][Win]::AttachThreadInput($myThread, $tgtThread, $true)
+[void][Win]::BringWindowToTop($win.Handle)
 [void][Win]::SetForegroundWindow($win.Handle)
-Start-Sleep -Milliseconds 800
+[void][Win]::AttachThreadInput($myThread, $fgThread, $false)
+[void][Win]::AttachThreadInput($myThread, $tgtThread, $false)
+Start-Sleep -Milliseconds 1200
 
 $rect = New-Object Win+RECT
 $ok = [Win]::GetClientRect($win.Handle, [ref]$rect)
@@ -192,6 +209,7 @@ Write-Host "сохранено: $Out"
 
 if ($colors.Count -lt 2) {
     Write-Host "скриншот ПУСТОЙ: одноцветное изображение ($($colors.Count) цвет(ов) на сетке)"
+    Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
     exit 1
 }
 Write-Host "уникальных цветов на сетке: $($colors.Count) - окно отрисовано"
