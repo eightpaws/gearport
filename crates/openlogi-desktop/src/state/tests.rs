@@ -61,6 +61,7 @@ pub(crate) mod keypad_pages;
 mod light_adoption;
 mod lighting;
 mod macros;
+mod named_profiles;
 mod os_layout;
 mod pointer_speed;
 mod profile_scope;

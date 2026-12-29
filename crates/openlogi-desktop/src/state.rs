@@ -46,6 +46,7 @@ pub use load::{
     OnboardLoad, PointerSpeedLoad, ReportRateLoad, SidetoneLoad, SmartShiftLoad,
 };
 pub(crate) use macros::{parse_delay_ms, parse_key_usage, parse_repeat};
+pub(crate) use named_profiles::NamedProfileEditError;
 pub(crate) use receivers::{ReceiverSlot, ReceiverSlots, SlotOccupant};
 
 /// Result of confirming a SmartShift write by reading the value back.
@@ -105,6 +106,7 @@ mod light;
 mod lighting;
 mod load;
 mod macros;
+mod named_profiles;
 mod onboard;
 mod os_layout;
 mod pointer;

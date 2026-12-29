@@ -36,6 +36,7 @@ use crate::features::lighting::standalone::LightPanel;
 use crate::features::lighting::visual as light_visual;
 use crate::features::mouse::lighting::MouseLighting;
 use crate::features::mouse::view::MouseModelView;
+use crate::features::named_profiles::named_profiles_card;
 use crate::features::pointer::dpi::DpiPanel;
 use crate::features::pointer::momentum::{MomentumPanel, confirm_turning_off_with_smooth_wheel};
 use crate::features::pointer::smartshift::SmartShiftPanel;
@@ -999,6 +1000,7 @@ fn device_tab(
                 easy_switch::EasySwitchFacts::current(cx),
                 pal,
             ))
+            .children(named_profiles_card(cx))
             .when(host_switch_keyboard, |column| {
                 column.child(PanelCard::new(
                     tr!("device.switch_together"),
