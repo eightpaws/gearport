@@ -187,8 +187,17 @@ pub struct RollbackArgs {
 
 impl MigrateCmd {
     /// Run the subcommand and report the process exit status.
+    ///
+    /// Находка INFO-9 (`docs/reports/bugs-wave46-3-migrate.md`): ошибки
+    /// подкоманды не транспортируются в `main` как `Err` (общий код 1
+    /// вне контракта §7) - каждая получает контрактный код через
+    /// [`contract_exit_code`], непокрытые контрактом остаются 1.
+    // `Result` остаётся в сигнатуре ради симметрии с `Command::run`
+    // (соседние подкоманды - `Result<ExitCode>`), но `Err` из этой
+    // функции больше не выходит - всегда `Ok(контрактный код)`.
+    #[expect(clippy::unnecessary_wraps, reason = "фикс INFO-9: `MigrateCmd::run` больше не ошибается - `Command::run` диспетчеризует все ветки как `Result<ExitCode>")]
     pub fn run(self) -> Result<ExitCode> {
-        match self {
+        let result = match self {
             Self::Detect(args) => detect(&args),
             Self::Plan(args) => plan_cmd(&args),
             Self::Apply(args) => apply_cmd(&args),
@@ -196,8 +205,31 @@ impl MigrateCmd {
             Self::Convert(args) => convert_cmd(&args),
             Self::Verify(args) => verify_cmd(&args),
             Self::Rollback(args) => rollback_cmd(&args),
+        };
+        match result {
+            Ok(code) => Ok(code),
+            Err(e) => {
+                eprintln!("migrate: {e:#}");
+                Ok(ExitCode::from(contract_exit_code(&e)))
+            }
         }
     }
+}
+
+/// Код выхода контракта §7 для ошибки подкоманды `migrate`
+/// (находка INFO-9, `docs/reports/bugs-wave46-3-migrate.md`):
+/// типовые ошибки ядра (`SandboxError`, `LiveError`) несут свой
+/// контрактный код (`exit_code()`), в том числе через `context`-
+/// цепочку `anyhow`. Прочие ошибки (`E` рендера, записи `--out` в
+/// `convert`) контрактом не покрыты - общий код 1.
+fn contract_exit_code(err: &anyhow::Error) -> u8 {
+    if let Some(e) = err.downcast_ref::<sandbox::SandboxError>() {
+        return e.exit_code();
+    }
+    if let Some(e) = err.downcast_ref::<live::LiveError>() {
+        return e.exit_code();
+    }
+    1
 }
 
 fn detect(args: &DetectArgs) -> Result<ExitCode> {
@@ -2167,6 +2199,63 @@ mod tests {
             ]),
             Command::Migrate(MigrateCmd::Live(_))
         ));
+    }
+
+    /// Находка INFO-9 (`docs/reports/bugs-wave46-3-migrate.md`): ошибки
+    /// подкоманд `migrate` маппятся в контрактные коды §7 вместо общего
+    /// кода 1 - ядровые ошибки несут `exit_code()` (в том числе через
+    /// `anyhow`-`context`), прочее - остаётся 1.
+    #[test]
+    fn contract_exit_code_maps_kernel_errors_to_contract_codes() {
+        use gearport_migrate::{live::LiveError, sandbox::SandboxError};
+
+        // Смерть через `context` (как в `apply`/`rollback`): 4.
+        let expired: anyhow::Error = SandboxError::Expired {
+            built_at: "2020-01-01T00:00:00Z".to_string(),
+            max_age_hours: 24.0,
+        }
+        .into();
+        assert_eq!(contract_exit_code(&expired.context("apply")), 4);
+
+        // Невалидный план - 2.
+        let invalid = SandboxError::InvalidPlan(vec!["нет поля `kind`".to_string()]);
+        assert_eq!(contract_exit_code(&anyhow::Error::new(invalid)), 2);
+
+        // Отказ `live` без `--confirm` - 2; `LiveError::Sandbox` - код ядра.
+        assert_eq!(contract_exit_code(&anyhow::Error::new(LiveError::Refused)), 2);
+        let live_exp = LiveError::Sandbox(SandboxError::Expired {
+            built_at: "2020-01-01T00:00:00Z".to_string(),
+            max_age_hours: 24.0,
+        });
+        assert_eq!(contract_exit_code(&anyhow::Error::new(live_exp)), 4);
+
+        // Ошибки вне контракта §7 (рендер, запись `--out`) - 1.
+        assert_eq!(contract_exit_code(&anyhow::anyhow!("сериализация")), 1);
+        assert_eq!(contract_exit_code(&anyhow::anyhow!("запись").context("convert")), 1);
+    }
+
+    /// Находка INFO-9: `MigrateCmd::run` не транспортирует ошибку в
+    /// `main` - даже для полностью битого плана код выходит
+    /// контрактный (2), а не `anyhow::Error` -> 1.
+    #[test]
+    fn migrate_run_maps_errored_subcommands_to_contract_codes() {
+        let root = temp_sandbox("info9-run");
+        // Невалидный план: `apply_sandbox` отказывает до записи
+        // (`SandboxError::InvalidPlan`), а ранее ошибка ушла бы в
+        // `main` как `Err(...)` -> код 1.
+        let plan = root.join("bad-plan.json");
+        std::fs::write(&plan, "{\n\"kind\": \"not-a-plan\"\n}").expect("записать план");
+        let code = MigrateCmd::Apply(ApplyArgs {
+            plan,
+            sandbox: root.join("sandbox"),
+            force: false,
+            max_age: 24.0,
+            json: false,
+        })
+        .run()
+        .expect("run не ошибается: контрактные коды");
+        assert_eq!(code, ExitCode::from(2), "§7: невалидный план - код 2, не 1");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
