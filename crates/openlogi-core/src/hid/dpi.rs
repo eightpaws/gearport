@@ -60,22 +60,51 @@ impl From<Dpi> for f32 {
 }
 
 /// Supported DPI values reported by a device's HID++ AdjustableDpi feature.
+///
+/// The invariant "non-empty, sorted, deduplicated" is checked in
+/// `TryFrom<Vec<Dpi>>`, so deserialize (TOML/JSON/bincode) cannot build a
+/// panicking `min()`/`max()` receiver either.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "DpiCapabilitiesWire")]
 pub struct DpiCapabilities {
     values: Vec<Dpi>,
 }
 
-impl DpiCapabilities {
-    /// Build capabilities from a device-reported DPI list. Values are sorted
-    /// and deduplicated so callers can rely on stable ordering.
-    pub fn new(values: Vec<u16>) -> Result<Self, WriteError> {
-        let mut values: Vec<Dpi> = values.into_iter().map(Dpi::from).collect();
+/// Deserialize-only mirror of [`DpiCapabilities`]; validation happens in the
+/// `TryFrom` conversion so every construction path enforces the invariant.
+#[derive(Deserialize)]
+struct DpiCapabilitiesWire {
+    values: Vec<Dpi>,
+}
+
+impl TryFrom<DpiCapabilitiesWire> for DpiCapabilities {
+    type Error = WriteError;
+
+    fn try_from(wire: DpiCapabilitiesWire) -> Result<Self, Self::Error> {
+        Self::try_from(wire.values)
+    }
+}
+
+impl TryFrom<Vec<Dpi>> for DpiCapabilities {
+    type Error = WriteError;
+
+    fn try_from(values: Vec<Dpi>) -> Result<Self, Self::Error> {
+        let mut values = values;
         values.sort_unstable();
         values.dedup();
         if values.is_empty() {
             return Err(WriteError::EmptyDpiList);
         }
         Ok(Self { values })
+    }
+}
+
+impl DpiCapabilities {
+    /// Build capabilities from a device-reported DPI list. Values are sorted
+    /// and deduplicated so callers can rely on stable ordering.
+    pub fn new(values: Vec<u16>) -> Result<Self, WriteError> {
+        let values: Vec<Dpi> = values.into_iter().map(Dpi::from).collect();
+        Self::try_from(values)
     }
 
     /// All supported DPI values, sorted ascending.
@@ -168,7 +197,7 @@ pub struct DpiInfo {
 mod tests {
     use std::assert_matches;
 
-    use super::{Dpi, DpiCapabilities, WriteError};
+    use super::{Dpi, DpiCapabilities, DpiInfo, WriteError};
 
     #[test]
     fn floating_control_values_round_and_stay_in_the_dpi_domain() {
@@ -247,6 +276,28 @@ mod tests {
             caps.adjacent_test_target(Dpi::new(2000)),
             Some(Dpi::new(1600))
         );
+        Ok(())
+    }
+
+    #[test]
+    fn deserialize_rejects_empty_capabilities_list() {
+        let err = toml::from_str::<DpiInfo>("current = 400\n[capabilities]\nvalues = []")
+            .expect_err("empty DPI capabilities must fail deserialization");
+        assert!(
+            err.to_string().contains("no supported DPI"),
+            "unexpected error: {err}"
+        );
+    }
+
+    #[test]
+    fn deserialize_accepts_valid_capabilities_list() -> Result<(), toml::de::Error> {
+        let info: DpiInfo =
+            toml::from_str("current = 800\n[capabilities]\nvalues = [400, 800, 800, 1600]")?;
+
+        assert_eq!(info.current, Dpi::new(800));
+        assert_eq!(info.capabilities.values(), [400.into(), 800.into(), 1600.into()]);
+        assert_eq!(info.capabilities.min(), Dpi::new(400));
+        assert_eq!(info.capabilities.max(), Dpi::new(1600));
         Ok(())
     }
 }
