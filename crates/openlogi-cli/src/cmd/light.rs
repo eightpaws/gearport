@@ -6,7 +6,7 @@
 
 use anyhow::{Context, Result, anyhow};
 use clap::{Args, Subcommand};
-use openlogi_core::device::{LightState, StandaloneDevice};
+use openlogi_core::device::{LightCapabilities, LightState, StandaloneDevice};
 use openlogi_device_registry::category;
 use openlogi_hid::{LightCommand, LitraModel, find_litra};
 
@@ -20,10 +20,16 @@ pub enum LightCmd {
     Detect(DetectArgs),
     /// Read a light's state back from the light itself.
     Status(DeviceArgs),
-    /// Turn a light on.
-    On(DeviceArgs),
-    /// Turn a light off.
-    Off(DeviceArgs),
+    /// Turn a light on. Requires `--confirm`; without it only the dry-run
+    /// plan is printed.
+    On(ConfirmDeviceArgs),
+    /// Turn a light off. Requires `--confirm`; without it only the dry-run
+    /// plan is printed.
+    Off(ConfirmDeviceArgs),
+    /// Print the dry-run plan a write would carry — channel, exact raw
+    /// report, ranges — without touching the light.
+    #[command(subcommand, visible_alias = "describe")]
+    Plan(PlanControl),
     /// Set normalized brightness or native lumens.
     Brightness(BrightnessArgs),
     /// Set colour temperature in Kelvin.
@@ -68,6 +74,33 @@ pub struct DeviceArgs {
     device: Option<String>,
 }
 
+/// A light selection together with the explicit `--confirm` gate. The write
+/// commands carry this so that, without `--confirm`, they print the dry-run
+/// plan and touch the light; only `--confirm` sends bytes.
+#[derive(Debug, Args)]
+pub struct ConfirmDeviceArgs {
+    #[command(flatten)]
+    device: DeviceArgs,
+    /// Perform the write. Without it the command prints the dry-run plan and
+    /// touches the light.
+    #[arg(long)]
+    confirm: bool,
+}
+
+/// The dry-run plan selector: the same control as a write command, resolved
+/// against the light and described without sending anything.
+#[derive(Debug, Subcommand)]
+pub enum PlanControl {
+    /// Describe turning a light on.
+    On(ConfirmDeviceArgs),
+    /// Describe turning a light off.
+    Off(ConfirmDeviceArgs),
+    /// Describe a brightness write.
+    Brightness(BrightnessArgs),
+    /// Describe a temperature write.
+    Temperature(TemperatureArgs),
+}
+
 #[derive(Debug, Args)]
 pub struct BrightnessArgs {
     #[command(flatten)]
@@ -78,6 +111,9 @@ pub struct BrightnessArgs {
     /// Native brightness in lumens.
     #[arg(long, conflicts_with = "percent")]
     lumens: Option<u16>,
+    /// Perform the write. Without it the command prints the dry-run plan.
+    #[arg(long)]
+    confirm: bool,
 }
 
 #[derive(Debug, Args)]
@@ -87,6 +123,9 @@ pub struct TemperatureArgs {
     /// Colour temperature in Kelvin.
     #[arg(long)]
     kelvin: u16,
+    /// Perform the write. Without it the command prints the dry-run plan.
+    #[arg(long)]
+    confirm: bool,
 }
 
 impl LightCmd {
@@ -95,8 +134,9 @@ impl LightCmd {
             Self::List => list().await,
             Self::Detect(args) => detect(args).await,
             Self::Status(args) => status(args.device.as_deref()).await,
-            Self::On(args) => set_power(args.device.as_deref(), true).await,
-            Self::Off(args) => set_power(args.device.as_deref(), false).await,
+            Self::On(args) => set_power(args, true).await,
+            Self::Off(args) => set_power(args, false).await,
+            Self::Plan(control) => plan(control).await,
             Self::Brightness(args) => set_brightness(args).await,
             Self::Temperature(args) => set_temperature(args).await,
         }
@@ -263,16 +303,23 @@ fn describe_state(state: &LightState) -> Vec<String> {
     lines
 }
 
-async fn set_power(query: Option<&str>, enabled: bool) -> Result<()> {
+async fn set_power(args: ConfirmDeviceArgs, enabled: bool) -> Result<()> {
     let devices = standalone().await?;
-    let device = select(&devices, query)?;
-    apply(device, LightCommand::Power(enabled)).await
+    let device = select(&devices, args.device.device.as_deref())?;
+    let command = LightCommand::Power(enabled);
+    if !args.confirm {
+        return print_plan(device, command);
+    }
+    apply(device, command).await
 }
 
 async fn set_brightness(args: BrightnessArgs) -> Result<()> {
     let command = brightness_command(args.percent, args.lumens)?;
     let devices = standalone().await?;
     let device = select(&devices, args.device.device.as_deref())?;
+    if !args.confirm {
+        return print_plan(device, command);
+    }
     apply(device, command).await
 }
 
@@ -293,7 +340,128 @@ fn brightness_command(percent: Option<u8>, lumens: Option<u16>) -> Result<LightC
 async fn set_temperature(args: TemperatureArgs) -> Result<()> {
     let devices = standalone().await?;
     let device = select(&devices, args.device.device.as_deref())?;
-    apply(device, LightCommand::TemperatureKelvin(args.kelvin)).await
+    let command = LightCommand::TemperatureKelvin(args.kelvin);
+    if !args.confirm {
+        return print_plan(device, command);
+    }
+    apply(device, command).await
+}
+
+/// The dry-run plan for a light write: the same command a confirmed write
+/// would send, resolved for `device`, without touching the light. Nothing is
+/// encoded against hardware; the byte report comes from the driver's own
+/// [`openlogi_hid::write::encode_command`], so the plan is exactly what a
+/// `--confirm` write would place on the wire.
+fn print_plan(device: &StandaloneDevice, command: LightCommand) -> Result<()> {
+    let model = litra_model(device)?;
+    let caps = device.light_capabilities;
+    for line in plan_text(model, caps, command) {
+        println!("{line}");
+    }
+    println!("  (dry-run: nothing written; re-run with --confirm to send it)");
+    Ok(())
+}
+
+/// The `Plan` subcommand: resolve the target light, then print its dry-run
+/// plan. The `--confirm` flag is accepted but ignored — a plan never writes.
+async fn plan(control: PlanControl) -> Result<()> {
+    // A single match keeps the query and the command together: the query is
+    // cloned so it outlives `control`, and `control` is consumed here.
+    let (device_query, command) = match control {
+        PlanControl::On(args) => (args.device.device.clone(), LightCommand::Power(true)),
+        PlanControl::Off(args) => (args.device.device.clone(), LightCommand::Power(false)),
+        PlanControl::Brightness(args) => (
+            args.device.device.clone(),
+            brightness_command(args.percent, args.lumens)?,
+        ),
+        PlanControl::Temperature(args) => (
+            args.device.device.clone(),
+            LightCommand::TemperatureKelvin(args.kelvin),
+        ),
+    };
+    let devices = standalone().await?;
+    let device = select(&devices, device_query.as_deref())?;
+    print_plan(device, command)
+}
+
+/// Describe a Litra write as dry-run text. Pure: it takes the model, the
+/// capabilities the enumeration advertised, and the semantic command, and
+/// returns one line per facet of the plan. The raw report is produced by the
+/// driver's own encoder, so the plan cannot drift from what `apply` sends.
+fn plan_text(
+    model: LitraModel,
+    caps: Option<LightCapabilities>,
+    command: LightCommand,
+) -> Vec<String> {
+    let mut lines = vec![format!("{}:", model.name())];
+    lines.push(format!(
+        "  control: {} -> {}",
+        describe_command(command),
+        command_label(command)
+    ));
+    lines.push(format!("  channel: {}", channel_label()));
+    // The encoded report is exactly what `apply` sends for this command, so a
+    // plan that encodes cleanly is a plan the driver accepts.
+    match openlogi_hid::write::encode_litra_command(model, command) {
+        Ok(report) => {
+            let hex: Vec<String> = report.iter().map(|byte| format!("{byte:02x}")).collect();
+            lines.push(format!(
+                "  raw report: {} ({} bytes)",
+                hex.join(" "),
+                report.len()
+            ));
+        }
+        Err(error) => lines.push(format!("  rejected by the driver: {error}")),
+    }
+    if let Some(caps) = caps {
+        if let Some(range) = caps.brightness {
+            lines.push(format!(
+                "  brightness range: {}–{} {:?} step {}",
+                range.min(),
+                range.max(),
+                range.unit(),
+                range.step()
+            ));
+        }
+        if let Some(range) = caps.temperature {
+            lines.push(format!(
+                "  temperature range: {}–{} K step {}",
+                range.min(),
+                range.max(),
+                range.step()
+            ));
+        }
+    }
+    lines
+}
+
+/// A short label for the semantic command, for the plan control line.
+fn command_label(command: LightCommand) -> &'static str {
+    match command {
+        LightCommand::Power(true) => "power on",
+        LightCommand::Power(false) => "power off",
+        LightCommand::BrightnessPercent(_) => "set brightness",
+        LightCommand::BrightnessNative(_) => "set brightness (native)",
+        LightCommand::TemperatureKelvin(_) => "set colour temperature",
+    }
+}
+
+/// Which channel a confirmed write rides, named for the plan. Power,
+/// brightness and temperature all go over HID++ `0x1990 Illumination` with
+/// the raw report as the fallback that reads nothing back.
+fn channel_label() -> &'static str {
+    "HID++ 0x1990 Illumination (set function) with raw report fallback"
+}
+
+/// Describe the semantic control being written, with the value it carries,
+/// for the plan control line.
+fn describe_command(command: LightCommand) -> String {
+    match command {
+        LightCommand::Power(enabled) => format!("power {}", if enabled { "on" } else { "off" }),
+        LightCommand::BrightnessPercent(percent) => format!("brightness {percent}%"),
+        LightCommand::BrightnessNative(lumens) => format!("brightness {lumens} lm"),
+        LightCommand::TemperatureKelvin(kelvin) => format!("temperature {kelvin} K"),
+    }
 }
 
 fn litra_model(device: &StandaloneDevice) -> Result<LitraModel> {
@@ -356,8 +524,8 @@ fn select<'a>(
 #[cfg(test)]
 mod tests {
     use super::{
-        BrightnessArgs, DetectArgs, DeviceArgs, LightCmd, LightCommand, TemperatureArgs,
-        brightness_command, describe_state, detect_line, select,
+        BrightnessArgs, ConfirmDeviceArgs, DetectArgs, DeviceArgs, LightCmd, LightCommand,
+        PlanControl, TemperatureArgs, brightness_command, describe_state, detect_line, select,
     };
     use crate::cmd::Command;
     use openlogi_core::device::{
@@ -527,11 +695,17 @@ mod tests {
         assert!(matches!(parse_light(&["list"]), Ok(Light(LightCmd::List))));
         assert!(matches!(
             parse_light(&["on"]),
-            Ok(Light(LightCmd::On(DeviceArgs { device: None })))
+            Ok(Light(LightCmd::On(ConfirmDeviceArgs {
+                device: DeviceArgs { device: None },
+                confirm: false,
+            })))
         ));
         assert!(matches!(
-            parse_light(&["off", "--device", "beam"]),
-            Ok(Light(LightCmd::Off(DeviceArgs { device: Some(_) })))
+            parse_light(&["off", "--device", "beam", "--confirm"]),
+            Ok(Light(LightCmd::Off(ConfirmDeviceArgs {
+                device: DeviceArgs { device: Some(_) },
+                confirm: true,
+            })))
         ));
         assert!(matches!(
             parse_light(&["status"]),
@@ -545,12 +719,94 @@ mod tests {
                 device: DeviceArgs {
                     device: Some(query),
                 },
+                confirm: false,
             })) => {
                 assert_eq!(kelvin, 4600);
                 assert_eq!(query, "glow");
             }
             other => panic!("expected Light, got {other:?}"),
         }
+    }
+
+    /// The `plan` subcommand parses each control of the write surface into a
+    /// plan; `--confirm` on a plan changes nothing — a plan never writes.
+    #[test]
+    fn light_plan_parses_each_control() {
+        use Command::Light;
+
+        assert!(matches!(
+            parse_light(&["plan", "on"]),
+            Ok(Light(LightCmd::Plan(PlanControl::On(ConfirmDeviceArgs {
+                device: DeviceArgs { device: None },
+                confirm: false,
+            }))))
+        ));
+        assert!(matches!(
+            parse_light(&["plan", "off", "--confirm"]),
+            Ok(Light(LightCmd::Plan(PlanControl::Off(ConfirmDeviceArgs {
+                device: DeviceArgs { device: None },
+                confirm: true,
+            }))))
+        ));
+        assert!(matches!(
+            parse_light(&["plan", "brightness", "--percent", "50", "--device", "glow"]),
+            Ok(Light(LightCmd::Plan(PlanControl::Brightness(
+                BrightnessArgs {
+                    percent: Some(50),
+                    lumens: None,
+                    device: DeviceArgs { device: Some(_) },
+                    confirm: false,
+                }
+            ))))
+        ));
+    }
+
+    /// The dry-run plan carries the exact report the driver would send: each
+    /// line of `plan_text` for the confirmed controls of Litra, and the
+    /// plan rejects what the encoder rejects. The report bytes are the same
+    /// ones `apply` writes, because the plan reads them from the driver's own
+    /// `encode_command` — one source for both.
+    #[test]
+    fn plan_text_shows_the_exact_report_a_confirmed_write_would_send() {
+        let glow = device("Litra Glow");
+        let model = super::litra_model(&glow).expect("the fixture is a Glow");
+        let caps = LightCapabilities {
+            power: true,
+            brightness: Some(
+                LightValueRange::new(20, 250, 1, LightValueUnit::Lumens).expect("valid"),
+            ),
+            temperature: Some(
+                LightValueRange::new(2700, 6500, 100, LightValueUnit::Kelvin).expect("valid"),
+            ),
+            color: false,
+            zones: false,
+        };
+
+        let on = super::plan_text(model, Some(caps), LightCommand::Power(true));
+        assert!(on[0].starts_with("Litra Glow:"), "{}", on[0]);
+        assert!(on.iter().any(|line| line.contains("0x1990")), "{on:?}");
+        // The raw report of a power-on: the fixed-width 20-byte Litra frame.
+        assert!(
+            on.iter()
+                .any(|line| line.contains("11 ff 04 1c 01") && line.contains("20 bytes")),
+            "{on:?}"
+        );
+
+        let temperature =
+            super::plan_text(model, Some(caps), LightCommand::TemperatureKelvin(4600));
+        assert!(
+            temperature
+                .iter()
+                .any(|line| line.contains("11 ff 04 9c 11 f8")),
+            "{temperature:?}"
+        );
+
+        // A value the driver rejects shows the rejection, never a plan.
+        let invalid = super::plan_text(model, Some(caps), LightCommand::TemperatureKelvin(2750));
+        assert!(
+            invalid.iter().any(|line| line.contains("rejected")),
+            "{invalid:?}"
+        );
     }
 
     /// Brightness accepts exactly one of the two scales: percent is bounded
@@ -598,8 +854,8 @@ mod tests {
         assert_eq!(super::parse_hex_u16("046d").unwrap(), 0x046d);
         assert_eq!(super::parse_hex_u16("51456").unwrap(), 51456);
         assert_eq!(super::parse_hex_u16("65535").unwrap(), 65535);
-        assert!(super::parse_hex_u16("0x10000").is_err());
-        assert!(super::parse_hex_u16("70000").is_err());
-        assert!(super::parse_hex_u16("zzzz").is_err());
+        super::parse_hex_u16("0x10000").unwrap_err();
+        super::parse_hex_u16("70000").unwrap_err();
+        super::parse_hex_u16("zzzz").unwrap_err();
     }
 }

@@ -70,11 +70,17 @@ gearport light status --device Glow
 :: Litra Beam: reached only through its raw report, which reads nothing back
 
 :: write: on/off, brightness in percent or lumens, temperature in Kelvin
-gearport light on --device Glow
-gearport light off --device Glow
-gearport light brightness --percent 40 --device Glow
-gearport light brightness --lumens 150 --device Glow
-gearport light temperature --kelvin 4600 --device Glow
+:: every write requires --confirm; without it the command prints a dry-run
+:: plan and touches nothing (the write path is not confirmed on live hardware)
+gearport light on --device Glow --confirm
+gearport light off --device Glow --confirm
+gearport light brightness --percent 40 --device Glow --confirm
+gearport light brightness --lumens 150 --device Glow --confirm
+gearport light temperature --kelvin 4600 --device Glow --confirm
+
+:: dry-run: the plan a confirmed write would carry, without writing
+gearport light plan on --device Glow
+gearport light describe temperature --kelvin 4600 --device Glow
 ```
 
 - `light list` prints the recognized standalone lights with their
@@ -91,7 +97,10 @@ gearport light temperature --kelvin 4600 --device Glow
 - `status`, `on`, `off`, `brightness`, `temperature` reach the light
   over HID++ `0x1990` with the raw report as fallback (`0xff`-report
   path). Reading back fails with "reached only through its raw report"
-  when the vendor channel answers nothing.
+  when the vendor channel answers nothing. `on`/`off`/`brightness`/
+  `temperature` require `--confirm`: without it they print the dry-run
+  plan and write nothing. `light plan <control>` (alias `describe`)
+  prints the same plan explicitly.
 - Dimensions are checked by the driver: `--percent` is 0–100 (parser),
   `--lumens` against the range the light reports, or the model's
   static range when only the raw report reaches it. Both scales at
