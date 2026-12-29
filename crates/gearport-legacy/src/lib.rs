@@ -39,6 +39,7 @@ mod encode;
 mod error;
 mod events;
 mod game_mode;
+pub mod legacy;
 mod led;
 pub mod live;
 mod mapping;
@@ -57,6 +58,10 @@ pub use encode::{
 };
 pub use error::LegacyError;
 pub use events::{Key3Event, Report3};
+pub use legacy::{
+    DeviceIdentity, Evidence, G600_COLLECTION, G600Frame, G600_FRAME_RULES, FrameRule,
+    LegacyDevice, detect, g602_receiver_registered, parse_g600_frame,
+};
 pub use game_mode::{GAME_MODE_REPORT_LEN, GameModeState, decode_game_mode};
 pub use led::{LedBits, MKeyState, decode_leds};
 pub use live::{G710LiveError, G710LiveFrame, G710LiveSnapshot, probe_g710_live};
