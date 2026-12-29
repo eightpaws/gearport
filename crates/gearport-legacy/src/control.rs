@@ -20,10 +20,20 @@
 //!   so the step verifies only through the host-side [`BacklightCache`] -
 //!   `NotTrusted`, never `Failed`;
 //! - the `0x0305` game-mode frame: the live keyboard answers the GET with
-//!   the 8-byte frame `05 .. 19 49 51 ff ff ff`, which the decoder now
-//!   decodes, so a read-back that matches the written state is
-//!   `Verified`; a read-back that does not decode stays a note, not a
-//!   failure - the write already went out.
+//!   8 bytes where the documented write frame is 7 (`hw-g710-live.md`);
+//!   [`crate::decode_game_mode`] accepts both forms, so a read-back that
+//!   decodes to the written state is `Verified (8 bytes)`. A read-back
+//!   that does not decode at all is still a note, never a failure: the
+//!   write already went out and the layout is capture-pending
+//!   (g710-usbpcap-plan.md, scenario F).
+//!
+//! The device-facing half of the session is the [`ControlChannel`] trait:
+//! one feature GET and one feature SET per id, no handle in sight. The
+//! Windows transport ([`imp`]) implements it over `async-hid`; the tests
+//! implement it over a mock channel, so the session logic - backup,
+//! read-back verification, rollback - is exercised without live devices.
+//! [`run_session`] is the session itself and is pure: unit-tested
+//! without hardware.
 //!
 //! Rollback restores the pre-state of every feature the session wrote:
 //! feature 9 falls back to the documented G1..G6 -> F1..F6 default when
@@ -47,7 +57,26 @@ use crate::led::LedBits;
 use crate::record::{
     FEATURE_ID_BACKLIGHT, FEATURE_ID_GKEY_MAPPING, FEATURE_ID_LEDS, REPORT_ID_GAME_MODE,
 };
-use crate::writer::{StepVerdict, WriteError, WriteIntent};
+use crate::writer::{StepVerdict, WriteError, WriteIntent, WritePlan};
+
+/// The device-facing half of a live control session: one feature GET and
+/// one feature SET per feature id, without any handle in sight.
+///
+/// The Windows transport ([`imp`]) implements it over `async-hid`; tests
+/// implement it over a mock channel, so [`run_session`] - the backup,
+/// read-back verification, and rollback logic - is exercised without
+/// live devices (g710-write-plan.md, sections 3-5).
+pub trait ControlChannel {
+    /// Read one feature report; `None` when the device answered nothing
+    /// or the GET failed (the `HID_QUIRK_NOGET` class of problem,
+    /// g710-write-plan.md, section 4). The payload excludes the
+    /// report/feature id.
+    fn read_feature(&mut self, id: u8) -> Option<Vec<u8>>;
+
+    /// Write one feature report: `id`, then `payload`. The error string
+    /// is reported in the session notes, never panicked on.
+    fn write_feature(&mut self, id: u8, payload: &[u8]) -> Result<(), String>;
+}
 
 /// The documented firmware-default G-key mapping: G1..G6 -> F1..F6
 /// (`g710-protocol.md`, section 4, `usagedata 0x003a..0x003f`). A
@@ -373,10 +402,10 @@ fn read_game_mode(id: u8, payload: &[u8]) -> Result<GameModeState, LegacyError> 
 /// Validate the read-back of one step against the payload written.
 /// Feature 6 and 9 trust the GET, so the read-back IS the latched
 /// payload. Feature 8's GET never verifies. The game-mode frame decodes
-/// through [`read_game_mode`]: the live keyboard's 8-byte answer
-/// (`hw-g710-live.md`) decodes and matches, so a read-back that
-/// equals the written state is `Verified`; a read-back that does not
-/// decode is a note, never a failure - the write already went out.
+/// through [`read_game_mode`], which accepts the documented 7-byte frame
+/// and the 8-byte form the live keyboard answers (`hw-g710-live.md`); a
+/// read-back matching neither is a note, never a failure: the write
+/// already went out.
 fn verify_readback(
     id: u8,
     payload: &[u8],
@@ -401,7 +430,7 @@ fn verify_readback(
             Err(e) => {
                 notes.push(format!(
                     "feature {id}: game-mode read-back did not decode ({e}); the \
-                     write already went out, the read-back is recorded as a note"
+                     frame matches neither documented length (7 or 8 bytes)"
                 ));
                 StepVerdict::NotTrusted
             }
@@ -416,6 +445,150 @@ fn verify_readback(
             }
         }
     }
+}
+
+/// Read the pre-state backup of the writable features through one
+/// [`ControlChannel`]: GET every id in [`PRE_STATE_IDS`], decode what
+/// answers, and turn every failed read into a note. Pure: unit-tested
+/// without hardware.
+pub(crate) fn read_pre_state(
+    device_name: &str,
+    channel: &mut dyn ControlChannel,
+) -> G710PreState {
+    let mut frames: Vec<(u8, Vec<u8>)> = Vec::new();
+    let mut read_notes: Vec<String> = Vec::new();
+    for &id in &PRE_STATE_IDS {
+        match channel.read_feature(id) {
+            Some(payload) => frames.push((id, payload)),
+            None => read_notes.push(format!("feature {id}: pre-state not read")),
+        }
+    }
+    let mut state = pre_state_from(device_name, &frames);
+    // Device-side notes first: they outrank the decode notes.
+    state.notes.splice(0..0, read_notes);
+    state
+}
+
+/// Run one live control session against any [`ControlChannel`]: back up
+/// the pre-state, write the plan, verify every trusted read-back, and
+/// roll back on a mismatch. A failed read-back never panics: it restores
+/// the pre-state and reports.
+///
+/// `device_name` is reported in the session; `intents` is the plan,
+/// encoded and round-trip verified before the first frame goes out. The
+/// function is pure with respect to the channel: it issues only reads
+/// and writes through it, and the tests drive it with a mock
+/// (g710-write-plan.md, sections 3-5).
+///
+/// # Errors
+///
+/// [`G710ControlError::Plan`] when the plan refuses the intentions
+/// before any frame goes out.
+pub fn run_session(
+    device_name: &str,
+    intents: &[WriteIntent],
+    channel: &mut dyn ControlChannel,
+) -> Result<LiveWriteReport, G710ControlError> {
+    // The plan is built and round-trip verified before the first frame
+    // goes out: a refused plan leaves the device untouched
+    // (g710-write-plan.md, section 3.4).
+    let plan = WritePlan::new(intents)?;
+
+    // Pre-state backup: every writable feature read before the first
+    // write. A frame that fails to read is a note, never a failure.
+    let pre_state = read_pre_state(device_name, channel);
+
+    let mut cache = BacklightCache::new();
+    let mut steps: Vec<LiveStep> = Vec::new();
+    let mut written: Vec<(u8, Vec<u8>)> = Vec::new();
+    let mut rollback: Vec<LiveStep> = Vec::new();
+    let mut notes: Vec<String> = Vec::new();
+    let mut rolled_back = false;
+
+    for step in plan.steps() {
+        let id = step.id();
+        let payload = step.payload().to_vec();
+        if let Err(e) = channel.write_feature(id, &payload) {
+            // The write itself failed: nothing latched at this
+            // feature. Earlier written features still roll back if
+            // the session broke, so report and break.
+            steps.push(LiveStep {
+                id,
+                payload,
+                verdict: StepVerdict::Failed,
+                readback: Vec::new(),
+            });
+            notes.push(format!("feature {id}: the write failed: {e}"));
+            rolled_back = true;
+            break;
+        }
+        written.push((id, payload.clone()));
+        if id == FEATURE_ID_BACKLIGHT {
+            // Feature 8 never verifies through its GET: the host
+            // cache is the authority (g710-write-plan.md, sections
+            // 1.6 and 4.3).
+            cache.record_set(payload[0]);
+            steps.push(LiveStep {
+                id,
+                payload,
+                verdict: StepVerdict::NotTrusted,
+                readback: Vec::new(),
+            });
+            continue;
+        }
+        let readback = channel.read_feature(id).unwrap_or_default();
+        let verdict = verify_readback(id, &payload, &readback, &mut notes);
+        steps.push(LiveStep {
+            id,
+            payload,
+            verdict,
+            readback,
+        });
+        if verdict == StepVerdict::Failed {
+            // A trusted read-back disagrees: the session stops, it
+            // never retries (g710-write-plan.md, sections 3.6, 5).
+            notes.push(format!(
+                "feature {id}: read-back disagrees with the write; rolling back"
+            ));
+            rolled_back = true;
+            break;
+        }
+    }
+
+    if rolled_back {
+        let (restored, mut restore_notes) = rollback_plan(&pre_state, &written);
+        for (id, payload) in restored {
+            let verdict = match channel.write_feature(id, &payload) {
+                Ok(()) => {
+                    if id == FEATURE_ID_BACKLIGHT {
+                        cache.record_set(payload[0]);
+                    }
+                    StepVerdict::Verified
+                }
+                Err(e) => {
+                    notes.push(format!("feature {id}: rollback write failed: {e}"));
+                    StepVerdict::Failed
+                }
+            };
+            rollback.push(LiveStep {
+                id,
+                payload,
+                verdict,
+                readback: Vec::new(),
+            });
+        }
+        notes.append(&mut restore_notes);
+    }
+
+    Ok(LiveWriteReport {
+        device_name: device_name.to_owned(),
+        pre_state,
+        steps,
+        rolled_back,
+        rollback,
+        cache,
+        notes,
+    })
 }
 
 /// The feature ids the pre-state read asks for, in read order.
@@ -484,17 +657,17 @@ pub fn backup_live() -> Result<G710PreState, G710ControlError> {
 }
 
 /// The Windows implementation: enumeration and feature GET/SET through
-/// `async-hid`, which owns the HID handle. No FFI in this crate.
+/// `async-hid`, which owns the HID handle. No FFI in this crate. The
+/// session logic itself is [`run_session`], shared with the mock-channel
+/// tests; the imp only adapts the async-hid transport to
+/// [`ControlChannel`].
 #[cfg(target_os = "windows")]
 mod imp {
     use super::{
-        G710ControlError, G710PreState, LiveStep, LiveWriteReport, PRE_STATE_IDS, pre_state_from,
-        rollback_plan, verify_readback, write_buffer,
+        ControlChannel, G710ControlError, G710PreState, LiveWriteReport, read_pre_state,
+        run_session, write_buffer,
     };
-    use crate::{
-        BacklightCache, FEATURE_ID_BACKLIGHT, LOGITECH_VENDOR_ID, PRODUCT_ID, StepVerdict,
-        USAGE_PAGE, WriteIntent, WritePlan,
-    };
+    use crate::{LOGITECH_VENDOR_ID, PRODUCT_ID, USAGE_PAGE, WriteIntent};
     use async_hid::{AsyncHidFeatureHandle, DeviceFeatureHandle, HidBackend};
     use futures_lite::{future, stream::StreamExt};
 
@@ -507,17 +680,49 @@ mod imp {
         // Single-threaded: a park-based executor drives the futures, the
         // Windows backend waits on a thread-pool wait, no async runtime
         // in this crate.
-        future::block_on(run(intents))
+        let (name, mut channel) = future::block_on(open_channel())?;
+        run_session(&name, intents, &mut channel)
     }
 
     pub(super) fn backup() -> Result<G710PreState, G710ControlError> {
-        future::block_on(run_backup())
+        let (name, mut channel) = future::block_on(open_channel())?;
+        Ok(read_pre_state(&name, &mut channel))
+    }
+
+    /// The async-hid transport behind [`ControlChannel`]: GET and SET for
+    /// the whole session on one feature handle; it closes on drop.
+    struct HidChannel {
+        handle: DeviceFeatureHandle,
+    }
+
+    impl ControlChannel for HidChannel {
+        fn read_feature(&mut self, id: u8) -> Option<Vec<u8>> {
+            // GET one feature; the payload is what the GET answered after
+            // the request id, `None` when the device answered nothing or
+            // the call failed. A failed GET is a report, never a panic (the
+            // `HID_QUIRK_NOGET` class, g710-write-plan.md section 4).
+            let mut buf = vec![0u8; FEATURE_BUF];
+            buf[0] = id;
+            match future::block_on(self.handle.read_feature_report(&mut buf)) {
+                Ok(0) | Err(_) => None,
+                Ok(n) => Some(buf[1..n.min(buf.len())].to_vec()),
+            }
+        }
+
+        fn write_feature(&mut self, id: u8, payload: &[u8]) -> Result<(), String> {
+            // The game-mode frame is self-framing (its payload starts with
+            // its own `0x05`), so it goes out as-is; every other feature
+            // carries the id byte first (`write_buffer`).
+            let buffer = write_buffer(id, payload);
+            future::block_on(self.handle.write_feature_report(&buffer))
+                .map_err(|e| format!("{e:?}"))
+        }
     }
 
     /// Open the G710+ second USB interface and its feature handle. The
     /// handle answers GET and SET for the whole session; it closes on
     /// drop.
-    async fn open_device() -> Result<(String, DeviceFeatureHandle), G710ControlError> {
+    async fn open_channel() -> Result<(String, HidChannel), G710ControlError> {
         let backend = HidBackend::default();
         let mut devices = Vec::new();
         let mut stream = match backend.enumerate().await {
@@ -542,145 +747,7 @@ mod imp {
             Ok(h) => h,
             Err(e) => return Err(G710ControlError::Open(format!("{e:?}"))),
         };
-        Ok((name, handle))
-    }
-
-    /// GET one feature; the payload is what the GET answered after the
-    /// request id, `None` when the device answered nothing or the call
-    /// failed. A failed GET is a report, never a panic (the
-    /// `HID_QUIRK_NOGET` class, g710-write-plan.md section 4).
-    async fn read_feature(handle: &mut DeviceFeatureHandle, id: u8) -> Option<Vec<u8>> {
-        let mut buf = vec![0u8; FEATURE_BUF];
-        buf[0] = id;
-        match handle.read_feature_report(&mut buf).await {
-            Ok(0) | Err(_) => None,
-            Ok(n) => Some(buf[1..n.min(buf.len())].to_vec()),
-        }
-    }
-
-    /// Read the pre-state of the writable features, with the read
-    /// failures collected as notes.
-    async fn read_pre_state(name: &str, handle: &mut DeviceFeatureHandle) -> G710PreState {
-        let mut frames: Vec<(u8, Vec<u8>)> = Vec::new();
-        let mut read_notes: Vec<String> = Vec::new();
-        for &id in &PRE_STATE_IDS {
-            match read_feature(handle, id).await {
-                Some(payload) => frames.push((id, payload)),
-                None => read_notes.push(format!("feature {id}: pre-state not read")),
-            }
-        }
-        let mut state = pre_state_from(name, &frames);
-        // Device-side notes first: they outrank the decode notes.
-        state.notes.splice(0..0, read_notes);
-        state
-    }
-
-    async fn run_backup() -> Result<G710PreState, G710ControlError> {
-        let (name, mut handle) = open_device().await?;
-        Ok(read_pre_state(&name, &mut handle).await)
-    }
-
-    async fn run(intents: &[WriteIntent]) -> Result<LiveWriteReport, G710ControlError> {
-        // The plan is built and round-trip verified before the device is
-        // opened: a refused plan leaves the device untouched
-        // (g710-write-plan.md, section 3.4).
-        let plan = WritePlan::new(intents)?;
-        let (name, mut handle) = open_device().await?;
-        let pre_state = read_pre_state(&name, &mut handle).await;
-
-        let mut cache = BacklightCache::new();
-        let mut steps: Vec<LiveStep> = Vec::new();
-        let mut written: Vec<(u8, Vec<u8>)> = Vec::new();
-        let mut rollback: Vec<LiveStep> = Vec::new();
-        let mut notes: Vec<String> = Vec::new();
-        let mut rolled_back = false;
-
-        for step in plan.steps() {
-            let id = step.id();
-            let payload = step.payload().to_vec();
-            let buffer = write_buffer(id, &payload);
-            if let Err(e) = handle.write_feature_report(&buffer).await {
-                // The write itself failed: nothing latched at this
-                // feature. Earlier written features still roll back if
-                // the session broke, so report and break.
-                steps.push(LiveStep {
-                    id,
-                    payload,
-                    verdict: StepVerdict::Failed,
-                    readback: Vec::new(),
-                });
-                notes.push(format!("feature {id}: the write failed: {e:?}"));
-                rolled_back = true;
-                break;
-            }
-            written.push((id, payload.clone()));
-            if id == FEATURE_ID_BACKLIGHT {
-                // Feature 8 never verifies through its GET: the host
-                // cache is the authority (g710-write-plan.md, sections
-                // 1.6 and 4.3).
-                cache.record_set(payload[0]);
-                steps.push(LiveStep {
-                    id,
-                    payload,
-                    verdict: StepVerdict::NotTrusted,
-                    readback: Vec::new(),
-                });
-                continue;
-            }
-            let readback = read_feature(&mut handle, id).await.unwrap_or_default();
-            let verdict = verify_readback(id, &payload, &readback, &mut notes);
-            steps.push(LiveStep {
-                id,
-                payload,
-                verdict,
-                readback,
-            });
-            if verdict == StepVerdict::Failed {
-                // A trusted read-back disagrees: the session stops, it
-                // never retries (g710-write-plan.md, sections 3.6, 5).
-                notes.push(format!(
-                    "feature {id}: read-back disagrees with the write; rolling back"
-                ));
-                rolled_back = true;
-                break;
-            }
-        }
-
-        if rolled_back {
-            let (restored, mut restore_notes) = rollback_plan(&pre_state, &written);
-            for (id, payload) in restored {
-                let buffer = write_buffer(id, &payload);
-                let verdict = match handle.write_feature_report(&buffer).await {
-                    Ok(()) => {
-                        if id == FEATURE_ID_BACKLIGHT {
-                            cache.record_set(payload[0]);
-                        }
-                        StepVerdict::Verified
-                    }
-                    Err(e) => {
-                        notes.push(format!("feature {id}: rollback write failed: {e:?}"));
-                        StepVerdict::Failed
-                    }
-                };
-                rollback.push(LiveStep {
-                    id,
-                    payload,
-                    verdict,
-                    readback: Vec::new(),
-                });
-            }
-            notes.append(&mut restore_notes);
-        }
-
-        Ok(LiveWriteReport {
-            device_name: name,
-            pre_state,
-            steps,
-            rolled_back,
-            rollback,
-            cache,
-            notes,
-        })
+        Ok((name, HidChannel { handle }))
     }
 }
 
@@ -705,7 +772,8 @@ mod tests {
     use crate::encode::encode_game_mode;
     use crate::led::decode_leds;
     use crate::mapping::decode_gkey_mapping;
-    use crate::writer::{PlannedStep, WriteIntent, WritePlan};
+    use crate::writer::{PlannedStep, WriteError, WriteIntent, WritePlan};
+    use std::collections::{BTreeMap, BTreeSet};
 
     fn default_table() -> Vec<crate::mapping::GKeyMapping> {
         decode_gkey_mapping(&[
@@ -764,19 +832,34 @@ mod tests {
     fn the_game_frame_read_back_decodes_the_written_state() {
         let mut notes = Vec::new();
         let frame = encode_game_mode(GameModeState::On).to_vec();
-        // The live keyboard's 8-byte answer decodes and matches the
-        // written state - Verified (hw-g710-live.md).
+        // A 7-byte answer decodes and matches the written state.
         assert_eq!(
             verify_readback(REPORT_ID_GAME_MODE, &frame, &frame, &mut notes),
             StepVerdict::Verified
         );
-        assert!(notes.is_empty());
-        // A read-back that does not decode is a note, never a
-        // failure - the write already went out.
-        let mut wrong = frame.clone();
-        wrong[4] = 0x00;
+        // The live keyboard's 8-byte answer decodes too (the trailing
+        // `0xff`, K900/g710 row 7, hw-g710-live.md): the state byte is
+        // what verifies.
+        let mut long = frame.clone();
+        long.push(0xff);
         assert_eq!(
-            verify_readback(REPORT_ID_GAME_MODE, &frame, &wrong, &mut notes),
+            verify_readback(REPORT_ID_GAME_MODE, &frame, &long, &mut notes),
+            StepVerdict::Verified
+        );
+        assert!(notes.is_empty(), "a decoded 8-byte answer is trusted: {notes:?}");
+        // A read-back matching neither documented length, or carrying a
+        // wrong state, is a note, never a failure - the write already
+        // went out.
+        let mut broken = long.clone();
+        broken[4] = 0x00;
+        assert_eq!(
+            verify_readback(REPORT_ID_GAME_MODE, &frame, &broken, &mut notes),
+            StepVerdict::NotTrusted
+        );
+        let mut wrong_state = frame.clone();
+        wrong_state[1] = 0x00;
+        assert_eq!(
+            verify_readback(REPORT_ID_GAME_MODE, &frame, &wrong_state, &mut notes),
             StepVerdict::NotTrusted
         );
         assert!(!notes.is_empty());
@@ -917,5 +1000,303 @@ mod tests {
                 REPORT_ID_GAME_MODE
             ]
         );
+    }
+
+    /// A mock [`ControlChannel`]: latched features answer their GET,
+    /// primed ones answer a stale payload once the feature was written
+    /// (the NVRAM-loss class, g710-write-plan.md section 5), and every
+    /// write is recorded in order. The in-memory stand-in the session
+    /// tests run against - no hardware, no handles.
+    struct MockChannel {
+        latched: BTreeMap<u8, Vec<u8>>,
+        primed: BTreeMap<u8, Vec<u8>>,
+        written: BTreeSet<u8>,
+        blind: bool,
+        writes: Vec<(u8, Vec<u8>)>,
+    }
+
+    impl MockChannel {
+        fn new() -> Self {
+            Self {
+                latched: BTreeMap::new(),
+                primed: BTreeMap::new(),
+                written: BTreeSet::new(),
+                blind: false,
+                writes: Vec::new(),
+            }
+        }
+
+        /// A device whose GETs never answer: every read is None.
+        fn blind() -> Self {
+            Self {
+                blind: true,
+                ..Self::new()
+            }
+        }
+
+        fn latch(mut self, id: u8, payload: Vec<u8>) -> Self {
+            self.latched.insert(id, payload);
+            self
+        }
+
+        fn primed(mut self, id: u8, response: Vec<u8>) -> Self {
+            self.primed.insert(id, response);
+            self
+        }
+    }
+
+    impl ControlChannel for MockChannel {
+        fn read_feature(&mut self, id: u8) -> Option<Vec<u8>> {
+            if self.blind {
+                return None;
+            }
+            // A stale primed response only takes over once the session
+            // wrote the feature: before that the GET answers the latch,
+            // after it the device "loses" the write in its GET.
+            if self.primed.contains_key(&id) && self.written.contains(&id) {
+                return self.primed.get(&id).cloned();
+            }
+            self.latched.get(&id).cloned()
+        }
+
+        fn write_feature(&mut self, id: u8, payload: &[u8]) -> Result<(), String> {
+            self.writes.push((id, payload.to_vec()));
+            self.written.insert(id);
+            self.latched.insert(id, payload.to_vec());
+            Ok(())
+        }
+    }
+
+    /// The pre-state features every healthy mock answers with: LED
+    /// `0x30`, firmware-default backlight, the documented mapping, and
+    /// the live keyboard's 8-byte game-mode frame.
+    fn seeded() -> MockChannel {
+        MockChannel::new()
+            .latch(FEATURE_ID_LEDS, vec![0x30])
+            .latch(FEATURE_ID_BACKLIGHT, vec![0x00])
+            .latch(FEATURE_ID_GKEY_MAPPING, default_payload())
+            .latch(
+                REPORT_ID_GAME_MODE,
+                vec![0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff, 0xff],
+            )
+            // The live keyboard answers the game-mode GET with the
+            // 8-byte frame whatever the last write was
+            // (hw-g710-live.md).
+            .primed(
+                REPORT_ID_GAME_MODE,
+                vec![0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff, 0xff],
+            )
+    }
+
+    #[test]
+    fn the_session_writes_every_intent_and_verifies_the_trusted_features() {
+        // A full session: remap, LEDs, backlight, game mode. The
+        // trusted features verify through their read-back; feature 8
+        // goes through the host cache; the 8-byte game-frame read-back
+        // decodes and verifies. The write order follows
+        // session_rank (g710-write-plan.md section 3): mapping,
+        // backlight, LEDs, game mode.
+        let mut channel = seeded();
+        let report = run_session(
+            "Mock G710",
+            &[
+                WriteIntent::Remap(default_table()),
+                WriteIntent::Leds(decode_leds(&[0x20]).expect("nibble")),
+                WriteIntent::Backlight(0x06),
+                WriteIntent::GameMode(GameModeState::On),
+            ],
+            &mut channel,
+        )
+        .expect("the session runs");
+
+        assert!(!report.rolled_back, "notes: {:?}", report.notes);
+        let ids: Vec<u8> = channel.writes.iter().map(|(id, _)| *id).collect();
+        assert_eq!(
+            ids,
+            vec![
+                FEATURE_ID_GKEY_MAPPING,
+                FEATURE_ID_BACKLIGHT,
+                FEATURE_ID_LEDS,
+                REPORT_ID_GAME_MODE
+            ]
+        );
+        let verdicts: Vec<(u8, StepVerdict)> = report
+            .steps
+            .iter()
+            .map(|s| (s.id, s.verdict))
+            .collect();
+        assert_eq!(
+            verdicts,
+            vec![
+                (FEATURE_ID_GKEY_MAPPING, StepVerdict::Verified),
+                (FEATURE_ID_BACKLIGHT, StepVerdict::NotTrusted),
+                (FEATURE_ID_LEDS, StepVerdict::Verified),
+                (REPORT_ID_GAME_MODE, StepVerdict::Verified),
+            ]
+        );
+        // Feature 8 verifies only through the cache.
+        assert_eq!(report.cache.brightness(), 0x06);
+        assert!(report.cache.set_seen());
+        // The game-frame read-back is the primed 8-byte answer, and it
+        // decodes to the written state.
+        let game = report
+            .steps
+            .iter()
+            .find(|s| s.id == REPORT_ID_GAME_MODE)
+            .expect("the game step");
+        assert_eq!(game.readback, vec![0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff, 0xff]);
+        // The pre-state backup carried every readable feature.
+        assert_eq!(report.pre_state.leds, Some(vec![0x30]));
+        assert_eq!(report.pre_state.backlight, Some(0x00));
+        assert_eq!(report.pre_state.mapping, Some(default_payload()));
+        assert_eq!(report.pre_state.game_mode, Some(GameModeState::On));
+        assert!(report.pre_state.notes.is_empty());
+    }
+
+    #[test]
+    fn a_stale_readback_rolls_the_session_back_in_reverse_write_order() {
+        // The mapping writes and verifies; the LED write latches, but
+        // the GET answers the stale payload (the NVRAM-loss class,
+        // hw-g710-write.md item 7): the session stops, rolls back both
+        // written features in reverse of the write order, and restores
+        // the pre-state.
+        let stale = vec![0x20];
+        let mut channel = seeded().primed(FEATURE_ID_LEDS, stale);
+        let report = run_session(
+            "Mock G710",
+            &[
+                WriteIntent::Remap(default_table()),
+                WriteIntent::Leds(decode_leds(&[0x30]).expect("nibble")),
+            ],
+            &mut channel,
+        )
+        .expect("the session reports, never panics");
+
+        assert!(report.rolled_back);
+        // The mapping step ran first and verified; the LED step
+        // mismatched and failed.
+        assert_eq!(report.steps[0].id, FEATURE_ID_GKEY_MAPPING);
+        assert_eq!(report.steps[0].verdict, StepVerdict::Verified);
+        assert_eq!(report.steps[1].id, FEATURE_ID_LEDS);
+        assert_eq!(report.steps[1].verdict, StepVerdict::Failed);
+        // Rollback restores the pre-state, reverse of the write order:
+        // LEDs first (the last written), then the mapping.
+        assert_eq!(
+            report.rollback,
+            vec![
+                LiveStep {
+                    id: FEATURE_ID_LEDS,
+                    payload: vec![0x30],
+                    verdict: StepVerdict::Verified,
+                    readback: Vec::new(),
+                },
+                LiveStep {
+                    id: FEATURE_ID_GKEY_MAPPING,
+                    payload: default_payload(),
+                    verdict: StepVerdict::Verified,
+                    readback: Vec::new(),
+                },
+            ]
+        );
+        // The mock device holds the restored state.
+        assert_eq!(channel.latched[&FEATURE_ID_LEDS], vec![0x30]);
+        assert_eq!(channel.latched[&FEATURE_ID_GKEY_MAPPING], default_payload());
+        // No retry: the write log shows one write per feature plus the
+        // rollback, nothing repeated.
+        assert_eq!(channel.writes.len(), 4, "writes: {:?}", channel.writes);
+    }
+
+    #[test]
+    fn a_failed_write_rolls_back_the_features_already_written() {
+        // Feature 8 latches, then feature 6 fails at the device: the
+        // session must roll the backlight back through the cache and
+        // the pre-state.
+        struct FailingChannel {
+            inner: MockChannel,
+            fail_ids: Vec<u8>,
+        }
+        impl ControlChannel for FailingChannel {
+            fn read_feature(&mut self, id: u8) -> Option<Vec<u8>> {
+                self.inner.read_feature(id)
+            }
+            fn write_feature(&mut self, id: u8, payload: &[u8]) -> Result<(), String> {
+                if self.fail_ids.contains(&id) {
+                    return Err("device refused the write".to_owned());
+                }
+                self.inner.write_feature(id, payload)
+            }
+        }
+        let mut channel = FailingChannel {
+            inner: seeded(),
+            fail_ids: vec![FEATURE_ID_LEDS],
+        };
+        let report = run_session(
+            "Mock G710",
+            &[
+                WriteIntent::Backlight(0x06),
+                WriteIntent::Leds(decode_leds(&[0x20]).expect("nibble")),
+            ],
+            &mut channel,
+        )
+        .expect("the session reports, never panics");
+
+        assert!(report.rolled_back);
+        assert_eq!(report.steps[0].verdict, StepVerdict::NotTrusted);
+        assert_eq!(report.steps[1].id, FEATURE_ID_LEDS);
+        assert_eq!(report.steps[1].verdict, StepVerdict::Failed);
+        // Only feature 8 was written; the rollback restores it from
+        // its pre-state byte, through the cache (the GET never
+        // verifies there).
+        assert_eq!(report.rollback.len(), 1);
+        assert_eq!(report.rollback[0].id, FEATURE_ID_BACKLIGHT);
+        assert_eq!(report.rollback[0].payload, vec![0x00]);
+        assert_eq!(report.cache.brightness(), 0x00);
+        assert!(report.cache.set_seen());
+    }
+
+    #[test]
+    fn an_unreadable_pre_state_rolls_back_to_the_documented_defaults() {
+        // A device whose GETs never answer: the mapping write fails its
+        // read-back, and the rollback restores the documented
+        // G1..G6 -> F1..F6 default with a note.
+        let mut channel = MockChannel::blind();
+        let report = run_session(
+            "Mock G710",
+            &[WriteIntent::Remap(default_table())],
+            &mut channel,
+        )
+        .expect("the session reports, never panics");
+
+        assert!(report.rolled_back);
+        assert_eq!(report.rollback.len(), 1);
+        assert_eq!(report.rollback[0].id, FEATURE_ID_GKEY_MAPPING);
+        assert_eq!(report.rollback[0].payload, DEFAULT_REMAP_PAYLOAD.to_vec());
+        assert!(
+            report
+                .notes
+                .iter()
+                .any(|n| n.contains("pre-state was not read")),
+            "notes: {:?}",
+            report.notes
+        );
+    }
+
+    #[test]
+    fn a_refused_plan_never_reaches_the_channel() {
+        // An empty session leaves the device untouched: the refusal
+        // happens before the first frame (g710-write-plan.md,
+        // section 3.4).
+        struct SilentChannel;
+        impl ControlChannel for SilentChannel {
+            fn read_feature(&mut self, _id: u8) -> Option<Vec<u8>> {
+                panic!("a refused plan must not read")
+            }
+            fn write_feature(&mut self, _id: u8, _payload: &[u8]) -> Result<(), String> {
+                panic!("a refused plan must not write")
+            }
+        }
+        let error = run_session("Mock G710", &[], &mut SilentChannel)
+            .expect_err("an empty plan is refused");
+        assert!(matches!(error, G710ControlError::Plan(WriteError::EmptyPlan)));
     }
 }
