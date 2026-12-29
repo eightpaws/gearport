@@ -59,11 +59,12 @@ use openlogi_ipc::{
     AgentResponse, AgentSnapshot, AgentStatus, BacklightObservation, ChosenLight, ClientKind,
     ConfigReloadError, FlowEdgeOff, FlowIdentity, FlowLinkState, FlowPairTarget,
     FlowPairingCommandError, FlowPairingFailure, FlowPairingPeer, FlowPairingPhase, FlowPeerStatus,
-    FlowPlatform, FlowStatus, ForegroundApps, FoundDevice, Identity, InventoryHealth,
-    LockKeyChange, LockKeyObservation, MigrateRequest, MigrateResponse, MigrateSource,
-    MonitorEvent, Notice, NoticeKind, NoticeObservation, Observation, ObservedLight,
-    PROTOCOL_VERSION, PairingCommandError, PairingFailure, PairingPhase, PairingUpdate,
-    RingObservation, SavedConfig, SavedConfigVerdict, SecureInput, VirtualKeyboardStatus,
+    FlowPlatform, FlowStatus, ForegroundApps, FoundDevice, G710CommandError, G710Request,
+    G710Response, Identity, InventoryHealth, LockKeyChange, LockKeyObservation, MigrateRequest,
+    MigrateResponse, MigrateSource, MonitorEvent, Notice, NoticeKind, NoticeObservation,
+    Observation, ObservedLight, PROTOCOL_VERSION, PairingCommandError, PairingFailure,
+    PairingPhase, PairingUpdate, RingObservation, SavedConfig, SavedConfigVerdict, SecureInput,
+    VirtualKeyboardStatus,
 };
 use succession::{Compat, Run};
 
@@ -119,7 +120,7 @@ fn representative_smartshift_status() -> SmartShiftStatus {
 /// unreleased version and leave this pin alone (`crates/openlogi-ipc/AGENTS.md`).
 #[test]
 fn protocol_version_is_pinned() {
-    assert_eq!(PROTOCOL_VERSION, 48);
+    assert_eq!(PROTOCOL_VERSION, 49);
 }
 
 #[test]
@@ -1626,5 +1627,144 @@ fn migrate_requests_and_responses() {
             error: None,
         }),
         "3a0100027b7d00",
+    );
+}
+
+/// The G710+ requests and responses: the vendor raw-HID channel the G710+
+/// answers (it speaks no HID++). `run_g710` is the last `Agent` method, so
+/// it encodes as the 0x3b request/response variant; the request enum's
+/// variant order, the confirmation byte, and the typed refusal reason are
+/// wire format.
+#[test]
+fn g710_requests_and_responses() {
+    // The reads are bare variant bytes; the writes carry their payload,
+    // then the confirmation byte.
+    assert_wire(&G710Request::Status, "00");
+    assert_wire(&G710Request::Backup, "01");
+    assert_wire(
+        &G710Request::Leds {
+            bits: 0x02,
+            confirm: true,
+        },
+        "020201",
+    );
+    assert_wire(
+        &G710Request::Backlight {
+            brightness: 0x64,
+            confirm: false,
+        },
+        "036400",
+    );
+    assert_wire(
+        &G710Request::GameMode {
+            on: true,
+            confirm: true,
+        },
+        "040101",
+    );
+    assert_wire(
+        &G710Request::Profile {
+            layer: 2,
+            confirm: false,
+        },
+        "050200",
+    );
+    assert_wire(
+        &G710Request::Remap {
+            usages: vec![0x003a, 0x0065],
+            confirm: true,
+        },
+        "06023a6501",
+    );
+}
+
+/// The response half of the G710+ wire: the verdict byte, the versioned
+/// JSON report, and the typed refusal; then `run_g710`'s position at the
+/// end of the `Agent` request/response enums.
+#[test]
+fn g710_responses_and_position() {
+    // The response pairs the verdict with the versioned JSON report and
+    // the typed refusal reason.
+    assert_wire(
+        &G710Response {
+            ok: true,
+            json: "{}".into(),
+            error: None,
+        },
+        "01027b7d00",
+    );
+    assert_wire(
+        &G710Response {
+            ok: false,
+            json: String::new(),
+            error: Some(G710CommandError::ConfirmationRequired),
+        },
+        "00000100",
+    );
+    assert_wire(
+        &G710Response {
+            ok: false,
+            json: String::new(),
+            error: Some(G710CommandError::Device {
+                message: "absent".into(),
+            }),
+        },
+        "0000010106616273656e74",
+    );
+    assert_wire(
+        &G710Response {
+            ok: false,
+            json: String::new(),
+            error: Some(G710CommandError::Unsupported),
+        },
+        "00000102",
+    );
+    assert_wire(
+        &G710Response {
+            ok: false,
+            json: String::new(),
+            error: Some(G710CommandError::Encoding {
+                message: "bad table".into(),
+            }),
+        },
+        "0000010309626164207461626c65",
+    );
+    assert_wire(
+        &G710Response {
+            ok: false,
+            json: String::new(),
+            error: Some(G710CommandError::Write {
+                message: "fail".into(),
+            }),
+        },
+        "00000104046661696c",
+    );
+
+    // `run_g710` is the last `Agent` method, so it sits at the end of the
+    // request/response enums; the payload is the `G710Request`/`G710Response` above.
+    assert_wire(
+        &AgentRequest::RunG710 {
+            request: G710Request::Leds {
+                bits: 0x02,
+                confirm: true,
+            },
+        },
+        "3b020201",
+    );
+    assert_wire(
+        &AgentResponse::RunG710(G710Response {
+            ok: true,
+            json: "{}".into(),
+            error: None,
+        }),
+        "3b01027b7d00",
+    );
+    assert_wire(
+        &AgentResponse::RunG710(G710Response {
+            ok: false,
+            json: String::new(),
+            error: Some(G710CommandError::ConfirmationRequired),
+        }),
+        "3b00000100",
     );
 }

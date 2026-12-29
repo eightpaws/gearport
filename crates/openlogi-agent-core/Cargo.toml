@@ -14,6 +14,7 @@ publish = false
 axwatch = { workspace = true }
 openlogi-core = { path = "../openlogi-core", features = ["worker"] }
 openlogi-flow = { path = "../openlogi-flow" }
+gearport-legacy = { path = "../gearport-legacy" }
 gearport-migrate = { path = "../gearport-migrate" }
 serde_json = { workspace = true }
 openlogi-inject = { path = "../openlogi-inject" }

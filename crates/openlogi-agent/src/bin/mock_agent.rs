@@ -75,10 +75,11 @@ use openlogi_ipc::transport;
 use openlogi_ipc::{
     ActionRingCommandError, ActionRingInvocation, Agent, AgentSnapshot, AgentStatus,
     BacklightObservation, ClientKind, ConfigReloadError, FlowIdentity, FlowPairTarget,
-    FlowPairingCommandError, ForegroundApps, FoundDevice, Generation, Identity, InventoryHealth,
-    LockKeyChange, LockKeyObservation, MigrateRequest, MigrateResponse, MonitorEvent, NoticeKind,
-    NoticeObservation, OBSERVE_HOLD, Observation, PROTOCOL_VERSION, PairingCommandError,
-    PairingFailure, PairingPhase, PairingUpdate, RingObservation, SavedConfig, SavedConfigVerdict,
+    FlowPairingCommandError, ForegroundApps, FoundDevice, G710Request, G710Response, Generation,
+    Identity, InventoryHealth, LockKeyChange, LockKeyObservation, MigrateRequest, MigrateResponse,
+    MonitorEvent, NoticeKind, NoticeObservation, OBSERVE_HOLD, Observation, PROTOCOL_VERSION,
+    PairingCommandError, PairingFailure, PairingPhase, PairingUpdate, RingObservation, SavedConfig,
+    SavedConfigVerdict,
 };
 use succession::Compat;
 use tarpc::context::Context;
@@ -1606,6 +1607,14 @@ impl Agent for MockAgent {
 
     async fn run_migrate(self, _: Context, request: MigrateRequest) -> MigrateResponse {
         openlogi_agent_core::migrate::execute(request)
+    }
+
+    async fn run_g710(self, _: Context, request: G710Request) -> G710Response {
+        // The mock runs the same handler the production server does: the
+        // confirmation gate and the intent encoding are real logic, and
+        // the live session answers the platform's truth (a G710+ is never
+        // scripted in the fixture).
+        openlogi_agent_core::g710::execute(request)
     }
 }
 
