@@ -14,7 +14,8 @@ over the same crate. 0.2 additions and changes, verified against
 `docs/reports/acceptance-0.2.md`):
 
 - `gearport guard status|apply|rollback` - anti-autoinstall registry
-  policies (WP14/WP20). Dry-run by default: `apply` writes to `HKLM\...`
+  policies (WP14/WP20). `status` is read-only, with no `--dry-run`
+  flag. `apply` is dry-run by default: it writes to `HKLM\...`
   only with `--confirm`; `rollback` restores from the JSON journal
   (default `%PROGRAMDATA%\Gearport\guard-journal.json`) and also needs
   `--confirm`. `--deny HWID` blocks vendor devices; `0x046d` (Logitech
@@ -23,12 +24,15 @@ over the same crate. 0.2 additions and changes, verified against
   verdict (`Good`/`Fair`/`Degraded`/`Unknown`, `est_capacity_pct`,
   `est_cycles`) from the running agent's inventory, falling back to this
   process's own enumeration.
-- `gearport mic list | volume N --confirm | mute on|off --confirm [--uid SUBSTR]` -
+- `gearport mic list [--json] | volume N --confirm | mute on|off --confirm [--uid SUBSTR]` -
   Core Audio capture endpoints. Writes change the system-wide audio
   state (MMDevice `IAudioEndpointVolume`) and refuse to run without
   `--confirm`. `--uid` selects an endpoint by exact id, a substring of
   the id or USB path, or none (first endpoint). Names and ids are
   masked like everywhere else (`--include-private`, `--redact-serial`).
+  `mic list --json` emits the same list as a stable document
+  (`schema_version`, `count`, `private_suppressed`, `endpoints[]` with
+  `name`, `id`, `default`, `volume_pct`, `muted`, `state`).
 - `gearport help QUERY [--json]` - device Q&A from the embedded
   `gearport-advice` base: a device name (`g502x`, `g710`, `c547`,
   `c310`, `mic-c310`, `common`), a USB `vid:pid`, or a question

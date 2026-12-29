@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- *(cli)* `mic list --json`: стабильная JSON-схема списка эндпоинтов
+  (`schema_version`, `count`, `private_suppressed`, `endpoints[]` с
+  `name`, `id`, `default`, `volume_pct`, `muted`, `state`); приватные
+  `name`/`id` маскируются той же `SerialPolicy`, что и text-режим
+- *(cli)* `guard status`: справка уточнена - у `status` нет
+  `--dry-run` (только чтение); `dry-run`/`--confirm` относятся к
+  `apply`/`rollback`
+
 ## [0.2] - 2026-12-29
 
 Gearport release line: 0.2 is the working release name; the Cargo
@@ -16,8 +24,9 @@ version stays `0.9.0` (inherited from the fork). See
 ### Added
 
 - *(cli)* `guard` subcommand: anti-autoinstall registry policies with
-  status / apply / rollback, dry-run by default, write only with
-  `--confirm` (Windows registry backend in `gearport-guard`)
+  status (read-only, no `--dry-run`) / apply / rollback; apply and
+  rollback are dry-run by default, write only with `--confirm`
+  (Windows registry backend in `gearport-guard`)
 - *(cli)* `battery health`: battery health verdict from the agent
   inventory (`openlogi-core::battery_health` model)
 - *(cli)* `mic` subcommand: list capture endpoints, set volume and
