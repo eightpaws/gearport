@@ -18,7 +18,11 @@ pub mod apply;
 pub mod backend;
 pub mod journal;
 pub mod policy;
+#[cfg(windows)]
+pub mod windows;
 
 pub use apply::{apply_policy, rollback_journal};
 pub use backend::{MemoryBackend, RegValue, RegistryBackend, SetValueError};
 pub use policy::{PolicyValue, blocked_ids};
+#[cfg(windows)]
+pub use windows::{WindowsRegistryBackend, default_backend};
