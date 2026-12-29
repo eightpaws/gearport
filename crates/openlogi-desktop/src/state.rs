@@ -45,6 +45,7 @@ pub use load::{
     BacklightLoad, DisableKeysLoad, DpiLoad, EasySwitchLoad, FnLockLoad, ForceSensingLoad,
     OnboardLoad, PointerSpeedLoad, ReportRateLoad, SidetoneLoad, SmartShiftLoad,
 };
+pub(crate) use macros::{parse_delay_ms, parse_key_usage, parse_repeat};
 pub(crate) use receivers::{ReceiverSlot, ReceiverSlots, SlotOccupant};
 
 /// Result of confirming a SmartShift write by reading the value back.
@@ -103,6 +104,7 @@ mod inventory;
 mod light;
 mod lighting;
 mod load;
+mod macros;
 mod onboard;
 mod os_layout;
 mod pointer;
@@ -225,6 +227,8 @@ pub struct AppState {
     /// Last host enumeration of microphones and headsets for the inspector's
     /// `camera_audio` section.
     camera_audio: camera_audio::CameraAudio,
+    /// The window's macro library, its selected macro, and replay requests.
+    macros: macros::MacroState,
     /// Sender to the IPC client thread. The agent owns the hook and device I/O.
     ipc_commands: mpsc::UnboundedSender<crate::services::ipc::Command>,
     /// Camera-consent poll started by an in-app macOS prompt. The app-state
@@ -338,6 +342,7 @@ impl AppState {
             duration_steps: DurationSteps::Short,
             show_inspector: false,
             camera_audio: camera_audio::CameraAudio::default(),
+            macros: macros::MacroState::default(),
             disable_keys_reads: DisableKeysReads::default(),
             next_disable_keys_request_id: 0,
             ipc_commands,

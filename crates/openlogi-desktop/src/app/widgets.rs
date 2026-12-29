@@ -98,6 +98,19 @@ impl RenderOnce for ToggleInspectorButton {
     }
 }
 
+/// Opens the Macros screen from the Home header: the macro library, its steps,
+/// and the simple create form.
+pub(super) fn macros_button(cx: &mut Context<AppView>) -> impl IntoElement {
+    let view = cx.entity();
+    control_button("home-macros")
+        .outline()
+        .icon(IconName::RotateCw)
+        .label(tr!("macros.title"))
+        .tooltip(tr!("macros.title"))
+        .debug_selector(|| "home-macros".into())
+        .on_click(move |_, _, cx| view.update(cx, AppView::open_macros))
+}
+
 /// Opens the import wizard window: G HUB / LGS detect, plan preview, and
 /// sandboxed apply/verify/rollback through the agent.
 pub(super) fn import_button() -> impl IntoElement {
