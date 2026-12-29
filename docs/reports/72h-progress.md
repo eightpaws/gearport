@@ -1,248 +1,232 @@
-# 72 часа прогресс: 0.2 / 0.2.1 / старт 0.3
+# 72 часа прогресс: 0.2 / 0.2.1 / 0.3-alpha
 
-Дата: 29.12.2026 (RTZ 2, UTC+03). Worktree `D:\work\gearport-wt\w9`,
-ветка `wave39/w9`, хед `413412d1` (merge wave38: wave38/w8).
-Сводный отчёт по волнам 33-38; код не менялся, единственный файл -
-этот отчёт. Сборка/тесты - только `D:\work\gearport\cargo-msvc.cmd`
-(`cargo 1.101.0`, `stable-x86_64-pc-windows-msvc`).
+Дата: 29.12.2026 (RTZ 2, UTC+03). Worktree `D:\work\gearport-wt\w7`,
+ветка `wave42/w7`, хед `14b500ac` (`fix(cli): light detect accepts
+0x prefix and decimal USB ids (wave40 review H-1)`). Сводный отчёт по
+волнам 33-41 и релизам 0.2 / 0.2.1 / 0.3-alpha; код не менялся,
+единственный файл - этот отчёт. Сборка/тесты - только
+`D:\work\gearport\cargo-msvc.cmd` (`cargo 1.101.0`,
+`stable-x86_64-pc-windows-msvc`).
 
-Терминология релизов (как в `0.2-release.md`, `0.2.1-release.md`):
-рабочие имена 0.2 / 0.2.1; версия в `Cargo.toml`/`CHANGELOG.md` -
-`0.9.0` (форк-наследие). Теги не создавались (запрет: только
-release-plz / `prerelease.yml`).
+Терминология релизов: рабочие имена 0.2 / 0.2.1 / 0.3-alpha; версия
+в `Cargo.toml`/`CHANGELOG.md` - `0.9.0` (форк-наследие, как зафиксировано
+в `0.2-release.md`). Реестр тегов (проверено `git tag -l` /
+`git for-each-ref`, 29.12): три аннотированных тега, теггер
+`Anton <anton@korovin.info>`, все созданы 29.12:
+
+| Тег | Коммит | Время (RTZ2) |
+|---|---|---|
+| `0.2` | `fa1ee02d` (fmt: cargo fmt --all, 0.2 gate) | 11:11 |
+| `0.2.1` | `7482ef8f` (merge wave38b: wave38b/w6) | 12:47 |
+| `0.3-alpha` | `14b500ac` (хед волны 41, H-1-фикс) | 14:15 |
+
+Примечание: отчёты `0.3-release.md` §4 и `0.2-release.md` зафиксировали
+«тег не создавался» на момент написания; фактически теги созданы позже,
+в тот же день (время в таблице). Все ветки волн - локальные, не пушились.
 
 ## 1. Что сделано
 
 ### 1.1. Релиз 0.2 (волны 33-36)
 
 - Батарея: модель здоровья в `openlogi-core` (`battery_health.rs`) +
-  `gearport battery health` в CLI (`cmd/battery.rs`); ast-grep-гард
-  `core-battery-health-reading-owner` на единый источник вердикта
-  (волны 33-34).
+  `gearport battery health` (CLI); ast-grep-гард на единый источник
+  вердикта.
 - G710+: 7-байтный write-кадр игрового режима `0x0305` (живой
-  GET-ответ 8-байтный, декодер принимает оба), запись с
-  верификацией и откатом (pre-state), IPC-запрос/обработчик агента,
-  `PROTOCOL_VERSION` 47 -> 48 -> 49.
+  GET-ответ 8-байтный,.decoder принимает оба), запись с верификацией
+  и откатом (pre-state), IPC-запрос/обработчик агента.
 - Receiver: живой `pair`/`unpair` (C547) с `--confirm`-гейтом;
-  `receiver slots` (волны 33, 37).
+  `receiver slots`.
 - §12 Guard: Windows-бэкенд реестра (антиавтоустановка),
   `gearport guard` статус/применение/откат; политика `0x046d`.
 - Миграция: живой путь `openlogi migrate` (apply, откат по
-  `manifest.json`, `sha256`-верификация, уникальные метки бэкапов,
-  отклонение реальных конфиг-каталогов - фиксы по ревью волны 33),
-  адаптер импорта Logi Options+ (detect/plan).
-- UI: именованные пер-приложенческие профили (`NamedProfile`),
-  макросы (модель + панель, лимиты `MAX_STEPS`/`MAX_DELAY_MS`),
-  экран настроек G502 X Lightspeed, редактирование плана импорта.
-- WP9: разбор Windows-багов апстрима (mio-патч `aa2fb046` /
-  AprilNEA/OpenLogi#2863, гард курсора #2701).
+  `manifest.json`, `sha256`-верификация), адаптер импорта Logi
+  Options+ (detect/plan).
+- UI: именованные пер-приложенческие профили, макросы
+  (`MAX_STEPS`/`MAX_DELAY_MS`), экран настроек G502 X LS.
 - Упаковка: `packaging/winget/` (`EightPaws.Gearport` 0.2.0),
-  `scripts/package-release-0.2.cmd`; `dist\` собран и проверен
-  (волна 36, `478cbff2`): 4 исполняемых файла + `MANIFEST.txt` +
-  `gearport-0.2.0.zip` с сайдкаром; все хеши независимо пересчитаны
-  (Python `hashlib`); смоук `devices --json` (RC=0, 4 устройства,
-  `private_suppressed: true`), GUI-смоук («Gearport» живёт).
+  `scripts/package-release-0.2.cmd`; `dist\gearport-0.2.0.zip` собран
+  и проверен (волна 36, `478cbff2`): 4 исполняемых файла +
+  `MANIFEST.txt` + сайдкар; хеши независимо пересчитаны.
   Подробности: `0.2-release.md`, `0.2-package.md`, `0.2-gates-final.md`.
 
 ### 1.2. Релиз 0.2.1 (волны 37-38)
 
-Точечный выпуск поверх 0.2, шесть пунктов (по `acceptance-0.2.1.md`):
+Точечный выпуск поверх 0.2 (по `acceptance-0.2.1.md`): журнал
+политик версионирован (`JOURNAL_VERSION = 1`); `mic list --json`
+(`schema_version: 1`, маскирование `SerialPolicy`, `null` вместо
+`0`/`false`); `receiver slots` с `problems[]`/`hint`; поиск в Advice
+UI (вкомпилированная база, 24 локали); каркас `gearport-legacy`
+(типизированный G600-парсер, отказ `UnconfirmedDevice`);
+Litra/Keypad: `Category::{Light, Keypad}`, `IlluminationLight ->
+DeviceKind::Light`. Волна 38: упаковка `dist\gearport-0.2.1.zip`
+(хед `65da99cd`), `0.3-legacy-more.md`, `0.3-litra-control.md`
+(вердикт: Litra Glow/Beam управление подтверждено, `0x1990` +
+raw-фолбэк), `0.3-unix-audit.md` (11 unix-warnings исправлены,
+linux/darwin/windows - check+clippy зелёные), `0.3-upstream-prep.md`.
 
-1. Guard: журнал политик версионирован (`JOURNAL_VERSION = 1`,
-   EXACT-сверка версии до построения политики/отката; чужой
-   отвергается; старые журналы читаются по политике совместимости).
-2. `mic list --json`: стабильная схема (`schema_version: 1`),
-   маскирование `name`/`id` общей `SerialPolicy`, `null` вместо
-   `0`/`false` при отсутствии ответа.
-3. `receiver slots`: `problems[]` (`Busy` -> подсказка про
-   остановку LGHUB; `Unreadable`) + сводный `hint`; прежние поля
-   не изменены.
-4. Advice UI: поиск по вкомпилированной базе (`filter_cards`),
-   поле ввода/сброс, три пустых состояния, ключи во всех 24
-   локалях `openlogi-ui/locales`.
-5. Legacy 0.3: каркас `gearport-legacy`, типизированный
-   G600-парсер (`0xf0`, `0xf3`-`0xf5`, профиль 154 байта),
-   отказ неподтверждённых (`UnconfirmedDevice`), фикстура
-   `fixtures/raw-hid/legacy-0.3/records.json`, спека
-   `docs/specs/legacy-0.3.md`.
-6. Litra/Keypad: `Category::{Light, Keypad}` в
-   `openlogi-device-registry`, `HidppDeviceType::IlluminationLight
-   -> DeviceKind::Light`, фикстура `litra-keypad-0.3`, спека
-   `docs/specs/litra-keypad-0.3.md`.
+### 1.3. Релиз 0.3-alpha (волны 39-41)
 
-Волна 38 (сверх 0.2.1):
-- `0.2.1-release.md` + `0.2.1-release-verify.md`: сборка и
-  упаковка `dist\gearport-0.2.1.zip` (хед `65da99cd`): контрольные
-  хеши в `0.2.1-release-verify.md` §2, смоук из `dist\`
-  (RC=0, 4 устройства), leak-проверка текстовых артефактов встроена
-  в `scripts\package-release-0.2.1.cmd`. Две ошибки скрипта
-  исправлены регрессионно (двойные бэкслэши в `SHA256SUMS.txt`;
-  `2>&1` в JSON- смоуке).
-- `0.3-legacy-more.md`: `from_id`, `documented_frame_rules()`,
-  `hypothesis()` по G110/G500/G602/G700, QA-тест
-  `fixture_hypothesis_notes_agree_with_the_code`; ни одного
-  неподтверждённого байта.
-- `0.3-litra-control.md`: вердикт - Litra Glow/Beam управление
-  подтверждено (HID++ `0x1990` + raw-фолбэк); добавлены тесты
-  парсинга `light`-команд в CLI.
-- `0.3-unix-audit.md`: целевая компиляция linux/darwin-таргетов
-  нашла 11 unix-специфичных warning (4 `gearport-legacy`, 7
-  `openlogi-camera`), все исправлены `cfg_attr + expect(
-  dead_code, reason)`; linux/darwin/windows - check,
-  clippy `-D warnings`, windows-тесты зелёные.
-- `0.3-upstream-prep.md`: Аналитика для возможного PR в апстрим
-  (5 новых крейтов, 113 M-файлов, 561 коммит впереди; нарезка из
-  7 PR, риски: mio-патч, брэндинг, IPC-контракт).
+Волна 39 (хед `04c01084`; `wave39-review.md`):
+- CI-workflow `.github/workflows/windows-x64.yml` (автономный
+  Windows x64-гейт, зеркалиит `ci.yml`; `0.3-arm64-ci.md` - попытка
+  сборки `aarch64-pc-windows-msvc` упала на общих зависимостях,
+  таргет не установлен).
+- WP9-остаток: `host_arch()` (`platform/os.rs`) вместо
+  `std::env::consts::ARCH`; #2915 закрыт рантайм-детектом,
+  остальное - ждут железа/апстрима (`0.3-wp9-remain.md`).
+- `gearport-legacy`: G600/litras - больше досье и тестов
+  (`0.3-legacy-more-2.md`), правило «ни одного неподтверждённого
+  байта» соблюдено.
+- `scripts/guard-vm-check.ps1` (read-only `dump`/`compare` для
+  сценария чистой ВМ) - проверен на живой машине (`0.3-guard-vm-scenario.md`).
+- Единственный сбой локального фулл-прогона (`openlogi-flow`:
+  слинкованный тест-`.exe` пропадает) - окружение (антивирус),
+  не код; изолированные `-p`-прогоны и CI - зелёные.
 
-### 1.3. Советы / Q&A
+Волна 40 (хед `b9da9769`; `wave40-review.md`):
+- Advice 20+: все 6 файлов `gearport-advice/data/*.json` - 20-21
+  ответ каждый; вкомпилированы, схема AC3 не менялась
+  (`0.3-advice-20.md`).
+- `light detect --vid/--pid` в CLI (`0.3-litra-keypad-3.md`);
+  секции Light/Keypad в UI (`0.3-ui-light-keypad.md`); досье
+  `legacy-spec-advance`; демо-скрипт `scripts/demo-dry-run.cmd`
+  (`0.3-demo.md`); живая проверка Options+ - `NotInstalled`
+  (`0.3-optionsplus-live.md`); полные тесты воркспейса
+  (`0.3-workspace-tests.md`: 67 бинарников, 2 красных
+  предсуществующих - `openlogi-overlay`, `xtask`).
+- Ревью нашло H-1: `light detect` документировал `0x`-префикс и
+  десятичный ввод, но парсер принимал только голую шестнадцатерицу.
 
-- `gearport-advice`: вкомпилированная база (`include_str!`, без
-  сети), 6 файлов (6 -> 88 ответов), жёсткая валидация
-  (`source`, `updated`, слаг, даты); QA-политика: неподтверждённое
-  -> `source: 'проверить'`, формулировки без чисел
-  (`0.2-advice-qa.md`: 37 из 88 с маркой «проверить»).
-- CLI `gearport help <device|vid:pid> [--json]`.
-- UI «Советы»: карточки с превью, поиск/фильтры/сброс, три пустых
-  состояния, 24 локали (`0.2-ui-advice.md`, `0.2-advice-ui-polish.md`).
+Волна 41 (хед `14b500ac` = тег `0.3-alpha`):
+- H-1 исправлен (`14b500ac`): `parse_hex_u16` принимает `0x`/`0X`,
+  голую шестнадцатерицу и десятиdecimal; тесты покрывают все случаи.
+- Релиз 0.3-alpha собран (`0.3-release.md`, `0.3-release-verify.md`,
+  worktree w1, хед `b9da9769`): `scripts/package-release-0.3-alpha.cmd`
+  (RC=0) - `dist\gearport-0.3.0-alpha.zip` 35 251 312 байт,
+  `0EDDF7890BE3D77F...DACAB5B6`, сайдкар; 7 записей в зипе,
+  `SHA256SUMS.txt`; хеши независимо пересчитаны (Python `hashlib`),
+  распаковка сверена; смоук GUI (ALIVE, заголовок «Gearport») и
+  `devices --json` (RC=0, `source: agent`, `count: 4`,
+  `private_suppressed: true`).
+- Финальные гейты (`0.3-gates-final.md`, волна 41/w6):
+  `fmt --all -- --check` - exit 0; `clippy -D warnings` - 8/8 крейтов
+  exit 0. Формат-гейт, красный на хедах 0.2/0.2.1/0.3-старт
+  (9 дифф-блоков), закрыт.
+- Приёмка (`acceptance-0.3.md`, волна 41/w2): точечные тесты -
+  все зелёные: `openlogi-desktop` 1020, `openlogi-cli` 423,
+  `openlogi-device` 909, `gearport-legacy` 120 + 5+6+6+3,
+  `gearport-qa` 58, `gearport-migrate` 125, `gearport-guard` 17,
+  `gearport-advice` 17 - все 0 failed.
+- Черновик PR-нарезки в апстрим (`0.3-pr-draft.md`, 7 PR); PR не
+  открывался, ветки не пушились.
 
-### 1.4. Батарея
+### 1.4. Советы / Q&A и батарея (сквозные линии)
 
-- `openlogi-core::battery_health`: чистая модель (`to_percent`,
-  `health_score`, `from_reading` - единый источник, гард).
-- `gearport battery health` в CLI; в `devices --json`
-  `battery`/`firmware` - `null` при спящем устройстве (честно).
-- UI-панель батареи в инспеторе (`0.2-ui-advice-battery`).
+- `gearport-advice`: вкомпилированная база, жёсткая валидация;
+  QA-политика: неподтверждённое -> `source: 'проверить'`;
+  к 0.3-alpha все 6 файлов 20-21 ответ.
+- UI «Советы»: карточки с превью, поиск/фильтры, три пустых
+  состояния, 24 локали.
+- Батарея: `openlogi-core::battery_health` (единый источник),
+  `gearport battery health`, панель в инспеторе; в `devices --json`
+  `battery`/`firmware` - `null` при спящем устройстве.
 
 ## 2. Чем проверено
 
-### 2.1. Гейты (сводка по хедам)
+### 2.1. Гейты (сводка)
 
-| Гейт | `478cbff2` (0.2) | `65da99cd` (0.2.1) | `413412d1` (HEAD, этот отчёт) |
+| Гейт | `478cbff2` (0.2) | `65da99cd` (0.2.1) | `14b500ac` (HEAD, 0.3-alpha) |
 |---|---|---|---|
-| `fmt --all -- --check` | exit 1 (14 блоков) | exit 1 (9 блоков) | **exit 1 (9 блоков)** - прогон 29.12, `/tmp/fmt.log` |
-| `clippy --workspace --all-targets -- -D warnings` | exit 0 | exit 0 | (на хедах волн - всегда 0) |
-| `test --workspace` | все цели зелёные, кроме задокументированных: `openlogi-overlay` (4), `xtask` (3), `quic_protocol` (транзиент) | то же | точечный прогон зоны волны 38 - ниже |
+| `fmt --all -- --check` | exit 1 (14 блоков) | exit 1 (9 блоков) | **exit 0** (прогон 29.12, `/tmp/fmt-72h.log`, 0 `Diff in`) |
+| `clippy --all-targets -D warnings` | exit 0 (workspace) | exit 0 (workspace) | 8/8 крейтов волн 41 (`0.3-gates-final.md`) |
+| `test --workspace` | кроме задокументированных: `openlogi-overlay` (4), `xtask` (3) | то же | 67 бинарников, те же 2 красных (предсуществующие, `0.3-workspace-tests.md`) |
 
-Формат-гейт красный на всём диапазоне 0.2/0.2.1/0.3-старт -
-известный процессный долг (причина - порядок мержей: ветки
-возвращали файлы к непроформатированному состоянию), зафиксирован
-в `acceptance-0.2.md` §6, `acceptance-0.2.1.md` §3/§5.1 и
-`0.2-gates-final.md`. Лечится одним `cargo fmt --all` + повторным
-гейтом; в волнах 37-38 по правилу приёмки код/формат не трогался
-(правка формата - не логика, но либо код, либо отчёт; волна 39 -
-кандидат на закрытие).
+### 2.2. Прогон этого хоста (29.12, хед `14b500ac`, `cargo-msvc.cmd`)
 
-### 2.2. Тесты (ключевые числа, прогоны волн 37-38, `cargo-msvc.cmd`)
+- `test -p openlogi-cli light` - **RC=0**: 37 passed, 0 failed
+  (394 filtered) - фикс H-1 жив.
+- `fmt --all -- --check` - **RC=0**, 0 дифф-блоков.
 
-- `openlogi-cli` - 418 passed (`wave37-review.md`).
-- `gearport-legacy` - 106 + 5 + 3 (+2 `#[ignore]` живые);
-  `gearport-qa` - 35 + 3 + 3 + 4 skeleton + 4 litra-skeleton.
-- `openlogi-device-registry` - 35; `openlogi-device` - 909;
-  `openlogi-agent-core` - 969; `openlogi-desktop` - 1013
-  (`--bins`); `openlogi-ipc` - 11 + 41 (`wire_format`).
-- Целевая компиляция linux/darwin (волна 38, `0.3-unix-audit.md`):
-  `check`/`clippy -D warnings` для 10 крейтов - 0 на обеих
-  платформах; `openlogi-desktop`/`overlay`/`ui` на linux/macos -
-  только статический аудит (GPUI требует нативный тулчейн).
+### 2.3. Артефакты (проверено `git tag`, `ls dist`)
 
-### 2.3. Этот прогон (29.12, хед `413412d1`, `/tmp/test38.log`)
-
-- `D:\work\gearport\cargo-msvc.cmd test -p gearport-legacy
-  -p gearport-qa` - **EXIT 0**: все таргеты `test result: ok`
-  (0 failed), 2 `#[ignore]` (живое железо). Итого 173+ пройдено,
-  падений нет.
-- `fmt --all -- --check` - **EXIT 1**, 9 `Diff in`-блоков (см.
-  2.1); содержимое - `gearport-legacy`/`receiver` (наследие
-  волн 37).
-- Репозиторий на хосте: `dist\` в `.gitignore`, артефакты волн 36
-  и 38 - в своих worktrees (`w1`, `w4`), не в этом дереве.
-
-### 2.4. Артефакты
-
-- `dist\gearport-0.2.0.zip` + сайдкар и `dist\gearport-0.2.1.zip` +
-  сайдкар: контрольные хеши в `0.2-release.md` §2 и
-  `0.2.1-release-verify.md` §2; хеши независимо пересчитаны
-  (Python `hashlib`), зипы верифицированы распаковкой.
-- `MANIFEST.txt`: `commit`/`version`/toolchain, без имени хоста и
-  путей пользователя (leak-проверка: 0 совпадений; для
-  бинарников `--remap-path-prefix` не применялся - зафиксировано
-  в `0.2.1-release-verify.md` §3 как известная особенность).
+- Теги `0.2` / `0.2.1` / `0.3-alpha` - существуют (таблица выше);
+  `0.3-alpha` указывает на хед `14b500ac`.
+- Этот worktree (`w7`), `dist\`: `gearport.exe` (14 263 296),
+  `openlogi-agent.exe` (25 084 928), `openlogi-desktop.exe`
+  (44 590 592), `MANIFEST.txt` (803 байта; `commit: b9da9769
+  (wave41/w7)`, `version: 0.9.0`, `lto=fat`, `codegen-units=1`).
+  Зипа и `openlogi-overlay.exe` в этом дереве нет.
+- Релизный зип `gearport-0.3.0-alpha.zip` (35 251 312 байт,
+  `0EDDF789...DACAB5B6`) собран и верифицирован в worktree `w1`;
+  состав 7 записей, сайдкар, распаковка и пересчёт хешей -
+  `0.3-release-verify.md`. Зипы 0.2.0/0.2.1 - в своих деревьях.
+- `MANIFEST.txt`: без имени хоста и путей пользователя (leak-проверка
+  пройдена); для бинарников `--remap-path-prefix` не применялся -
+  зафиксировано в `0.3-release-verify.md` как известная особенность.
 - Примечание: `dist\` не в git; другой worktree не может
-  воспроизвести релиз из своего дерева (замечание `wave36-review.md`).
+  воспроизвести релиз из своего дерева без пересборки.
 
-## 3. Что осталось
+## 3. Что осталось до конца плана
 
-### 3.1. Пункты 0.3 (каркас, не поддержка)
+1. **Litra - запись не подтверждена на железе.** `0x1990 Illumination`
+   и `light on/off/brightness/temperature` проверены по скриптовым
+   фикстурам/DECISIONS; живого USB-захвата Litra в репозитории нет -
+   нужен физический прогон на устройстве (`0.3-litra-control.md`,
+   `acceptance-0.3.md` §3.3).
+2. **Legacy - подтверждение протокола.** Из пяти устройств
+   (`G110`/`G500`/`G600`/`G602`/`G700`) подтверждён только G600
+   (кадры `0xf0`, `0xf3`-`0xf5`, 154-байтный профиль). Остальные -
+   `[hypothesis]`/`no-data`, парсер отказывает (`UnconfirmedDevice`).
+   Нужен USBPcap- захват `0xf0`/`0xf3`-`0xf5` и коллекции G602
+   (`0.3-legacy-more-2.md`, `0.3-legacy-spec-advance.md`).
+3. **Winget/MSI.** `packaging/winget/EightPaws.Gearport.yaml` -
+   плейсхолдеры (`InstallerSha256` = 64 нуля, `InstallerUrl`/
+   `PackageVersion` 0.2.0); заполняются при публичной выкладке,
+   сабмит в `microsoft/winget-pkgs` - вручную. MSI не собран:
+   на ПК нет WiX (альтернатива - зип из `dist\`) - `0.1-msi.md`,
+   `0.2-package.md`, `0.3-release.md` §4.
+4. **VM-прогон.** Сценарий и `scripts/guard-vm-check.ps1` готовы и
+   проверены read-only на живой машине; чистой Windows VM нет,
+   `guard apply --confirm` (права администратора) в VM не выполнялся
+   (`0.3-guard-vm-scenario.md`, `acceptance-0.3.md` §3.2).
+5. **ARM64.** Таргет `aarch64-pc-windows-msvc` не установлен ни в
+   одном тулчейне; `check --target aarch64-pc-windows-msvc` упал на
+   общих зависимостях до кода; нужна `rustup target add` + отдельный
+   проход (`0.3-arm64-ci.md`, `acceptance-0.3.md` §3.4).
+6. Прочее (не блокер): Upstream-PR не открыт (нарезка
+   `0.3-pr-draft.md`); G502 X LS в спячке (`battery: null`, слот
+   C547 `online: false`) - разбудить и пройти
+   `docs/specs/g502x-live-checklist.md`; падение `openlogi-flow` в
+   локальном фулл-прогане - окружение (антивирус), не код.
 
-- Legacy: содержимое байтов G600 не декодировано - нужен
-  USBPcap-захват `0xf0`/`0xf3`-`0xf5` (P2 в
-  `docs/specs/legacy-0.3.md`).
-- G110/G500 - `no-data`; G700 - `[hypothesis]` (реестр + зонд);
-  G602 - только ресивер `046d:c537`, коллекция устройства не
-  зарегистрирована. Парсер намеренно отказывает на всех
-  неподтверждённых.
-- Litra/Keypad: только детект и категории; `ProgrammableController`
-  остаётся `Unknown`; `[hypothesis]`-заглушка не подтверждена.
-- Upstream-PR: нарезка `0.3-upstream-prep.md` §6 (7 пунктов) не
-  отправлялась; решения по брэндингу, `repository`/`authors`,
-  русской локализации - за апстримом.
+### Ручные шаги (владелец)
 
-### 3.2. Ручные шаги (владелец)
-
-Из `acceptance-0.2.md` §5, `0.2-release.md` §5, `0.2.1-release.md` §3:
-
-1. WiX/MSI: на ПК нет `.NET SDK`/WiX - MSI не собран; альтернатива
-   - `dist\gearport-0.2.1.zip`; `OpenLogi.wxs` пакует `openlogi.exe`
-   (без `gearport.exe`), статическая проверка пройдена.
-2. Winget-плейсхолдеры: `packaging/winget/EightPaws.Gearport.yaml` -
-   `InstallerSha256` (64 нуля), `InstallerUrl` (ветка `v0.2.0`),
-   `PackageVersion: 0.2.0` (на 0.2.1 не обновлён). Заменить при
-   первой публичной выкладке; сабмит в `microsoft/winget-pkgs` -
-   вручную.
-3. Гейт версии 0.2.1 в CI не заведён (замечание
-   `wave37-review.md` №3).
-4. Железо: G502 X LS в спячке (`battery`/`firmware` = `null`,
-   слот C547 `online: false`); разбудить и пройти
-   `docs/specs/g502x-live-checklist.md` §8.
-5. Остановить `lghub_agent` и проверить `receiver slots`/`pair`
-   живьём; `G710` - живой прогон записи только по подтверждению.
-6. C310/микрофон: живой `camera set ...`, `mic volume|mute
-   --confirm` (с возвратом значений).
-7. Формат-гейт: `cargo fmt --all` + повтор (см. 2.1).
-
-### 3.3. Что не проверено на этом хосте
-
-- Чистая Windows VM (снапшот) для §12 Guard (`apply --confirm`
-  требует прав администратора; на хосте не выполнялся).
-- Живые записи: `g710 backup/leds/backlight/game-mode/profile/
-  remap`, `receiver pair/unpair --confirm`, `mic volume/mute
-  --confirm`, `camera set` - только код/тесты/dry-run; реальный
-  прогон - по подтверждению владельца.
-- USBPcap не установлен: эталон G710+ не снят, длина кадра записи
-  (7/8) и read-back фичи 9 - по коду/тестам.
-- Unix-рантайм (linux/macos): только компиляция, не запуск
-  (`0.3-unix-audit.md`).
-- Падения `openlogi-overlay` (4) и `xtask` (3): бренд-строки в
-  тестах и хостовый `core.hooksPath`/текст ошибки; оба крейта в
-  0.2/0.2.1 не менялись (`acceptance-0.2.1.md` §3).
-- Идемпотентный `migrate live` не перепроверяет содержимое на
-  диске; метка бэкапа - секунды (MEDIUM, `wave33-review.md`;
-  фиксы `6edd8170` закрыли часть).
+Из `acceptance-0.2.md` §5, `0.3-release.md` §5:
+1. WiX/MSI - установить и собрать (опционально, зип - альтернатива).
+2. Winget-плейсхолдеры - заменить при первой публичной выкладке.
+3. Разбудить G502 X LS - живой чек-лист `battery`/`firmware`.
+4. Остановить `lghub_agent` - живой `receiver slots`/`pair`;
+   G710 - живая запись только по подтверждению.
+5. C310/микрофон - живой `camera set`, `mic volume|mute --confirm`.
+6. Litra/Keypad - подключить устройства, прогнать `openlogi light`.
 
 ## 4. Ссылки
 
 - Релизы и приёмки: `0.2-release.md`, `0.2-gates-final.md`,
   `0.2-package.md`, `0.2.1-release.md`, `0.2.1-release-verify.md`,
-  `acceptance-0.2.md`, `acceptance-0.2.1.md`.
-- Ревью волн 33-38: `wave33-review.md`, `wave34-review.md`,
-  `wave35-review.md`, `wave36-review.md`, `wave37-review.md`.
-- Советы/Q&A: `0.2-advice-base.md`, `0.2-advice-content.md`,
+  `acceptance-0.2.md`, `acceptance-0.2.1.md`, `0.3-release.md`,
+  `0.3-release-verify.md`, `acceptance-0.3.md`, `0.3-verification.md`.
+- Волны 33-41 (ревью): `wave33-review.md` ... `wave40-review.md`.
+- Волна 39: `0.3-arm64-ci.md`, `0.3-wp9-remain.md`,
+  `0.3-guard-vm-scenario.md`, `0.3-legacy-more-2.md`, `0.3-gates.md`.
+- Волна 40: `0.3-advice-20.md`, `0.3-litra-keypad-3.md`,
+  `0.3-ui-light-keypad.md`, `0.3-legacy-spec-advance.md`,
+  `0.3-demo.md`, `0.3-optionsplus-live.md`, `0.3-workspace-tests.md`.
+- Волна 41: `0.3-gates-final.md`, `0.3-pr-draft.md`, H-1-фикс
+  `14b500ac`.
+- Советса/Q&A: `0.2-advice-base.md`, `0.2-advice-content.md`,
   `0.2-advice-qa.md`, `0.2-ui-advice.md`.
 - Батарея: `0.2-battery-health.md`, `0.2-battery-cli.md`.
-- Волна 38: `0.3-legacy-more.md`, `0.3-litra-control.md`,
-  `0.3-unix-audit.md`, `0.3-upstream-prep.md`.
-- 0.3 старт (волны 36-37): `0.3-legacy-start.md`,
-  `0.3-legacy-parsers.md`, `0.3-litra-keypad.md`.
 - Спеки: `docs/specs/{legacy-0.3,litra-keypad-0.3,g710-*,migrate-
   contract,receiver-pairing-protocol,vendor-autoinstall-block}.md`.
 - Карта: `docs/GEARPORT-CODE-MAP.md`, `README-GEARPORT.md`.
