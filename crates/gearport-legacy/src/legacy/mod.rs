@@ -130,6 +130,128 @@ impl LegacyDevice {
             Self::G600 => None,
         }
     }
+
+    /// The evidence dossier this repository holds for this device: the
+    /// facts observed in named repository sources, the open `[hypothesis]`,
+    /// and what a confirmation would require. Facts state their source's
+    /// confidence and never upgrade the device - [`Self::confirmed`] stays
+    /// the single flag that decodes a frame.
+    #[must_use]
+    pub const fn evidence(&self) -> DeviceEvidence {
+        DeviceEvidence {
+            device_id: self.id(),
+            confirmed: self.confirmed(),
+            facts: match self {
+                Self::G600 => g600_facts(),
+                Self::G602 => g602_facts(),
+                Self::G700 => g700_facts(),
+                Self::G110 | Self::G500 => &[],
+            },
+            hypothesis: self.hypothesis(),
+            requires: match self {
+                Self::G600 => G600_REQUIRES,
+                Self::G602 => G602_REQUIRES,
+                Self::G700 => G700_REQUIRES,
+                Self::G110 | Self::G500 => NO_DATA_REQUIRES,
+            },
+        }
+    }
+}
+
+/// A single evidence fact about a legacy device: one line of what is
+/// observed, and the repository file the fact is observed in. A fact is
+/// stated at its source's confidence; it never upgrades the device.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct EvidenceFact {
+    /// One line of what is known.
+    pub statement: &'static str,
+    /// Repository path of the file the fact is observed in.
+    pub source: &'static str,
+}
+
+/// The evidence dossier of one legacy device: what this repository has
+/// observed in named sources, the still-open `[hypothesis]`, and what a
+/// confirmation would require. `confirmed` mirrors [`LegacyDevice::confirmed`]
+/// and is the only verdict a decoder may trust.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct DeviceEvidence {
+    /// Stable lowercase device id ([`LegacyDevice::id`]).
+    pub device_id: &'static str,
+    /// Whether the protocol itself is confirmed - only the G600.
+    pub confirmed: bool,
+    /// Facts observed in named repository sources, in source order.
+    pub facts: &'static [EvidenceFact],
+    /// The open `[hypothesis]` of this device, if any.
+    pub hypothesis: Option<&'static str>,
+    /// What would be required to confirm this device's protocol.
+    pub requires: &'static [&'static str],
+}
+
+/// G600 facts: the registry identity and the libratbag-documented report
+/// ids, both sourced from `openlogi-device-registry`.
+const G600_FACTS: [EvidenceFact; 2] = [
+    EvidenceFact {
+        statement: "USB collection identity 046d:c24a, usage page 0xff80, usage id 0x0080",
+        source: "crates/openlogi-device-registry/src/g600.rs",
+    },
+    EvidenceFact {
+        statement: "vendor report ids 0xf0, 0xf3-0xf5 with a 154-byte onboard profile \
+                    (libratbag driver-logitech-g600.c)",
+        source: "crates/openlogi-device-registry/src/g600.rs",
+    },
+];
+
+const G600_REQUIRES: &[&str] =
+    &["USBPcap or registry capture of the 0xf0 / 0xf3-0xf5 payloads (legacy-0.3.md section 4)"];
+
+/// G602 facts: the registered Nano receiver, and the wpid / DPI refusal
+/// observed in `openlogi-device`'s write layer. Both are observations; the
+/// device collection identity stays unconfirmed.
+const G602_FACTS: [EvidenceFact; 2] = [
+    EvidenceFact {
+        statement: "bundled Nano receiver 046d:c537 is registered in the receiver table",
+        source: "crates/openlogi-device-registry/src/receiver.rs",
+    },
+    EvidenceFact {
+        statement: "the G602 (wpid 0x402c) answers the HID++ 2.0 getSensorDpiList request \
+                    (0x2201) with InvalidArgument",
+        source: "crates/openlogi-device/src/write/dpi.rs",
+    },
+];
+
+const G602_REQUIRES: &[&str] = &[
+    "the device collection USB identity (direct or through the receiver)",
+    "a USB capture of the device frames",
+];
+
+/// G700 facts: a wired G700-series device answers the HID++ 2.0 protocol
+/// ping with the HID++ 1.0 invalid-sub-id error, as documented by the
+/// inventory cache tests. Reference observation; no registry entry, no
+/// LGS report data.
+const G700_FACTS: [EvidenceFact; 1] = [EvidenceFact {
+    statement: "a G700-series device reads the HID++ 2.0 protocol ping (sub id 0x00) and \
+                answers with the HID++ 1.0 invalid-sub-id error (issue #757 reference)",
+    source: "crates/openlogi-device/src/inventory/tests/cache.rs",
+}];
+
+const G700_REQUIRES: &[&str] = &[
+    "a probe and a registry entry (legacy-devices.md section 2.1)",
+    "a USB capture of the device frames",
+];
+
+/// G110 / G500: nothing observed in this repository beyond their absence.
+const NO_DATA_REQUIRES: &[&str] = &["a USB capture or a confirmed registry entry"];
+
+const fn g600_facts() -> &'static [EvidenceFact] {
+    &G600_FACTS
+}
+
+const fn g602_facts() -> &'static [EvidenceFact] {
+    &G602_FACTS
+}
+
+const fn g700_facts() -> &'static [EvidenceFact] {
+    &G700_FACTS
 }
 
 /// The evidence level behind an identity.
@@ -579,5 +701,121 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn evidence_dossiers_match_the_confirmation_verdict() {
+        // The dossier's `confirmed` flag must agree with `LegacyDevice::confirmed`
+        // device by device: the evidence is descriptive, the verdict is the gate.
+        for device in LegacyDevice::ALL {
+            let dossier = device.evidence();
+            assert_eq!(dossier.device_id, device.id());
+            assert_eq!(dossier.confirmed, device.confirmed());
+            assert_eq!(dossier.hypothesis, device.hypothesis());
+        }
+    }
+
+    #[test]
+    fn g110_and_g500_evidence_is_empty_and_unconfirmed() {
+        for device in [LegacyDevice::G110, LegacyDevice::G500] {
+            let dossier = device.evidence();
+            assert!(!dossier.confirmed, "{} is not confirmed", device.id());
+            assert!(
+                dossier.facts.is_empty(),
+                "{} has no observed fact in this repository",
+                device.id()
+            );
+            assert!(
+                dossier
+                    .hypothesis
+                    .is_some_and(|note| note.starts_with("[hypothesis]")),
+                "{} carries an explicit [hypothesis]",
+                device.id()
+            );
+            assert!(
+                !dossier.requires.is_empty(),
+                "{} still requires a capture",
+                device.id()
+            );
+        }
+    }
+
+    #[test]
+    fn g602_and_g700_facts_name_real_repository_sources() {
+        // Every observed fact must name a repository file; the G602 fact set
+        // includes the registered receiver and the wpid/DPI refusal observed
+        // in the write layer, the G700 the HID++ 1.0 ping observation.
+        for device in [LegacyDevice::G602, LegacyDevice::G700] {
+            let dossier = device.evidence();
+            assert!(
+                !dossier.facts.is_empty(),
+                "{} has at least one observed fact",
+                device.id()
+            );
+            for fact in dossier.facts {
+                assert!(
+                    !fact.statement.is_empty(),
+                    "{} fact statement must read as an observation",
+                    device.id()
+                );
+                assert!(
+                    fact.source.starts_with("crates/"),
+                    "{} fact source {:?} must be a repository path",
+                    device.id(),
+                    fact.source
+                );
+            }
+        }
+        // The G602 dossier must name the registered receiver and the wpid.
+        let g602 = LegacyDevice::G602.evidence();
+        assert!(
+            g602.facts
+                .iter()
+                .any(|fact| fact.source == "crates/openlogi-device-registry/src/receiver.rs"),
+            "the G602 receiver fact must name the receiver table"
+        );
+        assert!(
+            g602.facts.iter().any(|fact| {
+                fact.source == "crates/openlogi-device/src/write/dpi.rs"
+                    && fact.statement.contains("402c")
+            }),
+            "the G602 wpid fact must name the write-layer observation"
+        );
+    }
+
+    #[test]
+    fn g700_evidence_records_the_hidpp10_observation_without_upgrading() {
+        let dossier = LegacyDevice::G700.evidence();
+        assert!(
+            !dossier.confirmed,
+            "the G700 reference observation does not confirm a protocol"
+        );
+        assert!(
+            dossier
+                .facts
+                .iter()
+                .any(|fact| fact.source == "crates/openlogi-device/src/inventory/tests/cache.rs"),
+            "the G700 fact must name the inventory observation source"
+        );
+        assert!(
+            !dossier.requires.is_empty(),
+            "the G700 still requires a probe and registry entry"
+        );
+    }
+
+    #[test]
+    fn g600_is_the_only_confirmed_device_in_the_dossier() {
+        let g600 = LegacyDevice::G600.evidence();
+        assert!(g600.confirmed);
+        assert!(g600.hypothesis.is_none());
+        assert!(!g600.facts.is_empty());
+        assert_eq!(
+            LegacyDevice::ALL
+                .into_iter()
+                .filter(|device| device.evidence().confirmed)
+                .count(),
+            1,
+            "G600 is the only confirmed device"
+        );
     }
 }

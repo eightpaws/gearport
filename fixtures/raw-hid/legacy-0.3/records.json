@@ -1,11 +1,14 @@
 {
   "schema_version": 1,
   "specimen": "legacy-0.3",
-  "note": "Skeleton fixture for the 0.3 legacy sweep (G110, G500, G600, G602, G700). ONLY the G600 carries confirmed data, taken from openlogi-device-registry (docs/specs/legacy-devices.md section 1); its frame ids and the 154-byte onboard-profile length come from libratbag driver-logitech-g600.c as recorded in the registry docs. Payload bytes for the G600 are NOT recorded here - no capture exists in this repository. The G110, G500, G602, and G700 entries are explicit no-data stubs: identity and frame layouts are [hypothesis] at best and must not be filled from hardware that this repository has never seen. Do not add payloads here without a capture or a registry entry.",
+  "note": "Skeleton fixture for the 0.3 legacy sweep (G110, G500, G600, G602, G700). ONLY the G600 carries confirmed data, taken from openlogi-device-registry (docs/specs/legacy-devices.md section 1); its frame ids and the 154-byte onboard-profile length come from libratbag driver-logitech-g600.c as recorded in the registry docs. Payload bytes for the G600 are NOT recorded here - no capture exists in this repository. The G110, G500, G602, and G700 entries are explicit no-data stubs: identity and frame layouts are [hypothesis] at best and must not be filled from hardware that this repository has never seen. Do not add payloads here without a capture or a registry entry. Wave 40 adds `evidence_facts` (statement + repository source path) per device: observations only, never identities or payloads.",
   "sources": [
     "docs/specs/legacy-devices.md",
     "docs/specs/legacy-0.3.md",
-    "crates/openlogi-device-registry/src/g600.rs"
+    "crates/openlogi-device-registry/src/g600.rs",
+    "crates/openlogi-device-registry/src/receiver.rs",
+    "crates/openlogi-device/src/write/dpi.rs",
+    "crates/openlogi-device/src/inventory/tests/cache.rs"
   ],
   "devices": [
     {
@@ -14,6 +17,7 @@
       "evidence": "no-data",
       "identity": null,
       "frame_rules": [],
+      "evidence_facts": [],
       "hypothesis": "[hypothesis] no identity, report ids, or payload layout exist in this repository; a USB capture is required before any frame may be decoded.",
       "note": "[hypothesis] no identity or protocol data in this repository; detection is impossible without a capture."
     },
@@ -23,6 +27,7 @@
       "evidence": "no-data",
       "identity": null,
       "frame_rules": [],
+      "evidence_facts": [],
       "hypothesis": "[hypothesis] no identity, report ids, or payload layout exist in this repository; a USB capture is required before any frame may be decoded.",
       "note": "[hypothesis] no identity or protocol data in this repository; detection is impossible without a capture."
     },
@@ -42,6 +47,10 @@
         { "report": 244, "length": 154, "meaning": "onboard profile 2" },
         { "report": 245, "length": 154, "meaning": "onboard profile 3" }
       ],
+      "evidence_facts": [
+        { "statement": "USB collection identity 046d:c24a, usage page 0xff80, usage id 0x0080", "source": "crates/openlogi-device-registry/src/g600.rs" },
+        { "statement": "vendor report ids 0xf0, 0xf3-0xf5 with a 154-byte onboard profile (libratbag driver-logitech-g600.c)", "source": "crates/openlogi-device-registry/src/g600.rs" }
+      ],
       "note": "Frame ids and the profile length are documented (libratbag via the registry); payload byte layouts are NOT recorded - no capture in this repository. Decoding contents is the next step, not this skeleton."
     },
     {
@@ -50,8 +59,12 @@
       "evidence": "receiver-only",
       "identity": null,
       "frame_rules": [],
+      "evidence_facts": [
+        { "statement": "bundled Nano receiver 046d:c537 is registered in the receiver table", "source": "crates/openlogi-device-registry/src/receiver.rs" },
+        { "statement": "the G602 (wpid 0x402c) answers the HID++ 2.0 getSensorDpiList request (0x2201) with InvalidArgument", "source": "crates/openlogi-device/src/write/dpi.rs" }
+      ],
       "hypothesis": "[hypothesis] only the bundled Nano receiver (046d:c537) is registered; the device collection identity and its protocol are unconfirmed.",
-      "note": "[hypothesis] the G602 is registered only through its bundled Nano receiver 046d:c537 (openlogi-device-registry receiver table); the device collection itself has no confirmed identity."
+      "note": "[hypothesis] the G602 is registered only through its bundled Nano receiver 046d:c537 (openlogi-device-registry receiver table); the device collection itself has no confirmed identity. Wave 40 records the wpid 0x402c / getSensorDpiList InvalidArgument observation from crates/openlogi-device/src/write/dpi.rs as evidence - it does not confirm the device collection identity."
     },
     {
       "id": "g700",
@@ -59,8 +72,11 @@
       "evidence": "no-data",
       "identity": null,
       "frame_rules": [],
+      "evidence_facts": [
+        { "statement": "a G700-series device reads the HID++ 2.0 protocol ping (sub id 0x00) and answers with the HID++ 1.0 invalid-sub-id error (issue #757 reference)", "source": "crates/openlogi-device/src/inventory/tests/cache.rs" }
+      ],
       "hypothesis": "[hypothesis] no registry identity exists; a separate probe and a registry entry are required before any device may be detected (legacy-devices.md section 2.1).",
-      "note": "[hypothesis] no identity or protocol data in this repository (docs/specs/legacy-devices.md section 2.1); a separate probe would be required and is unconfirmed."
+      "note": "[hypothesis] no identity or protocol data in this repository (docs/specs/legacy-devices.md section 2.1); a separate probe would be required and is unconfirmed. Wave 40 records the wired G700 HID++ 1.0 ping observation from crates/openlogi-device/src/inventory/tests/cache.rs as evidence."
     }
   ]
 }

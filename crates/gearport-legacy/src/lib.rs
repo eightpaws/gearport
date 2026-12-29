@@ -61,9 +61,9 @@ pub use events::{Key3Event, Report3};
 pub use game_mode::{GAME_MODE_REPORT_LEN, GameModeState, decode_game_mode};
 pub use led::{LedBits, MKeyState, decode_leds};
 pub use legacy::{
-    DecodedFrame, DeviceIdentity, Evidence, FrameRule, G600_COLLECTION, G600_FRAME_RULES,
-    G600_PROFILE_LEN, G600Frame, G600ReportId, LegacyDevice, detect, g602_receiver,
-    g602_receiver_registered, parse_frame, parse_g600_frame,
+    DecodedFrame, DeviceEvidence, DeviceIdentity, Evidence, EvidenceFact, FrameRule,
+    G600_COLLECTION, G600_FRAME_RULES, G600_PROFILE_LEN, G600Frame, G600ReportId, LegacyDevice,
+    detect, g602_receiver, g602_receiver_registered, parse_frame, parse_g600_frame,
 };
 pub use live::{G710LiveError, G710LiveFrame, G710LiveSnapshot, probe_g710_live};
 pub use mapping::{
