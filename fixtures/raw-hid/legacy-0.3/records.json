@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "specimen": "legacy-0.3",
+  "note": "Skeleton fixture for the 0.3 legacy sweep (G110, G500, G600, G602, G700). ONLY the G600 carries confirmed data, taken from openlogi-device-registry (docs/specs/legacy-devices.md section 1); its frame ids and the 154-byte onboard-profile length come from libratbag driver-logitech-g600.c as recorded in the registry docs. Payload bytes for the G600 are NOT recorded here - no capture exists in this repository. The G110, G500, G602, and G700 entries are explicit no-data stubs: identity and frame layouts are [hypothesis] at best and must not be filled from hardware that this repository has never seen. Do not add payloads here without a capture or a registry entry.",
+  "sources": [
+    "docs/specs/legacy-devices.md",
+    "docs/specs/legacy-0.3.md",
+    "crates/openlogi-device-registry/src/g600.rs"
+  ],
+  "devices": [
+    {
+      "id": "g110",
+      "name": "Logitech G110",
+      "evidence": "no-data",
+      "identity": null,
+      "frame_rules": [],
+      "note": "[hypothesis] no identity or protocol data in this repository; detection is impossible without a capture."
+    },
+    {
+      "id": "g500",
+      "name": "Logitech G500",
+      "evidence": "no-data",
+      "identity": null,
+      "frame_rules": [],
+      "note": "[hypothesis] no identity or protocol data in this repository; detection is impossible without a capture."
+    },
+    {
+      "id": "g600",
+      "name": "Logitech G600 Gaming Mouse",
+      "evidence": "confirmed-registry",
+      "identity": {
+        "vendor_id": 1133,
+        "product_id": 49738,
+        "usage_page": 65408,
+        "usage_id": 128
+      },
+      "frame_rules": [
+        { "report": 240, "length": null, "meaning": "active profile and DPI slot" },
+        { "report": 243, "length": 154, "meaning": "onboard profile 1" },
+        { "report": 244, "length": 154, "meaning": "onboard profile 2" },
+        { "report": 245, "length": 154, "meaning": "onboard profile 3" }
+      ],
+      "note": "Frame ids and the profile length are documented (libratbag via the registry); payload byte layouts are NOT recorded - no capture in this repository. Decoding contents is the next step, not this skeleton."
+    },
+    {
+      "id": "g602",
+      "name": "Logitech G602",
+      "evidence": "receiver-only",
+      "identity": null,
+      "frame_rules": [],
+      "note": "[hypothesis] the G602 is registered only through its bundled Nano receiver 046d:c537 (openlogi-device-registry receiver table); the device collection itself has no confirmed identity."
+    },
+    {
+      "id": "g700",
+      "name": "Logitech G700",
+      "evidence": "no-data",
+      "identity": null,
+      "frame_rules": [],
+      "note": "[hypothesis] no identity or protocol data in this repository (docs/specs/legacy-devices.md section 2.1); a separate probe would be required and is unconfirmed."
+    }
+  ]
+}
