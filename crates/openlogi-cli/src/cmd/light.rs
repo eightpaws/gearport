@@ -261,8 +261,8 @@ fn select<'a>(
 #[cfg(test)]
 mod tests {
     use super::{
-        BrightnessArgs, DeviceArgs, LightCmd, LightCommand, TemperatureArgs,
-        brightness_command, describe_state, select,
+        BrightnessArgs, DeviceArgs, LightCmd, LightCommand, TemperatureArgs, brightness_command,
+        describe_state, select,
     };
     use crate::cmd::Command;
     use openlogi_core::device::{
@@ -384,31 +384,27 @@ mod tests {
     fn light_control_surface_parses_into_commands() {
         use Command::Light;
 
-        assert!(matches!(
-            parse_light(&["list"]),
-            Ok(Light(LightCmd::List))
-        ));
+        assert!(matches!(parse_light(&["list"]), Ok(Light(LightCmd::List))));
         assert!(matches!(
             parse_light(&["on"]),
             Ok(Light(LightCmd::On(DeviceArgs { device: None })))
         ));
         assert!(matches!(
             parse_light(&["off", "--device", "beam"]),
-            Ok(Light(LightCmd::Off(DeviceArgs {
-                device: Some(_)
-            })))
+            Ok(Light(LightCmd::Off(DeviceArgs { device: Some(_) })))
         ));
         assert!(matches!(
             parse_light(&["status"]),
             Ok(Light(LightCmd::Status(DeviceArgs { device: None })))
         ));
-        let temperature =
-            parse_light(&["temperature", "--kelvin", "4600", "--device", "glow"])
-                .expect("temperature parses");
+        let temperature = parse_light(&["temperature", "--kelvin", "4600", "--device", "glow"])
+            .expect("temperature parses");
         match temperature {
             Command::Light(LightCmd::Temperature(TemperatureArgs {
                 kelvin,
-                device: DeviceArgs { device: Some(query) },
+                device: DeviceArgs {
+                    device: Some(query),
+                },
             })) => {
                 assert_eq!(kelvin, 4600);
                 assert_eq!(query, "glow");
