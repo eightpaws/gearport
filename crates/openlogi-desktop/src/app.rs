@@ -9,6 +9,7 @@ use gpui_kit::component::{
     Icon, IconName, TitleBar,
     button::{Button, ButtonVariants as _},
     h_flex,
+    input::{InputEvent, InputState},
     scroll::ScrollableElement as _,
     v_flex,
 };
@@ -261,6 +262,9 @@ pub struct AppView {
     light_panel: Entity<LightPanel>,
     audio_panel: Entity<AudioPanel>,
     macros_panel: Entity<MacrosPanel>,
+    /// The inspector's advice search field, created once so its text
+    /// survives across frames; the `Change` subscription repaints the root.
+    advice_search: Entity<InputState>,
     profile_icons: ProfileIconCache,
     app_catalog: Entity<AppCatalogPicker>,
     /// Redraw the profile picker after discovery, filtering, or expansion changes.
@@ -355,6 +359,16 @@ impl AppView {
         let light_panel = cx.new(LightPanel::new);
         let audio_panel = cx.new(AudioPanel::new);
         let macros_panel = cx.new(|cx| MacrosPanel::new(window, cx));
+        // The inspector's advice search field: one entity for the whole
+        // window lifetime, so the query text survives across frames.
+        let advice_search =
+            cx.new(|cx| InputState::new(window, cx).placeholder(tr!("inspector.advice_search")));
+        cx.subscribe(&advice_search, |_, _, event: &InputEvent, cx| {
+            if matches!(event, InputEvent::Change) {
+                cx.notify();
+            }
+        })
+        .detach();
         let profile_icons = ProfileIconCache::default();
         let app_catalog = cx.new(|cx| AppCatalogPicker::new(profile_icons.clone(), window, cx));
         let app_catalog_obs = cx.observe(&app_catalog, |_, _, cx| cx.notify());
@@ -382,6 +396,7 @@ impl AppView {
             light_panel,
             audio_panel,
             macros_panel,
+            advice_search,
             profile_icons,
             app_catalog,
             _app_catalog_obs: app_catalog_obs,
@@ -907,7 +922,7 @@ impl AppView {
                         .w_full()
                         .child(content_el),
                 )
-                .child(inspector::inspector_panel(cx))
+                .child(inspector::inspector_panel(window, &self.advice_search, cx))
                 .into_any_element()
         } else {
             content_el
