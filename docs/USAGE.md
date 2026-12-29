@@ -3,6 +3,10 @@
 The `openlogi` command-line tool. For install and configuration, see the
 [README](../README.md).
 
+Русскоязычное пошаговое руководство для владельца (первый запуск,
+устройства, импорт, откат, диагностика) -
+[help/user-guide-0.1.md](help/user-guide-0.1.md).
+
 For the desktop app's Add Device flow, see [wireless pairing](PAIRING.md).
 
 ## Gearport 0.2 (Windows)
