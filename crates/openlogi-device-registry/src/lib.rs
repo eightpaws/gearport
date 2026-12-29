@@ -14,6 +14,7 @@
 pub mod camera;
 pub mod category;
 pub mod g600;
+pub mod g710;
 pub mod headset;
 pub mod keypad;
 pub mod litra;
