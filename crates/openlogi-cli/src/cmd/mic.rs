@@ -92,8 +92,14 @@ pub enum MicCmd {
     },
 }
 
-/// Parse a volume percent: digits only, within 0..=100.
+/// Parse a volume percent: digits only, within 0..=100. A leading
+/// sign ("+50", "-5") is not digits and is rejected (finding
+/// cli-F7, `docs/reports/bugs-summary.md`): `str::parse::<u8>`
+/// would otherwise accept `+50`.
 fn parse_percent(text: &str) -> Result<u8, String> {
+    if text.is_empty() || !text.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(format!("{text:?} is not a percent (0..=100)"));
+    }
     let percent: u8 = text
         .parse()
         .map_err(|_| format!("{text:?} is not a percent (0..=100)"))?;
@@ -291,6 +297,7 @@ mod tests {
     }
 
     /// The percent validator: digits within 0..=100, nothing else.
+    /// Standing sign is not a digit (finding cli-F7): `+50` is rejected.
     #[test]
     fn percent_parser_accepts_only_0_to_100() {
         assert_eq!(parse_percent("0"), Ok(0));
@@ -300,6 +307,9 @@ mod tests {
         parse_percent("abc").expect_err("not a number");
         parse_percent("-5").expect_err("negative");
         parse_percent("50%").expect_err("percent sign");
+        parse_percent("+50").expect_err("standing plus is not a digit");
+        parse_percent("+100").expect_err("standing plus is not a digit");
+        parse_percent("050").expect("digits only: leading zero is fine");
     }
 
     /// The mute-state validator: `on`/`true` and `off`/`false`, case

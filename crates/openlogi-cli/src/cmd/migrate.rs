@@ -517,8 +517,10 @@ fn run_convert_with_forbidden(
 /// Записывает TOML в `out`: атомарно, с отказом на уже существующий файл
 /// без `--force`. Под `--force` прежний файл сначала копируется в
 /// `<имя>.bak` (пре-копия, находка `privacy-audit-final.md`: без неё
-/// перезапись теряла прежний черновик без следа). Родительский каталог
-/// создаётся при необходимости.
+/// перезапись теряла прежний черновик без следа). Прежняя `.bak` не
+/// затирается: при коллизии берётся `<имя>-2.bak`, `<имя>-3.bak` и так
+/// далее (находка cli-F6, `docs/reports/bugs-summary.md`). Родительский
+/// каталог создаётся при необходимости.
 fn write_output_atomically(path: &Path, toml: &str, force: bool) -> Result<()> {
     if !force
         && path
@@ -562,12 +564,25 @@ fn write_output_atomically(path: &Path, toml: &str, force: bool) -> Result<()> {
     Ok(())
 }
 
-/// Путь пре-копии: `<имя файла>.bak` рядом с целевым файлом.
+/// Путь пре-копии: `<имя файла>.bak` рядом с целевым файлом; при
+/// коллизии - `<имя>-2.bak`, `<имя>-3.bak` и так далее, прежний
+/// бэкап не затирается (находка cli-F6, `docs/reports/bugs-summary.md`).
 fn backup_path(path: &Path) -> PathBuf {
     let name = path
         .file_name()
         .map_or_else(|| "out".to_owned(), |n| n.to_string_lossy().into_owned());
-    path.with_file_name(format!("{name}.bak"))
+    let first = path.with_file_name(format!("{name}.bak"));
+    if !first.exists() {
+        return first;
+    }
+    let mut counter = 2usize;
+    loop {
+        let candidate = path.with_file_name(format!("{name}-{counter}.bak"));
+        if !candidate.exists() {
+            return candidate;
+        }
+        counter += 1;
+    }
 }
 
 /// Сводка конвертации для печати: JSON при `--json`, иначе компактный
@@ -1742,6 +1757,54 @@ mod tests {
         .expect("run");
         assert_eq!(code, ExitCode::SUCCESS, "путь вне конфиг-каталога - код 0");
         assert!(outside.exists(), "запись вне конфиг-каталога допустима");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// finding cli-F6 (`docs/reports/bugs-summary.md`): `convert
+    /// --force` не затирает прежний `.bak` - каждый `.bak` уникален,
+    /// пре-копия не теряется при повторной конвертации.
+    #[test]
+    fn backup_path_is_unique_and_convert_force_keeps_the_first_backup() {
+        let root = temp_sandbox("convert-backup");
+        let dir = root.join("out");
+        std::fs::create_dir_all(&dir).expect("каталог");
+        let target = dir.join("gearport-config.toml");
+        std::fs::write(&target, b"first draft").expect("исходный черновик");
+
+        // Первый --force: .bak появляется рядом с целью.
+        write_output_atomically(&target, "second draft", true).expect("первая запись");
+        let first_backup = dir.join("gearport-config.toml.bak");
+        assert_eq!(
+            std::fs::read_to_string(&first_backup).expect("бэкап"),
+            "first draft",
+            "прежний черновик сохранён"
+        );
+        assert_eq!(
+            std::fs::read_to_string(&target).expect("цель"),
+            "second draft"
+        );
+
+        // Второй --force: прежний .bak не затирается, берётся новый путь.
+        // До записи `backup_path` обещает уникальный путь для коллизии.
+        assert_eq!(
+            backup_path(&target),
+            dir.join("gearport-config.toml-2.bak"),
+            "коллизия `.bak` даёт `-2.bak` (cli-F6)"
+        );
+        std::fs::write(&target, b"third draft").expect("третий черновик");
+        write_output_atomically(&target, "fourth draft", true).expect("вторая запись");
+        assert_eq!(
+            std::fs::read_to_string(&first_backup).expect("первый бэкап"),
+            "first draft",
+            "первый .bak не затирается (cli-F6)"
+        );
+        let second_backup = dir.join("gearport-config.toml-2.bak");
+        assert_eq!(
+            std::fs::read_to_string(&second_backup).expect("второй бэкап"),
+            "third draft",
+            "вторая пре-копия на уникальном пути"
+        );
+
         let _ = std::fs::remove_dir_all(&root);
     }
 

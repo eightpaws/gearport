@@ -56,6 +56,11 @@ use crate::cmd::devices::{SerialPolicy, mask_serial, project_private_fields};
 const DEFAULT_WINDOW_SECONDS: u8 = 30;
 /// Pairing entropy of a non-keyboard device, as the pairing flow uses it.
 const POINTER_ENTROPY: u8 = 10;
+/// The named failure for a `Pair` the live session can no longer accept
+/// (finding cli-F5): the command channel is closed only after the
+/// session task ends, so an undelivered Pair is a session error, never
+/// a silent loss and never a misleading Timeout.
+const SESSION_LOST: &str = "сессия Pairing уже закрыта: команда Pair не доставлена";
 
 #[derive(Debug, Subcommand)]
 pub enum ReceiverCmd {
@@ -752,19 +757,23 @@ fn pairing_error_message(error: &PairingError) -> String {
     }
 }
 
-fn live_failure(json: bool, action: &'static str, error: &PairingError) -> ExitCode {
-    let message = pairing_error_message(error);
+/// Prints one live failure: a named error, JSON or text, nonzero status.
+fn live_failure_message(json: bool, action: &'static str, message: &str) -> ExitCode {
     if json {
         print_live_result(&LiveResultJson {
             action,
             paired: false,
             slot: None,
-            error: Some(message),
+            error: Some(message.to_string()),
         })
     } else {
         eprintln!("{message}");
         ExitCode::FAILURE
     }
+}
+
+fn live_failure(json: bool, action: &'static str, error: &PairingError) -> ExitCode {
+    live_failure_message(json, action, &pairing_error_message(error))
 }
 
 /// The receiver a live session runs against: connected, matching `family`,
@@ -812,6 +821,21 @@ fn report_bolt_progress(device: &DiscoveredDevice) {
             .collect::<Vec<_>>()
             .join(":")
     );
+}
+
+/// Delivers one discovered device into a live session as a `Pair`
+/// command. A closed channel means the session task already ended:
+/// the Pair is then returned as a named failure for the user, never
+/// dropped silently and never reported as a Timeout (finding
+/// cli-F5, `docs/reports/bugs-summary.md`).
+fn send_pair(
+    device: DiscoveredDevice,
+    command_tx: &mpsc::UnboundedSender<PairingCommand>,
+) -> std::result::Result<(), &'static str> {
+    match command_tx.send(PairingCommand::Pair(device)) {
+        Ok(()) => Ok(()),
+        Err(_) => Err(SESSION_LOST),
+    }
 }
 
 /// A live pairing session: drives the `openlogi-device` flow, forwards the
@@ -864,7 +888,12 @@ async fn live_pair(args: &PairArgs) -> Result<ExitCode> {
                     report_bolt_progress(&device);
                 }
                 if family == ReceiverFamily::Bolt && device.address == address {
-                    let _ = command_tx.send(PairingCommand::Pair(device));
+                    // An undelivered Pair is a named session failure,
+                    // never a silent loss and never a Timeout (finding
+                    // cli-F5): the channel closes with the session task.
+                    if let Err(message) = send_pair(device, &command_tx) {
+                        return Ok(live_failure_message(args.json, "pair", message));
+                    }
                 }
             }
             PairingEvent::Passkey(method) => {
@@ -1682,5 +1711,43 @@ mod tests {
         assert_eq!(document["dry_run"], true);
         assert_eq!(document["family"], "bolt");
         assert_eq!(document["packets"][0]["register"], "0xc1");
+    }
+
+    /// finding cli-F5 (`docs/reports/bugs-summary.md`): a `Pair` the
+    /// session can no longer accept fails loudly with a named message -
+    /// never a silent loss, never a Timeout.
+    #[tokio::test]
+    async fn a_lost_pair_fails_loudly_instead_of_vanishing() {
+        // The session ends: the command channel closes.
+        let (command_tx, command_rx) = mpsc::unbounded_channel();
+        drop(command_rx);
+        let device = DiscoveredDevice {
+            address: [0xaa; 6],
+            authentication: 0,
+            kind: openlogi_device::pairing::BoltDeviceKind::Unknown,
+            name: "Test".to_string(),
+        };
+        assert_eq!(
+            send_pair(device, &command_tx).expect_err("закрытый сессия - ошибка"),
+            SESSION_LOST
+        );
+        // The failure is named and nonzero, not a silent Timeout.
+        assert_eq!(
+            live_failure_message(false, "pair", SESSION_LOST),
+            ExitCode::FAILURE
+        );
+        // An open session still receives the Pair.
+        let (command_tx, mut command_rx) = mpsc::unbounded_channel();
+        let device = DiscoveredDevice {
+            address: [0xbb; 6],
+            authentication: 0,
+            kind: openlogi_device::pairing::BoltDeviceKind::Unknown,
+            name: "Test".to_string(),
+        };
+        send_pair(device, &command_tx).expect("открытая сессия принимает Pair");
+        assert!(matches!(
+            command_rx.recv().await,
+            Some(PairingCommand::Pair(delivered)) if delivered.address == [0xbb; 6]
+        ));
     }
 }
