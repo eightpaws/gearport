@@ -53,7 +53,10 @@ pub enum MigrateCmd {
     /// Живое применение плана в рабочий каталог (`--dir`): без
     /// `--confirm` отказ, с `--confirm` - бэкап существующих целей с
     /// меткой времени, атомарная запись, верификация; откат - штатный
-    /// `rollback` по тому же `.gearport/manifest.json`.
+    /// `rollback` по тому же `.gearport/manifest.json`. Пересечение с
+    /// реальными конфиг-каталогами отклоняется до записи. Повторный
+    /// `live` с тем же планом идемпотентен и НЕ перепроверяет
+    /// содержимое на диске: для сверки - `verify`.
     Live(LiveArgs),
     /// Convert a MigrationPlan into a Gearport config (TOML) at `--out`.
     Convert(ConvertArgs),

@@ -228,7 +228,11 @@ pub fn rollback(sandbox: &Path) -> Result<RollbackReport, SandboxError> {
     let items: Vec<RollbackItem> = manifest
         .entries
         .iter()
-        .filter(|entry| entry.status != "failed")
+        // HIGH-2 (wave33): `failed` без бэкапа - нечего
+        // восстанавливать; `failed` с бэкапом (запись прошла,
+        // а верификация упала после неё) - откат обязан
+        // вернуть прежний файл.
+        .filter(|entry| entry.status != "failed" || entry.backup.is_some())
         .map(|entry| RollbackItem {
             id: entry.id.clone(),
             target: entry.target.clone(),
@@ -416,6 +420,60 @@ mod tests {
         fs::create_dir_all(&sandbox_dir).expect("каталог");
         let err = rollback(&sandbox_dir).expect_err("без журнала откат невозможен");
         assert!(matches!(err, SandboxError::MissingManifest(_)));
+    }
+
+    /// HIGH-2 (wave33): `failed`-запись с бэкапом обязана
+    /// восстанавливаться откатом; `failed` без бэкапа - пропуск.
+    #[test]
+    fn rollback_restores_failed_entries_with_backup_only() {
+        let (plan_file, sandbox_dir, _root) = demo_paths("manifest-failed-backup");
+        // Цель, которая уже существовала: её бэкап - оригинал.
+        let existing = sandbox_dir.join("profiles/main/profile.json");
+        fs::create_dir_all(existing.parent().expect("родитель")).expect("каталог");
+        let original = b"{\"old\": true}\n".to_vec();
+        fs::write(&existing, &original).expect("старый файл");
+        write_demo_plan(&plan_file);
+        sandbox::apply_sandbox(&plan_file, &sandbox_dir, &fresh_options()).expect("apply");
+        // Помечаем `profile-main` `failed`, НЕ трогая бэкап: так
+        // выглядит цель, записанная, но не прошедшая верификацию.
+        // `dpi-main` - `failed` без бэкапа: обязан быть пропущен.
+        let mut manifest = read_manifest(&sandbox_dir).expect("журнал");
+        {
+            let e = manifest
+                .entries
+                .iter_mut()
+                .find(|e| e.id == "profile-main")
+                .expect("запись журнала");
+            e.status = "failed".to_owned();
+        }
+        {
+            let e = manifest
+                .entries
+                .iter_mut()
+                .find(|e| e.id == "dpi-main")
+                .expect("запись журнала");
+            e.status = "failed".to_owned();
+            e.backup = None;
+            e.backup_sha256 = None;
+        }
+        write_manifest(&sandbox_dir, &manifest).expect("переписать журнал");
+        // Цели на диске - новые (после применения).
+        assert_ne!(fs::read(&existing).expect("прочитать"), original);
+        let report = rollback(&sandbox_dir).expect("rollback");
+        assert!(report.ok, "откат с бэкапом обязан пройти: {report:?}");
+        assert_eq!(fs::read(&existing).expect("прочитать"), original);
+        // `failed` без бэкапа не восстановлен - молча пропущен.
+        assert!(
+            !report
+                .restored
+                .iter()
+                .any(|r| r.id == "dpi-main"),
+            "пропуск без бэкапа: {:?}",
+            report.restored
+        );
+        // Журнал и состояние - `rolled_back`.
+        let state = sandbox::read_state(&sandbox_dir).expect("состояние");
+        assert_eq!(state.status, STATUS_ROLLED_BACK);
     }
 
     #[test]
