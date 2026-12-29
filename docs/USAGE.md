@@ -49,6 +49,72 @@ over the same crate. 0.2 additions and changes, verified against
   `.gearport/manifest.json`. `migrate apply` stays sandbox-only.
   Overlap with real config directories is refused before any write.
 
+## Standalone lights (Litra) and MX Creative Keypad (0.3)
+
+The `gearport` binary works with standalone lights and the keypad
+directly, without an agent: it opens the device itself and reads or
+writes over the vendor channel.
+
+```bat
+:: what the host lists as lights (brightness, temperature, power ranges)
+gearport light list
+
+:: what a given USB identity resolves to (table lookup, no device opening)
+gearport light detect --vid 046d --pid c900   :: 046d:c900 - Litra Glow (light) [illumination]
+gearport light detect --vid 046d --pid c354   :: 046d:c354 - MX Creative Keypad (keypad) [dry-run]
+gearport light detect                         :: every standalone light the host lists
+
+:: read the light's current state (power, brightness, temperature)
+gearport light status --device Glow
+:: or, when the vendor channel answers nothing:
+:: Litra Beam: reached only through its raw report, which reads nothing back
+
+:: write: on/off, brightness in percent or lumens, temperature in Kelvin
+gearport light on --device Glow
+gearport light off --device Glow
+gearport light brightness --percent 40 --device Glow
+gearport light brightness --lumens 150 --device Glow
+gearport light temperature --kelvin 4600 --device Glow
+```
+
+- `light list` prints the recognized standalone lights with their
+  advertised controls. `--device NAME` is a case-insensitive substring of
+  the light name or identity; without it a lone light is selected
+  automatically, and a second, ambiguous match is an error.
+- `light detect` never opens a device: with `--vid`/`--pid` it is a
+  table lookup (`--vid` requires `--pid`, and vice versa); without
+  arguments it walks the host's standalone inventory. The verdict comes
+  from `openlogi-device-registry::category` — the single owner of the
+  decision: `illumination` (HID++ `0x1990`) for Litra, `dry-run`
+  (identity confirmed, no HID++ read/write) for the Keypad. An
+  unknown pair gets no verdict.
+- `status`, `on`, `off`, `brightness`, `temperature` reach the light
+  over HID++ `0x1990` with the raw report as fallback (`0xff`-report
+  path). Reading back fails with "reached only through its raw report"
+  when the vendor channel answers nothing.
+- Dimensions are checked by the driver: `--percent` is 0–100 (parser),
+  `--lumens` against the range the light reports, or the model's
+  static range when only the raw report reaches it. Both scales at
+  once are refused.
+
+### MX Creative Keypad
+
+The MX Creative Keypad (046d:c354, wired USB-C only, HID++ 4.5) is
+recognized by the tables but is not a light: `light list` does not
+print it. Its verdict is `dry-run` — the identity is confirmed, there
+is no HID++ read or write; the grid and the LCD ride the vendor
+channel (`0x13` input, `0x14` output), which is hardware-verified but
+not a HID++ feature. Nothing here writes to the keypad: detection only.
+
+### Limitation: Litra writes are not confirmed on real hardware
+
+The CLI write path exists and the driver is implemented
+(`openlogi-device`'s `0x1990 Illumination` + raw fallback), but the
+repository has no USB capture of a Litra and nothing on a real light
+was ever read back. The behaviour is verified against scripted lights
+only (`docs/DECISIONS.md`, 2026-10). Treat `light on/off/brightness/
+temperature` as unproven on real devices until a live run confirms it.
+
 ## Receiver slots in Settings
 
 Open **Settings → Receivers** to inspect every pairing slot on each connected

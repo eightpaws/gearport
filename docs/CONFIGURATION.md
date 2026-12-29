@@ -876,3 +876,23 @@ there is no TOML section. This is distinct from
 `[app_settings] low_battery_notifications` (documented above), which only
 controls the agent's low-battery notice. Details:
 `docs/reports/0.2-battery-health.md`, `docs/reports/0.2-battery-cli.md`.
+
+### Litra и MX Creative Keypad (0.3)
+
+У этой техники нет отдельной TOML-секции, и Ни одна команда 0.3 не
+пишет в `config.toml`:
+
+- Litra (046d:c900, 046d:c901): агент достигает свет по HID++
+  `0x1990` с raw-фолбэком (см. `## Shape`: устройство и его ключ
+  в `config.toml` - существующий механизм; сохранение настройки
+  света описано там же). `gearport light` из `0.3` пишет в тот же
+  драйвер напрямую, но путь записи на живом железе не подтверждён
+  (нет USB-захвата; `docs/DECISIONS.md`, 2026-10).
+- MX Creative Keypad (046d:c354): `dry-run` - идентичность
+  подтверждена, чтение/запись по HID++ не подключены; грид и LCD
+  живут на vendor-канале `0x13`/`0x14`, не через фичу. Для конфига
+  это устройство не создаёт ключей.
+- Граница: единственный владелец вердикта (категория, имя,
+  `illumination`/`dry-run`) - таблицы `openlogi-device-registry`
+  (`category::detect`); в `config.toml` и UI вердикт не дублируется -
+  это данные реестра, не настройка (`docs/specs/litra-keypad-0.3.md`).
