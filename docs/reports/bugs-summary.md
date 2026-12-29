@@ -29,38 +29,40 @@
 | cli-F2 | MEDIUM | receiver | `openlogi-cli/src/cmd/receiver.rs` (`bolt_address`) | **fixed** | [wave47-fix-cli-receiver-light.md](wave47-fix-cli-receiver-light.md): ASCII/hex-гейт вместо байтового среза; тесты `bolt_address_parses_the_documented_shapes`, `bolt_address_rejects_wrong_length_and_non_ascii_instead_of_panicking`, `bolt_address_errors_are_named_not_silent` |
 | cli-F3 | MEDIUM | light | `openlogi-cli/src/cmd/light.rs` (`list`) | **fixed** | [wave47-fix-cli-receiver-light.md](wave47-fix-cli-receiver-light.md): `SerialPolicy` (`--include-private`/`--redact-serial`, по умолчанию `(private)`); тесты `list_identity_is_masked_by_default_and_honors_the_flags`, `list_args_map_the_privacy_flags_to_a_serial_policy` |
 | cli-F4 | MEDIUM | guard | `openlogi-cli/src/cmd/guard.rs` (порядок реестр/журнал) | **fixed** | [wave47-fix-guard-journal.md](wave47-fix-guard-journal.md): `plan_policy` → `write_journal` → `commit_policy`; тест `journal_write_failure_leaves_registry_untouched` |
-| cli-F5 | LOW | receiver | `openlogi-cli/src/cmd/receiver.rs:867` | open | `let _ = command_tx.send(...)` — результат игнорируется, `Pair` теряется молча |
-| cli-F6 | LOW | migrate | `openlogi-cli/src/cmd/migrate.rs` (`convert --force`) | open | `fs::copy` в `.bak` перезаписывает прежний бэкап (= INFO-8 из `bugs-wave46-3`) |
-| cli-F7 | LOW | mic | `openlogi-cli/src/cmd/mic.rs:96` | open | `parse_percent` принимает `+50` вопреки «digits only» |
+| cli-F5 | LOW | receiver | `openlogi-cli/src/cmd/receiver.rs:867` | **fixed** | `let _ = command_tx.send(...)` — результат игнорируется, `Pair` теряется молча |
+| cli-F6 | LOW | migrate | `openlogi-cli/src/cmd/migrate.rs` (`convert --force`) | **fixed** | `fs::copy` в `.bak` перезаписывает прежний бэкап (= INFO-8 из `bugs-wave46-3`) |
+| cli-F7 | LOW | mic | `openlogi-cli/src/cmd/mic.rs:96` | **fixed** | `parse_percent` принимает `+50` вопреки «digits only» |
 | guard-HIGH-1 | HIGH | guard | `openlogi-cli/src/cmd/guard.rs:253` | **fixed** | [wave47-fix-guard-journal.md](wave47-fix-guard-journal.md): `ApplyError.journal` не теряется, частичный журнал на диске и назван в ошибке; тесты `commit_failure_midway_is_rolled_back_from_earlier_journal`, `partial_apply_failure_points_at_written_journal` |
 | guard-HIGH-2 | HIGH | guard | `openlogi-cli/src/cmd/guard.rs:253-264` | **fixed** | [wave47-fix-guard-journal.md](wave47-fix-guard-journal.md): журнал до записи реестра; тест `journal_write_failure_leaves_registry_untouched` |
-| guard-MED-1 | MEDIUM | guard | `openlogi-cli/src/cmd/guard.rs:319` | open | `rollback` берёт первый существующий кандидат, а не самый свежий (`created_unix` не используется); проверено в текущем дереве |
-| guard-MED-2 | MEDIUM | guard | `gearport-guard/src/journal.rs:20` | open | повторный `apply` перезаписывает единственный журнал, исходный снимок теряется |
+| guard-MED-1 | MEDIUM | guard | `openlogi-cli/src/cmd/guard.rs:319` | **fixed** | `rollback` берёт первый существующий кандидат, а не самый свежий (`created_unix` не используется); проверено в текущем дереве |
+| guard-MED-2 | MEDIUM | guard | `gearport-guard/src/journal.rs:20` | **fixed** | повторный `apply` перезаписывает единственный журнал, исходный снимок теряется |
 | guard-MED-3 | MEDIUM | guard | `openlogi-cli/src/cmd/guard.rs:386` | **fixed** | [wave47-fix-guard-journal.md](wave47-fix-guard-journal.md): атомарный `save` (`.tmp` + `rename`); тест `journal_save_is_atomic_temp_then_rename` |
-| guard-MED-4 | MEDIUM | guard | `openlogi-cli/src/cmd/guard.rs:302` | open | `status`/dry-run глотают ошибки чтения бэкенда как «нет» (`.ok().flatten()` — есть в текущем дереве) |
+| guard-MED-4 | MEDIUM | guard | `openlogi-cli/src/cmd/guard.rs:302` | **fixed** | `status`/dry-run глотают ошибки чтения бэкенда как «нет» (`.ok().flatten()` — есть в текущем дереве) |
 | guard-LOW-1..6 | LOW | guard | `gearport-guard/src/{policy,windows}.rs`, `cmd/guard.rs` | open | `DenyDeviceIDs` как `REG_DWORD` (нужна проверка на ВМ); `Retroactive=1` при пустом `--deny`; `HDAUDIO\...\VEN_046D` проходит валидацию; нет взаимного исключения между процессами; `rollback` выводит `target: 1`; пустой `name` в `SetValueError` |
-| migrate-HIGH-1 | HIGH | migrate | `gearport-migrate/src/live.rs:468` (`sibling_tmp`), `sandbox.rs:417` (`validate_plan`) | open | `item.id` не санитизуется, `.tmp`-путь строится из него — запись вне песочницы; фикс-отчёта нет |
+| migrate-HIGH-1 | HIGH | migrate | `gearport-migrate/src/live.rs:468` (`sibling_tmp`), `sandbox.rs:417` (`validate_plan`) | **fixed** | `item.id` не санитизуется, `.tmp`-путь строится из него — запись вне песочницы; фикс-отчёта нет |
 | migrate-MED-2 | MEDIUM | migrate | `openlogi-cli/src/cmd/migrate.rs:475` (`convert --out`) | **fixed** | тот же корень, что cli-F1: канонизация `out` через `path_escapes_real_config_dirs` закрывает `\?\`-вербатим и регистр |
-| migrate-MED-3 | MEDIUM | migrate | `gearport-migrate/src/sandbox.rs:832` (`backup_existing`) | open | плоский `bdir.join("{n}-{name}")`, `fs::copy` перезаписывает; `unique_backup_path` в sandbox не применён (проверено в текущем дереве) — потеря бэкапа оригинала при повторном apply после `partial` |
-| migrate-MED-4 | MEDIUM | migrate | `live.rs:319`, `rollback_manifest.rs:228` | open | запись `skipped` без бэкапа ломает `rollback` (код 6 «нет бэкапа») |
-| migrate-MED-5 | MEDIUM | migrate | `gearport-migrate/src/sandbox.rs:990` | open | Err-ветка `apply_sandbox` теряет путь бэкапа (`backup: None`), в отличие от `live.rs` (фикс wave33) |
-| migrate-LOW-6 | LOW | migrate | `gearport-migrate/src/sandbox.rs:1250` (`check_plan_age`) | open | переполнение i64 на абсурдном годе (`era * 146_097`) |
-| migrate-LOW-7 | LOW | migrate | `sandbox.rs:812`, `rollback_manifest.rs:104` | open | `write_state`/`write_manifest`/`write_report` не атомарны |
+| migrate-MED-3 | MEDIUM | migrate | `gearport-migrate/src/sandbox.rs:832` (`backup_existing`) | **fixed** | плоский `bdir.join("{n}-{name}")`, `fs::copy` перезаписывает; `unique_backup_path` в sandbox не применён (проверено в текущем дереве) — потеря бэкапа оригинала при повторном apply после `partial` |
+| migrate-MED-4 | MEDIUM | migrate | `live.rs:319`, `rollback_manifest.rs:228` | **fixed** | запись `skipped` без бэкапа ломает `rollback` (код 6 «нет бэкапа») |
+| migrate-MED-5 | MEDIUM | migrate | `gearport-migrate/src/sandbox.rs:990` | **fixed** | Err-ветка `apply_sandbox` теряет путь бэкапа (`backup: None`), в отличие от `live.rs` (фикс wave33) |
+| migrate-LOW-6 | LOW | migrate | `gearport-migrate/src/sandbox.rs:1250` (`check_plan_age`) | **fixed** | переполнение i64 на абсурдном годе (`era * 146_097`) |
+| migrate-LOW-7 | LOW | migrate | `sandbox.rs:812`, `rollback_manifest.rs:104` | **fixed** | `write_state`/`write_manifest`/`write_report` не атомарны |
 | migrate-INFO-9 | INFO | CLI | `openlogi-cli/src/main.rs:9` | open | ошибки выходят кодом 1, вне контракта 0/2/4/5/6 |
 | legacy-HIGH-1 | HIGH | legacy | `gearport-legacy/src/mapping.rs:71` (`decode_gkey_mapping`) | **fixed** | [wave47-fix-legacy-overflow.md](wave47-fix-legacy-overflow.md): `checked_add(1)` → `BadLength`; тесты `rejects_at_index_255_instead_of_overflowing_the_key`, `accepts_index_254_with_key_255`, `remap_table_from_usages_rejects_more_than_255_usages` |
-| desktop-H1 | High | desktop | `openlogi-desktop/src/state/light.rs:650` | open | воскрешение устаревшего `manual_override` после камера-перехода при падающей записи |
-| desktop-M2 | Medium | desktop | `openlogi-desktop/src/state/inventory.rs:138` | open | сброс выбора на индекс 0 после переключения ключа при route-adoption |
-| desktop-L3..9 | Low | desktop | `state/bindings.rs`, `state/light.rs`, `state/flow.rs`, `app.rs`, `app/detail/easy_switch.rs`, `features/inspector.rs`, `state/named_profiles.rs` | open | проекция биндингов до `persistent_config_key`; `light_capabilities == None` — «успешное» сохранение без записи; отклонённая правка `[flow]` = молчаливый no-op; устаревший `active_tab` блокирует реперент; модалка переименования закрывается при отказе; захардкоженные `battery_label` строки; `persist_and_reload` игнорируется в `commit_*` |
+| desktop-H1 | High | desktop | `openlogi-desktop/src/state/light.rs:650` | **fixed** | воскрешение устаревшего `manual_override` после камера-перехода при падающей записи |
+| desktop-M2 | Medium | desktop | `openlogi-desktop/src/state/inventory.rs:138` | **fixed** | сброс выбора на индекс 0 после переключения ключа при route-adoption |
+| desktop-L3..9 | Low | desktop | `state/bindings.rs`, `state/light.rs`, `state/flow.rs`, `app.rs`, `app/detail/easy_switch.rs`, `features/inspector.rs`, `state/named_profiles.rs` | **fixed** | проекция биндингов до `persistent_config_key`; `light_capabilities == None` — «успешное» сохранение без записи; отклонённая правка `[flow]` = молчаливый no-op; устаревший `active_tab` блокирует реперент; модалка переименования закрывается при отказе; захардкоженные `battery_label` строки; `persist_and_reload` игнорируется в `commit_*` |
 | desktop-I10 | Info | desktop | `state/macros.rs` | open | библиотека макросов только in-memory, replay не реализован (задокументированная заглушка) |
 | ipc-N1 | LOW | docs | `docs/reports/0.2-g710-ipc.md:87` | open | устаревшее утверждение о падающих `tray_model` тестах (на HEAD не воспроизводится) |
 | ipc-N2 | LOW | agent | `openlogi-agent/src/pairing.rs:64` | open | `PairingManager::cancel` ждётcompletion без дедлайна (дизайн-сигнал, без детерминированного воспроизведения) |
 | ipc-N3 | INFO | ipc/cli | LED-представления | open | `G710Request::Leds{bits}` (ниббл ≤ 0x0f) против CLI-байта провода — информационно |
 | core-* | — | core | `openlogi-core`, `openlogi-device-registry`, `openlogi-device` | — | 0 подтверждённых находок (`bugs-wave46-8-core.md`) |
 | g710-* | — | g710/IPC | `openlogi-ipc`, `agent-core`, `agent`, `cli/g710` | — | 0 подтверждённых находок (`bugs-wave46-9-g710-deep.md`); методологическое замечание: цитаты проверять терминалом, не `read_file` |
-| advise-M1..M4, M11 | MEDIUM | advice | `openlogi-cli/src/cmd/advice.rs`, `gearport-advice/data/*.json` | open | `matched_devices` завышается при `--topic`; `mic-c310.json` регистрирует ключ `046d:081a`, который сам опровергает; Li-Po «не разряжать в ноль» + «полный цикл заряд/разряд» в одном ответе `g502x`; `g710.json` не регистрирует `046d:c24d`; `c310.json` ссылается на несуществующие команды/флаги (`camera zoom`, `--include-serial`) |
-| advise-M5..M10 | LOW | advice | `gearport-advice`, `cmd/advice.rs` | open | голый VID `046d` в `matches`; `is_key` допускает `_`/`/` вопреки тексту ошибки; `046d:409f` — wpid, не USB-ID; `--redact-serial` мёртвый флаг; две семантики поиска (библиотека `by_substring` против CLI `by_words`); пустой `query` в ошибке + падеж в `c547` |
+| advise-M1..M4, M11 | MEDIUM | advice | `openlogi-cli/src/cmd/advice.rs`, `gearport-advice/data/*.json` | **fixed** | `matched_devices` завышается при `--topic`; `mic-c310.json` регистрирует ключ `046d:081a`, который сам опровергает; Li-Po «не разряжать в ноль» + «полный цикл заряд/разряд» в одном ответе `g502x`; `g710.json` не регистрирует `046d:c24d`; `c310.json` ссылается на несуществующие команды/флаги (`camera zoom`, `--include-serial`) |
+| advise-M5..M10 | LOW | advice | `gearport-advice`, `cmd/advice.rs` | **fixed** | голый VID `046d` в `matches`; `is_key` допускает `_`/`/` вопреки тексту ошибки; `046d:409f` — wpid, не USB-ID; `--redact-serial` мёртвый флаг; две семантики поиска (библиотека `by_substring` против CLI `by_words`); пустой `query` в ошибке + падеж в `c547` |
 
 ## Открытые MEDIUM (сводно)
+
+Статус на 29.12 21:55: после волны 49 открытых MEDIUM нет, список ниже исторический (волна 48).
 
 1. `guard-MED-1` — `rollback` выбирает первый существующий кандидат журнала вместо самого свежего (`cmd/guard.rs:319`, проверено в дереве).
 2. `guard-MED-2` — повторный `apply` перезаписывает единственный журнал; исходный снимок теряется.
@@ -76,6 +78,8 @@
 12. `advise-M11` — `c310.json` инструктирует несуществующие команды/флаги.
 
 ## Открытые LOW (сводно)
+
+Статус на 29.12 21:55: cli-F5..F7, migrate-LOW-6..7, desktop-L3..9 и advise-M5..M10 закрыты волной 49. Остались только `guard-LOW-1..6`, `migrate-INFO-9`, `desktop-I10`, `ipc-N1..N3`.
 
 - `cli-F5` — игнорируется результат `command_tx.send` в `live_pair`.
 - `cli-F6` / `migrate-INFO-8` — `convert --force` перезаписывает прежний `.bak`.
@@ -93,6 +97,17 @@
 `read_file` мог расходиться с файлами на диске, и выводы опирались только на
 терминальные `grep`/`sed`. Audit-и в этой зоне стоит перепроверять цитаты
 терминальным `grep`/`sed` перед принятием как evidence.
+
+## Итог после волны 49 (29.12.2026)
+
+- Закрыты: migrate-HIGH-1 (wave48 + w1), guard-MED-1/2/4 (w2),
+  migrate-MED-3/4/5 и migrate-LOW-6/7 (w3), desktop-H1/M2 и desktop-L3..9 (w4),
+  cli-F5/F6/F7 (w6), advise-M1..M11 (wave48, подтверждено w5).
+- Открыто: 0 HIGH, 0 MEDIUM; LOW: guard-LOW-1..6 (часть требует проверки на чистой ВМ),
+  migrate-INFO-9, desktop-I10, ipc-N1..N3.
+- Гейт `develop` после мержа: `gearport-migrate` 140 + 5 passed,
+  `gearport-guard` 19 passed, `openlogi-cli` 462 passed,
+  `openlogi-desktop` 1036 passed, 0 failed (лог `wave49-gate.log`).
 
 ## Итог
 
