@@ -23,6 +23,10 @@ openlogi-camera = { path = "../openlogi-camera" }
 openlogi-hook = { path = "../openlogi-hook" }
 openlogi-assets = { path = "../openlogi-assets" }
 openlogi-ipc = { path = "../openlogi-ipc" }
+# Pure identity tables (no host, no I/O): the inspector reads the family
+# category and the read/control verdict from `category::detect`, the single
+# owner of that decision.
+openlogi-device-registry = { workspace = true }
 gearport-advice = { path = "../gearport-advice", version = "0.9.0" }
 tarpc = { workspace = true }
 gpui-kit = { workspace = true }
