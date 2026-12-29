@@ -20,7 +20,7 @@ HEAD ветки `wave35b/w7`; worktree `D:\work\gearport-wt\w7`.
 
 | № | Пункт DoD (plan-0.2 §2) | Статус | Факты | Ссылки |
 |---|---|---|---|---|
-| 1 | `fmt --all -- --check` EXIT 0; `clippy -D warnings` по workspace EXIT 0; тесты всех крейтов 0 failed | ЧАСТИЧНО: fmt/clippy - да; тесты - 32 таргета с тестами `0 failed`, 2 таргета с падениями (вне кода 0.2), 1 таргет упал при запуске и прошёл при повторе | `fmt` - exit 0; `clippy --workspace --all-targets` - exit 0, 0 предупреждений (по `0.2-gates.md`); повторный `test --workspace` на `de3e5218`: падают `openlogi-overlay` (4 теста: ждут `OpenLogi ...`, локали с wave2 `b93d9976` содержат `Gearport ...`; крейт в 0.2 не менялся) и `xtask` (2 теста `checkout_version_bump` - глобальный `core.hooksPath` запрещает прямой коммит в `main` в temp-репо; 1 тест `a_dev_bundle_fails_production_verification` - текст ошибки не совпадает с ожиданием теста; `xtask` в 0.2 не менялся). `openlogi-flow --test quic_protocol` в батче упал «never executed (os error 2)», повторный отдельный прогон - 19/19 | коммит `ad084298` (`gates-fmt-clippy`), `0.2-gates.md`; повторный прогон - §6 |
+| 1 | `fmt --all -- --check` EXIT 0; `clippy -D warnings` по workspace EXIT 0; тесты всех крейтов 0 failed | ЧАСТИЧНО: `fmt` - РЕГРЕССИЯ на `de3e5218`; `clippy` - зелёный; тесты - падения вне кода 0.2 (см. §6) | `fmt --all -- --check` на `de3e5218` (29.12.2026, повторный прогон) - **exit 1**, 14 дифф-блоков в `gearport-advice/src/lib.rs`, `gearport-migrate/src/{live,rollback_manifest}.rs`; `clippy --workspace --all-targets -- -D warnings` на `de3e5218` - **exit 0**, 0 предупреждений; тесты 33 таргета `0 failed`, 2 таргета с падениями вне кода 0.2 (детали - §6) | `ad084298` (`gates-fmt-clippy`) - на нём `fmt`/`clippy` были exit 0; на текущем дереве `fmt` снова красный: мерж `063730a7` (wave35/w10) не сохранил формат `lib.rs`/`live.rs` из `ad084298` (в диффе `ad084298..063730a7` - откат этих файлов к непроформатированному состоянию); `0.2-gates.md`; §6 |
 | 2 | `guard status/apply/rollback`: dry-run по умолчанию, запись только с `--confirm`, бэкап значений, журнал JSON, откат возвращает исходные значения; тесты на абстракции реестра; отчёт по сценарию чистой VM (живой прогон - если VM есть) | ВЫПОЛНЕНО, кроме живой чистой VM (ручной шаг) | `status/apply/rollback` в CLI; `apply` по умолчанию dry-run, `--confirm` - только явно; журнал `guard-journal.json` (`version`, `created_unix`, `deny_ids`, `entries[].previous`), `rollback` возвращает `Some(v)`/удаляет `None` в обратном порядке; тесты на `MemoryBackend` + отказ по allowlist до реестра; живой `status --json` и `apply --deny ...` (dry-run + отказ `VID_046D`) выполнены на хосте; `apply --confirm` на живой машине не выполнялся; на чистой VM не выполнялся (VM не предоставлена), сценарий - спека §10 | `a6e8c3b3` (`guard-registry-backend`), `083380eb` (`guard-cli`), `ca5d85e1` (`guard-review-fixes`); `0.2-guard-registry.md`, `0.2-guard-cli.md`, `0.2-guard-review-fixes.md`, `docs/specs/vendor-autoinstall-block.md` §10 |
 | 3 | G710+: `gearport g710 status` читает game mode без ошибки 7/8 байт; `leds/backlight/game-mode/profile/remap` пишут с backup, verify, rollback; живой прогон только по подтверждению владельца; USBPcap-эталон приложен или честно отмечен как отсутствующий | ВЫПОЛНЕНО по коду/тестам; живой прогон 0.2 - нет (по подтверждению); USBPcap отсутствует (честно) | `decode_game_mode` принимает 7 и 8 байт (8-й обязан быть `0xff`), 7-байтный write-кадр, 8-байтный read-back живой клавиатуры декодируется -> `Verified`; `run_session` - pre-state, запись в порядке remap -> backlight -> leds -> game-mode, read-back на каждом шаге, откат перезаписью pre-state; CLI-гейт `--yes`, IPC-гейт `confirm: bool` до открытия устройства; правильная длина кадра записи (7 vs 8) - открыта до USBPcap; `.pcap`/эталона в репозитории нет, отмечено явно | `f8135bab` (`g710-game-mode-8b`), `13de4117` (`g710-write-verify`), `3e054e57` (сшивка тестов 7/8), `b571013b` (`g710-ipc-agent`, `PROTOCOL_VERSION` 48 -> 49); `0.2-g710-game-mode.md`, `0.2-g710-write.md`, `0.2-g710-ipc.md`, `docs/specs/g710-usbpcap-etalon.md` |
 | 4 | C547: `receiver pair/unpair` по умолчанию dry-run, живой режим только с `--confirm`; при заблокированном `lghub_agent` - понятная ошибка и ненулевой код; тесты | ВЫПОЛНЕНО; живой pair/unpair не выполнялся | без `--dry-run`/`--confirm` - ошибка с упоминанием обоих флагов и ненулевой код; `--confirm` эксклюзивен с `--dry-run`; занятый ресивер (`PairingError::Register`/`Hid`) -> сообщение про `lghub_agent`/других держателей и `ExitCode::FAILURE`; `--json` `{action, paired, slot, error}`; 4 новых юнит-теста + обновлённый тест слотов | `f68ca20f` (`receiver-live-pair`); `0.2-receiver-pair.md` |
@@ -282,9 +282,23 @@ C310 (`046d:081b`) + его микрофонный эндпоинт (`MI_02`).
 (`could not execute process ... (never executed), os error 2`); отдельный
 повтор `test -p openlogi-flow --test quic_protocol` - 19 passed, 0 failed.
 
-`cargo fmt --all -- --check` и `clippy --workspace --all-targets -- -D warnings`
-в этом прогоне повторно не запускались; их результат на `ad084298` -
-`0.2-gates.md` (exit 0, 0 предупреждений).
+Повторные проверки на `de3e5218` (29.12.2026, `D:\work\gearport\cargo-msvc.cmd`):
+
+- `cargo fmt --all -- --check` - **exit 1**, 14 дифф-блоков:
+  `gearport-advice/src/lib.rs` (3), `gearport-migrate/src/live.rs` (10),
+  `gearport-migrate/src/rollback_manifest.rs` (1). Причина: в `ad084298`
+  формат был применён ко всей workspace, но мерж `063730a7`
+  (`git diff ad084298..063730a7`) вернул эти файлы к
+  непроформатированному состоянию (ветки w3/w5/w6 вклинились в историю
+  после `gates-fmt-clippy`). Формат-гейт требует повтора `cargo fmt --all`
+  и повторного гейта - это не проблема тестов, а разрыв порядка мержей.
+- `cargo clippy --workspace --all-targets -- -D warnings` - **exit 0**,
+  0 предупреждений (включая `gearport-advice`/`gearport-migrate` -
+  изменения формата на clippy не влияют).
+- `openlogi-flow --test quic_protocol`: в этом прогоне снова
+  «could not execute ... (never executed)» (артефакт сборки в
+  `target/debug/build`, не код); повторный отдельный прогон ранее - 19/19
+  (см. выше).
 
 Повторный прогон не заменяет живые проверки из §5 и не отменяет открытые
 находки §4.
