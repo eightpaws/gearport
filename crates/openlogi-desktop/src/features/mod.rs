@@ -8,5 +8,6 @@ pub mod inspector;
 pub mod keyboard;
 pub mod lighting;
 pub mod mouse;
+pub mod named_profiles;
 pub mod pointer;
 pub mod profiles;
