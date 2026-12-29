@@ -24,9 +24,8 @@ pub fn load_all() -> Result<Vec<validate::Advice>> {
     data::FILES
         .iter()
         .map(|(name, text)| {
-            let advice: validate::Advice = serde_json::from_str(text).with_context(|| {
-                format!("не удалось разобрать JSON советов `{name}.json`")
-            })?;
+            let advice: validate::Advice = serde_json::from_str(text)
+                .with_context(|| format!("не удалось разобрать JSON советов `{name}.json`"))?;
             validate::validate(&advice)
                 .map_err(|error| anyhow::anyhow!("файл `{name}.json`: {error}"))?;
             Ok(advice)
@@ -90,6 +89,24 @@ mod tests {
         assert!(hits.iter().any(|(a, _)| a.device == "g502x"));
     }
 
+    /// Тема покрытия для гейта контента: одна и та же десятка
+    /// подстрок для каждого файл-устройства.
+    const COVERAGE_NEEDLES: &[&str] = &[
+        "батар",
+        "сопряж",
+        "подключ",
+        "кнопк",
+        "dpi",
+        "макрос",
+        "прошив",
+        "драйвер",
+        "чист",
+        "подсвет",
+    ];
+
+    /// Файлы-устройства, подпадающие под гейт контента.
+    const COVERAGE_DEVICES: &[&str] = &["common", "g502x", "g710", "c547", "c310", "mic-c310"];
+
     /// Гейт контента (задача 0.2): у каждого файл-устройства 10+ ответов
     /// и все десять тем покрытия (батарея, сопряжение, подключение,
     /// кнопки, DPI, макросы, прошивка, драйвер, чистка, подсветка)
@@ -97,21 +114,7 @@ mod tests {
     #[test]
     fn content_coverage_gate() {
         let advice = load_all().expect("база валидна");
-        let topics: &[(&str, &[&str])] = &[
-            ("common",
-             &["батар", "сопряж", "подключ", "кнопк", "dpi", "макрос", "прошив", "драйвер", "чист", "подсвет"]),
-            ("g502x",
-             &["батар", "сопряж", "подключ", "кнопк", "dpi", "макрос", "прошив", "драйвер", "чист", "подсвет"]),
-            ("g710",
-             &["батар", "сопряж", "подключ", "кнопк", "dpi", "макрос", "прошив", "драйвер", "чист", "подсвет"]),
-            ("c547",
-             &["батар", "сопряж", "подключ", "кнопк", "dpi", "макрос", "прошив", "драйвер", "чист", "подсвет"]),
-            ("c310",
-             &["батар", "сопряж", "подключ", "кнопк", "dpi", "макрос", "прошив", "драйвер", "чист", "подсвет"]),
-            ("mic-c310",
-             &["батар", "сопряж", "подключ", "кнопк", "dpi", "макрос", "прошив", "драйвер", "чист", "подсвет"]),
-        ];
-        for (device, needles) in topics {
+        for device in COVERAGE_DEVICES {
             let entry = advice
                 .iter()
                 .find(|a| a.device == *device)
@@ -128,7 +131,7 @@ mod tests {
                 .collect::<Vec<_>>()
                 .join(" ")
                 .to_lowercase();
-            for needle in *needles {
+            for needle in COVERAGE_NEEDLES {
                 assert!(
                     blob.contains(needle),
                     "`{device}`: тема `{needle}` не покрыта контентом"

@@ -464,10 +464,7 @@ mod tests {
         assert_eq!(fs::read(&existing).expect("прочитать"), original);
         // `failed` без бэкапа не восстановлен - молча пропущен.
         assert!(
-            !report
-                .restored
-                .iter()
-                .any(|r| r.id == "dpi-main"),
+            !report.restored.iter().any(|r| r.id == "dpi-main"),
             "пропуск без бэкапа: {:?}",
             report.restored
         );
