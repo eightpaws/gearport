@@ -101,15 +101,14 @@ fn manifest_path(sandbox: &Path) -> PathBuf {
 }
 
 /// Записывает журнал отката (`.gearport/manifest.json`).
+///
+/// LOW-7 (wave46-3): запись атомарная (`.tmp` + `rename`) - краш
+/// в середине не оставляет битый журнал.
 pub fn write_manifest(sandbox: &Path, manifest: &RollbackManifest) -> Result<(), SandboxError> {
     let path = manifest_path(sandbox);
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
     let text = serde_json::to_string_pretty(manifest)
         .map_err(|e| SandboxError::Serialize(e.to_string()))?;
-    fs::write(path, format!("{text}\n")).map_err(SandboxError::Io)?;
-    Ok(())
+    crate::sandbox::write_text_atomically(&path, &format!("{text}\n"))
 }
 
 /// Читает и валидирует журнал отката: `kind`, `schema_version` и
@@ -228,11 +227,18 @@ pub fn rollback(sandbox: &Path) -> Result<RollbackReport, SandboxError> {
     let items: Vec<RollbackItem> = manifest
         .entries
         .iter()
+        // MEDIUM-4 (wave46-3): `skipped` - файл не менялся,
+        // откат по нему no-op; раньше такая запись давала
+        // «нет бэкапа» (код 6) и ломала весь откат.
         // HIGH-2 (wave33): `failed` без бэкапа - нечего
         // восстанавливать; `failed` с бэкапом (запись прошла,
         // а верификация упала после неё) - откат обязан
         // вернуть прежний файл.
-        .filter(|entry| entry.status != "failed" || entry.backup.is_some())
+        .filter(|entry| match entry.status.as_str() {
+            "skipped" => false,
+            "failed" => entry.backup.is_some(),
+            _ => true,
+        })
         .map(|entry| RollbackItem {
             id: entry.id.clone(),
             target: entry.target.clone(),
@@ -469,6 +475,34 @@ mod tests {
             report.restored
         );
         // Журнал и состояние - `rolled_back`.
+        let state = sandbox::read_state(&sandbox_dir).expect("состояние");
+        assert_eq!(state.status, STATUS_ROLLED_BACK);
+    }
+
+    /// MEDIUM-4 (wave46-3): `skipped`-запись журнала без
+    /// бэкапа не ломает `rollback` - она пропускается, а не
+    /// приводит к «нет бэкапа» (код 6).
+    #[test]
+    fn rollback_skips_manifest_entries_without_backup() {
+        let (plan_file, sandbox_dir, _root) = demo_paths("manifest-skipped");
+        write_demo_plan(&plan_file);
+        sandbox::apply_sandbox(&plan_file, &sandbox_dir, &fresh_options()).expect("apply");
+        // Инсценируем `skipped` без бэкапа и удаляем бэкапы.
+        let mut manifest = read_manifest(&sandbox_dir).expect("журнал");
+        let e = manifest
+            .entries
+            .iter_mut()
+            .find(|e| e.id == "profile-main")
+            .expect("запись журнала");
+        e.status = "skipped".to_owned();
+        e.backup = None;
+        e.backup_sha256 = None;
+        write_manifest(&sandbox_dir, &manifest).expect("переписать журнал");
+        fs::remove_dir_all(sandbox_dir.join(".gearport/backups")).expect("бэкапы");
+        let report = rollback(&sandbox_dir).expect("rollback");
+        assert!(report.ok, "skipped не ломает откат: {report:?}");
+        assert_eq!(report.exit_code(), 0);
+        assert!(!report.restored.iter().any(|r| r.id == "profile-main"));
         let state = sandbox::read_state(&sandbox_dir).expect("состояние");
         assert_eq!(state.status, STATUS_ROLLED_BACK);
     }

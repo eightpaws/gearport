@@ -885,15 +885,47 @@ fn backups_dir(sandbox: &Path, plan_sha: &str) -> PathBuf {
         .join(plan_sha)
 }
 
-pub(crate) fn write_state(sandbox: &Path, state: &StateFile) -> Result<(), SandboxError> {
-    let path = state_path(sandbox);
+/// `.tmp`-сосед файла для атомарной записи:
+/// `<каталог>/.<имя файла>.tmp`.
+fn tmp_sibling(path: &Path) -> PathBuf {
+    let name = path.file_name().map_or_else(
+        || ".tmp".to_owned(),
+        |s| format!(".{}.tmp", s.to_string_lossy()),
+    );
+    path.with_file_name(name)
+}
+
+/// Атомарная запись текста в `path`: `.tmp`-сосед, затем `rename`
+/// на место.
+///
+/// LOW-7 (wave46-3): `fs::write` - это truncate + запись; краш
+/// в середине оставлял битый `apply-state.json`/`manifest.json`
+/// (`read_state`/`read_manifest` - `BadState`/`BadManifest`),
+/// хотя целевые файлы могли быть уже записаны. Temp + rename
+/// оставляет на диске всегда либо старый, либо новый файл, и
+/// чистит `.tmp` при сбое.
+pub(crate) fn write_text_atomically(path: &Path, text: &str) -> Result<(), SandboxError> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
+    let tmp = tmp_sibling(path);
+    let write = (|| -> std::io::Result<()> {
+        fs::write(&tmp, text)?;
+        fs::rename(&tmp, path)?;
+        Ok(())
+    })();
+    if let Err(e) = write {
+        let _ = fs::remove_file(&tmp);
+        return Err(SandboxError::Io(e));
+    }
+    Ok(())
+}
+
+pub(crate) fn write_state(sandbox: &Path, state: &StateFile) -> Result<(), SandboxError> {
+    let path = state_path(sandbox);
     let text =
         serde_json::to_string_pretty(state).map_err(|e| SandboxError::Serialize(e.to_string()))?;
-    fs::write(path, format!("{text}\n")).map_err(SandboxError::Io)?;
-    Ok(())
+    write_text_atomically(&path, &format!("{text}\n"))
 }
 
 pub(crate) fn read_state(sandbox: &Path) -> Result<StateFile, SandboxError> {
@@ -906,8 +938,32 @@ pub(crate) fn read_state(sandbox: &Path) -> Result<StateFile, SandboxError> {
         .map_err(|e| SandboxError::BadState(format!("{}: {e}", path.display())))
 }
 
+/// Свободный путь `<base>.<ext>` в каталоге бэкапов: при коллизии
+/// - `<base>-2.<ext>`, `<base>-3.<ext>` и так далее. Единый владелец
+/// имён бэкапов и для песочницы, и для живого применения
+/// (MEDIUM-3, wave46-3): повторное применение не затирает прежний
+/// бэкап счётчиком-суффиксом.
+pub(crate) fn unique_backup_path(bdir: &Path, base: &str, ext: &str) -> PathBuf {
+    let first = bdir.join(format!("{base}.{ext}"));
+    if !first.exists() {
+        return first;
+    }
+    let mut counter = 2usize;
+    loop {
+        let candidate = bdir.join(format!("{base}-{counter}.{ext}"));
+        if !candidate.exists() {
+            return candidate;
+        }
+        counter += 1;
+    }
+}
+
 /// Бэкап существующего файла (байт-в-байт) или `.absent`-маркер.
 /// Возвращает (путь бэкапа или `None`, `was_absent`).
+///
+/// MEDIUM-3 (wave46-3): имена - через [`unique_backup_path`],
+/// поэтому повторное применение после `partial` не затирает
+/// бэкап оригинала промежуточным содержимым.
 fn backup_existing(
     target: &Path,
     bdir: &Path,
@@ -917,12 +973,14 @@ fn backup_existing(
         .file_name()
         .map_or_else(|| format!("item-{n}"), |s| s.to_string_lossy().into_owned());
     fs::create_dir_all(bdir)?;
+    let base = format!("{n}-{name}");
     if target.is_file() {
-        let dst = bdir.join(format!("{n}-{name}"));
+        let dst = unique_backup_path(bdir, &base, "bak");
         fs::copy(target, &dst)?;
         Ok((Some(dst), false))
     } else {
-        fs::write(bdir.join(format!("{n}-{name}.absent")), [])?;
+        let dst = unique_backup_path(bdir, &base, "absent");
+        fs::write(dst, [])?;
         Ok((None, true))
     }
 }
@@ -1018,9 +1076,18 @@ pub fn apply_sandbox(
 
     for (n, item) in items.iter().enumerate() {
         let index = n + 1;
+        // MEDIUM-5 (wave46-3): `backup`/`was_absent` живут вне
+        // замыкания записи: если запись прошла, а верификация
+        // бэкапа упала после неё, состояние и журнал обязаны
+        // нести путь бэкапа (как в `live.rs`), иначе откат не
+        // восстановит прежний файл.
+        let mut backup: Option<PathBuf> = None;
+        let mut was_absent: Option<bool> = None;
         let result = (|| -> Result<(), SandboxError> {
             let target = resolve_target(&sandbox, &item.target_path)?;
-            let (backup, was_absent) = backup_existing(&target, &bdir, index)?;
+            let (b, wa) = backup_existing(&target, &bdir, index)?;
+            backup = b;
+            was_absent = Some(wa);
             let content = item_content(item, &plan_sha);
             let content_sha = sha256_bytes(&content);
             if target.is_file() && sha256_file(&target)? == content_sha {
@@ -1034,7 +1101,7 @@ pub fn apply_sandbox(
                         status: "skipped".to_owned(),
                         target: item.target_path.clone(),
                         sha256: content_sha,
-                        was_absent: Some(was_absent),
+                        was_absent,
                         backup: None,
                         backup_sha256: None,
                     },
@@ -1056,8 +1123,8 @@ pub fn apply_sandbox(
                         status: "written".to_owned(),
                         target: item.target_path.clone(),
                         sha256: content_sha,
-                        was_absent: Some(was_absent),
-                        backup,
+                        was_absent,
+                        backup: backup.clone(),
                         backup_sha256: backup_sha,
                     },
                 );
@@ -1069,15 +1136,19 @@ pub fn apply_sandbox(
                 id: item.id.clone(),
                 reason: e.to_string(),
             });
+            // MEDIUM-5: цель могла быть записана, а состояние
+            // обязано нести путь бэкапа - иначе откат потеряет
+            // прежний файл; `was_absent` - как было до применения.
+            let backup_sha256 = backup.as_ref().and_then(|b| sha256_file(b).ok());
             state_items.insert(
                 item.id.clone(),
                 StateItem {
                     status: "failed".to_owned(),
                     target: item.target_path.clone(),
                     sha256: item.sha256.clone(),
-                    was_absent: None,
-                    backup: None,
-                    backup_sha256: None,
+                    was_absent,
+                    backup,
+                    backup_sha256,
                 },
             );
         }
@@ -1141,13 +1212,9 @@ pub fn apply_sandbox(
 
 fn write_report(sandbox: &Path, report: &ApplyReport) -> Result<(), SandboxError> {
     let path = report_path(sandbox);
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
     let text =
         serde_json::to_string_pretty(report).map_err(|e| SandboxError::Serialize(e.to_string()))?;
-    fs::write(path, format!("{text}\n")).map_err(SandboxError::Io)?;
-    Ok(())
+    write_text_atomically(&path, &format!("{text}\n"))
 }
 
 /// Проверяет результат применения в песочнице: файлы на месте,
@@ -1221,7 +1288,10 @@ pub fn rollback_sandbox(dir: &Path) -> Result<RollbackReport, SandboxError> {
     let keys: Vec<String> = state.items.keys().cloned().collect();
     for id in keys.into_iter().rev() {
         let item = &state.items[&id];
-        if item.status == "failed" {
+        // MEDIUM-4 (wave46-3): `skipped` - цель уже имела
+        // верное содержимое и не менялась; откат по такой
+        // записи no-op, а не «нет бэкапа» (код 6).
+        if item.status == "failed" || item.status == "skipped" {
             continue;
         }
         let target = sandbox.join(&item.target);
@@ -1360,9 +1430,17 @@ fn parse_iso8601_epoch(text: &str) -> Option<i64> {
 }
 
 /// Календарные день/месяц/год из `YYYY-MM-DD`.
+///
+/// LOW-6 (wave46-3): год ограничен [`YEAR_BOUNDS`] - `days_from_civil`
+/// умножает `era * 146_097`, и год вблизи границ `i64` переполнялся
+/// (в release - молчаливый обертывание в отрицательный epoch и обход
+/// `--max-age`, в debug - паника).
 fn parse_ymd(s: &str) -> Option<(i64, u32, u32)> {
     let mut parts = s.split('-');
     let year: i64 = parts.next()?.parse().ok()?;
+    if !YEAR_BOUNDS.contains(&year) {
+        return None;
+    }
     let month: u32 = parts.next()?.parse().ok()?;
     let day: u32 = parts.next()?.parse().ok()?;
     if parts.next().is_some() || month == 0 || month > 12 || day == 0 || day > 31 {
@@ -1370,6 +1448,11 @@ fn parse_ymd(s: &str) -> Option<(i64, u32, u32)> {
     }
     Some((year, month, day))
 }
+
+/// Допустимый диапазон года для `built_at`. С запасом покрывает
+/// любые разумные даты и гарантирует, что `days_from_civil` и
+/// `epoch = days * 86_400 + ...` не переполняются.
+const YEAR_BOUNDS: std::ops::RangeInclusive<i64> = -1_000_000..=1_000_000;
 
 /// Смещение `+HH:MM` / `-HHMM` / `+HH` в секундах.
 fn parse_offset(s: &str) -> Option<i64> {
@@ -2055,5 +2138,172 @@ mod tests {
         assert!(is_valid_item_id("nulled"));
         assert!(is_valid_item_id("com10"));
         assert!(is_valid_item_id("auxiliary"));
+    }
+
+    /// MEDIUM-3 (wave46-3): повторный бэкап того же индекса не
+    /// затирает прежний - имена свободные (счётчик-суффикс), и
+    /// каждый бэкап хранит своё содержимое.
+    #[test]
+    fn backup_existing_reapplies_get_distinct_paths() {
+        let root = temp_root("med3-backup");
+        let bdir = root.join("backups");
+        let target = root.join("target.json");
+        fs::write(&target, b"v1").expect("цель 1");
+        let (first, absent_first) = backup_existing(&target, &bdir, 1).expect("бэкап 1");
+        assert!(!absent_first);
+        fs::write(&target, b"v2").expect("цель 2");
+        let (second, _) = backup_existing(&target, &bdir, 1).expect("бэкап 2");
+        assert_ne!(first, second, "имена бэкапов обязаны различаться");
+        assert_eq!(fs::read(first.expect("путь 1")).unwrap(), b"v1");
+        assert_eq!(fs::read(second.expect("путь 2")).unwrap(), b"v2");
+    }
+
+    /// MEDIUM-4 (wave46-3): `skipped`-запись не ломает откат
+    /// песочницы - откат по ней no-op, а не «нет бэкапа»
+    /// (код 6), остальные пункты восстанавливаются штатно.
+    #[test]
+    fn rollback_skips_items_without_touching_them() {
+        let (plan_file, sandbox, _root) = demo_paths("med4-sandbox");
+        fs::create_dir_all(sandbox.join("profiles/main")).expect("каталог");
+        fs::write(sandbox.join("profiles/main/profile.json"), "{\"old\": true}\n")
+            .expect("старый файл");
+        write_demo_plan(&plan_file);
+        apply_sandbox(&plan_file, &sandbox, &fresh_options()).expect("apply");
+        // Инсценируем `skipped` в состоянии без бэкапа: так
+        // выглядит цель, чьё содержимое уже совпало.
+        let mut state = read_state(&sandbox).expect("состояние");
+        let item = state
+            .items
+            .get_mut("profile-main")
+            .expect("запись состояния");
+        item.status = "skipped".to_owned();
+        item.backup = None;
+        item.backup_sha256 = None;
+        write_state(&sandbox, &state).expect("переписать состояние");
+        // Бэкапы удалены: если откат полезет по `skipped`,
+        // он обязан ПРОПУСТИТЬ запись, а не упасть в
+        // «нет бэкапа» (код 6).
+        fs::remove_dir_all(sandbox.join(".gearport/backups")).expect("бэкапы");
+        let report = rollback_sandbox(&sandbox).expect("rollback");
+        assert!(report.ok, "откат не ломается на skipped: {report:?}");
+        assert_eq!(report.exit_code(), 0);
+        assert!(
+            !report
+                .restored
+                .iter()
+                .any(|r| r.id == "profile-main"),
+            "skipped не восстановлен: {:?}",
+            report.restored
+        );
+        // Остальные пункты удалены (цели отсутствовали).
+        assert!(!sandbox.join("profiles/main/dpi.json").exists());
+        assert!(!sandbox.join("settings/autostart.json").exists());
+    }
+
+    /// MEDIUM-5 (wave46-3): если запись цели упала после
+    /// бэкапа, состояние и журнал обязаны нести путь бэкапа -
+    /// иначе откат потеряет прежний файл.
+    #[cfg(windows)]
+    #[test]
+    fn failed_write_keeps_backup_path_in_state() {
+        let (plan_file, sandbox, _root) = demo_paths("med5-failed");
+        fs::create_dir_all(sandbox.join("profiles/main")).expect("каталог");
+        let target = sandbox.join("profiles/main/profile.json");
+        fs::write(&target, b"old").expect("старый файл");
+        // Read-only: `backup_existing` проходит (копия на
+        // чтение), а `fs::write` цели падает - после бэкапа.
+        let mut perms = fs::metadata(&target).expect("метаданные").permissions();
+        perms.set_readonly(true);
+        fs::set_permissions(&target, perms).expect("readonly");
+        write_demo_plan(&plan_file);
+        let report = apply_sandbox(&plan_file, &sandbox, &fresh_options()).expect("apply");
+        assert!(!report.ok, "запись в readonly-файл обязана упасть");
+        let state = read_state(&sandbox).expect("состояние");
+        let item = &state.items["profile-main"];
+        assert_eq!(item.status, "failed");
+        let backup = item
+            .backup
+            .as_ref()
+            .expect("путь бэкапа не потерялся");
+        assert_eq!(fs::read(backup).expect("бэкап"), b"old");
+        assert!(item.backup_sha256.is_some());
+        let manifest = crate::rollback_manifest::read_manifest(&sandbox).expect("журнал");
+        let entry = manifest
+            .entries
+            .iter()
+            .find(|e| e.id == "profile-main")
+            .expect("запись журнала");
+        assert_eq!(entry.backup.as_ref(), Some(backup));
+    }
+
+    /// MEDIUM-6 (wave46-3): абсурдный год отклоняется, а не
+    /// переполняет `days_from_civil` (паника в debug, обход
+    /// `--max-age` в release).
+    #[test]
+    fn absurd_year_is_rejected_not_overflowing() {
+        assert!(
+            parse_iso8601_epoch("9223372036854775807-01-01T00:00:00Z").is_none(),
+            "год i64::MAX обязан отклоняться, а не паниковать"
+        );
+        assert!(parse_iso8601_epoch("1000001-01-01T00:00:00Z").is_none());
+        assert!(parse_iso8601_epoch("999999-01-01T00:00:00Z").is_some());
+        let err = check_plan_age("9223372036854775807-01-01T00:00:00Z", 24.0)
+            .expect_err("абсурдный год - отказ");
+        assert!(matches!(err, SandboxError::NotJson(_)));
+    }
+
+    /// LOW-7 (wave46-3): `write_state`/`write_report`
+    /// атомарны - `.tmp`-сосед, затем `rename`; при сбое
+    /// `.tmp` убирается, прежний файл не трогается.
+    #[test]
+    fn state_and_report_writes_are_atomic() {
+        let sandbox = temp_root("low7-atomic");
+        fs::create_dir_all(sandbox.join(SANDBOX_SUBDIR)).expect("каталог");
+        // Каталог вместо файла: `rename` обязан упасть.
+        let state_file = sandbox.join(SANDBOX_SUBDIR).join(STATE_FILE);
+        fs::create_dir(&state_file).expect("каталог на месте файла");
+        let state = StateFile {
+            kind: "gearport-sandbox-apply-state".to_owned(),
+            plan_sha256: "0".repeat(64),
+            status: "applied".to_owned(),
+            sandbox: sandbox.display().to_string(),
+            items: BTreeMap::new(),
+        };
+        let err = write_state(&sandbox, &state).expect_err("rename в каталог падает");
+        assert!(matches!(err, SandboxError::Io(_)));
+        // `.tmp` не остался, каталог-препятствие не тронут.
+        assert!(!sandbox
+            .join(SANDBOX_SUBDIR)
+            .join(format!(".{STATE_FILE}.tmp"))
+            .exists());
+        assert!(state_file.is_dir());
+        // Убираем препятствие: штатная запись проходит и не
+        // оставляет `.tmp`.
+        fs::remove_dir(&state_file).expect("убрать каталог");
+        write_state(&sandbox, &state).expect("штатная запись");
+        assert!(state_file.is_file());
+        assert!(!sandbox
+            .join(SANDBOX_SUBDIR)
+            .join(format!(".{STATE_FILE}.tmp"))
+            .exists());
+        // Отчёт - тем же путём.
+        let report = ApplyReport {
+            kind: "gearport-sandbox-apply-report",
+            schema_version: PLAN_SCHEMA_VERSION,
+            plan_sha256: "0".repeat(64),
+            sandbox: sandbox.display().to_string(),
+            forced: false,
+            ok: true,
+            written: vec![],
+            skipped: vec![],
+            failed: vec![],
+            note: None,
+        };
+        write_report(&sandbox, &report).expect("отчёт");
+        assert!(sandbox.join(SANDBOX_SUBDIR).join(REPORT_FILE).is_file());
+        assert!(!sandbox
+            .join(SANDBOX_SUBDIR)
+            .join(format!(".{REPORT_FILE}.tmp"))
+            .exists());
     }
 }
