@@ -1,6 +1,8 @@
 # 0.3: каркас detect/категория для Litra и Keypad/Stream-Deck-класса
 
-Статус: **спецификация-каркас (skeleton)**, дата 29.12.2026. Ветка
+Статус: **спецификация-каркас (skeleton)**, дата 29.12.2026; волна 0.3-2
+(ветка `wave39/w3`, worktree `D:\work\gearport-wt\w3`) добавила вердикт
+чтения/управления - см. §6. Ветка
 `wave37/w6`, worktree `D:\work\gearport-wt\w6`. Код каркаса:
 `crates/openlogi-device-registry/src/category.rs`; имена моделей:
 `crates/openlogi-device-registry/src/litra.rs` (`LitraModel::name`);
@@ -85,3 +87,37 @@ IPC не затронут: `HidOnlyProduct` не едет по IPC-каналу,
    железе; пока - `Unknown`.
 3. `HidOnlyProduct` не расширяется дальше: категория и имя живут в
    таблицах, строка - только отображение.
+
+## 6. Волна 0.3-2: вердикт `Control` (чтение/управление)
+
+Волна 0.3-2 (`wave39/w3`) расширила `category::Detected` вердиктом
+чтения/управления - единственным решением «можно ли этому семейству
+читать/писать, и чем подтверждено». Владелец вердикта - реестр
+(`openlogi-device-registry::category`), владельцы путей записи - как
+и раньше: `openlogi-device::write::litra` (`0x1990 Illumination` +
+raw-фолбэк, подтверждены HID++ и DECISIONS 2026-10) и
+`openlogi-device::key_display`/`keypad_vendor` (канал `0x13/0x14`,
+подтверждён железом, но это **не** HID++).
+
+- `Control::Illumination` - подтверждённая HID++ 0x1990: чтение
+  (`getIllumination`, `getBrightness`) и запись (`setIllumination`,
+  `setBrightness`, `setColorTemperature`) в `openlogi-hidpp`'s
+  `IlluminationFeature`; Litra - единственная семья с этим вердиктом.
+- `Control::DryRun` - идентичность подтверждена, но подтверждённых
+  HID++ чтения/записи нет: всё сверх распознавания - dry-run/план.
+  Keypad: маршрутизация клавиатуры (`DeviceKind::Numpad`) принадлежит
+  `mappings::direct_identity_kind`, грид-клавиши и LCD - vendor-канал
+  (`0x13`/`0x14`), не фича HID++; вердикт по HID++ - `DryRun`.
+- `Detected::control() -> Control` - вердикт из таблицы; `Control::as_str`
+  - стабильные метки `"illumination"`/`"dry-run"` для вывода.
+- Неизвестная идентичность не получает вердикта: вердикт живёт только
+  за записями, которые таблицы уже называют.
+
+Фикстура `records.json` расширена полем `control` (значения вердикта;
+для `[hypothesis]`-заглушки - `null`); сверяет тест
+`gearport-qa/tests/litra_keypad_skeleton.rs::the_fixture_control_agrees_with_the_detected_verdict`.
+
+Ни одного нового пути записи волна не добавила: вердикт - решение
+«возможно ли», а не механика. Как только `ProgrammableController`
+получит зонд и железо ( п.5), семье появится свой вердикт - и
+потребители встанут за ним, а не за параллельной таблицей.

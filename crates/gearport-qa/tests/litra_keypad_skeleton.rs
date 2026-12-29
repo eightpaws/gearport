@@ -171,6 +171,7 @@ fn the_hypothesis_console_entry_stays_unconfirmed() {
     let entry = device(&fixture, "programmable-controller-console");
     assert_eq!(entry.get("identity"), Some(&Value::Null));
     assert_eq!(entry.get("category"), Some(&Value::Null));
+    assert_eq!(entry.get("control"), Some(&Value::Null));
     assert!(
         entry
             .get("note")
@@ -178,4 +179,32 @@ fn the_hypothesis_console_entry_stays_unconfirmed() {
             .is_some_and(|note| note.contains("[hypothesis]")),
         "the console entry must carry the [hypothesis] marker"
     );
+}
+
+#[test]
+fn the_fixture_control_agrees_with_the_detected_verdict() {
+    let fixture = fixture();
+    // Every confirmed identity carries the control verdict `detect` gives it
+    // (Control::as_str); the no-data stub carries none.
+    for entry in devices(&fixture) {
+        let control = entry.get("control");
+        match entry.get("identity") {
+            None | Some(Value::Null) => {
+                assert_eq!(control, Some(&Value::Null));
+            }
+            Some(identity) => {
+                let detected = detect(
+                    u16_field(identity, "vendor_id"),
+                    u16_field(identity, "product_id"),
+                )
+                .expect("the fixture claims a table identity");
+                assert_eq!(
+                    control.and_then(Value::as_str),
+                    Some(detected.control().as_str()),
+                    "control verdict of {:?}",
+                    entry.get("id")
+                );
+            }
+        }
+    }
 }
