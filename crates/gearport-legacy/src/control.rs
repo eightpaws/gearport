@@ -286,6 +286,14 @@ pub enum G710ControlError {
 /// (`0x05` is both its id and its first byte, g710-hidpp10-ids.md,
 /// row 7), so it goes out as-is. The comparison side of the same rule
 /// lives in [`verify_readback`].
+// Live writing is Windows-only; the pure rule is unit-tested on every host.
+#[cfg_attr(
+    all(not(target_os = "windows"), not(test)),
+    expect(
+        dead_code,
+        reason = "the live write path is Windows-only; tests cover the rule"
+    )
+)]
 fn write_buffer(id: u8, payload: &[u8]) -> Vec<u8> {
     if id == REPORT_ID_GAME_MODE && payload.first() == Some(&REPORT_ID_GAME_MODE) {
         return payload.to_vec();

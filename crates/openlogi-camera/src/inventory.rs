@@ -260,6 +260,15 @@ pub fn list_headsets() -> Vec<HeadsetInfo> {
 /// Both markers are case-insensitive and may appear anywhere in the string,
 /// separated by `&` or `#`. Returns `None` when either is missing or not four
 /// hex digits.
+// The Windows audio path is the only consumer of these pure parsing rules;
+// the unit tests exercise them on every host.
+#[cfg_attr(
+    all(not(target_os = "windows"), not(test)),
+    expect(
+        dead_code,
+        reason = "the Windows audio path is the only consumer; tests cover the rule"
+    )
+)]
 fn parse_usb_ids(text: &str) -> Option<(u16, u16)> {
     let lower = text.to_ascii_lowercase();
     let vendor = parse_hex_marker(&lower, "vid_")?;
@@ -272,6 +281,13 @@ fn parse_usb_ids(text: &str) -> Option<(u16, u16)> {
 ///
 /// Only a leading `{digits}.` is removed; any other shape — no prefix, a
 /// brace block somewhere inside, non-digit text — passes through untouched.
+#[cfg_attr(
+    all(not(target_os = "windows"), not(test)),
+    expect(
+        dead_code,
+        reason = "the Windows audio path is the only consumer; tests cover the rule"
+    )
+)]
 fn strip_audio_index_prefix(path: &str) -> &str {
     // The prefix must open with `{`; anything else passes through untouched.
     let Some(head) = path.strip_prefix('{') else {
@@ -292,6 +308,13 @@ fn strip_audio_index_prefix(path: &str) -> &str {
     }
 }
 
+#[cfg_attr(
+    all(not(target_os = "windows"), not(test)),
+    expect(
+        dead_code,
+        reason = "the Windows audio path is the only consumer; tests cover the rule"
+    )
+)]
 fn parse_hex_marker(haystack: &str, marker: &str) -> Option<u16> {
     let start = haystack.find(marker)? + marker.len();
     let digits = haystack.get(start..start + 4)?;
@@ -302,6 +325,13 @@ fn parse_hex_marker(haystack: &str, marker: &str) -> Option<u16> {
 }
 
 /// Reduce a Windows `DEVICE_STATE` bit to its contract name.
+#[cfg_attr(
+    all(not(target_os = "windows"), not(test)),
+    expect(
+        dead_code,
+        reason = "the Windows audio path is the only consumer; tests cover the rule"
+    )
+)]
 fn state_from_bits(state: u32) -> AudioState {
     match state {
         0x1 => AudioState::Active,
@@ -319,6 +349,13 @@ fn state_from_bits(state: u32) -> AudioState {
     clippy::cast_sign_loss,
     reason = "clamped 0..=1 times 100 rounds to an integer in 0..=100"
 )]
+#[cfg_attr(
+    all(not(target_os = "windows"), not(test)),
+    expect(
+        dead_code,
+        reason = "the Windows audio path is the only consumer; tests cover the rule"
+    )
+)]
 fn volume_pct(scalar: f32) -> u8 {
     let clamped = if scalar.is_nan() {
         0.0
@@ -331,6 +368,13 @@ fn volume_pct(scalar: f32) -> u8 {
 /// Classify an endpoint from its direction and friendly name. Endpoints whose
 /// name carries "headset"/"гарнитур"/"headphones"/"наушник" are headsets;
 /// otherwise capture is a microphone and render is a speaker.
+#[cfg_attr(
+    all(not(target_os = "windows"), not(test)),
+    expect(
+        dead_code,
+        reason = "the Windows audio path is the only consumer; tests cover the rule"
+    )
+)]
 fn kind_for(direction: AudioDirection, name: &str) -> AudioKind {
     let lower = name.to_lowercase();
     if lower.contains("headset")
@@ -349,6 +393,13 @@ fn kind_for(direction: AudioDirection, name: &str) -> AudioKind {
 
 /// Build a [`HeadsetInfo`] when `path` names a USB device whose vendor/product
 /// id matches a registry headset.
+#[cfg_attr(
+    all(not(target_os = "windows"), not(test)),
+    expect(
+        dead_code,
+        reason = "the Windows audio path is the only consumer; tests cover the rule"
+    )
+)]
 fn headset_from_path(path: &str) -> Option<HeadsetInfo> {
     let (vendor_id, product_id) = parse_usb_ids(path)?;
     let descriptor = openlogi_device_registry::headset::GAMING_HEADSETS
