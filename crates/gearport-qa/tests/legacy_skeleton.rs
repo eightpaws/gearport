@@ -201,3 +201,33 @@ fn g600_frame_parser_always_agrees_with_the_fixture_rules() {
         }
     }
 }
+
+#[test]
+fn fixture_hypothesis_notes_agree_with_the_code() {
+    let fixture = fixture();
+    for entry in fixture
+        .get("devices")
+        .and_then(Value::as_array)
+        .expect("devices array")
+    {
+        let id = entry.get("id").and_then(Value::as_str).expect("id");
+        let device = LegacyDevice::from_id(id).unwrap_or_else(|| panic!("unknown id {id}"));
+        match device.hypothesis() {
+            Some(note) => {
+                assert!(
+                    note.starts_with("[hypothesis]"),
+                    "{id}: code note must be an explicit [hypothesis]"
+                );
+                assert_eq!(
+                    entry.get("hypothesis").and_then(Value::as_str),
+                    Some(note),
+                    "{id}: fixture and code hypothesis notes must agree exactly"
+                );
+            }
+            None => assert!(
+                entry.get("hypothesis").is_none(),
+                "{id}: a confirmed device must not carry a fixture hypothesis"
+            ),
+        }
+    }
+}

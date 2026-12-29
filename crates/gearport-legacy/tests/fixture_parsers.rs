@@ -15,8 +15,8 @@
 use std::fs;
 use std::path::PathBuf;
 
-use gearport_legacy::legacy::{G600Frame, LegacyDevice, parse_frame, parse_g600_frame};
 use gearport_legacy::LegacyError;
+use gearport_legacy::legacy::{G600Frame, LegacyDevice, parse_frame, parse_g600_frame};
 use serde_json::Value;
 
 const FIXTURE: &str = "fixtures/raw-hid/legacy-0.3/records.json";
@@ -75,7 +75,12 @@ fn documented_g600_frame_rules_agree_with_the_crate() {
 
 #[test]
 fn unconfirmed_devices_are_refused_not_decoded() {
-    for device in [LegacyDevice::G110, LegacyDevice::G500, LegacyDevice::G602, LegacyDevice::G700] {
+    for device in [
+        LegacyDevice::G110,
+        LegacyDevice::G500,
+        LegacyDevice::G602,
+        LegacyDevice::G700,
+    ] {
         for report in [0x00u8, 0x01, 0xf0, 0xf3] {
             let result = parse_frame(device, report, &[0u8; 4]);
             assert!(

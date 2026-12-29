@@ -198,14 +198,8 @@ mod tests {
 
     #[test]
     fn active_profile_frame_accepts_any_payload() {
-        assert_eq!(
-            parse(0xf0, &[0x01]),
-            Ok(G600Frame::ActiveProfileAndDpiSlot)
-        );
-        assert_eq!(
-            parse(0xf0, &[]),
-            Ok(G600Frame::ActiveProfileAndDpiSlot)
-        );
+        assert_eq!(parse(0xf0, &[0x01]), Ok(G600Frame::ActiveProfileAndDpiSlot));
+        assert_eq!(parse(0xf0, &[]), Ok(G600Frame::ActiveProfileAndDpiSlot));
     }
 
     #[test]
@@ -232,10 +226,7 @@ mod tests {
     #[test]
     fn frame_report_id_matches_the_wire() {
         assert_eq!(G600Frame::ActiveProfileAndDpiSlot.report_id(), 0xf0);
-        assert_eq!(
-            G600Frame::OnboardProfile { index: 2 }.report_id(),
-            0xf4
-        );
+        assert_eq!(G600Frame::OnboardProfile { index: 2 }.report_id(), 0xf4);
     }
 
     #[test]

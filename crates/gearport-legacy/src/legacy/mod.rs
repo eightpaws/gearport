@@ -20,7 +20,9 @@
 //! specimens.
 
 use crate::LegacyError;
-use openlogi_device_registry::{LOGITECH_VENDOR_ID, g600 as g600_registry, receiver::find_receiver};
+use openlogi_device_registry::{
+    LOGITECH_VENDOR_ID, g600 as g600_registry, receiver::find_receiver,
+};
 
 pub mod g600;
 
@@ -85,6 +87,50 @@ impl LegacyDevice {
     #[must_use]
     pub const fn confirmed(&self) -> bool {
         matches!(self, Self::G600)
+    }
+
+    /// The stable lowercase id, parsed back into a device. `None` means
+    /// "unknown id", never "guessed".
+    ///
+    /// [`Self::id`]
+    #[must_use]
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|device| device.id() == id)
+    }
+
+    /// The frame rules this repository documents for this device. Only the
+    /// G600 has any; every other device refuses parses and carries an
+    /// empty rule list - an empty list is the typed form of "no evidence",
+    /// never of "no frames".
+    #[must_use]
+    pub const fn documented_frame_rules(&self) -> &'static [FrameRule] {
+        match self {
+            Self::G600 => g600::G600_FRAME_RULES,
+            Self::G110 | Self::G500 | Self::G602 | Self::G700 => &[],
+        }
+    }
+
+    /// The `[hypothesis]` note of this device: what would have to be
+    /// confirmed, and where the repository's silence ends. `None` for the
+    /// G600 - a confirmed device has nothing left to hypothesize here.
+    #[must_use]
+    pub const fn hypothesis(&self) -> Option<&'static str> {
+        match self {
+            Self::G110 | Self::G500 => Some(
+                "[hypothesis] no identity, report ids, or payload layout exist in this \
+                 repository; a USB capture is required before any frame may be decoded.",
+            ),
+            Self::G602 => Some(
+                "[hypothesis] only the bundled Nano receiver (046d:c537) is registered; \
+                 the device collection identity and its protocol are unconfirmed.",
+            ),
+            Self::G700 => Some(
+                "[hypothesis] no registry identity exists; a separate probe and a registry \
+                 entry are required before any device may be detected (legacy-devices.md \
+                 section 2.1).",
+            ),
+            Self::G600 => None,
+        }
     }
 }
 
@@ -328,5 +374,61 @@ mod tests {
         assert_eq!(G600ReportId::OnboardProfile1.report_id(), 0xf3);
         assert_eq!(G600ReportId::OnboardProfile2.report_id(), 0xf4);
         assert_eq!(G600ReportId::OnboardProfile3.report_id(), 0xf5);
+    }
+
+    #[test]
+    fn every_device_id_round_trips_through_from_id() {
+        for device in LegacyDevice::ALL {
+            assert_eq!(
+                LegacyDevice::from_id(device.id()),
+                Some(device),
+                "{} must round-trip",
+                device.id()
+            );
+        }
+        // Unknown ids are refused, never guessed.
+        assert_eq!(LegacyDevice::from_id("g999"), None);
+        assert_eq!(LegacyDevice::from_id(""), None);
+    }
+
+    #[test]
+    fn documented_frame_rules_exist_only_for_the_g600() {
+        assert_eq!(
+            LegacyDevice::G600.documented_frame_rules(),
+            g600::G600_FRAME_RULES
+        );
+        assert_eq!(LegacyDevice::G600.documented_frame_rules().len(), 4);
+        for device in [
+            LegacyDevice::G110,
+            LegacyDevice::G500,
+            LegacyDevice::G602,
+            LegacyDevice::G700,
+        ] {
+            assert!(
+                device.documented_frame_rules().is_empty(),
+                "{} must carry no frame rules",
+                device.id()
+            );
+        }
+    }
+
+    #[test]
+    fn hypothesis_notes_exist_only_for_unconfirmed_devices() {
+        for device in [
+            LegacyDevice::G110,
+            LegacyDevice::G500,
+            LegacyDevice::G602,
+            LegacyDevice::G700,
+        ] {
+            let note = device
+                .hypothesis()
+                .unwrap_or_else(|| panic!("{} is [hypothesis]", device.id()));
+            assert!(
+                note.starts_with("[hypothesis]"),
+                "{} note must be an explicit [hypothesis]",
+                device.id()
+            );
+        }
+        assert_eq!(LegacyDevice::G600.hypothesis(), None);
     }
 }

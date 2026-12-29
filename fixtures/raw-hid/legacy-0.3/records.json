@@ -14,6 +14,7 @@
       "evidence": "no-data",
       "identity": null,
       "frame_rules": [],
+      "hypothesis": "[hypothesis] no identity, report ids, or payload layout exist in this repository; a USB capture is required before any frame may be decoded.",
       "note": "[hypothesis] no identity or protocol data in this repository; detection is impossible without a capture."
     },
     {
@@ -22,6 +23,7 @@
       "evidence": "no-data",
       "identity": null,
       "frame_rules": [],
+      "hypothesis": "[hypothesis] no identity, report ids, or payload layout exist in this repository; a USB capture is required before any frame may be decoded.",
       "note": "[hypothesis] no identity or protocol data in this repository; detection is impossible without a capture."
     },
     {
@@ -48,6 +50,7 @@
       "evidence": "receiver-only",
       "identity": null,
       "frame_rules": [],
+      "hypothesis": "[hypothesis] only the bundled Nano receiver (046d:c537) is registered; the device collection identity and its protocol are unconfirmed.",
       "note": "[hypothesis] the G602 is registered only through its bundled Nano receiver 046d:c537 (openlogi-device-registry receiver table); the device collection itself has no confirmed identity."
     },
     {
@@ -56,6 +59,7 @@
       "evidence": "no-data",
       "identity": null,
       "frame_rules": [],
+      "hypothesis": "[hypothesis] no registry identity exists; a separate probe and a registry entry are required before any device may be detected (legacy-devices.md section 2.1).",
       "note": "[hypothesis] no identity or protocol data in this repository (docs/specs/legacy-devices.md section 2.1); a separate probe would be required and is unconfirmed."
     }
   ]
