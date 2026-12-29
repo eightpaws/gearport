@@ -69,7 +69,7 @@ version stays `0.9.0` (inherited from the fork). See
   with validation bounds
 - *(gui)* G502 X Lightspeed settings screen; import wizard plan editing
   before apply
-- *(agent,ipc)* G710+ 8-byte game-mode frame, IPC `run_g710` requests
+- *(agent,ipc)* G710+ 7-byte game-mode write frame (live GET answers 8 bytes; decoder accepts both), IPC `run_g710` requests
   (`PROTOCOL_VERSION` 48 -> 49)
 - *(packaging)* `packaging/winget/` manifests (`EightPaws.Gearport`
   0.2.0) and `scripts/package-release-0.2.cmd`; `dist/gearport-0.2.0.zip`

@@ -73,7 +73,7 @@ dist\openlogi-desktop.exe
 ```
 
 Без подключенного железа GUI запускается на мок-агенте:
-`D:\work\gearport\cargo-msvc.cmd run -p openlogi-agent --bin openlogi-agent-mock`
+`cargo-msvc.cmd run -p openlogi-agent --bin openlogi-agent-mock`
 (скриптованный инвентарь на том же IPC-сокете, продакшен-путь не затрагивается).
 
 Полный отчёт о сборке 0.2 - [`docs/reports/0.2-release.md`](docs/reports/0.2-release.md);
@@ -101,12 +101,12 @@ dist\gearport.exe migrate detect
 
 :: GUI: агент должен быть запущен и слышен по IPC
 :: (скопируйте openlogi-agent.exe из target\release рядом с GUI,
-:: - либо соберите: D:\work\gearport\cargo-msvc.cmd build --release -p openlogi-agent)
+:: - либо соберите: cargo-msvc.cmd build --release -p openlogi-agent)
 dist\openlogi-desktop.exe
 ```
 
 Без подключенного железа GUI запускается на мок-агенте:
-`D:\work\gearport\cargo-msvc.cmd run -p openlogi-agent --bin openlogi-agent-mock`
+`cargo-msvc.cmd run -p openlogi-agent --bin openlogi-agent-mock`
 (скриптованный инвентарь на том же IPC-сокете, продакшен-путь не затрагивается).
 
 Полный отчёт о сборке 0.1 - [`docs/reports/0.1-release.md`](docs/reports/0.1-release.md):
@@ -114,7 +114,7 @@ dist\openlogi-desktop.exe
 
 ## Сборка на Windows
 
-Сборка и тесты - только через `D:\work\gearport\cargo-msvc.cmd`: обёртка, которая
+Сборка и тесты - только через `cargo-msvc.cmd`: обёртка, которая
 загружает окружение MSVC (`VsDevCmd.bat`, amd64), фиксирует тулчейн
 `stable-x86_64-pc-windows-msvc` и вызывает `cargo %*` из переданных аргументов.
 Файл, закоммиченный в репозиторий, содержит `cd /d D:\work\gearport`; файл, который
@@ -122,7 +122,7 @@ dist\openlogi-desktop.exe
 идёт из текущего каталога вызова. Перед сборкой из своего worktree сверься:
 
 ```bat
-D:\work\gearport\cargo-msvc.cmd locate-project --workspace
+cargo-msvc.cmd locate-project --workspace
 ```
 
 Ответ должен указывать на `Cargo.toml` твоего worktree.
@@ -130,10 +130,10 @@ D:\work\gearport\cargo-msvc.cmd locate-project --workspace
 Типичные команды (из каталога репозитория или его worktree):
 
 ```bat
-D:\work\gearport\cargo-msvc.cmd build --release -p openlogi-cli -p openlogi-desktop
-D:\work\gearport\cargo-msvc.cmd test -p openlogi-cli
-D:\work\gearport\cargo-msvc.cmd check -p openlogi-core
-D:\work\gearport\cargo-msvc.cmd run -p openlogi-desktop
+cargo-msvc.cmd build --release -p openlogi-cli -p openlogi-desktop
+cargo-msvc.cmd test -p openlogi-cli
+cargo-msvc.cmd check -p openlogi-core
+cargo-msvc.cmd run -p openlogi-desktop
 ```
 
 Релизные бинарники и `dist\` со сводным манифестом кладёт `scripts\build-release.cmd`
