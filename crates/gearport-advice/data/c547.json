@@ -1,144 +1,210 @@
-{
-  "device": "c547",
-  "matches": [
-    "c547",
-    "046d:c547"
-  ],
-  "items": [
-    {
-      "topic": "Receiver pairing",
-      "q": "Как спарить устройство с ресивером C547?",
-      "a": "C547 - USB-ресивер Logitech: бренд `lightspeed`, протокол `unifying` (реестр). Спаривание - через `openlogi receiver pair <family>`; `--dry-run` печатает пакеты без записи, запись - `--confirm`.",
-      "steps": [
-        "Поставьте устройство в режим сопряжения.",
-        "Запустите `openlogi receiver pair <unifying|bolt>` (для C547 - `unifying`).",
-        "Проверьте `openlogi receiver slots`."
-      ],
-      "source": "docs/PAIRING.md, crates/openlogi-device/src/pairing/requests.rs",
-      "updated": "2026-12-29"
-    },
-    {
-      "topic": "Slots",
-      "q": "Как посмотреть слоты ресивера?",
-      "a": "`openlogi receiver slots` - только чтение: вместимость из реестра и каждый слот с сохранённым именем.",
-      "steps": [
-        "Запустите `openlogi receiver slots`.",
-        "Сравните слоты с ожидаемыми."
-      ],
-      "source": "crates/openlogi-cli/src/cmd/receiver.rs",
-      "updated": "2026-12-29"
-    },
-    {
-      "topic": "Unpair",
-      "q": "Как убрать устройство из слота?",
-      "a": "`openlogi receiver unpair` - сначала `--dry-run` (только пакет), потом `--confirm` (реальное освобождение слота).",
-      "steps": [
-        "Сначала `openlogi receiver unpair <id> --dry-run`.",
-        "Затем `--confirm` для записи."
-      ],
-      "source": "crates/openlogi-cli/src/cmd/receiver.rs",
-      "updated": "2026-12-29"
-    },
-    {
-      "topic": "Identity",
-      "q": "Что это за C547?",
-      "a": "046d:c547 - Lightspeed-ресивер в реестре `openlogi-device-registry`: бренд `lightspeed`, протокол на проводе `unifying`; проверен с G915 (WPID 0x407c) и G502 X. Вместимость слотов не записана: проекция отдаёт `capacity: null`, не угадывая шесть, как у Unifying c52b.",
-      "steps": [
-        "`openlogi receiver slots` - список слотов.",
-        "`openlogi devices` - найденный ресивер."
-      ],
-      "source": "crates/openlogi-device-registry/src/receiver.rs (запись 0xc547)",
-      "updated": "2026-12-29"
-    },
-    {
-      "topic": "Battery",
-      "q": "Есть ли у ресивера батарея?",
-      "a": "Нет: C547 - USB-ресивер, питание берётся из порта. Своя батарея/аккумулятор - проверить (в реестре и доках не описано).",
-      "steps": [],
-      "source": "проверить",
-      "updated": "2026-12-29"
-    },
-    {
-      "topic": "Connection",
-      "q": "Как подключить ресивер?",
-      "a": "USB-A в компьютер: ОС видит его как стандартный USB-приёмник; в этом проекте - `openlogi list`/`openlogi devices` (реестр: 046d:c547).",
-      "steps": [
-        "Вставьте ресивер в USB-порт.",
-        "`openlogi devices` - строка 046d:c547."
-      ],
-      "source": "crates/openlogi-device-registry/src/receiver.rs (реестр)",
-      "updated": "2026-12-29"
-    },
-    {
-      "topic": "Pairing",
-      "q": "Сколько устройств можно спарить с C547?",
-      "a": "Сопряжение - через `openlogi receiver pair` (семейство `unifying` для C547). Точная вместимость C547 в реестре не записана: `openlogi receiver slots` покажет слоты с занятыми именами, но проекция отдаёт `capacity: null` - не угадывает шесть. Ограничение - проверить.",
-      "steps": [
-        "`openlogi receiver slots`.",
-        "`openlogi receiver pair unifying --dry-run` - план."
-      ],
-      "source": "crates/openlogi-cli/src/cmd/receiver.rs (тест a_lightspeed_receiver_projects_null_capacity_and_its_slots)",
-      "updated": "2026-12-29"
-    },
-    {
-      "topic": "Lighting",
-      "q": "Есть у C547 подсветка/индикация?",
-      "a": "Настраиваемой подсветки у USB-ресивера нет; штатная индикация - проверить (в реестре и доках не описано).",
-      "steps": [],
-      "source": "проверить",
-      "updated": "2026-12-29"
-    },
-    {
-      "topic": "Buttons",
-      "q": "Есть у C547 кнопки?",
-      "a": "Нет: у ресивера нет кнопок; всё управление - через слоты и команды `openlogi receiver`.",
-      "steps": [],
-      "source": "проверить",
-      "updated": "2026-12-29"
-    },
-    {
-      "topic": "DPI",
-      "q": "Есть у C547 DPI?",
-      "a": "Нет: DPI - параметр мышек; у ресивера его нет. Про настройки мыши - см. g502x и `openlogi diag dpi`.",
-      "steps": [],
-      "source": "проверить",
-      "updated": "2026-12-29"
-    },
-    {
-      "topic": "Macros",
-      "q": "Есть у C547 макросы?",
-      "a": "Нет: C547 - USB-ресивер, макросов не имеет; слоты - через `openlogi receiver`.",
-      "steps": [],
-      "source": "проверить",
-      "updated": "2026-12-29"
-    },
-    {
-      "topic": "Firmware",
-      "q": "Обновляется ли прошивка ресивера?",
-      "a": "В этом проекте обновление прошивки ресивера не реализовано; через Logitech G HUB - проверить.",
-      "steps": [],
-      "source": "проверить",
-      "updated": "2026-12-29"
-    },
-    {
-      "topic": "Driver",
-      "q": "Нужен ли драйвер?",
-      "a": "Отдельного драйвера ОС нет: стандартный USB; в Linux - права на устройство. Реестр `RECEIVERS` в `openlogi-device-registry` - источник истины по 046d:c547.",
-      "steps": [
-        "`openlogi devices` - строка ресивера."
-      ],
-      "source": "crates/openlogi-device-registry/src/receiver.rs",
-      "updated": "2026-12-29"
-    },
-    {
-      "topic": "Cleaning",
-      "q": "Как чистить C547?",
-      "a": "Протрите корпус сухой салфеткой, не гните штекер; для остального - проверить.",
-      "steps": [
-        "Сухая салфетка; не изгибайте корпус."
-      ],
-      "source": "проверить",
-      "updated": "2026-12-29"
-    }
-  ]
-}
+{
+  "device": "c547",
+  "matches": [
+    "c547",
+    "046d:c547"
+  ],
+  "items": [
+    {
+      "topic": "Receiver pairing",
+      "q": "Как спарить устройство с ресивером C547?",
+      "a": "C547 - USB-ресивер Logitech: бренд `lightspeed`, протокол `unifying` (реестр). Спаривание - через `openlogi receiver pair <family>`; `--dry-run` печатает пакеты без записи, запись - `--confirm`.",
+      "steps": [
+        "Поставьте устройство в режим сопряжения.",
+        "Запустите `openlogi receiver pair <unifying|bolt>` (для C547 - `unifying`).",
+        "Проверьте `openlogi receiver slots`."
+      ],
+      "source": "docs/PAIRING.md, crates/openlogi-device/src/pairing/requests.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Slots",
+      "q": "Как посмотреть слоты ресивера?",
+      "a": "`openlogi receiver slots` - только чтение: вместимость из реестра и каждый слот с сохранённым именем.",
+      "steps": [
+        "Запустите `openlogi receiver slots`.",
+        "Сравните слоты с ожидаемыми."
+      ],
+      "source": "crates/openlogi-cli/src/cmd/receiver.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Unpair",
+      "q": "Как убрать устройство из слота?",
+      "a": "`openlogi receiver unpair` - сначала `--dry-run` (только пакет), потом `--confirm` (реальное освобождение слота).",
+      "steps": [
+        "Сначала `openlogi receiver unpair <id> --dry-run`.",
+        "Затем `--confirm` для записи."
+      ],
+      "source": "crates/openlogi-cli/src/cmd/receiver.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Identity",
+      "q": "Что это за C547?",
+      "a": "046d:c547 - Lightspeed-ресивер в реестре `openlogi-device-registry`: бренд `lightspeed`, протокол на проводе `unifying`; проверен с G915 (WPID 0x407c) и G502 X. Вместимость слотов не записана: проекция отдаёт `capacity: null`, не угадывая шесть, как у Unifying c52b.",
+      "steps": [
+        "`openlogi receiver slots` - список слотов.",
+        "`openlogi devices` - найденный ресивер."
+      ],
+      "source": "crates/openlogi-device-registry/src/receiver.rs (запись 0xc547)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Battery",
+      "q": "Есть ли у ресивера батарея?",
+      "a": "Нет: C547 - USB-ресивер, питание берётся из порта. Своя батарея/аккумулятор - проверить (в реестре и доках не описано).",
+      "steps": [],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Connection",
+      "q": "Как подключить ресивер?",
+      "a": "USB-A в компьютер: ОС видит его как стандартный USB-приёмник; в этом проекте - `openlogi list`/`openlogi devices` (реестр: 046d:c547).",
+      "steps": [
+        "Вставьте ресивер в USB-порт.",
+        "`openlogi devices` - строка 046d:c547."
+      ],
+      "source": "crates/openlogi-device-registry/src/receiver.rs (реестр)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Pairing",
+      "q": "Сколько устройств можно спарить с C547?",
+      "a": "Сопряжение - через `openlogi receiver pair` (семейство `unifying` для C547). Точная вместимость C547 в реестре не записана: `openlogi receiver slots` покажет слоты с занятыми именами, но проекция отдаёт `capacity: null` - не угадывает шесть. Ограничение - проверить.",
+      "steps": [
+        "`openlogi receiver slots`.",
+        "`openlogi receiver pair unifying --dry-run` - план."
+      ],
+      "source": "crates/openlogi-cli/src/cmd/receiver.rs (тест a_lightspeed_receiver_projects_null_capacity_and_its_slots)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Lighting",
+      "q": "Есть у C547 подсветка/индикация?",
+      "a": "Настраиваемой подсветки у USB-ресивера нет; штатная индикация - проверить (в реестре и доках не описано).",
+      "steps": [],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Buttons",
+      "q": "Есть у C547 кнопки?",
+      "a": "Нет: у ресивера нет кнопок; всё управление - через слоты и команды `openlogi receiver`.",
+      "steps": [],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "DPI",
+      "q": "Есть у C547 DPI?",
+      "a": "Нет: DPI - параметр мышек; у ресивера его нет. Про настройки мыши - см. g502x и `openlogi diag dpi`.",
+      "steps": [],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Macros",
+      "q": "Есть у C547 макросы?",
+      "a": "Нет: C547 - USB-ресивер, макросов не имеет; слоты - через `openlogi receiver`.",
+      "steps": [],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Firmware",
+      "q": "Обновляется ли прошивка ресивера?",
+      "a": "В этом проекте обновление прошивки ресивера не реализовано; через Logitech G HUB - проверить.",
+      "steps": [],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Driver",
+      "q": "Нужен ли драйвер?",
+      "a": "Отдельного драйвера ОС нет: стандартный USB; в Linux - права на устройство. Реестр `RECEIVERS` в `openlogi-device-registry` - источник истины по 046d:c547.",
+      "steps": [
+        "`openlogi devices` - строка ресивера."
+      ],
+      "source": "crates/openlogi-device-registry/src/receiver.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Cleaning",
+      "q": "Как чистить C547?",
+      "a": "Протрите корпус сухой салфеткой, не гните штекер; для остального - проверить.",
+      "steps": [
+        "Сухая салфетка; не изгибайте корпус."
+      ],
+      "source": "проверить",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Warranty",
+      "q": "Какая гарантия у C547?",
+      "a": "Условия гарантии Logitech - на logi.com или по чеку; в этом проекте гарантийных обязательств нет (лицензия MIT/Apache-2.0). Точный срок - проверить.",
+      "steps": [
+        "Смотрите условия гарантии на logi.com."
+      ],
+      "source": "проверить (условия гарантии в репозитории не описаны)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Troubleshooting",
+      "q": "Ресивер не определяется или занят?",
+      "a": "`openlogi devices` - строка 046d:c547 (реестр `openlogi-device-registry`); если ресивер держит `lghub_agent` (G HUB), команда выдаёт понятную ошибку - освободите ресивер (закройте G HUB) и повторите. `openlogi list` - слоты и устройства.",
+      "steps": [
+        "`openlogi devices` - есть ли 046d:c547.",
+        "Закройте G HUB, если ошибка про `lghub_agent`.",
+        "Повторите `openlogi receiver slots`."
+      ],
+      "source": "docs/USAGE.md (ошибка lghub_agent); crates/openlogi-cli/src/cmd/receiver.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Connection",
+      "q": "Как посмотреть занятость слотов в приложении?",
+      "a": "Настройки → Ресиверы: для каждого подключённого ресивера - каждый слот (устройство, подключён ли, пустые слоты) и старые сопряжения, влитые в карточку устройства; этот слот убирается кнопкой Unpair на строке. В CLI - тот же инвентарь: `openlogi list`.",
+      "steps": [
+        "Откройте Настройки → Ресиверы.",
+        "Для устаревшего сопряжения - Unpair на строке."
+      ],
+      "source": "docs/USAGE.md (Receiver slots in Settings)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Connection",
+      "q": "Откуда брать полный каталог ресиверов?",
+      "a": "Реестр `RECEIVERS` в `crates/openlogi-device-registry/src/receiver.rs` (14 записей: 0xc52b/0xc532 - Unifying, 0xc51a/0xc534/0xc537/0xc53e - Nano, 0xc539/0xc53a/0xc53d/0xc53f/0xc541/0xc547/0xc54d - Lightspeed, 0xc548 - Bolt). Две оси: бренд (маркетинг) и протокол на проводе (только Bolt и Unifying); не-Bolt бренды говорят по `Unifying`.",
+      "steps": [
+        "Откройте `crates/openlogi-device-registry/src/receiver.rs`.",
+        "`docs/specs/receiver-slots.md` - модель слотов."
+      ],
+      "source": "crates/openlogi-device-registry/src/receiver.rs; docs/specs/receiver-slots.md (§1-2)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Battery",
+      "q": "Может ли C547 заряжать мышь?",
+      "a": "Нет: C547 - USB-ресивер, питание берётся из порта, зарядки подключённых устройств он не несёт; G502 X заряжается по кабелю USB-C (руководство).",
+      "steps": [
+        "Заряжайте мышь кабелю USB-C."
+      ],
+      "source": "https://logitech.com/assets/66193/g502-x-artanis-web-qsg.pdf (руководство G502 X); проверить (зарядки через ресивер в доках не описаны)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Pairing",
+      "q": "Как подготовить сопряжение без записи?",
+      "a": "`openlogi receiver pair unifying --dry-run` печатает точные пакеты регистров, которые кодирует `openlogi-device::pairing::requests::ReceiverRequest`, не открывая устройство и не меняя состояние радио; `--confirm` - реальная сессия через `openlogi-device::pairing::run_pairing`.",
+      "steps": [
+        "`openlogi receiver pair unifying --dry-run`.",
+        "Проверьте пакеты.",
+        "`--confirm` - запись."
+      ],
+      "source": "crates/openlogi-cli/src/cmd/receiver.rs (док-комментарий); docs/PAIRING.md",
+      "updated": "2026-12-29"
+    }
+  ]
+}
