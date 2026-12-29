@@ -29,7 +29,11 @@ use std::fmt;
 
 use crate::game_mode::GameModeState;
 use crate::led::{LedBits, MKeyState};
-use crate::record::{self, FEATURE_ID_BACKLIGHT, FEATURE_ID_LEDS, REPORT_ID_GAME_MODE};
+use crate::record::{self, REPORT_ID_GAME_MODE};
+// The live probe is Windows-only: these ids reach it through `super::`
+// (the Windows `imp`), and the pure decode tests name them directly.
+#[cfg(target_os = "windows")]
+use crate::record::{FEATURE_ID_BACKLIGHT, FEATURE_ID_LEDS};
 
 /// One vendor frame the live probe read: the report or feature id, and its
 /// payload bytes without the id.
@@ -70,6 +74,15 @@ pub struct G710LiveSnapshot {
 }
 
 impl G710LiveSnapshot {
+    // The pure snapshot machinery feeds the Windows-only live probe; on other
+    // hosts only the decode tests exercise it.
+    #[cfg_attr(
+        all(not(target_os = "windows"), not(test)),
+        expect(
+            dead_code,
+            reason = "the live probe is Windows-only; the decode tests cover this path"
+        )
+    )]
     fn empty(name: &str) -> Self {
         Self {
             device_name: name.to_owned(),
@@ -149,6 +162,13 @@ pub fn probe_g710_live() -> Result<G710LiveSnapshot, G710LiveError> {
 
 /// Build the snapshot from frames the live transport read. Pure: unit-tested
 /// without hardware.
+#[cfg_attr(
+    all(not(target_os = "windows"), not(test)),
+    expect(
+        dead_code,
+        reason = "the live probe is Windows-only; the decode tests cover this path"
+    )
+)]
 fn snapshot_from(device_name: &str, frames: &[(u8, Vec<u8>)]) -> G710LiveSnapshot {
     let mut snapshot = G710LiveSnapshot::empty(device_name);
     for (id, payload) in frames {
@@ -287,6 +307,9 @@ mod imp {
 mod tests {
     use super::*;
     use crate::game_mode::GameModeState;
+    // The feature ids are only re-imported into this module on Windows (the
+    // live probe's host); the pure decode tests name them on every host.
+    use crate::record::{FEATURE_ID_BACKLIGHT, FEATURE_ID_LEDS};
 
     const FRAME_GAME_MODE_ON: [u8; 8] = [0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff, 0xff];
 
