@@ -809,3 +809,70 @@ or a held trigger released there, closes the ring. While the ring is open, aim
 at a slot and click the primary button to run that action, or click the centre
 cancel mark to close it without an action. A right click anywhere on the ring
 also closes it without running the slot it is aimed at.
+
+## Gearport 0.2: profiles, macros, advice, health
+
+### Named device profiles (0.2)
+
+A device carries named profiles under
+`[devices."<physical-key>".profiles."<name>"]`. Each profile is a set of
+whole-button replacements (`bindings`, the same shape as
+`per_app_bindings`) plus an optional committed sensor DPI (`dpi`; omitted
+means the device's current resolution stays). Applications run a profile
+through `app_profiles`: an application key - a raw identifier, an
+`exe:<filename>.exe`, or an `app:<alias>` - mapped to the profile name.
+
+```toml
+[devices."2b042".profiles.Browsing]
+dpi = 1600
+
+[devices."2b042".profiles.Browsing.bindings]
+Back = "BrowserBack"
+Forward = "BrowserForward"
+
+[devices."2b042".app_profiles]
+"exe:sharex.exe" = "Browsing"
+```
+
+Both tables are optional: old files load without them, empty tables are
+not written back, and every older migration pair still loads. Profile
+names are trimmed, may not be empty, may not exceed 64 characters, and
+may not contain control characters; assigning an application to a name
+the device does not store is an error, and removing a profile removes
+every assignment that referenced it. Resolution through `app_profiles`
+uses the same order as `per_app_bindings` (exact identifier, then
+`exe:<filename>`, then `app:<alias>`); it is a resolution layer and does
+not replace the per-application overlays, which remain the source of
+truth for the effective bindings. The mutating API (`set_named_profile`,
+`remove_named_profile`, `assign_app_profile`, ...) and tests:
+`docs/reports/0.2-profiles.md`; the GUI is not wired to these tables yet.
+
+### Macros (0.2)
+
+`openlogi-core::macros` is a pure data model - `Macro`, `MacroStep`,
+`MacroLibrary` - without a TOML section and without a GUI screen in 0.2:
+macros live in the library API, where `MacroLibrary::add` validates and
+guards against duplicate ids. Validation bounds: at most 1024 steps, no
+zero-delay step, delay of at most 10 minutes per step and per pass, text
+of at most 1024 characters, and `repeat` in `1..=99` (macros are finite;
+there are no infinite loops). Details: `docs/reports/0.2-macros.md`.
+
+### Advice (0.2)
+
+The `gearport-advice` base is embedded in the binary (its data lives in
+the repository) and validated on every answer; the `gearport help`
+command reads it without a network. There is no TOML section: advice is
+repository data, not configuration.
+
+### Battery health (0.2)
+
+`openlogi-core::battery_health` evaluates one rechargeable cell from the
+level, the voltage normalized against a caller-provided band
+(`CellBand { full_mv, empty_mv }`), and the discharge history, yielding
+`BatteryHealth { level_pct, voltage_mv, est_capacity_pct, est_cycles,
+verdict, source }` with a `Good` / `Fair` / `Degraded` / `Unknown`
+verdict. `gearport battery health` reads it from the agent's inventory;
+there is no TOML section. This is distinct from
+`[app_settings] low_battery_notifications` (documented above), which only
+controls the agent's low-battery notice. Details:
+`docs/reports/0.2-battery-health.md`, `docs/reports/0.2-battery-cli.md`.
