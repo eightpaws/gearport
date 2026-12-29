@@ -18,11 +18,18 @@ pub mod apply;
 pub mod backend;
 pub mod journal;
 pub mod policy;
+pub mod vendor_process;
 #[cfg(windows)]
 pub mod windows;
 
 pub use apply::{apply_policy, commit_policy, plan_policy, rollback_journal};
 pub use backend::{MemoryBackend, RegValue, RegistryBackend, SetValueError};
 pub use policy::{PolicyValue, blocked_ids};
+pub use vendor_process::{
+    ApplyError, HKCU_RUN, HKCU_STARTUP_RUN, MemoryBackend as VendorMemoryBackend, RollbackValue,
+    VENDOR_ID_LOGITECH, VENDOR_PROCESSES, VENDOR_SERVICES, VendorAction, VendorBackend,
+    VendorError, VendorJournal, VendorJournalEntry, VendorPlan, is_known_run_key, is_valid_name,
+    is_vendor_process, is_vendor_run_value, is_vendor_service, rollback as vendor_rollback,
+};
 #[cfg(windows)]
 pub use windows::{WindowsRegistryBackend, default_backend};
