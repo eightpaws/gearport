@@ -1,0 +1,33 @@
+# Winget locale manifest - Gearport 0.2, English (United States).
+# Companion to EightPaws.Gearport.yaml (installer schema).
+# Schema: https://aka.ms/winget-manifest.locale.1.6.0.schema.json
+PackageIdentifier: EightPaws.Gearport
+PackageVersion: 0.2.0
+PackageLocale: en-US
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0
+Publisher: eightpaws
+PublisherUrl: https://github.com/eightpaws
+PublisherSupportUrl: https://github.com/eightpaws/gearport/issues
+Author: eightpaws
+PackageName: Gearport
+PackageUrl: https://github.com/eightpaws/gearport
+License: MIT OR Apache-2.0
+LicenseUrl: https://github.com/eightpaws/gearport/blob/master/LICENSE-MIT
+Copyright: Copyright (c) OpenLogi contributors and Gearport contributors
+ShortDescription: "A native, local-first alternative to Logitech Options+: button remapping, DPI, SmartShift and per-app profiles for Logitech HID++ devices, no account, no telemetry."
+Description: |
+  Gearport is a native, local-first alternative to Logitech Options+,
+  written in Rust. It remaps mouse and keyboard buttons, adjusts DPI and
+  SmartShift, and stores per-app profiles in plain TOML config - for
+  Logitech HID++ devices over a Bolt or Unifying receiver, Bluetooth, or
+  a wired connection. macOS and Linux are first-class; Windows is a
+  shipping port. No account, no telemetry: everything runs locally and
+  the configuration stays yours.
+Tags:
+  - logitech
+  - mouse
+  - keyboard
+  - hid
+  - utilities
+ReleaseNotes: "Gearport 0.2 - packaging: per-user MSI (no elevation) and portable zip; see the repository CHANGELOG.md for the full list since 0.1."
