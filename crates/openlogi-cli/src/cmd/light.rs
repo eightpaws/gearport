@@ -76,13 +76,13 @@ pub struct DeviceArgs {
 
 /// A light selection together with the explicit `--confirm` gate. The write
 /// commands carry this so that, without `--confirm`, they print the dry-run
-/// plan and touch the light; only `--confirm` sends bytes.
+/// plan and touch no light; only `--confirm` sends bytes.
 #[derive(Debug, Args)]
 pub struct ConfirmDeviceArgs {
     #[command(flatten)]
     device: DeviceArgs,
     /// Perform the write. Without it the command prints the dry-run plan and
-    /// touches the light.
+    /// writes nothing.
     #[arg(long)]
     confirm: bool,
 }
@@ -725,6 +725,79 @@ mod tests {
                 assert_eq!(query, "glow");
             }
             other => panic!("expected Light, got {other:?}"),
+        }
+    }
+
+    /// The `--confirm` gate is the default contract for the whole write set:
+    /// every write command parses bare with `confirm: false`, and only an
+    /// explicit `--confirm` flips it (a complement to
+    /// `light_control_surface_parses_into_commands`, which checks the shape).
+    #[test]
+    fn light_writes_default_to_dry_run_and_confirm_is_opt_in() {
+        /// The write command `args` names, and the gate it carries.
+        fn write_gate(args: &[&str]) -> (&'static str, bool) {
+            match parse_light(args).expect("light write command parses") {
+                Command::Light(LightCmd::On(cmd)) => ("on", cmd.confirm),
+                Command::Light(LightCmd::Off(cmd)) => ("off", cmd.confirm),
+                Command::Light(LightCmd::Brightness(cmd)) => ("brightness", cmd.confirm),
+                Command::Light(LightCmd::Temperature(cmd)) => ("temperature", cmd.confirm),
+                other => panic!("expected a light write command, got {other:?}"),
+            }
+        }
+        // Bare write commands: the gate is closed, only the plan runs.
+        for args in [
+            vec!["on"],
+            vec!["off"],
+            vec!["brightness", "--percent", "1"],
+            vec!["temperature", "--kelvin", "4600"],
+        ] {
+            let (name, confirm) = write_gate(&args);
+            assert!(!confirm, "`{name}` must default to the dry run");
+        }
+        // Only `--confirm` opens the write.
+        for args in [
+            vec!["on", "--confirm"],
+            vec!["off", "--confirm"],
+            vec!["brightness", "--percent", "1", "--confirm"],
+            vec!["temperature", "--kelvin", "4600", "--confirm"],
+        ] {
+            let (name, confirm) = write_gate(&args);
+            assert!(confirm, "`{name} --confirm` must open the write");
+        }
+    }
+
+    /// The visible side of the gate is the help text: for every write
+    /// command it must name `--confirm` and the default mode (dry run),
+    /// and never claim that the bare command touches the light.
+    #[test]
+    fn light_write_help_never_promises_a_write_without_confirm() {
+        for args in [
+            vec!["on"],
+            vec!["off"],
+            vec!["brightness", "--percent", "1"],
+            vec!["temperature", "--kelvin", "4600"],
+        ] {
+            let mut command_line = vec!["openlogi", "light"];
+            command_line.extend(args.iter().copied());
+            command_line.push("--help");
+            let error = crate::Cli::try_parse_from(command_line)
+                .expect_err("--help ends in the rendered help");
+            let help = error.to_string();
+            assert!(
+                help.contains("--confirm"),
+                "{} help must name the gate: {help}",
+                args.join(" ")
+            );
+            assert!(
+                help.contains("dry-run"),
+                "{} help must name the dry run: {help}",
+                args.join(" ")
+            );
+            assert!(
+                !help.to_ascii_lowercase().contains("touches the light"),
+                "{} help must not claim the bare command writes: {help}",
+                args.join(" ")
+            );
         }
     }
 
