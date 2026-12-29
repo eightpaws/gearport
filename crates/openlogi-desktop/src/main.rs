@@ -55,6 +55,8 @@ use crate::state::ConfigPersistence;
 use crate::ui::theme;
 
 fn main() -> Result<()> {
+    openlogi_core::perf::init("desktop");
+    openlogi_core::perf::mark("main_start");
     // Settings → Permissions re-runs this executable through pkexec, as root,
     // to install the udev rules. That process must do nothing else: no log
     // files in root's home, no instance lock, no window.
@@ -84,6 +86,8 @@ fn main() -> Result<()> {
             Err(e) => return Err(anyhow::Error::from(e).context("single-instance check")),
         };
 
+    openlogi_core::perf::mark("single_instance");
+
     let (initial_config, config_persistence) = match ConfigFile::load_or_default() {
         Ok((config, file)) => (config, ConfigPersistence::UserFile(file)),
         Err(error) => {
@@ -94,10 +98,12 @@ fn main() -> Result<()> {
             )
         }
     };
+    openlogi_core::perf::mark("config_loaded");
 
     // Resolve the UI locale before any menu or window is built so the first
     // frame already renders in the right language.
     i18n::apply(&initial_config.app_settings);
+    openlogi_core::perf::mark("i18n_applied");
 
     // The always-on agent owns the hook, the HID++ capture, and all device I/O.
     // The GUI is a client: it observes inventory + status and forwards device

@@ -34,6 +34,10 @@ pub mod logging;
 pub mod macros;
 #[cfg(feature = "fs")]
 pub mod paths;
+// Host-only: reading the environment and the temp directory. Excluded from
+// the wasm32 portable check, which has no environment to read.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod perf;
 pub mod scroll;
 #[cfg(feature = "fs")]
 pub mod single_instance;
