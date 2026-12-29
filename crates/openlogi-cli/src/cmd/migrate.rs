@@ -6,7 +6,11 @@
 //! module only wires the CLI surface onto it. The report is read-only by
 //! construction — no file is written, and no secret value can reach the
 //! output ([`gearport_migrate::secrets`]). Запись: `apply` - в песочницу
-//! ([`gearport_migrate::sandbox`]), `convert` - в файл `--out` (под
+//! ([`gearport_migrate::sandbox`]), `live` - живой путь в рабочий
+//! каталог [`gearport_migrate::live`] (обязательный `--confirm`;
+//! бэкап существующих целей рядом с файлом с меткой времени,
+//! атомарная запись, откат по тому же `.gearport/manifest.json`),
+//! `convert` - в файл `--out` (под
 //! `--force` прежний файл сначала копируется в `<имя>.bak`), `rollback` -
 //! восстановление/удаление целей внутри песочницы по журналу
 //! `.gearport/manifest.json` ([`gearport_migrate::rollback_manifest`]);
@@ -31,6 +35,7 @@ use gearport_migrate::{
     convert::{self, ConvertedConfig},
     detect::{DetectionReport, Source},
     lgs_plan,
+    live::{self, LiveOptions},
     plan::{self, MigrationPlan},
     rollback_manifest::{self, STATUS_PARTIAL},
     sandbox::{self, ApplyOptions, ApplyReport, RollbackReport, VerifyReport},
@@ -45,6 +50,11 @@ pub enum MigrateCmd {
     Plan(PlanArgs),
     /// Apply a MigrationPlan into a sandbox folder (never real configs).
     Apply(ApplyArgs),
+    /// Живое применение плана в рабочий каталог (`--dir`): без
+    /// `--confirm` отказ, с `--confirm` - бэкап существующих целей с
+    /// меткой времени, атомарная запись, верификация; откат - штатный
+    /// `rollback` по тому же `.gearport/manifest.json`.
+    Live(LiveArgs),
     /// Convert a MigrationPlan into a Gearport config (TOML) at `--out`.
     Convert(ConvertArgs),
     /// Verify a sandboxed apply: файлы на месте и по хэшу (§1.4).
@@ -110,6 +120,32 @@ pub struct ApplyArgs {
 }
 
 #[derive(Debug, Args)]
+pub struct LiveArgs {
+    /// Path to the MigrationPlan JSON (contract §3) to apply.
+    #[arg(long)]
+    pub plan: PathBuf,
+    /// Рабочий каталог применения: цели пишутся прямо в него. Пересечение
+    /// с реальными конфиг-каталогами (G HUB/LGS, `.config/gearport`)
+    /// отклоняется до записи.
+    #[arg(long)]
+    pub dir: PathBuf,
+    /// Обязательное подтверждение живого применения: без него команда
+    /// отказывает (код 2) и не пишет ничего.
+    #[arg(long)]
+    pub confirm: bool,
+    /// Apply an expired plan (age of `built_at` beyond `--max-age`).
+    #[arg(long)]
+    pub force: bool,
+    /// Plan age limit in hours (§1.3; default 24).
+    #[arg(long, default_value = "24")]
+    pub max_age: f64,
+    /// Emit the ApplyReport/VerifyReport as JSON (включая статус живой
+    /// записи).
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
 pub struct ConvertArgs {
     /// Path to settings.db (default: %LOCALAPPDATA%\LGHUB\settings.db).
     #[arg(long)]
@@ -153,6 +189,7 @@ impl MigrateCmd {
             Self::Detect(args) => detect(&args),
             Self::Plan(args) => plan_cmd(&args),
             Self::Apply(args) => apply_cmd(&args),
+            Self::Live(args) => live_cmd(&args),
             Self::Convert(args) => convert_cmd(&args),
             Self::Verify(args) => verify_cmd(&args),
             Self::Rollback(args) => rollback_cmd(&args),
@@ -294,6 +331,55 @@ fn apply_cmd(args: &ApplyArgs) -> Result<ExitCode> {
             eprintln!("apply: {e}");
             // §7: 2 — план не найден/невалиден/путь вне песочницы,
             // 4 — план истёк.
+            Ok(ExitCode::from(e.exit_code()))
+        }
+    }
+}
+
+/// `migrate live`: живой путь - применение плана в рабочий каталог
+/// ([`gearport_migrate::live::apply_live`]). Без `--confirm` отказ
+/// (§7, код 2); с `--confirm` - бэкап существующих целей с меткой
+/// времени, атомарная запись и верификация. Откат - штатный
+/// `migrate rollback --sandbox <dir>`: журнал `.gearport/manifest.json`
+/// записан в том же формате, что и у песочницы.
+fn live_cmd(args: &LiveArgs) -> Result<ExitCode> {
+    let options = LiveOptions {
+        confirm: args.confirm,
+        force: args.force,
+        max_age_hours: args.max_age,
+    };
+    match live::apply_live(&args.plan, &args.dir, &options) {
+        Ok(report) => {
+            let code = ExitCode::from(report.exit_code());
+            println!(
+                "{}",
+                render_apply(&report, args.json).context("render live ApplyReport")?
+            );
+            // Верификация: живой каталог ведёт то же состояние, что
+            // песочница, - `verify_sandbox` читает тот же `.gearport/`.
+            let verify = match sandbox::verify_sandbox(&args.dir) {
+                Ok(v) => Some(v),
+                Err(e) => {
+                    eprintln!("verify: {e}");
+                    None
+                }
+            };
+            if let Some(v) = &verify {
+                println!(
+                    "{}",
+                    render_verify(v, args.json).context("render VerifyReport")?
+                );
+            }
+            // §7: ошибки живого пути главные; сверка - дополнительный
+            // штрих (код 6 при расхождении).
+            if report.exit_code() == 0 && verify.as_ref().is_some_and(|v| !v.ok) {
+                return Ok(ExitCode::from(6));
+            }
+            Ok(code)
+        }
+        Err(e) => {
+            eprintln!("live: {e}");
+            // §7: 2 - отказ/невалидный план, 4 - план истёк.
             Ok(ExitCode::from(e.exit_code()))
         }
     }
@@ -1912,6 +1998,162 @@ mod tests {
         // Без `--force` пре-копия не нужна: отказ до записи.
         write_output_atomically(&out, "ещё\n", false).expect_err("отказ без --force");
         assert_eq!(std::fs::read_to_string(&out).expect("out"), "новый\n");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    // === волна 33: живой путь (`migrate live`) ===
+
+    #[test]
+    fn migrate_live_is_wired_into_the_command_tree() {
+        assert!(matches!(
+            parse(&[
+                "openlogi",
+                "migrate",
+                "live",
+                "--plan",
+                "plan.json",
+                "--dir",
+                "wip",
+            ]),
+            Command::Migrate(MigrateCmd::Live(_))
+        ));
+    }
+
+    #[test]
+    fn migrate_live_defaults_refuse_not_confirm() {
+        let Command::Migrate(MigrateCmd::Live(args)) = parse(&[
+            "openlogi",
+            "migrate",
+            "live",
+            "--plan",
+            "plan.json",
+            "--dir",
+            "wip",
+        ]) else {
+            panic!("expected migrate live");
+        };
+        assert_eq!(args.plan, PathBuf::from("plan.json"));
+        assert_eq!(args.dir, PathBuf::from("wip"));
+        assert!(!args.confirm, "по умолчанию живой путь НЕ подтверждён");
+        assert_eq!(args.max_age, 24.0, "§1.3: по умолчанию 24 ч");
+        assert!(!args.json);
+    }
+
+    #[test]
+    fn migrate_live_accepts_confirm_force_and_json() {
+        let Command::Migrate(MigrateCmd::Live(args)) = parse(&[
+            "openlogi",
+            "migrate",
+            "live",
+            "--plan",
+            "plan.json",
+            "--dir",
+            "wip",
+            "--confirm",
+            "--force",
+            "--max-age",
+            "48",
+            "--json",
+        ]) else {
+            panic!("expected migrate live");
+        };
+        assert!(args.confirm);
+        assert!(args.force);
+        assert_eq!(args.max_age, 48.0);
+        assert!(args.json);
+    }
+
+    #[test]
+    fn migrate_live_requires_plan_and_dir() {
+        Harness::try_parse_from(["openlogi", "migrate", "live"]).expect_err("--plan обязателен");
+        Harness::try_parse_from(["openlogi", "migrate", "live", "--plan", "p.json"])
+            .expect_err("--dir обязателен");
+    }
+
+    #[test]
+    fn migrate_live_refuses_without_confirm_and_writes_nothing() {
+        // Живой путь без `--confirm` обязан отказать и не писать -
+        // даже рабочий каталог не создаётся.
+        let root = temp_sandbox("live-refuse");
+        let plan = root.join("plan.json");
+        write_demo_plan(&plan);
+        let dir = root.join("wip");
+        let code = MigrateCmd::Live(LiveArgs {
+            plan,
+            dir: dir.clone(),
+            confirm: false,
+            force: false,
+            max_age: 24.0,
+            json: false,
+        })
+        .run()
+        .expect("run");
+        assert_eq!(code, ExitCode::from(2), "§7: отказ без --confirm - код 2");
+        assert!(!dir.exists(), "отказ обязан быть без побочных эффектов");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn migrate_live_write_backup_verify_then_rollback() {
+        // Полный живой цикл: --confirm пишёт, бэкап рядом с целью,
+        // верификация проходит, штатный `rollback` восстанавливает.
+        let root = temp_sandbox("live-e2e");
+        let plan = root.join("plan.json");
+        write_demo_plan(&plan);
+        let dir = root.join("wip");
+        // Цель, которая уже существует, - бэкап с меткой времени.
+        std::fs::create_dir_all(dir.join("profiles/main")).expect("каталог");
+        let existing = dir.join("profiles/main/profile.json");
+        let original = b"{\n  \"old\": true\n}\n";
+        std::fs::write(&existing, original).expect("старый файл");
+        let code = MigrateCmd::Live(LiveArgs {
+            plan: plan.clone(),
+            dir: dir.clone(),
+            confirm: true,
+            force: false,
+            max_age: 24.0,
+            json: false,
+        })
+        .run()
+        .expect("run");
+        assert_eq!(code, ExitCode::SUCCESS, "живое применение - код 0");
+        // Бэкап существующего цели: рядом, с меткой времени.
+        let manifest = gearport_migrate::rollback_manifest::read_manifest(&dir)
+            .expect("журнал живой записи");
+        assert_eq!(
+            manifest.status,
+            gearport_migrate::rollback_manifest::STATUS_APPLIED
+        );
+        let backup = dir.join(&manifest.entries[0].target);
+        assert!(backup.is_file(), "цель записана");
+        let backups = manifest
+            .entries
+            .iter()
+            .find_map(|e| e.backup.clone())
+            .expect("бэкап первой цели");
+        assert!(backups.is_file(), "бэкап на месте: {}", backups.display());
+        let name = backups.file_name().unwrap().to_string_lossy().into_owned();
+        assert!(
+            std::path::Path::new(&name)
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("bak")),
+            "метка времени в имени: {name}"
+        );
+        assert_eq!(std::fs::read(&backups).expect("бэкап"), original,
+            "бэкап байт-в-байт");
+        // Штатный `rollback` по тому же журналу откатывает живой путь.
+        let code = MigrateCmd::Rollback(RollbackArgs {
+            sandbox: dir.clone(),
+            json: false,
+        })
+        .run()
+        .expect("run");
+        assert_eq!(code, ExitCode::SUCCESS, "откат живого пути - код 0");
+        assert_eq!(
+            std::fs::read(&existing).expect("файл"),
+            original,
+            "восстановление байт-в-байт"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 }
