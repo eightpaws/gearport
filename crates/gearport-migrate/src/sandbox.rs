@@ -938,23 +938,39 @@ pub(crate) fn read_state(sandbox: &Path) -> Result<StateFile, SandboxError> {
         .map_err(|e| SandboxError::BadState(format!("{}: {e}", path.display())))
 }
 
-/// Свободный путь `<base>.<ext>` в каталоге бэкапов: при коллизии
-/// - `<base>-2.<ext>`, `<base>-3.<ext>` и так далее. Единый владелец
-/// имён бэкапов и для песочницы, и для живого применения
-/// (MEDIUM-3, wave46-3): повторное применение не затирает прежний
-/// бэкап счётчиком-суффиксом.
-pub(crate) fn unique_backup_path(bdir: &Path, base: &str, ext: &str) -> PathBuf {
-    let first = bdir.join(format!("{base}.{ext}"));
-    if !first.exists() {
-        return first;
-    }
-    let mut counter = 2usize;
+/// Свободный путь `<base>.<ext>` в каталоге бэкапов: имя резервируется
+/// атомарно (`create_new`), при коллизии - `<base>-2.<ext>`,
+/// `<base>-3.<ext>` и так далее. Единый владелец имён бэкапов и для
+/// песочницы, и для живого применения (MEDIUM-3, wave46-3): повторное
+/// применение не затирает прежний бэкап счётчиком-суффиксом.
+///
+/// w5-3 (wave51): резервирование через `exists()` + `fs::copy` -
+/// гонка: два процесса в один каталог затирали первый бэкап.
+/// `create_new` атомарен, поэтому копия уходит в уже занятый путь.
+pub(crate) fn unique_backup_path(
+    bdir: &Path,
+    base: &str,
+    ext: &str,
+) -> Result<PathBuf, SandboxError> {
+    fs::create_dir_all(bdir)?;
+    let mut counter = 1usize;
     loop {
-        let candidate = bdir.join(format!("{base}-{counter}.{ext}"));
-        if !candidate.exists() {
-            return candidate;
+        let candidate = if counter == 1 {
+            bdir.join(format!("{base}.{ext}"))
+        } else {
+            bdir.join(format!("{base}-{counter}.{ext}"))
+        };
+        match fs::OpenOptions::new().write(true).create_new(true).open(&candidate) {
+            Ok(file) => {
+                // Дескриптор не нужен: путь зарезервирован существованием файла.
+                drop(file);
+                return Ok(candidate);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                counter += 1;
+            }
+            Err(e) => return Err(SandboxError::Io(e)),
         }
-        counter += 1;
     }
 }
 
@@ -975,11 +991,11 @@ fn backup_existing(
     fs::create_dir_all(bdir)?;
     let base = format!("{n}-{name}");
     if target.is_file() {
-        let dst = unique_backup_path(bdir, &base, "bak");
+        let dst = unique_backup_path(bdir, &base, "bak")?;
         fs::copy(target, &dst)?;
         Ok((Some(dst), false))
     } else {
-        let dst = unique_backup_path(bdir, &base, "absent");
+        let dst = unique_backup_path(bdir, &base, "absent")?;
         fs::write(dst, [])?;
         Ok((None, true))
     }
@@ -1365,16 +1381,21 @@ fn backup_sha(item: &StateItem) -> Option<&str> {
 }
 
 /// Владелец политики возраста плана (§1.3): `Err(Expired)`, если
-/// `built_at` старше `max_age_hours` часов. Переиспользуется живым
-/// путём (`crate::live`), чтобы правило «план истёк» имело одну
-/// реализацию на оба пути применения.
+/// `built_at` старше `max_age_hours` часов, или если `built_at` в
+/// будущем. Переиспользуется живым путём (`crate::live`), чтобы
+/// правило «план истёк» имело одну реализацию на оба пути применения.
+///
+/// w5-2 (wave51): раньше `built_at` в будущем (`age < 0`) молча
+/// проходил проверку, и `--max-age` обходился подделанной датой.
+/// План из будущего - невалидный по контракту: отказ `Expired`
+/// (код 4) или явный `--force`/`--refresh`.
 pub(crate) fn check_plan_age(built_at: &str, max_age_hours: f64) -> Result<(), SandboxError> {
     let built = parse_iso8601_epoch(built_at)
         .ok_or_else(|| SandboxError::NotJson("built_at не ISO-8601".to_owned()))?;
     let now = now_epoch();
     let max_age = max_age_hours * 3600.0;
     let age = now - built;
-    if age > 0 && f64::from(u32::try_from(age).unwrap_or(u32::MAX)) > max_age {
+    if age < 0 || f64::from(u32::try_from(age).unwrap_or(u32::MAX)) > max_age {
         return Err(SandboxError::Expired {
             built_at: built_at.to_owned(),
             max_age_hours,
@@ -1892,6 +1913,51 @@ mod tests {
         let report = apply_sandbox(&plan_file, &sandbox, &forced).expect("force");
         assert!(report.ok);
         assert!(report.forced);
+    }
+
+    /// w5-2 (wave51): `built_at` в будущем обХОдит проверку возраста:
+    /// `age <= 0` молча пропускается, и `--max-age` обходится датой 2030.
+    #[test]
+    fn future_plan_rejected_without_force() {
+        // Прямой вызов владельца правила: план из будущего - отказ.
+        let err = check_plan_age("2030-01-01T00:00:00Z", 24.0)
+            .expect_err("план с будущим `built_at` обязан отвергаться");
+        assert!(matches!(err, SandboxError::Expired { .. }));
+        // И через полный `apply` без `--force`: код 4 (§7).
+        let (plan_file, sandbox, _root) = demo_paths("future");
+        let mut plan = demo_plan();
+        plan["built_at"] = json!("2030-01-01T00:00:00Z");
+        fs::write(
+            &plan_file,
+            serde_json::to_vec_pretty(&plan).expect("сериализовать"),
+        )
+        .expect("записать план");
+        let err = apply_sandbox(&plan_file, &sandbox, &fresh_options())
+            .expect_err("план с будущим `built_at` обязан падать без `--force`");
+        assert!(matches!(err, SandboxError::Expired { .. }));
+        assert_eq!(err.exit_code(), 4);
+    }
+
+    /// w5-3 (wave51): `unique_backup_path` - `exists()` + `fs::copy`:
+    /// два процесса в один каталог затирают первый бэкап. Имя обязано
+    /// резервироваться атомарно (`create_new`), а не проверяться по
+    /// факту существования.
+    #[test]
+    fn unique_backup_path_reserves_name_atomically() {
+        let bdir = temp_root("backup-race");
+        // Занятое имя: дескриптор открыт "другим процессом" и не закрыт.
+        let holder = fs::File::create(bdir.join("demo.bak")).expect("занять имя");
+        let p = unique_backup_path(&bdir, "demo", "bak").expect("резервация");
+        assert_ne!(p, bdir.join("demo.bak"), "занятое имя обязано уступать");
+        assert!(
+            p.is_file(),
+            "новый путь обязан быть создан (резервация), а не просто свободен по имени"
+        );
+        // Повторный резерв - следующий суффикс, прежние файлы целы.
+        let p2 = unique_backup_path(&bdir, "demo", "bak").expect("повторная резервация");
+        assert_ne!(p2, p);
+        assert!(p.is_file() && p2.is_file());
+        drop(holder);
     }
 
     #[test]
