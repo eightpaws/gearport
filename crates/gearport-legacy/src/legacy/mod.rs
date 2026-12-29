@@ -818,4 +818,61 @@ mod tests {
             "G600 is the only confirmed device"
         );
     }
+
+    #[test]
+    fn parse_frame_g600_errors_propagate_through_the_gate() {
+        // The public gate must surface the same parser verdicts as the
+        // dedicated entry point: an unknown report id stays UnknownCode
+        // whatever the payload looks like, profile frames stay
+        // length-exact down to one byte, and the id-only frame accepts
+        // any length up to and beyond the profile size.
+        let payloads: [&[u8]; 3] = [&[], &[0x00u8; 8], &[0xa5u8; G600_PROFILE_LEN]];
+        for payload in payloads {
+            assert_eq!(
+                parse_frame(LegacyDevice::G600, 0xf1, payload),
+                Err(LegacyError::UnknownCode {
+                    context: "G600 frame report id",
+                    code: 0xf1
+                }),
+                "0xf1 must be refused at {} bytes",
+                payload.len()
+            );
+        }
+        assert_eq!(
+            parse_frame(LegacyDevice::G600, 0xf3, &[]),
+            Err(LegacyError::BadLength {
+                expected: G600_PROFILE_LEN,
+                got: 0
+            })
+        );
+        assert_eq!(
+            parse_frame(LegacyDevice::G600, 0xf4, &[0x00u8; 153]),
+            Err(LegacyError::BadLength {
+                expected: G600_PROFILE_LEN,
+                got: 153
+            })
+        );
+        // The id-only frame accepts any length, from empty to beyond
+        // the profile size; the bulk payload lives on the heap.
+        let bulk = vec![0xa5u8; 64 * 1024];
+        for payload in [&[][..], &[0x00u8; 1], bulk.as_slice()] {
+            assert_eq!(
+                parse_frame(LegacyDevice::G600, 0xf0, payload),
+                Ok(DecodedFrame::G600(G600Frame::ActiveProfileAndDpiSlot)),
+                "0xf0 must accept {} bytes",
+                payload.len()
+            );
+        }
+    }
+
+    #[test]
+    fn from_id_refuses_every_form_but_the_exact_lowercase() {
+        // Only the exact lowercase ids round-trip: case variants,
+        // padding, and near-misses are unknown ids, never guesses.
+        for bad in [
+            "", " ", "G600", "g600 ", " g600", "G110", "g1110", "g0", "gx", "G700n",
+        ] {
+            assert_eq!(LegacyDevice::from_id(bad), None, "{bad:?} must be refused");
+        }
+    }
 }
