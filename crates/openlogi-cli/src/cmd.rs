@@ -85,7 +85,7 @@ impl Command {
             Self::Fixture(cmd) => cmd.run().await?,
             Self::Light(cmd) => cmd.run().await?,
             Self::Migrate(cmd) => return cmd.run(),
-            Self::Receiver(cmd) => cmd.run().await?,
+            Self::Receiver(cmd) => return cmd.run().await,
             // Live G710+ control: synchronous raw-HID transport, no async
             // runtime needed (the session drives its own futures).
             Self::G710(cmd) => cmd.run()?,
