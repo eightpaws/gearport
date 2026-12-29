@@ -779,12 +779,18 @@ async fn find_pairing_receiver(
         .ok_or(PairingError::ReceiverNotFound)
 }
 
-/// A parse error, not a run-time one: 12 hex digits, optionally colon-
-/// or space-separated.
+/// A parse error, not a run-time one: 12 ASCII hex digits, optionally
+/// colon- or space-separated. Anything else — wrong length, non-ASCII
+/// characters, non-hex digits — is a named error, never a panic: the
+/// parsing below indexes bytes, which panics inside multibyte
+/// characters unless the input is checked first.
 fn bolt_address(text: &str) -> Result<[u8; 6]> {
-    let clean = text.replace([':', ' '], "");
+    let clean: String = text.chars().filter(|c| !matches!(c, ':' | ' ')).collect();
     if clean.len() != 12 {
         bail!("--address должен быть 12 hex-символов, получено: {text:?}");
+    }
+    if !clean.is_ascii() || !clean.bytes().all(|b| b.is_ascii_hexdigit()) {
+        bail!("--address не является корректным hex: {text:?}");
     }
     let mut bytes = [0u8; 6];
     for (index, byte) in bytes.iter_mut().enumerate() {
@@ -1445,6 +1451,94 @@ mod tests {
         receiver_command()
             .try_get_matches_from(["receiver", "pair", "bolt", "--confirm", "--dry-run"])
             .unwrap_err();
+    }
+
+    /// `bolt_address` accepts the documented shapes and rejects anything
+    /// else with a named error — never a panic: the byte-indexed parse
+    /// must be gated on ASCII hex before any slice is taken (wave46 F-2).
+    #[test]
+    fn bolt_address_parses_the_documented_shapes() {
+        assert_eq!(
+            bolt_address("aabbccddeeff").expect("bare hex parses"),
+            [0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff]
+        );
+        assert_eq!(
+            bolt_address("AA:BB:CC:DD:EE:FF").expect("colon-separated parses"),
+            [0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff]
+        );
+        assert_eq!(
+            bolt_address("aa:bb:cc:dd:ee:ff").expect("lowercase colon-separated parses"),
+            [0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff]
+        );
+        assert_eq!(
+            bolt_address("aa bb cc dd ee ff").expect("space-separated parses"),
+            [0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff]
+        );
+        let too_long = bolt_address("aabbccddeeff00").expect_err("14 digits are too long");
+        assert!(
+            too_long.to_string().contains("12"),
+            "the error names the length rule: {too_long}"
+        );
+    }
+
+    /// Wrong lengths, non-ASCII look-alikes, and mixed encodings are all
+    /// named errors; a multi-byte input that reaches the slice would
+    /// panic instead (the wave46 F-2 reproduction).
+    #[test]
+    fn bolt_address_rejects_wrong_length_and_non_ascii_instead_of_panicking() {
+        // The F-2 reproduction: 12 BYTES of mixed ASCII + Cyrillic
+        // ('a' + 5×'у' + 'b'); the byte-indexed slice boundary lands
+        // inside a character, so the old code panicked here.
+        let mixed: String = [
+            'a', '\u{443}', '\u{443}', '\u{443}', '\u{443}', '\u{443}', 'b',
+        ]
+        .into_iter()
+        .collect();
+        assert_eq!(
+            mixed.len(),
+            12,
+            "the reproduction is exactly 12 UTF-8 bytes"
+        );
+        assert!(
+            bolt_address(&mixed).is_err(),
+            "mixed ASCII+Cyrillic must be an error"
+        );
+        // 12 Cyrillic homoglyph-looking characters: not hex.
+        let cyrillic = "а\u{435}іоаеіоае";
+        assert!(
+            bolt_address(cyrillic).is_err(),
+            "Cyrillic text must be an error"
+        );
+        // Wrong lengths.
+        assert!(
+            bolt_address("aabbccddeef").is_err(),
+            "11 digits must be an error"
+        );
+        assert!(
+            bolt_address("aabbccddeeff0").is_err(),
+            "13 digits must be an error"
+        );
+        assert!(bolt_address("").is_err(), "empty input must be an error");
+        // Non-hex ASCII.
+        assert!(
+            bolt_address("aabbccddeeffg").is_err(),
+            "'g' is not a hex digit"
+        );
+    }
+
+    /// The error text names the offending value for both failure classes.
+    #[test]
+    fn bolt_address_errors_are_named_not_silent() {
+        let short = bolt_address("aabbcc").expect_err("short input is an error");
+        assert!(
+            short.to_string().contains("aabbcc"),
+            "the error quotes the input: {short}"
+        );
+        let mixed = bolt_address("аа:аа:аа:аа").expect_err("Cyrillic is an error");
+        assert!(
+            mixed.to_string().contains("аа"),
+            "the error quotes the input: {mixed}"
+        );
     }
 
     /// The exit status is nonzero when the receiver is held by another
