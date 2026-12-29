@@ -49,7 +49,10 @@ pub struct AdviceArgs {
     #[arg(long, conflicts_with = "redact_serial")]
     pub include_private: bool,
     /// Replace private values with `<redacted>` instead of hiding them,
-    /// so a reader can tell "withheld" from "absent".
+    /// so a reader can tell "withheld" from "absent". The advice base
+    /// carries no per-device private values, so the output is identical
+    /// to the default; the flag exists to mirror the `mic`/`devices`
+    /// contract.
     #[arg(long)]
     pub redact_serial: bool,
 }
@@ -107,7 +110,9 @@ pub struct AdviceOutput {
     query: Option<String>,
     /// Число выданных пунктов.
     count: usize,
-    /// Затронутые устройства (слаг файла), без дублей.
+    /// Затронутые устройства (слаг файла), без дублей: по фактически
+    /// выданным пунктам - файл, у которого фильтр оставил ни одного
+    /// пункта, здесь не появляется.
     matched_devices: Vec<String>,
     /// Скрыты ли приватные значения (контракт [`SerialPolicy`]).
     private_suppressed: bool,
@@ -241,7 +246,9 @@ pub fn advise(
         return Err(no_advice_error(query, topic));
     }
 
-    let matched_devices = distinct_devices(&selections);
+    // M1: устройства - только те, чьи пункты попадают в выдачу; `--topic`
+    // и фильтр слов не завышают `matched_devices`.
+    let matched_devices = distinct_devices(&items);
 
     Ok(AdviceOutput {
         schema_version: SCHEMA_VERSION,
@@ -254,25 +261,32 @@ pub fn advise(
     })
 }
 
-/// Текст ошибки "нет советов" с подсказкой запроса и темы.
+/// Текст ошибки "нет советов" с подсказкой запроса и темы. Пустой
+/// запрос не даёт фрагмент "по ``".
 fn no_advice_error(query: &str, topic: Option<&str>) -> anyhow::Error {
-    let topic_hint = match topic {
+    let query_part = if query.is_empty() {
+        String::new()
+    } else {
+        format!(" по `{query}`")
+    };
+    let topic_part = match topic {
         Some(t) => format!(" по теме `{t}`"),
         None => String::new(),
     };
     anyhow!(
-        "нет советов по `{query}`{topic_hint}: укажите имя устройства \
+        "нет советов{query_part}{topic_part}: укажите имя устройства \
          (`g502x`, `g710`, `c547`, `c310`, `mic-c310`, `common`), USB-пару \
          `vid:pid` или слова вопроса/ответа"
     )
 }
 
-/// Уникальные слаги устройств в порядке появления.
-fn distinct_devices(selections: &[Match]) -> Vec<String> {
+/// Уникальные слаги устройств из фактически выданных пунктов, в порядке
+/// появления.
+fn distinct_devices(items: &[AdviceItem]) -> Vec<String> {
     let mut devices: Vec<String> = Vec::new();
-    for selection in selections {
-        if !devices.iter().any(|d| d == &selection.device) {
-            devices.push(selection.device.clone());
+    for item in items {
+        if !devices.iter().any(|d| d == &item.device) {
+            devices.push(item.device.clone());
         }
     }
     devices
@@ -541,6 +555,88 @@ mod tests {
         args.include_private = true;
         let output = advise(&base, &args).expect("запрос находится");
         assert!(!output.private_suppressed);
+    }
+
+    /// Регрессия M8: `--redact-serial` - контрактный флаг; у базы советов
+    /// нет приватных значений, вывод байт-в-байт равен выводу поумолчанию.
+    #[test]
+    fn redact_serial_keeps_output_identical() {
+        let base = gearport_advice::load_all().expect("база валидна");
+        let plain = advise(&base, &args(Some("g710"), None)).expect("запрос находится");
+        let mut redacted = args(Some("g710"), None);
+        redacted.redact_serial = true;
+        let output = advise(&base, &redacted).expect("запрос находится");
+        assert!(output.private_suppressed);
+        assert_eq!(
+            serde_json::to_string(&plain).expect("сериализуется"),
+            serde_json::to_string(&output).expect("сериализуется")
+        );
+    }
+
+    /// Регрессия M1: `matched_devices` содержит только устройства, чьи
+    /// пункты реально выданы; `--topic` и фильтр слов не завышают его.
+    #[test]
+    fn matched_devices_reflect_emitted_items() {
+        let base = gearport_advice::load_all().expect("база валидна");
+        // Только тема: пункт `Snapshot` есть лишь у c310, остальные файлы
+        // в выдаче не участвуют.
+        let output = advise(&base, &args(None, Some("snapshot"))).expect("тема находится");
+        assert_eq!(output.matched_devices, vec!["c310".to_string()]);
+        // Слово + тема: `matched_devices` совпадает с устройствами `items`.
+        let output =
+            advise(&base, &args(Some("кабел"), Some("battery"))).expect("запрос находится");
+        let mut expected: Vec<String> = Vec::new();
+        for item in &output.items {
+            if !expected.iter().any(|d| d == &item.device) {
+                expected.push(item.device.clone());
+            }
+        }
+        assert!(!expected.is_empty(), "кабел+battery что-то выдают");
+        assert_eq!(output.matched_devices, expected);
+    }
+
+    /// Регрессия M10: при пустом запросе ошибка не печатает "по ``".
+    #[test]
+    fn empty_query_error_has_no_empty_quotes() {
+        let base = gearport_advice::load_all().expect("база валидна");
+        let error = advise(&base, &args(None, Some("ззз-темы"))).expect_err("тема пуста - ошибка");
+        let text = error.to_string();
+        assert!(text.contains("ззз-темы"), "в ошибке нет темы: {text}");
+        assert!(!text.contains("``"), "пустые кавычки в ошибке: {text}");
+    }
+
+    /// Регрессии M2/M4/M5: ключи `matches` - настоящие ID: `046d:081a`
+    /// (файл сам объявляет его гипотезой) и голый `046d` не матчатся,
+    /// а `046d:081b`/`046d:c24d` находятся.
+    #[test]
+    fn match_keys_are_real_device_ids() {
+        let base = gearport_advice::load_all().expect("база валидна");
+        assert!(gearport_advice::search::by_device(&base, "046d:081a").is_empty());
+        assert!(gearport_advice::search::by_device(&base, "046d").is_empty());
+        assert_eq!(
+            gearport_advice::search::by_device(&base, "046d:081b")[0].device,
+            "c310"
+        );
+        assert_eq!(
+            gearport_advice::search::by_device(&base, "046d:c24d")[0].device,
+            "g710"
+        );
+    }
+
+    /// Регрессия M11: советы c310 ссылаются на реальные команды и флаги
+    /// CLI: `camera set <control> <value>` вместо `camera <control> <value>`,
+    /// `--include-private`/`--redact-serial` вместо `--include-serial`.
+    #[test]
+    fn advice_data_references_real_cli_surface() {
+        Cli::try_parse_from(["openlogi", "camera", "set", "zoom", "50"])
+            .expect("`camera set` - настоящая подкоманда");
+        Cli::try_parse_from(["openlogi", "camera", "zoom", "50"])
+            .expect_err("`camera zoom` - не подкоманда");
+        Cli::try_parse_from(["openlogi", "devices", "--include-serial"])
+            .expect_err("`--include-serial` не существует");
+        for flag in ["--include-private", "--redact-serial"] {
+            Cli::try_parse_from(["openlogi", "devices", flag]).expect("настоящий флаг");
+        }
     }
 
     /// Пустой запрос - ошибка с подсказкой устройств.

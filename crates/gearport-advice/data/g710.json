@@ -2,7 +2,8 @@
   "device": "g710",
   "matches": [
     "g710",
-    "g710-plus"
+    "g710-plus",
+    "046d:c24d"
   ],
   "items": [
     {

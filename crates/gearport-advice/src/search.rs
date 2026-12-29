@@ -1,5 +1,5 @@
-//! Поиск по базе советов: по устройству (`vid:pid`, алиас) и
-//! подстроке в тексте ответов. Сеть не используется.
+//! Поиск по базе советов: по устройству (`vid:pid`, алиас), словам
+//! запроса и подстроке в тексте ответов. Сеть не используется.
 
 use crate::validate::{Advice, AdviceItem};
 
@@ -145,7 +145,11 @@ fn item_blob(item: &AdviceItem) -> String {
     )
 }
 
-/// Совпадение по устройству + подстроке в одном проходе.
+/// Совпадение по устройству + словам + подстроке в одном проходе.
+///
+/// Порядок как в CLI `advice`: точное совпадение (устройство/алиас/
+/// `vid:pid`), затем [`by_words`] (все слова запроса в одном пункте),
+/// затем [`by_substring`] по всему корпусу.
 #[must_use]
 pub fn search(base: &[Advice], query: &str) -> Vec<Match> {
     let devices = by_device(base, query);
@@ -158,6 +162,13 @@ pub fn search(base: &[Advice], query: &str) -> Vec<Match> {
                 hits: Vec::new(),
             })
             .collect();
+    }
+    // M9: мультисловный запрос раньше искал целиком подстроку и терял
+    // запросы вроде "сменить dpi"; слово-поиск делает семантику
+    // одинаковой у GUI и CLI.
+    let words = by_words(base, query);
+    if !words.is_empty() {
+        return words;
     }
     by_substring(base, query)
         .into_iter()
@@ -227,7 +238,7 @@ mod tests {
     }
 
     #[test]
-    fn search_prefers_device_then_substring() {
+    fn search_prefers_device_then_words_then_substring() {
         let m = search(&base(), "046d:c547");
         assert_eq!(m.len(), 1);
         assert_eq!(m[0].device, "g502x");
@@ -237,6 +248,19 @@ mod tests {
         assert_eq!(m.len(), 1);
         assert_eq!(m[0].device, "g710");
         assert!(!m[0].hits.is_empty());
+    }
+
+    /// Регрессия M9: мультисловный запрос обрабатывается как в CLI
+    /// `advice` - все слова в одном пункте (подстрока фразы не
+    /// требуется), так что инспектор и терминал согласованы.
+    #[test]
+    fn search_multiword_matches_like_cli() {
+        let m = search(&base(), "сменить dpi");
+        assert_eq!(m.len(), 1);
+        assert_eq!(m[0].device, "g502x");
+        assert_eq!(m[0].hits, vec!["сменить", "dpi"]);
+        // Слова, не встречющиеся в одном пункте, не проходят.
+        assert!(search(&base(), "сменить колесо").is_empty());
     }
 
     #[test]
