@@ -209,11 +209,11 @@ mod tests {
 
     #[test]
     fn game_mode_frames_match_the_live_bytes() {
-        // The live G710+ answers the feature-5 GET with this 8-byte
-        // frame (docs/reports/hw-g710-live.md); row 7 of
-        // g710-hidpp10-ids.md enumerates the same 8 tokens.
-        let on = [0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff, 0xff];
-        let off = [0x05, 0x00, 0x19, 0x49, 0x51, 0xff, 0xff, 0xff];
+        // The write frame is the documented 7-byte `05 [state] 19 49 51 ff ff`;
+        // the live keyboard's GET answers the 8-byte form with a trailing
+        // 0xff, which decode_game_mode also accepts (docs/reports/0.2-g710-game-mode.md).
+        let on = [0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff];
+        let off = [0x05, 0x00, 0x19, 0x49, 0x51, 0xff, 0xff];
         assert_eq!(encode_game_mode(GameModeState::On), on);
         assert_eq!(encode_game_mode(GameModeState::Off), off);
     }

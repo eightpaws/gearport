@@ -288,18 +288,18 @@ const CORRUPT_REPORTS: &[(u8, &[u8], LegacyError)] = &[
         5,
         &[0x05, 0x01, 0x19, 0x49, 0x51, 0xff],
         LegacyError::BadLength {
-            expected: 8,
+            expected: 7,
             got: 6,
         },
     ),
     (
         5,
-        // The 7-byte layout the decoder used to hold: the length is
-        // rejected before any byte check (hw-g710-live.md).
-        &[0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff],
+        // The 7-byte write frame is valid (decode accepts 7 and 8 bytes);
+        // a 5-byte frame is what stays rejected.
+        &[0x05, 0x01, 0x19, 0x49, 0x51],
         LegacyError::BadLength {
-            expected: 8,
-            got: 7,
+            expected: 7,
+            got: 5,
         },
     ),
     (
