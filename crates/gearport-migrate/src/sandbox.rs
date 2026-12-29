@@ -1222,8 +1222,8 @@ fn backup_sha(item: &StateItem) -> Option<&str> {
 /// путём (`crate::live`), чтобы правило «план истёк» имело одну
 /// реализацию на оба пути применения.
 pub(crate) fn check_plan_age(built_at: &str, max_age_hours: f64) -> Result<(), SandboxError> {
-    let built =
-        parse_iso8601_epoch(built_at).ok_or_else(|| SandboxError::NotJson("built_at не ISO-8601".to_owned()))?;
+    let built = parse_iso8601_epoch(built_at)
+        .ok_or_else(|| SandboxError::NotJson("built_at не ISO-8601".to_owned()))?;
     let now = now_epoch();
     let max_age = max_age_hours * 3600.0;
     let age = now - built;

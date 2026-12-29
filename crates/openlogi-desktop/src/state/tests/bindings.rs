@@ -398,8 +398,17 @@ fn dpi_actions_need_a_sensor_or_a_gesture_table_before_they_enable() {
     // reports only the sensor, so its DPI actions stay assignable there.
     for (capabilities, expected) in [
         (None, false),
-        (Some(Capabilities::presumed_from_kind(DeviceKind::Mouse)), true),
-        (Some(Capabilities { dpi_gestures: true, ..Capabilities::default() }), true),
+        (
+            Some(Capabilities::presumed_from_kind(DeviceKind::Mouse)),
+            true,
+        ),
+        (
+            Some(Capabilities {
+                dpi_gestures: true,
+                ..Capabilities::default()
+            }),
+            true,
+        ),
         (Some(Capabilities::default()), false),
     ] {
         let mut state = state_with_a_known_mouse();

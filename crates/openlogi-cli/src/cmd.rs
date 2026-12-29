@@ -3,8 +3,8 @@ use std::process::ExitCode;
 use anyhow::Result;
 use clap::Subcommand;
 
-pub mod api;
 pub mod advice;
+pub mod api;
 pub mod assets;
 pub mod backlight;
 pub mod battery;

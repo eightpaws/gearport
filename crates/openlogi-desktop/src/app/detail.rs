@@ -1136,14 +1136,12 @@ fn mouse_lighting_note(pal: Palette, cx: &mut Context<AppView>) -> Option<impl I
         PanelCard::new(
             tr!("device.lighting"),
             Icon::empty().path("action-icons/palette.svg"),
-            v_flex()
-                .gap_2()
-                .child(
-                    div()
-                        .text_body()
-                        .text_color(pal.text_muted)
-                        .child(tr!("device.mouse_lighting_unsupported")),
-                ),
+            v_flex().gap_2().child(
+                div()
+                    .text_body()
+                    .text_color(pal.text_muted)
+                    .child(tr!("device.mouse_lighting_unsupported")),
+            ),
         )
         .fill(),
     )

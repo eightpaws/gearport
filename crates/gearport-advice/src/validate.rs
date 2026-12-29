@@ -82,7 +82,10 @@ pub fn validate(advice: &Advice) -> Result<(), AdviceError> {
     let device = advice.device.clone();
 
     if advice.device.trim().is_empty() {
-        return Err(AdviceError::new(&advice.device, "устройство (`device`) - пустое"));
+        return Err(AdviceError::new(
+            &advice.device,
+            "устройство (`device`) - пустое",
+        ));
     }
     if advice.device != advice.device.to_lowercase() || !is_slug(&advice.device) {
         return Err(AdviceError::new(
@@ -94,13 +97,15 @@ pub fn validate(advice: &Advice) -> Result<(), AdviceError> {
         ));
     }
     if advice.matches.is_empty() {
-        return Err(AdviceError::new(&device, "нет ни одного ключа совпадения (`matches`)"));
+        return Err(AdviceError::new(
+            &device,
+            "нет ни одного ключа совпадения (`matches`)",
+        ));
     }
     for (index, key) in advice.matches.iter().enumerate() {
         if key.trim().is_empty() {
-            return Err(AdviceError::new(&device, "ключ совпадения - пустой").at(format!(
-                "matches[{index}]"
-            )));
+            return Err(AdviceError::new(&device, "ключ совпадения - пустой")
+                .at(format!("matches[{index}]")));
         }
         if key != &key.to_lowercase() || !is_key(key) {
             return Err(AdviceError::new(
@@ -137,10 +142,10 @@ pub fn validate(advice: &Advice) -> Result<(), AdviceError> {
             }
         }
         if !is_date(&item.updated) {
-            return Err(AdviceError::new(&device, format!(
-                "поле `updated`: `{}` - не дата `ГГГГ-ММ-ДД`",
-                item.updated
-            ))
+            return Err(AdviceError::new(
+                &device,
+                format!("поле `updated`: `{}` - не дата `ГГГГ-ММ-ДД`", item.updated),
+            )
             .at(location.clone()));
         }
     }
@@ -160,15 +165,18 @@ fn advice_matches_duplicate(matches: &[String]) -> Option<String> {
 
 /// Слаг `device`: `[a-z0-9-]`, длина > 0.
 fn is_slug(value: &str) -> bool {
-    !value.is_empty() && value.chars().all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '-')
+    !value.is_empty()
+        && value
+            .chars()
+            .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '-')
 }
 
 /// Ключ `matches`: `[a-z0-9:-]` (разрешён `:` для `vid:pid`).
 fn is_key(value: &str) -> bool {
     !value.is_empty()
-        && value
-            .chars()
-            .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || matches!(ch, '-' | '_' | ':' | '/'))
+        && value.chars().all(|ch| {
+            ch.is_ascii_lowercase() || ch.is_ascii_digit() || matches!(ch, '-' | '_' | ':' | '/')
+        })
 }
 
 /// Дата `ГГГГ-ММ-ДД`, 0001..9999; високосные годы - по правилу.
@@ -246,7 +254,16 @@ mod tests {
 
     #[test]
     fn advice_rejects_bad_date() {
-        for bad in ["2026-13-01", "2026-02-30", "2026-29-01", "2026-12-1", "26-12-29", "2026/12/29", "2026-12-32", "2026-00-10"] {
+        for bad in [
+            "2026-13-01",
+            "2026-02-30",
+            "2026-29-01",
+            "2026-12-1",
+            "26-12-29",
+            "2026/12/29",
+            "2026-12-32",
+            "2026-00-10",
+        ] {
             let mut a = advice();
             a.items[0].updated = bad.into();
             assert!(validate(&a).is_err(), "`{bad}` - не дата");

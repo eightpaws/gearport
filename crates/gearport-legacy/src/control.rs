@@ -451,10 +451,7 @@ fn verify_readback(
 /// [`ControlChannel`]: GET every id in [`PRE_STATE_IDS`], decode what
 /// answers, and turn every failed read into a note. Pure: unit-tested
 /// without hardware.
-pub(crate) fn read_pre_state(
-    device_name: &str,
-    channel: &mut dyn ControlChannel,
-) -> G710PreState {
+pub(crate) fn read_pre_state(device_name: &str, channel: &mut dyn ControlChannel) -> G710PreState {
     let mut frames: Vec<(u8, Vec<u8>)> = Vec::new();
     let mut read_notes: Vec<String> = Vec::new();
     for &id in &PRE_STATE_IDS {
@@ -846,7 +843,10 @@ mod tests {
             verify_readback(REPORT_ID_GAME_MODE, &frame, &long, &mut notes),
             StepVerdict::Verified
         );
-        assert!(notes.is_empty(), "a decoded 8-byte answer is trusted: {notes:?}");
+        assert!(
+            notes.is_empty(),
+            "a decoded 8-byte answer is trusted: {notes:?}"
+        );
         // A read-back matching neither documented length, or carrying a
         // wrong state, is a note, never a failure - the write already
         // went out.
@@ -1120,11 +1120,8 @@ mod tests {
                 REPORT_ID_GAME_MODE
             ]
         );
-        let verdicts: Vec<(u8, StepVerdict)> = report
-            .steps
-            .iter()
-            .map(|s| (s.id, s.verdict))
-            .collect();
+        let verdicts: Vec<(u8, StepVerdict)> =
+            report.steps.iter().map(|s| (s.id, s.verdict)).collect();
         assert_eq!(
             verdicts,
             vec![
@@ -1144,7 +1141,10 @@ mod tests {
             .iter()
             .find(|s| s.id == REPORT_ID_GAME_MODE)
             .expect("the game step");
-        assert_eq!(game.readback, vec![0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff, 0xff]);
+        assert_eq!(
+            game.readback,
+            vec![0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff, 0xff]
+        );
         // The pre-state backup carried every readable feature.
         assert_eq!(report.pre_state.leds, Some(vec![0x30]));
         assert_eq!(report.pre_state.backlight, Some(0x00));
@@ -1297,6 +1297,9 @@ mod tests {
         }
         let error = run_session("Mock G710", &[], &mut SilentChannel)
             .expect_err("an empty plan is refused");
-        assert!(matches!(error, G710ControlError::Plan(WriteError::EmptyPlan)));
+        assert!(matches!(
+            error,
+            G710ControlError::Plan(WriteError::EmptyPlan)
+        ));
     }
 }

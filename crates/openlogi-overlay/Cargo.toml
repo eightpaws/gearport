@@ -16,7 +16,6 @@ path = "src/main.rs"
 
 [dependencies]
 openlogi-core = { path = "../openlogi-core", features = ["logging", "worker"] }
-openlogi-hook = { path = "../openlogi-hook" }
 openlogi-ipc = { path = "../openlogi-ipc" }
 openlogi-ui = { path = "../openlogi-ui" }
 anyhow = { workspace = true }
@@ -27,6 +26,11 @@ succession = "0.2"
 tarpc = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
+
+# Cursor/display placement probes come from the hook crate; the Windows
+# ring is placed by windows-sys APIs instead and never links it.
+[target.'cfg(not(target_os = "windows"))'.dependencies]
+openlogi-hook = { path = "../openlogi-hook" }
 
 [dev-dependencies]
 # An in-memory agent, and a paused clock, for the observation loop's tests.

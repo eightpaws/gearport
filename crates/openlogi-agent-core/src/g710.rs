@@ -15,8 +15,8 @@
 //! latch a byte.
 
 use gearport_legacy::{
-    self, G710ControlError, GameModeState, G710LiveError, G710LiveSnapshot, G710PreState,
-    LiveStep, LiveWriteReport, StepVerdict, WriteIntent,
+    self, G710ControlError, G710LiveError, G710LiveSnapshot, G710PreState, GameModeState, LiveStep,
+    LiveWriteReport, StepVerdict, WriteIntent,
 };
 use openlogi_ipc::{G710CommandError, G710Request, G710Response};
 use serde_json::{Map, Value, json};
@@ -52,7 +52,9 @@ pub fn execute(request: G710Request) -> G710Response {
         G710Request::Status => match gearport_legacy::probe_g710_live() {
             Ok(snapshot) => success(&status_report(&snapshot)),
             Err(G710LiveError::Unsupported) => refusal(G710CommandError::Unsupported),
-            Err(e) => refusal(G710CommandError::Device { message: e.to_string() }),
+            Err(e) => refusal(G710CommandError::Device {
+                message: e.to_string(),
+            }),
         },
         G710Request::Backup => match gearport_legacy::backup_live() {
             Ok(pre_state) => success(&backup_report(&pre_state)),
@@ -64,29 +66,19 @@ pub fn execute(request: G710Request) -> G710Response {
         G710Request::Backlight {
             brightness,
             confirm,
-        } => write_gate(
-            confirm,
-            kind::BACKLIGHT,
-            move || Ok(WriteIntent::Backlight(brightness)),
-        ),
-        G710Request::GameMode { on, confirm } => {
-            write_gate(
-                confirm,
-                kind::GAME_MODE,
-                move || {
-                    Ok(WriteIntent::GameMode(if on {
-                        GameModeState::On
-                    } else {
-                        GameModeState::Off
-                    }))
-                },
-            )
-        }
-        G710Request::Profile { layer, confirm } => {
-            write_gate(confirm, kind::PROFILE, move || {
-                gearport_legacy::profile_intent(layer).map_err(control_error)
-            })
-        }
+        } => write_gate(confirm, kind::BACKLIGHT, move || {
+            Ok(WriteIntent::Backlight(brightness))
+        }),
+        G710Request::GameMode { on, confirm } => write_gate(confirm, kind::GAME_MODE, move || {
+            Ok(WriteIntent::GameMode(if on {
+                GameModeState::On
+            } else {
+                GameModeState::Off
+            }))
+        }),
+        G710Request::Profile { layer, confirm } => write_gate(confirm, kind::PROFILE, move || {
+            gearport_legacy::profile_intent(layer).map_err(control_error)
+        }),
         G710Request::Remap { usages, confirm } => write_gate(confirm, kind::REMAP, move || {
             gearport_legacy::remap_table_from_usages(&usages)
                 .map(WriteIntent::Remap)
@@ -127,7 +119,9 @@ fn write_response(intents: &[WriteIntent], kind: &'static str) -> G710Response {
 /// /M-R bits and never latches, so it is refused before the device opens.
 fn leds_intent(bits: u8) -> Result<WriteIntent, G710CommandError> {
     if bits > 0x0f {
-        return Err(encoding(format!("{bits:#04x} is above the M1-M3/M-R nibble")));
+        return Err(encoding(format!(
+            "{bits:#04x} is above the M1-M3/M-R nibble"
+        )));
     }
     gearport_legacy::decode_leds(&[bits << 4])
         .map(WriteIntent::Leds)
@@ -156,18 +150,13 @@ fn encoding(message: String) -> G710CommandError {
 
 fn control_error(error: G710ControlError) -> G710CommandError {
     match error {
-        G710ControlError::DeviceNotFound | G710ControlError::Open(_) => {
-            G710CommandError::Device {
-                message: error.to_string(),
-            }
-        }
         G710ControlError::Unsupported => G710CommandError::Unsupported,
         G710ControlError::Plan(e) => encoding(e.to_string()),
         G710ControlError::Layer { layer } => {
             encoding(format!("profile layer {layer} is outside M1..M3"))
         }
-        // The legacy error is `non_exhaustive`: a future variant travels
-        // as the honest refusal the session already is.
+        // `DeviceNotFound`/`Open(_)` travel as the device refusal; the legacy
+        // error is `non_exhaustive`, so a future variant lands here too.
         _ => G710CommandError::Device {
             message: error.to_string(),
         },
@@ -185,7 +174,10 @@ fn pre_state_fields(pre: &G710PreState) -> Map<String, Value> {
         json!(pre.backlight.map(|b| format!("{b:#04x}"))),
     );
     fields.insert("mapping".into(), json!(pre.mapping.as_deref().map(hex)));
-    fields.insert("game_mode".into(), json!(pre.game_mode.map(game_mode_label)));
+    fields.insert(
+        "game_mode".into(),
+        json!(pre.game_mode.map(game_mode_label)),
+    );
     fields.insert("notes".into(), json!(pre.notes));
     fields
 }
@@ -342,8 +334,7 @@ mod tests {
         for request in [G710Request::Status, G710Request::Backup] {
             let reply = execute(request);
             if reply.ok {
-                let value: Value =
-                    serde_json::from_str(&reply.json).expect("read json parses");
+                let value: Value = serde_json::from_str(&reply.json).expect("read json parses");
                 assert_eq!(value["schema_version"], G710_JSON_SCHEMA_VERSION);
                 assert!(value["kind"].is_string());
             } else {
@@ -361,7 +352,10 @@ mod tests {
             confirm: true,
         });
         assert!(!reply.ok, "{reply:?}");
-        assert!(matches!(reply.error, Some(G710CommandError::Encoding { .. })));
+        assert!(matches!(
+            reply.error,
+            Some(G710CommandError::Encoding { .. })
+        ));
     }
 
     /// The status report is versioned and carries every reading the
@@ -484,6 +478,9 @@ mod tests {
             confirm: true,
         });
         assert!(!reply.ok, "{reply:?}");
-        assert!(matches!(reply.error, Some(G710CommandError::Encoding { .. })));
+        assert!(matches!(
+            reply.error,
+            Some(G710CommandError::Encoding { .. })
+        ));
     }
 }

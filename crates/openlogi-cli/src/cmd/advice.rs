@@ -107,8 +107,8 @@ struct HelpOutput<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::Command;
+    use super::*;
     use clap::Parser;
 
     /// Локальный корень `Command` для разбора: имя бинаря
@@ -127,7 +127,10 @@ mod tests {
             .chain(std::iter::once("help"))
             .chain(parts.iter().copied())
             .collect();
-        match Cli::try_parse_from(argv).expect("аргументы `help` разбираются").cmd {
+        match Cli::try_parse_from(argv)
+            .expect("аргументы `help` разбираются")
+            .cmd
+        {
             Command::Help(help_args) => help_args,
             other => panic!("ожидался `help`, получен {other:?}"),
         }

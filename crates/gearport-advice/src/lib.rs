@@ -24,9 +24,8 @@ pub fn load_all() -> Result<Vec<validate::Advice>> {
     data::FILES
         .iter()
         .map(|(name, text)| {
-            let advice: validate::Advice = serde_json::from_str(text).with_context(|| {
-                format!("не удалось разобрать JSON советов `{name}.json`")
-            })?;
+            let advice: validate::Advice = serde_json::from_str(text)
+                .with_context(|| format!("не удалось разобрать JSON советов `{name}.json`"))?;
             validate::validate(&advice)
                 .map_err(|error| anyhow::anyhow!("файл `{name}.json`: {error}"))?;
             Ok(advice)

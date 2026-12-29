@@ -873,41 +873,39 @@ fn plan_row(
                         .disabled(busy)
                         .label(tr!("import_wizard.item_target"))
                         .on_click(cx.listener(move |view, _, window, cx| {
-                            view.begin_retarget(index, window, cx)
+                            view.begin_retarget(index, window, cx);
                         })),
                 )
             }),
     );
-    if retarget.is_some_and(|(active, _)| *active == index) {
-        if let Some((_, input)) = retarget {
-            localize_placeholder(input, tr!("import_wizard.target_placeholder"), window, cx);
-            row = row.child(
-                v_flex()
-                    .gap_2()
-                    .child(h_flex().w_full().child(control_input(input)))
-                    .child(
-                        h_flex()
-                            .gap_2()
-                            .child(
-                                control_button("import-retarget-set")
-                                    .primary()
-                                    .label(tr!("import_wizard.item_retarget_set"))
-                                    .on_click(
-                                        cx.listener(|view, _, _, cx| view.commit_retarget(cx)),
-                                    ),
-                            )
-                            .child(
-                                control_button("import-retarget-cancel")
-                                    .outline()
-                                    .label(tr!("import_wizard.item_retarget_cancel"))
-                                    .on_click(cx.listener(|view, _, _, cx| {
-                                        view.retarget = None;
-                                        cx.notify();
-                                    })),
-                            ),
-                    ),
-            );
-        }
+    if retarget.is_some_and(|(active, _)| *active == index)
+        && let Some((_, input)) = retarget
+    {
+        localize_placeholder(input, tr!("import_wizard.target_placeholder"), window, cx);
+        row = row.child(
+            v_flex()
+                .gap_2()
+                .child(h_flex().w_full().child(control_input(input)))
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .child(
+                            control_button("import-retarget-set")
+                                .primary()
+                                .label(tr!("import_wizard.item_retarget_set"))
+                                .on_click(cx.listener(|view, _, _, cx| view.commit_retarget(cx))),
+                        )
+                        .child(
+                            control_button("import-retarget-cancel")
+                                .outline()
+                                .label(tr!("import_wizard.item_retarget_cancel"))
+                                .on_click(cx.listener(|view, _, _, cx| {
+                                    view.retarget = None;
+                                    cx.notify();
+                                })),
+                        ),
+                ),
+        );
     }
     row
 }

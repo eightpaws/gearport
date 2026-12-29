@@ -2120,8 +2120,8 @@ mod tests {
         .expect("run");
         assert_eq!(code, ExitCode::SUCCESS, "живое применение - код 0");
         // Бэкап существующего цели: рядом, с меткой времени.
-        let manifest = gearport_migrate::rollback_manifest::read_manifest(&dir)
-            .expect("журнал живой записи");
+        let manifest =
+            gearport_migrate::rollback_manifest::read_manifest(&dir).expect("журнал живой записи");
         assert_eq!(
             manifest.status,
             gearport_migrate::rollback_manifest::STATUS_APPLIED
@@ -2141,8 +2141,11 @@ mod tests {
                 .is_some_and(|e| e.eq_ignore_ascii_case("bak")),
             "метка времени в имени: {name}"
         );
-        assert_eq!(std::fs::read(&backups).expect("бэкап"), original,
-            "бэкап байт-в-байт");
+        assert_eq!(
+            std::fs::read(&backups).expect("бэкап"),
+            original,
+            "бэкап байт-в-байт"
+        );
         // Штатный `rollback` по тому же журналу откатывает живой путь.
         let code = MigrateCmd::Rollback(RollbackArgs {
             sandbox: dir.clone(),
