@@ -154,16 +154,20 @@ impl Surface {
 
 /// Whether `app` is the Actions Ring helper. Its ring window takes clicks, so
 /// the pointer over it resolves to that process rather than to
-/// [`PointerTarget::Unavailable`].
+/// [`PointerTarget::Unavailable`]. The agent's lifecycle holds a pointer
+/// context back while the ring shows; this predicate is the single owner of
+/// "that window belongs to the ring" for both of them (#2701).
 #[cfg(target_os = "windows")]
-fn is_overlay(app: &ForegroundApp) -> bool {
+#[must_use]
+pub fn is_overlay(app: &ForegroundApp) -> bool {
     app.display_name
         .eq_ignore_ascii_case(brand::Helper::Overlay.executable())
 }
 
 /// Whether `app` is the Actions Ring helper bundle (production or dev).
 #[cfg(target_os = "macos")]
-fn is_overlay(app: &ForegroundApp) -> bool {
+#[must_use]
+pub fn is_overlay(app: &ForegroundApp) -> bool {
     let overlay_id = brand::Helper::Overlay.bundle_id();
     app.id.eq_ignore_ascii_case(overlay_id)
         || app.id.eq_ignore_ascii_case(&brand::dev_id(overlay_id))

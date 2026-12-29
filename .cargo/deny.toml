@@ -65,4 +65,7 @@ allow-git = [
     "https://github.com/AprilNEA/appicon",
     "https://github.com/AprilNEA/gpui-tcc",
     "https://github.com/longbridge/gpui-kit",
+    # AprilNEA/OpenLogi#2863: mio at the tokio-rs/mio#2058 head, a stopgap
+    # until a mio release carries the named-pipe first-read fix.
+    "https://github.com/GlenDC/mio",
 ]

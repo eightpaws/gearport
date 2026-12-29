@@ -466,7 +466,7 @@ impl Running {
                 self.orchestrator.lock().await.set_camera_active(active);
             }
             WatcherEvent::App(app) => self.apply_foreground(app).await,
-            WatcherEvent::Pointer(context) if self.pointer_is_over_the_ring(context.target) => {
+            WatcherEvent::Pointer(context) if self.pointer_is_over_the_ring(&context) => {
                 debug!("pointer is over the Actions Ring — keeping the profile that opened it");
                 self.held_pointer = Some(context);
             }
@@ -575,13 +575,19 @@ impl Running {
     }
 
     /// While the ring is showing, the pointer is over the ring's own floating
-    /// window, which classifies as `PointerTarget::Unavailable`. Publishing
-    /// that context would rebuild the bindings without the per-app profile, so
-    /// a ring bound only in that app's profile would hear its second trigger
-    /// press as the button's global action and never close. The ring belongs
-    /// to the app it was opened over; its window is not a profile change.
-    fn pointer_is_over_the_ring(&self, target: openlogi_hook::PointerTarget) -> bool {
-        target == openlogi_hook::PointerTarget::Unavailable && self.inputs.ring.is_showing()
+    /// window. On macOS that window classifies as `PointerTarget::Unavailable`;
+    /// on Windows it takes clicks, so it resolves to an ordinary window owned
+    /// by the ring helper process, and only
+    /// [`openlogi_agent_core::watchers::pointer::is_overlay`] recognizes it
+    /// (#2701). Publishing either context would rebuild the bindings without
+    /// the per-app profile, so a ring bound only in that app's profile would
+    /// hear its second trigger press as the button's global action and never
+    /// close. The ring belongs to the app it was opened over; its window is
+    /// not a profile change.
+    fn pointer_is_over_the_ring(&self, context: &openlogi_hook::PointerContext) -> bool {
+        self.inputs.ring.is_showing()
+            && (context.target == openlogi_hook::PointerTarget::Unavailable
+                || pointer_context_is_overlay_window(context))
     }
 
     /// Once the ring has closed, apply the pointer context held back while it
@@ -892,4 +898,79 @@ async fn request_input_monitoring_and_schedule_relaunch() -> bool {
         }
     }
     false
+}
+
+/// Whether `context` resolves to the Actions Ring helper's own window: the
+/// Windows ring window takes clicks, so its owner process shows up under the
+/// pointer instead of [`PointerTarget::Unavailable`] (#2701). The name match
+/// itself lives with the watcher that already relies on it —
+/// `openlogi_agent_core::watchers::pointer::is_overlay` — and stays the single
+/// owner of "this window belongs to the ring".
+#[cfg(target_os = "windows")]
+fn pointer_context_is_overlay_window(context: &openlogi_hook::PointerContext) -> bool {
+    use openlogi_agent_core::watchers::pointer::is_overlay;
+    context.app.as_ref().is_some_and(is_overlay)
+}
+
+/// On every other platform the ring window reports as
+/// [`PointerTarget::Unavailable`], so no context names it.
+#[cfg(not(target_os = "windows"))]
+fn pointer_context_is_overlay_window(_context: &openlogi_hook::PointerContext) -> bool {
+    false
+}
+
+#[cfg(test)]
+mod ring_guard_tests {
+    use super::*;
+    use openlogi_core::app::ForegroundApp;
+    use openlogi_hook::{PointerContext, PointerTarget};
+
+    fn window_context(app: Option<ForegroundApp>) -> PointerContext {
+        PointerContext {
+            app,
+            target: PointerTarget::Window {
+                process_id: 4242,
+                window_id: 654_321,
+            },
+        }
+    }
+
+    /// The overlay binary ships under one name on every build, dev included
+    /// (`[[bin]]` in `openlogi-overlay/Cargo.toml`), and Windows reports the
+    /// image stem as the display name.
+    #[test]
+    #[cfg(target_os = "windows")]
+    fn the_ring_helpers_own_window_is_the_ring() {
+        assert!(pointer_context_is_overlay_window(&window_context(Some(
+            ForegroundApp {
+                id: r"c:\users\me\appdata\local\programs\openlogi\openlogi-overlay.exe".to_owned(),
+                display_name: "openlogi-overlay".to_owned(),
+            },
+        ))));
+        assert!(!pointer_context_is_overlay_window(&window_context(None)));
+    }
+
+    #[test]
+    #[cfg(target_os = "windows")]
+    fn another_windows_app_is_not_the_ring() {
+        for (id, display_name) in [
+            (
+                r"c:\users\me\appdata\local\programs\openlogi\openlogi.exe",
+                "openlogi",
+            ),
+            (
+                r"c:\program files\openlogi\agent\openlogi-agent.exe",
+                "openlogi-agent",
+            ),
+            (r"c:\program files\taskmgr.exe", "taskmgr"),
+        ] {
+            assert!(
+                !pointer_context_is_overlay_window(&window_context(Some(ForegroundApp {
+                    id: id.to_owned(),
+                    display_name: display_name.to_owned(),
+                }))),
+                "{display_name} must not count as the ring"
+            );
+        }
+    }
 }
