@@ -1,0 +1,78 @@
+name: Windows x64 (fmt, clippy, tests)
+
+# Self-contained Windows x64 gate for the fork: GitHub-hosted runners, no
+# Namespace labels, no signing, no artifacts, no publishing — formatting,
+# linting and tests only.
+# The commands mirror `ci.yml` (fmt, clippy-windows, test-windows), so a
+# green run here proves the same on the sponsored runners.
+# Reproduce locally through the repo wrapper (MSVC toolchain):
+#   D:\work\gearport\cargo-msvc.cmd fmt --all -- --check
+#   D:\work\gearport\cargo-msvc.cmd clippy --workspace --all-targets -- -D warnings
+#   D:\work\gearport\cargo-msvc.cmd test --workspace --exclude openlogi-desktop
+
+on:
+  push:
+    # master only, like ci.yml; run a feature branch manually via
+    # workflow_dispatch until it is ready for review.
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-x64-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  fmt:
+    name: fmt (windows, x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all -- --check
+
+  clippy:
+    name: clippy (windows, x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      # Registry/git inputs only — caching target/ through GitHub's cache
+      # produced archives that cost more to transfer than they saved
+      # (same rationale as the clippy-windows job in ci.yml).
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v2-cargo
+          shared-key: windows-stable-debug
+          cache-targets: false
+          save-if: ${{ github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' }}
+      # Whole workspace, matching ci.yml's clippy-windows: lints the
+      # Windows-only code paths the Linux/macOS jobs never compile.
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  test:
+    name: tests (windows, x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v2-cargo
+          shared-key: windows-stable-debug
+          cache-targets: false
+          save-if: ${{ github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' }}
+      # Everything but the desktop crate, matching ci.yml's test-windows:
+      # the GUI's GPUI tests are out of scope for this gate.
+      - run: cargo test --workspace --exclude openlogi-desktop
