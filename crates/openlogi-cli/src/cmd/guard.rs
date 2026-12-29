@@ -5,9 +5,9 @@
 //! CLI - тонкая надстройка над кре"йтом `gearport-guard`: политику
 //! строит `policy::default_policy` (три канала + `DenyDeviceIDs`),
 //! применение и откат идут через абстрактный `RegistryBackend`,
-//! журнал - в JSON. По умолчанию всё работает как dry-run:
-//! политики и текущие значения показаны, запись - только с
-//! `--confirm`.
+//! журнал - в JSON. `status` - только чтение, без записи. `apply` и
+//! `rollback` по умолчанию работают как dry-run: политики и текущие
+//! значения показаны, запись - только с `--confirm`.
 
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};

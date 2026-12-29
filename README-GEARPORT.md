@@ -271,8 +271,9 @@ gearport g710 remap       0x003a 0x003b ... --yes
 Блокировка автоустановки софта производителя (Logitech G HUB, LGS,
 Logi Options+) по контракту `docs/specs/vendor-autoinstall-block.md`
 (§3-§5, §9): политика - три канала реестра плюс `DenyDeviceIDs`.
-По умолчанию всё работает как dry-run: политика и текущие значения
-показаны, запись в реестр - только с `--confirm`.
+`status` - только чтение, без записи; у него нет `--dry-run`.
+`apply` и `rollback` по умолчанию работают как dry-run: политика и
+текущие значения показаны, запись в реестр - только с `--confirm`.
 
 ```bat
 gearport guard status   [--deny HWID]... [--json]
@@ -318,7 +319,7 @@ gearport battery health [--json] [--device ИМЯ]
 приложениям системы.
 
 ```bat
-gearport mic list [--include-private | --redact-serial]
+gearport mic list [--include-private | --redact-serial] [--json]
 gearport mic volume N --confirm [--uid ПОДСТРОКА]
 gearport mic mute on|off --confirm [--uid ПОДСТРОКА]
 ```
@@ -326,7 +327,10 @@ gearport mic mute on|off --confirm [--uid ПОДСТРОКА]
 - `list` - эндпоинты с громкостью, мьютом и id; имена и id могут
   содержать имя человека, поэтому маскируются по `SerialPolicy`
   (по умолчанию скрыты; `--include-private` / `--redact-serial` -
-  явный выбор, как у `devices`).
+  явный выбор, как у `devices`). `--json` - тот же список
+  стабильной схемой (`schema_version`, `count`, `private_suppressed`,
+  `endpoints[]` с `name`, `id`, `default`, `volume_pct`, `muted`,
+  `state`), маскировка та же.
 - `volume N` - громкость в процентах (0..=100); `mute on|off` - мьют.
   Только с `--confirm`: без него запись отказывает (меняется
   состояние звука машины, а не регистры устройства).

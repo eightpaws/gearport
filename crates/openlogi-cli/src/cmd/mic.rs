@@ -15,15 +15,21 @@
 //! or USB device path; with no `--uid`, the first endpoint is chosen —
 //! the same default `camera` applies to cameras.
 
-use anyhow::{Result, anyhow};
+use std::io::Write;
+
+use anyhow::{Context, Result, anyhow};
 use clap::{Args, Subcommand};
 use openlogi_camera::AudioEndpointInfo;
+use serde_json::json;
 
 use crate::cmd::devices::SerialPolicy;
 
 /// The marker `--redact-serial` prints in place of a private value — the
 /// same string `cmd::camera` uses.
 const REDACTED: &str = "<redacted>";
+/// The version of the `mic list --json` document: the schema is stable,
+/// so a consumer can pin it.
+const SCHEMA_VERSION: u8 = 1;
 
 #[derive(Debug, Args)]
 pub struct MicArgs {
@@ -65,7 +71,14 @@ impl MicArgs {
 #[derive(Debug, Subcommand)]
 pub enum MicCmd {
     /// List every capture endpoint with its volume, mute and id.
-    List,
+    List {
+        /// Print the endpoint list as a stable JSON document:
+        /// `schema_version`, `count`, `private_suppressed` and
+        /// `endpoints[]` with `name`, `id`, `default`, `volume_pct`,
+        /// `muted`, `state`.
+        #[arg(long)]
+        json: bool,
+    },
     /// Set the endpoint's volume, live and system-wide.
     Volume {
         /// Percent, 0..=100.
@@ -155,11 +168,51 @@ fn mute_label(muted: Option<bool>) -> String {
     )
 }
 
+/// The JSON projection of one endpoint: the same fields `mic list`
+/// prints for humans — `name`, `id`, `default`, `volume_pct`, `muted`,
+/// `state` — with the private `name` and `id` under the caller's
+/// [`SerialPolicy`], exactly like the text form.
+fn endpoint_json(endpoint: &AudioEndpointInfo, policy: SerialPolicy) -> serde_json::Value {
+    json!({
+        "name": masked(&endpoint.name, policy),
+        "id": masked(&endpoint.id, policy),
+        "default": endpoint.is_default,
+        "volume_pct": endpoint.volume_pct,
+        "muted": endpoint.muted,
+        "state": endpoint.state,
+    })
+}
+
+/// The whole `mic list --json` document: `schema_version`, `count`,
+/// `private_suppressed` and the projected `endpoints` in order.
+#[must_use]
+fn list_json(endpoints: &[AudioEndpointInfo], policy: SerialPolicy) -> serde_json::Value {
+    json!({
+        "schema_version": SCHEMA_VERSION,
+        "count": endpoints.len(),
+        // `false` only when the document really carries the private
+        // fields; redaction still hides them.
+        "private_suppressed": !matches!(policy, SerialPolicy::Include),
+        "endpoints": endpoints
+            .iter()
+            .map(|endpoint| endpoint_json(endpoint, policy))
+            .collect::<Vec<_>>(),
+    })
+}
+
 pub fn run(args: MicArgs) -> Result<()> {
     let policy = args.serial_policy();
     match args.cmd {
-        MicCmd::List => {
-            for endpoint in openlogi_camera::list_microphones() {
+        MicCmd::List { json } => {
+            let endpoints = openlogi_camera::list_microphones();
+            if json {
+                let mut stdout = std::io::stdout().lock();
+                serde_json::to_writer_pretty(&mut stdout, &list_json(&endpoints, policy))
+                    .context("не удалось сериализовать список микрофонов")?;
+                writeln!(stdout)?;
+                return Ok(());
+            }
+            for endpoint in endpoints {
                 println!(
                     "{}  volume={}  mute={}  id={}",
                     masked(&endpoint.name, policy),
@@ -319,5 +372,68 @@ mod tests {
         assert_eq!(masked("secret", SerialPolicy::Include), "secret");
         assert_eq!(masked("secret", SerialPolicy::Redact), REDACTED);
         assert_eq!(masked("secret", SerialPolicy::Suppress), "(private)");
+    }
+
+    /// `mic list --json` parses; `list` accepts the flag.
+    #[test]
+    fn mic_list_accepts_the_json_flag() {
+        let top = mic_command()
+            .try_get_matches_from(["openlogi", "mic", "list", "--json"])
+            .expect("list --json parses");
+        let mic = top.subcommand_matches("mic").expect("the mic subcommand");
+        let list = mic.subcommand_matches("list").expect("the list subcommand");
+        assert!(list.get_flag("json"));
+    }
+
+    /// `list_json`: стабильная схема — `schema_version`, `count`,
+    /// `private_suppressed`, `endpoints[]`; приватные `name`/`id`
+    /// маскируются той же `SerialPolicy`, что и text-режим.
+    #[test]
+    fn list_json_keeps_the_stable_schema_and_masks_private_fields() {
+        let endpoints = vec![endpoint("secret-id", "USB\\VID_046D&PID_C53B")];
+
+        // По умолчанию (Suppress): приватные поля скрыты.
+        let suppressed = list_json(&endpoints, SerialPolicy::Suppress);
+        assert_eq!(suppressed["schema_version"], u64::from(SCHEMA_VERSION));
+        assert_eq!(suppressed["count"], 1);
+        assert_eq!(suppressed["private_suppressed"], true);
+        assert_eq!(suppressed["endpoints"][0]["name"], "(private)");
+        assert_eq!(suppressed["endpoints"][0]["id"], "(private)");
+
+        // `--redact-serial`: приватные поля помечены, не скрыты.
+        let redacted = list_json(&endpoints, SerialPolicy::Redact);
+        assert_eq!(redacted["private_suppressed"], true);
+        assert_eq!(redacted["endpoints"][0]["id"], REDACTED);
+
+        // `--include-private`: настоящие значения, честный `false`.
+        let included = list_json(&endpoints, SerialPolicy::Include);
+        assert_eq!(included["private_suppressed"], false);
+        assert_eq!(included["endpoints"][0]["id"], "secret-id");
+    }
+
+    /// Поля одного эндпоинта в JSON: `default`, `volume_pct`, `muted`,
+    /// `state`; `None` (эндпоинт не ответил) — честный `null`, а не
+    /// `0`/`false`.
+    #[test]
+    fn endpoint_json_carries_default_volume_mute_and_state() {
+        let mut endpoint = endpoint("id-one", "USB\\VID_046D&PID_C53B");
+        endpoint.is_default = true;
+        endpoint.volume_pct = Some(76);
+        endpoint.muted = Some(false);
+        assert_eq!(endpoint.state, openlogi_camera::AudioState::Active);
+        let value = endpoint_json(&endpoint, SerialPolicy::Include);
+        assert_eq!(value["default"], true);
+        assert_eq!(value["volume_pct"], 76);
+        assert_eq!(value["muted"], false);
+        assert_eq!(value["state"], "active");
+
+        // Эндпоинт не ответил: `null`, а не `0`/`false`.
+        endpoint.volume_pct = None;
+        endpoint.muted = None;
+        endpoint.state = openlogi_camera::AudioState::NotPresent;
+        let silent = endpoint_json(&endpoint, SerialPolicy::Include);
+        assert_eq!(silent["volume_pct"], serde_json::Value::Null);
+        assert_eq!(silent["muted"], serde_json::Value::Null);
+        assert_eq!(silent["state"], "notpresent");
     }
 }

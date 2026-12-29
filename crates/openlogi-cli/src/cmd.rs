@@ -67,8 +67,8 @@ pub enum Command {
     #[command(subcommand)]
     G710(g710::G710Cmd),
     /// Block the vendor's auto-install software (WP14/WP20 contract):
-    /// status, apply and rollback of the registry policies, dry-run by
-    /// default.
+    /// status (read-only), and apply and rollback of the registry
+    /// policies, dry-run by default — writes only with `--confirm`.
     Guard(guard::GuardArgs),
     /// Ответы на частые вопросы по устройствам из базы в репозитории.
     Help(advice::HelpArgs),
