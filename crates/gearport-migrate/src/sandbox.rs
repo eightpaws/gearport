@@ -723,19 +723,43 @@ pub fn ensure_sandbox(dir: &Path, forbidden: Option<&[PathBuf]>) -> Result<PathB
     Ok(dir.to_path_buf())
 }
 
+/// Максимальная длина `id` пункта плана: `.tmp`-имя с `id` остаётся
+/// внутри имени файла целевой директории (HIGH-1, wave46-3/wave49).
+pub const MAX_ITEM_ID_LEN: usize = 64;
+
+/// Зарезервированные имена устройств Windows: файл с таким именем
+/// (основа до первой точки, любое расширение) не создаётся.
+const WINDOWS_RESERVED_STEMS: [&str; 22] = [
+    "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
+    "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+];
+
 /// Строгая валидация `id` пункта плана: только `[A-Za-z0-9._-]`,
-/// не пустой, без `..`-подстроки, без разделителей (`/`, `\`), без
-/// абсолютных путей, NUL и пробельных/управляющих символов.
+/// не пустой, не длиннее [`MAX_ITEM_ID_LEN`], без `..`-подстроки,
+/// без разделителей (`/`, `\`) - значит и без абсолютных путей,
+/// без NUL и пробельных/управляющих символов; основа до точки не
+/// совпадает с зарезервированным именем Windows (`nul`, `com1`,
+/// `lpt9`, - в любом регистре).
+///
 /// HIGH-1 (wave46-3): `id` входит в `.tmp`-имя атомарной записи в
 /// живом режиме применения, поэтому путь обязан строиться из
 /// безопасной компоненты, а не из произвольной строки.
 #[must_use]
 pub fn is_valid_item_id(id: &str) -> bool {
     !id.is_empty()
+        && id.len() <= MAX_ITEM_ID_LEN
         && !id.contains("..")
         && id
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+        && !is_windows_reserved_stem(id)
+}
+
+/// Зарезервировано ли имя Windows: сверяется основа до первой точки -
+/// так же, как это делает сама ОС ([`WINDOWS_RESERVED_STEMS`]).
+fn is_windows_reserved_stem(id: &str) -> bool {
+    let stem = id.split('.').next().unwrap_or(id).to_ascii_lowercase();
+    WINDOWS_RESERVED_STEMS.contains(&stem.as_str())
 }
 
 /// Разрешает целевой путь внутри песочницы. Абсолютный путь, `~` и
@@ -1921,7 +1945,9 @@ mod tests {
     /// ни песочница, ни файлы не создаются (§7, код 2).
     #[test]
     fn apply_rejects_unsafe_item_ids() {
-        let unsafe_ids = ["..", "a/b", "a\\b", "/abs/path", "nul\0id", "a b"];
+        // Первый элемент - исходная атака из отчёта: `..\..\..\evil`
+        // записал бы файл на два уровня выше целевой директории.
+        let unsafe_ids = ["..\\..\\..\\evil", "..", "a/b", "a\\b", "/abs/path", "nul\0id", "a b"];
         for (n, bad) in unsafe_ids.iter().enumerate() {
             let (plan_file, sandbox, _root) = demo_paths(&format!("unsafe-id-{n}"));
             let mut plan = demo_plan();
@@ -1943,6 +1969,47 @@ mod tests {
         }
     }
 
+    /// HIGH-1 (wave46-3, wave49): зарезервированные имена Windows
+    /// (`NUL`, `com1`, `LPT9`, - в любом регистре, с основной точкой)
+    /// отклоняются: файл с таким именем ОС не создаст.
+    #[test]
+    fn apply_rejects_windows_reserved_item_ids() {
+        for (n, bad) in ["NUL", "nul.txt", "con", "COM1", "LPT9"].iter().enumerate() {
+            let (plan_file, sandbox, _root) = demo_paths(&format!("reserved-id-{n}"));
+            let mut plan = demo_plan();
+            plan["items"][0]["id"] = json!(bad);
+            fs::write(
+                &plan_file,
+                serde_json::to_vec_pretty(&plan).expect("сериализовать план"),
+            )
+            .expect("записать план");
+            let err = apply_sandbox(&plan_file, &sandbox, &fresh_options())
+                .expect_err("зарезервированный id обязан отклоняться");
+            assert!(matches!(err, SandboxError::BadItemId(_)), "{bad:?}");
+            assert_eq!(err.exit_code(), 2);
+            assert!(!sandbox.exists(), "{bad:?}: каталог не создаётся");
+        }
+    }
+
+    /// Слишком длинный `id` отклоняется: `.tmp`-имя обязана оставаться
+    /// в пределах имени файла целевой директории.
+    #[test]
+    fn apply_rejects_overlong_item_id() {
+        let (plan_file, sandbox, _root) = demo_paths("overlong-id");
+        let mut plan = demo_plan();
+        plan["items"][0]["id"] = json!("a".repeat(MAX_ITEM_ID_LEN + 1));
+        fs::write(
+            &plan_file,
+            serde_json::to_vec_pretty(&plan).expect("сериализовать план"),
+        )
+        .expect("записать план");
+        let err = apply_sandbox(&plan_file, &sandbox, &fresh_options())
+            .expect_err("длинный id обязан отклоняться");
+        assert!(matches!(err, SandboxError::BadItemId(_)), "{err:?}");
+        assert_eq!(err.exit_code(), 2);
+        assert!(!sandbox.exists(), "каталог не создаётся");
+    }
+
     /// Пустой `id` отклоняется валидатором формы (§3) - тоже код 2.
     #[test]
     fn apply_rejects_empty_item_id() {
@@ -1961,12 +2028,15 @@ mod tests {
     }
 
     /// Стрингенция `id`: только `[A-Za-z0-9._-]`, без `..`,
-    /// разделителей, NUL и пробелов.
+    /// разделителей, NUL и пробелов; зарезервированные имена
+    /// Windows (основа до точки) и длина > [`MAX_ITEM_ID_LEN`]
+    /// отклоняются.
     #[test]
     fn item_id_charset_is_strict() {
         assert!(is_valid_item_id("profile-main"));
         assert!(is_valid_item_id("a.b_c-1"));
         assert!(is_valid_item_id("a_b"));
+        assert!(is_valid_item_id(&"a".repeat(MAX_ITEM_ID_LEN)));
         assert!(!is_valid_item_id(""));
         assert!(!is_valid_item_id(".."));
         assert!(!is_valid_item_id("a..b"));
@@ -1975,5 +2045,15 @@ mod tests {
         assert!(!is_valid_item_id("nul\0id"));
         assert!(!is_valid_item_id("a b"));
         assert!(!is_valid_item_id("{guid}"));
+        assert!(!is_valid_item_id(&"a".repeat(MAX_ITEM_ID_LEN + 1)));
+        assert!(!is_valid_item_id("nul"));
+        assert!(!is_valid_item_id("NUL.txt"));
+        assert!(!is_valid_item_id("con"));
+        assert!(!is_valid_item_id("COM1"));
+        assert!(!is_valid_item_id("lpt9"));
+        // Не зарезервировано: основа отличается от имени устройства.
+        assert!(is_valid_item_id("nulled"));
+        assert!(is_valid_item_id("com10"));
+        assert!(is_valid_item_id("auxiliary"));
     }
 }
