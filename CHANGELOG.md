@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2] - 2026-12-29
+
+Gearport release line: 0.2 is the working release name; the Cargo
+version stays `0.9.0` (inherited from the fork). See
+`docs/reports/0.2-release.md` and `docs/reports/acceptance-0.2.md`.
+
+### Added
+
+- *(cli)* `guard` subcommand: anti-autoinstall registry policies with
+  status / apply / rollback, dry-run by default, write only with
+  `--confirm` (Windows registry backend in `gearport-guard`)
+- *(cli)* `battery health`: battery health verdict from the agent
+  inventory (`openlogi-core::battery_health` model)
+- *(cli)* `mic` subcommand: list capture endpoints, set volume and
+  mute system-wide (Windows MMDevice), write only with `--confirm`
+- *(cli)* `help` subcommand: device Q&A from the embedded
+  `gearport-advice` base, text or `--json`
+- *(cli)* `receiver pair` / `receiver unpair` gained a live `--confirm`
+  mode alongside `--dry-run` (mutually exclusive)
+- *(cli,migrate)* `migrate live`: apply a plan into a live directory
+  with timestamped backups, atomic writes, sha256 verify, and idempotent
+  repeat; rollback via the shared manifest
+- *(migrate)* Logi Options+ detect/plan adapter (read-only)
+- *(core)* `NamedProfile` per-device named profiles with per-app
+  assignment (`profiles` + `app_profiles`)
+- *(core)* macros data model (`Macro`, `MacroStep`, `MacroLibrary`)
+  with validation bounds
+- *(gui)* G502 X Lightspeed settings screen; import wizard plan editing
+  before apply
+- *(agent,ipc)* G710+ 8-byte game-mode frame, IPC `run_g710` requests
+  (`PROTOCOL_VERSION` 48 -> 49)
+- *(packaging)* `packaging/winget/` manifests (`EightPaws.Gearport`
+  0.2.0) and `scripts/package-release-0.2.cmd`; `dist/gearport-0.2.0.zip`
+
 ## [0.9.0] - 2026-11-03
 
 ### Added

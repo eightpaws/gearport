@@ -9,7 +9,7 @@ Logitech по протоколу HID++ (приёмники Logi Bolt / Unifying,
 переназначение кнопок, DPI, SmartShift, профили по приложениям, подсветка. Три процесса
 в бандле: GUI (`openlogi-desktop`), демон (`openlogi-agent`), overlay (`openlogi-overlay`);
 командный вход - бинарь `gearport`. Ядро и инструменты - Rust (workspace-версия
-`0.9.0`; рабочее имя релиза - 0.1), конфиг - один TOML-файл. Имена крейтов `openlogi-*`
+`0.9.0`; рабочее имя релиза - 0.2), конфиг - один TOML-файл. Имена крейтов `openlogi-*`
 сохранены осознанно (переименование не входит в объём волн); отображаемое имя и пути -
 `Gearport` (`APP_ID=org.gearport.gearport`, `~/.config/gearport`, старый `openlogi/`
 читается при отсутствии нового). Имя `Logitech` в этом файле - только имя производителя
@@ -18,7 +18,47 @@ Logitech по протоколу HID++ (приёмники Logi Bolt / Unifying,
 Документация по устройству кода: `docs/GEARPORT-CODE-MAP.md` (карта крейтов, зон и
 статусов волн).
 
-## 0.1 - быстрый запуск из `dist`
+## 0.2 - запуск из `dist`
+
+`dist\` собран скриптом `scripts\build-release.cmd` и содержит четыре бинаря
+(`gearport.exe`, `openlogi-agent.exe`, `openlogi-desktop.exe`,
+`openlogi-overlay.exe`), `MANIFEST.txt` (коммит, версия, размеры и SHA-256,
+без имён хостов и путей пользователя) и `gearport-0.2.0.zip` с сайдкаром.
+Состав и хеши - [`docs/reports/0.2-release.md`](docs/reports/0.2-release.md).
+
+Быстрый старт:
+
+```bat
+:: инвентарь и приёмник - железо напрямую, агент не нужен
+dist\gearport.exe devices
+dist\gearport.exe devices --json
+dist\gearport.exe receiver slots --json
+
+:: новые команды 0.2
+dist\gearport.exe guard status             :: политика антиавтоустановки (чтение)
+dist\gearport.exe battery health           :: здоровье батареи (из инвентаря агента)
+dist\gearport.exe help g502x               :: советы по устройствам (вкомпилированная база)
+dist\gearport.exe mic list                 :: эндпоинты захвата (микрофоны)
+
+:: живой паринг (только с --confirm; без --dry-run и --confirm - отказ)
+dist\gearport.exe receiver pair unifying --confirm
+dist\gearport.exe receiver unpair bolt --slot N --confirm
+
+:: живой путь миграции: рабочий каталог, бэкап + атомарная запись + верификация
+dist\gearport.exe migrate live --plan ПЛАН.json --dir КАТАЛОГ --confirm
+
+:: GUI: агент должен быть запущен и слышен по IPC
+dist\openlogi-desktop.exe
+```
+
+Без подключенного железа GUI запускается на мок-агенте:
+`D:\work\gearport\cargo-msvc.cmd run -p openlogi-agent --bin openlogi-agent-mock`
+(скриптованный инвентарь на том же IPC-сокете, продакшен-путь не затрагивается).
+
+Полный отчёт о сборке 0.2 - [`docs/reports/0.2-release.md`](docs/reports/0.2-release.md);
+критерии готовности против факта - [`docs/reports/acceptance-0.2.md`](docs/reports/acceptance-0.2.md).
+
+## 0.1 - быстрый запуск из `dist` (историческая справка)
 
 `dist\` собран через `scripts\build-release.cmd` и содержит два артефакта плюс
 `MANIFEST.txt` (коммит, версия, инструменты, размер и SHA-256 каждого бинаря):
@@ -83,8 +123,8 @@ D:\work\gearport\cargo-msvc.cmd run -p openlogi-desktop
 
 Бинарь `gearport` (`crates/openlogi-cli`, `[[bin]] name = "gearport"`) - тот же
 командный набор, что и `openlogi` (крейт `openlogi` - тонкий вход, вызывающий
-`openlogi_cli::run`). Ниже - команды рабочего контура 0.1; полный список -
-`gearport --help`.
+`openlogi_cli::run`). Ниже - команды рабочего контура 0.2 (сверены с
+`crates/openlogi-cli/src/cmd.rs`); полный список - `gearport --help`.
 
 ### `gearport devices`
 
@@ -110,22 +150,28 @@ gearport devices --redact-serial
 
 ### `gearport receiver`
 
-Инспекция и отладочные превью приёмников.
+Инспекция и управление приёмниками: живой паринг и отладочные превью.
 
 ```bat
 gearport receiver slots [--json]
-gearport receiver pair   --dry-run <bolt|unifying> [--address AA:BB:CC:DD:EE:FF] [--json]
-gearport receiver unpair --dry-run <bolt|unifying> --slot N [--json]
+gearport receiver pair   <bolt|unifying> [--dry-run | --confirm] [--address AA:BB:CC:DD:EE:FF] [--json]
+gearport receiver unpair <bolt|unifying> --slot N [--dry-run | --confirm] [--json]
 ```
 
 - `slots` - слоты паринга приёмника; не пишет в устройство, но открывает приёмник
   для чтения регистров (на macOS требует Input Monitoring). Живой 0xB5-прогон
   на этом хосте блокируется `lghub_agent` (известный конфликт,
   `docs/reports/hw-matrix-status.md` §4).
-- `pair` / `unpair` - только `--dry-run` (обязательный флаг): печатают байты,
-  которые живой поток паринга записал бы в приёмник, ничего не трогая (байты
-  1:1 с энкодерами `openlogi-device`). Спеки: `docs/specs/receiver-slots.md`,
-  `docs/specs/receiver-pairing-protocol.md`.
+- `pair` / `unpair` (0.2): `--dry-run` печатает байты, которые живой поток
+  паринга записал бы в приёмник, ничего не трогая; `--confirm` ведёт живую
+  сессию через `openlogi-device::pairing` (регистры приёмника пишутся,
+  состояние приёмника меняется). Флаги `--dry-run` и `--confirm`
+  взаимоисключающие; без одного из двух команда отказывает с ненулевым кодом.
+  Для `bolt` адрес устройства (`--address`) обязателен. Занятый или
+  заблокированный ресивер (например, `lghub_agent`) даёт понятную ошибку
+  и `ExitCode::FAILURE`. `--json`: `{action, paired, slot, error}`.
+  Спеки: `docs/specs/receiver-slots.md`, `docs/specs/receiver-pairing-protocol.md`;
+  отчёт - `docs/reports/0.2-receiver-pair.md`.
 
 ### `gearport diag`
 
@@ -153,27 +199,41 @@ gearport receiver unpair --dry-run <bolt|unifying> --slot N [--json]
 ### `gearport migrate`
 
 Миграция настроек из Logitech G HUB / Logitech Gaming Software в формат
-Gearport. Реальные конфиг-каталоги не трогаются никогда: `apply` пишет только
-в песочницу.
+Gearport. Песочничный `apply` в настоящие конфиг-каталоги не пишет;
+живой путь `live` (0.2) пишет в рабочий каталог оператора `--dir`
+(бэкапом и атомарно), пересечение с реальными конфиг-каталогами
+(G HUB/LGS, `.config/gearport`) отклоняется до записи.
 
 ```bat
 gearport migrate detect [--source ghub|lgs|both] [--json]
 gearport migrate plan   [--source ghub|lgs] [--db ПУТЬ] [--json]
 gearport migrate apply  --plan ПЛАН.json --sandbox КАТАЛОГ [--max-age Ч] [--force] [--json]
+gearport migrate live   --plan ПЛАН.json --dir КАТАЛОГ --confirm [--force] [--max-age Ч] [--json]
 gearport migrate verify --sandbox КАТАЛОГ [--json]
 gearport migrate rollback --sandbox КАТАЛОГ [--json]
 gearport migrate convert [--db ПУТЬ] --out ДРАФТ.toml [--force] [--json]
 ```
 
 - `detect` - только чтение: какие источники G HUB / LGS установлены; код 2,
-  если нет ни одного источника.
+  если нет ни одного источника. Logi Options+ - отдельный адаптер
+  `gearport-migrate options-plus detect [--json]` / `plan [--dir P] [--json]`
+  (read-only, `docs/reports/0.2-optionsplus.md`).
 - `plan` - read-only план миграции (JSON, контракт §3); `--source` - один
   источник на план (`ghub` по умолчанию, `lgs`).
 - `apply` - применяет план в песочницу (никогда в настоящие конфиги); коды
   0/2/4/5/6 по `docs/specs/migrate-contract.md` §7; `--json` печатает
   `ApplyReport` c внутренним `verify`.
-- `verify` / `rollback` - проверка песочницы по хэшам (§1.4) и откат по
-  журналу `.gearport/manifest.json` (§1.5); код 6 - ошибка `verify`/`rollback`.
+- `live` (0.2) - живой путь в рабочий каталог `--dir`: без `--confirm`
+  отказ (код 2), ничего не пишется; с `--confirm` - бэкап каждого уже
+  существующего целевого файла (`.gearport/backups/<plan_sha>/<n>-<файл>.<метка>.bak`),
+  атомарная запись (`.tmp` + `rename`), sha256-верификация после записи,
+  журнал `.gearport/manifest.json`. Повторный `live` с тем же планом
+  идемпотентен; откат - штатный `rollback --sandbox КАТАЛОГ` (тот же
+  `.gearport/`). Коды: 0, 2 (отказ/пересечение), 4 (план истёк),
+  5 (частичная запись), 6 (расхождение верификации).
+- `verify` / `rollback` - проверка песочницы (и живой каталог - тот же
+  `.gearport/`) по хэшам (§1.4) и откат по журналу (§1.5); код 6 -
+  ошибка `verify`/`rollback`.
 - `convert` - конвертирует план в черновик конфига Gearport (TOML, schema 11);
   единственная точка записи команды - `--out`.
 
@@ -206,79 +266,173 @@ gearport g710 remap       0x003a 0x003b ... --yes
 Подробный отчёт живого прогона: `docs/reports/0.1-g710-cli.md`,
 `docs/reports/hw-g710-verify.md`.
 
-## Импорт в песочницу (0.1)
+### `gearport guard` (0.2)
+
+Блокировка автоустановки софта производителя (Logitech G HUB, LGS,
+Logi Options+) по контракту `docs/specs/vendor-autoinstall-block.md`
+(§3-§5, §9): политика - три канала реестра плюс `DenyDeviceIDs`.
+По умолчанию всё работает как dry-run: политика и текущие значения
+показаны, запись в реестр - только с `--confirm`.
+
+```bat
+gearport guard status   [--deny HWID]... [--json]
+gearport guard apply    [--deny HWID]... [--json] [--confirm]
+gearport guard rollback [--journal ПУТЬ] [--json] [--confirm]
+```
+
+- `status` - политика и текущие значения (чтение, без записи).
+  `--deny` - HWID для `DenyDeviceIDs`; HWID `0x046d` (само Logitech)
+  отклоняется.
+- `apply` - без `--confirm` только план (ничего не меняется); с
+  `--confirm` запись в `HKLM\...` (`KEY_WRITE | KEY_WOW64_64KEY`) и
+  журнал. Журнал по умолчанию
+  `%PROGRAMDATA%\Gearport\guard-journal.json` (или `%LOCALAPPDATA%`,
+  если `PROGRAMDATA` недоступна).
+- `rollback` - откат по журналу (отсутствующее значение = успех,
+  идемпотентно); без `--confirm` - только показ журнала.
+
+Отчёты: `docs/reports/0.2-guard-registry.md`, `docs/reports/0.2-guard-cli.md`.
+
+### `gearport battery` (0.2)
+
+Health-чтение батареи устройства из инвентаря: приоритет - снапшот
+запущенного агента, иначе собственная энумерация процесса (тот же
+источник, что и `list`).
+
+```bat
+gearport battery health [--json] [--device ИМЯ]
+```
+
+- `health` - вердикт по модели `openlogi-core::battery_health`
+  (`Good` / `Fair` / `Degraded` / `Unknown`): `level_pct`,
+  `voltage_mv`, `est_capacity_pct`, `est_cycles`, `source`.
+  `--device` - устройство по подстроке имени (по умолчанию - первое
+  с показанием батареи). `--json` - один JSON-документ.
+
+Отчёт: `docs/reports/0.2-battery-health.md`, `docs/reports/0.2-battery-cli.md`.
+
+### `gearport mic` (0.2)
+
+Эндпоинты захвата (Core Audio, Windows): список и запись громкости /
+мьюта. Запись идёт через `IAudioEndpointVolume` и видна всем
+приложениям системы.
+
+```bat
+gearport mic list [--include-private | --redact-serial]
+gearport mic volume N --confirm [--uid ПОДСТРОКА]
+gearport mic mute on|off --confirm [--uid ПОДСТРОКА]
+```
+
+- `list` - эндпоинты с громкостью, мьютом и id; имена и id могут
+  содержать имя человека, поэтому маскируются по `SerialPolicy`
+  (по умолчанию скрыты; `--include-private` / `--redact-serial` -
+  явный выбор, как у `devices`).
+- `volume N` - громкость в процентах (0..=100); `mute on|off` - мьют.
+  Только с `--confirm`: без него запись отказывает (меняется
+  состояние звука машины, а не регистры устройства).
+- `--uid` - точный id, либо подстрока id или USB-пути; по умолчанию
+  первый эндпоинт.
+
+Отчёт: `docs/reports/0.2-mic-set.md`.
+
+### `gearport help` (0.2)
+
+Справочник по устройствам из вкомпилированной базы `gearport-advice`
+(данные в репозитории, валидация на каждый ответ, без сети):
+
+```bat
+gearport help ЗАПРОС [--json]
+```
+
+ЗАПРОС - имя устройства (`g502x`, `g710`, `c547`, `c310`, `mic-c310`,
+`common`), USB-пара `vid:pid` (например, `046d:c547`) или подстрока
+вопроса / ответа. `--json` печатает `{items: [...]}` с `topic`, `q`,
+`a`, `steps`, `source`, `updated`. Ответов нет - ошибка и ненулевой
+код.
+
+Отчёты: `docs/reports/0.2-advice-base.md`, `docs/reports/0.2-advice-content.md`.
+
+## Импорт (0.1, живой путь 0.2)
 
 Два пути, одна библиотека `gearport-migrate`:
 
 - **CLI** (`gearport migrate`, см. выше): `detect` -> `plan` ->
   `apply --sandbox КАТАЛОГ` -> `verify` -> `rollback`. Запись только в
   песочницу; `.gearport/manifest.json` - журнал отката с хэшами.
+  0.2: `migrate live --plan ПЛАН.json --dir КАТАЛОГ --confirm` - живой
+  путь в рабочий каталог (бэкап, атомарная запись, sha256-верификация);
+  без `--confirm` отказ, код 2.
 - **GUI** (`dist\openlogi-desktop.exe`, кнопка `Import` в шапке Home):
   мастер импорта (`windows/import_wizard.rs`) - выбор источника (G HUB /
   LGS), предпросмотр плана, папка песочницы (по умолчанию
   `%TEMP%\gearport-migrate-<pid>`), кнопки `Apply` / `Verify` / `Rollback`
-  со строкой статуса и кодами 0/2/4/5/6. Все операции идут через IPC
-  (`Agent::run_migrate`, ПРОТОКОЛ 48), рендер не трогает ни shell, ни HID.
-  Ограничения мастера: `--force` всегда `false`; план строится заново из
-  источника; подробности - `docs/reports/0.1-ui-import.md`.
+  со строкой статуса и кодами 0/2/4/5/6. В 0.2 мастер правит план перед
+  `apply` (`Exclude`/`Restore`, `Change target`, `Reset plan`; правки
+  живут в UI-модели, в IPC-контракт пока не уходят). Все операции идут
+  через IPC (`Agent::run_migrate`, ПРОТОКОЛ 49), рендер не трогает ни
+  shell, ни HID. Подробности - `docs/reports/0.1-ui-import.md`,
+  `docs/reports/0.2-import-edit.md`.
 
-E2E-прогон на реальном LGS-плане: `docs/reports/e2e-migrate.log`
-(RC=0, 122 пункта).
-
-## UI 0.1
+## UI
 
 Экраны 0.1 (план §9) и их статус (сводка в `docs/reports/0.1-release.md` §5):
 
 | Экран | Статус |
 |---|---|
 | Единый сгруппированный список устройств (`app/home/unified.rs`) | готов |
-| Read-only инспектор (`features/inspector.rs`) | готов |
-| Мастер импорта (`windows/import_wizard.rs`) | готов |
-| Панель G710+ (LED/игровой режим) | нет (0.2) |
+| Read-only инспектор (`features/inspector.rs`) | готов (0.2: вкладка «Советы», здоровье батареи) |
+| Мастер импорта (`windows/import_wizard.rs`) | готов (0.2: правка плана до `apply`) |
+| Настройки G502 X Lightspeed (0.2) | готов (`0.2-g502-ui.md`) |
+| Панель G710+ (LED/игровой режим) | нет (0.2: только модели и IPC) |
+| Экраны макросов и пер-приложенческих профилей | нет (0.2: только модели `openlogi-core`) |
 
 Скриншоты: [`docs/reports/ui-0.1-main.png`](docs/reports/ui-0.1-main.png) -
 главное окно, снято `scripts/capture-ui.ps1` (отчёт
 [`docs/reports/ui-screenshot.md`](docs/reports/ui-screenshot.md)). Полный
 чек-лист съёмки (`ui-0.1-*.png`) - [`docs/reports/ui-acceptance-checklist.md`](docs/reports/ui-acceptance-checklist.md).
 
-## Ограничения (актуально на 0.1, 28.12.2026)
+## Ограничения (актуально на 0.2, 29.12.2026)
 
-По [`0.1-release.md`](docs/reports/0.1-release.md) §6 и матрице железа §4:
+По [`0.2-release.md`](docs/reports/0.2-release.md) и
+[`acceptance-0.2.md`](docs/reports/acceptance-0.2.md):
 
-- Переименование неполное: `packaging/windows/OpenLogi.wxs` пакует
-  `gearport.exe`, но бинарь `openlogi` и имена крейтов не тронуты;
-  MSI-инсталлер не собран (нет WiX на ПК) - альтернатива: `gearport-0.1.zip`
-  (`dist\`, с сайдекаром `.sha256`).
-- `dist\` застейжен под более старый коммит, чем HEAD ветки приёмки;
-  пересборка под актуальный HEAD - ручной шаг (`scripts\build-release.cmd`
-  + дымовой прогон).
-- `dist\` содержит только `gearport.exe` и `openlogi-desktop.exe`;
-  `openlogi-agent.exe` в `dist\` нет - для живого инвентаря в GUI нужен
-  агент, запущенный отдельно.
-- `pair`/`unpair` - только `--dry-run`: живой поток паринга принадлежит
-  агенту (0.2).
-- G710+: чтение живое; запись фич 6/8 верифицируется с оговорками, запись
-  фичи 9 (remap) не верифицируема по read-back - USBPcap-эталон обязателен
-  до продакшна; запись в UI не реализована.
-- Чек-лист G502 X (`docs/specs/g502x-live-checklist.md` §8) - 0/8: мышь в
-  спячке, `lghub_agent` держит ресивер; ручной шаг владельца.
-- Mиграция пишет только в песочницу; `convert` даёт черновик конфига,
-  не готовый профиль.
-- Гарнитуры/микрофоны в `camera_audio` - только Windows.
-- Приватность (по `0.1-security-status.md`): F8 (`redact_home` - `HOME` не
-  задан на Windows) и F9 (ключи `config.toml` с серийником) открыты;
-  `list` печатает серийник приёмника открытым текстом (F15).
-- `gearport-guard`: запись политики в реальный реестр не подключена.
-- Гейты на HEAD приёмки: `fmt --all -- --check` красный (44 блока),
-  `clippy -p openlogi-desktop` - 11 ошибок; на крейтах приёмки 0.1
-  (`openlogi-core`, `gearport-qa`, `gearport-migrate`, `gearport-legacy`,
-  `openlogi-cli`, `openlogi-camera`, `openlogi-device`, `gearport-guard`) -
-  2140 тестов, 0 failed, `clippy` чистый.
+- MSI не собран: WiX/candle/light на этом ПК отсутствуют;
+  `OpenLogi.wxs` проверен статически; альтернатива -
+  `dist\gearport-0.2.0.zip` (с сайдкаром `.sha256`).
+- Winget-манифест (`packaging\winget\`) содержит плейсхолдеры
+  `InstallerSha256`/`InstallerUrl` - заменить при первой публичной
+  выкладке; сабмит в `microsoft/winget-pkgs` - ручной шаг.
+- Живые прогоны 0.2 (G710+ запись, C547 `pair`/`unpair`, C310/mic set,
+  `guard apply --confirm`, чистая VM) не выполнялись - требуют
+  подтверждения владельца и железа.
+- G502 X LS в спячке: `battery`/`firmware` = `null`; слот 1
+  `online: false`.
+- G710+: запись фичи 9 (remap) не верифицируема по read-back -
+  USBPcap-эталон обязателен до продакшна; панель G710+ в GUI не
+  реализована (есть только модели и IPC).
+- Макросы и именованные профили - только модели `openlogi-core`
+  (`macros-core`, `NamedProfile`); UI-экранов нет.
+- Миграция: `apply` - только песочница; `live` - рабочий каталог с
+  `--confirm`, бэкапом и верификацией; `convert` даёт черновик конфига,
+  не готовый профиль; адаптер Logi Options+ - read-only, эталонного
+  дампа реального Options+ нет.
+- Гарнитуры/микрофоны (`camera_audio`, `mic`) - только Windows.
+- Приватность (по `0.1-security-status.md`): пункты F8 (`redact_home`),
+  F9 (ключи `config.toml` с серийником), F15 (серийник приёмника в
+  `list`) в 0.2 не закрывались.
+- Гейты на приёмочном HEAD 0.2 (`de3e5218`): `fmt --all -- --check`
+  красный (регрессия мержа, 14 блоков), `clippy --workspace --all-targets`
+  - 0; 2 таргета тестов с падениями вне кода 0.2 (детали -
+  `acceptance-0.2.md` §6).
 - Второй вендор (`gearport-vendor-*`) не реализован, спека есть
   (`docs/specs/vendor-modularity.md`).
 
 ## Ссылки
 
+- [`docs/reports/0.2-release.md`](docs/reports/0.2-release.md) - отчёт
+  0.2: артефакты, тесты, гейты, открытые пункты;
+  [`docs/reports/acceptance-0.2.md`](docs/reports/acceptance-0.2.md) -
+  критерии готовности против факта.
 - [`docs/reports/0.1-release.md`](docs/reports/0.1-release.md) - отчёт
   0.1: артефакты, тесты, матрица железа, гейты, открытые пункты.
 - Скриншоты и чек-лист UI 0.1: [`docs/reports/ui-screenshot.md`](docs/reports/ui-screenshot.md),
@@ -311,6 +465,14 @@ E2E-прогон на реальном LGS-плане: `docs/reports/e2e-migrate
 Отчёты и логи (`docs/reports/`):
 
 - `0.1-release.md` - отчёт 0.1; `acceptance.md` - критерии готовности
+- `0.2-release.md`, `acceptance-0.2.md` - отчёт 0.2 и критерии готовности
+  против факта; `0.2-notes.md` - краткая документационная заметка 0.2
+- `0.2-guard-*.md`, `0.2-battery-*.md`, `0.2-mic-set.md`,
+  `0.2-advice-*.md`, `0.2-macros.md`, `0.2-profiles.md` - отчёты
+  волн 30-35 (guard, батарея, микрофон, советы, макросы, профили)
+- `0.2-g710-*.md`, `0.2-receiver-pair.md`, `0.2-migrate-live.md`,
+  `0.2-optionsplus.md` - G710+, паринг, живой путь миграции,
+  Logi Options+
 - `0.1-g710-cli.md`, `hw-g710-verify.md`, `hw-g710-write.md` - G710+
   живой прогон и запись
 - `e2e-migrate.log`, `demo-dry-run.log` - логи живых прогонов

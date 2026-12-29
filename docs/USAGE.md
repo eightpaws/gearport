@@ -5,6 +5,46 @@ The `openlogi` command-line tool. For install and configuration, see the
 
 For the desktop app's Add Device flow, see [wireless pairing](PAIRING.md).
 
+## Gearport 0.2 (Windows)
+
+The `gearport` binary (crate `openlogi-cli`, `[[bin]] name = "gearport"`)
+carries the same command set as `openlogi`; `openlogi` is a thin wrapper
+over the same crate. 0.2 additions and changes, verified against
+`crates/openlogi-cli/src/cmd.rs` (detailed docs: `README-GEARPORT.md`,
+`docs/reports/acceptance-0.2.md`):
+
+- `gearport guard status|apply|rollback` - anti-autoinstall registry
+  policies (WP14/WP20). Dry-run by default: `apply` writes to `HKLM\...`
+  only with `--confirm`; `rollback` restores from the JSON journal
+  (default `%PROGRAMDATA%\Gearport\guard-journal.json`) and also needs
+  `--confirm`. `--deny HWID` blocks vendor devices; `0x046d` (Logitech
+  itself) is rejected.
+- `gearport battery health [--json] [--device NAME]` - battery health
+  verdict (`Good`/`Fair`/`Degraded`/`Unknown`, `est_capacity_pct`,
+  `est_cycles`) from the running agent's inventory, falling back to this
+  process's own enumeration.
+- `gearport mic list | volume N --confirm | mute on|off --confirm [--uid SUBSTR]` -
+  Core Audio capture endpoints. Writes change the system-wide audio
+  state (MMDevice `IAudioEndpointVolume`) and refuse to run without
+  `--confirm`. `--uid` selects an endpoint by exact id, a substring of
+  the id or USB path, or none (first endpoint). Names and ids are
+  masked like everywhere else (`--include-private`, `--redact-serial`).
+- `gearport help QUERY [--json]` - device Q&A from the embedded
+  `gearport-advice` base: a device name (`g502x`, `g710`, `c547`,
+  `c310`, `mic-c310`, `common`), a USB `vid:pid`, or a question
+  substring. No network; no match is an error.
+- `gearport receiver pair/unpair` now offers `--dry-run` (packet
+  preview) and `--confirm` (live session through `openlogi-device::pairing`)
+  as mutually exclusive modes; without either the command fails with a
+  nonzero exit code. A receiver held by `lghub_agent` yields a clear
+  error.
+- `gearport migrate live --plan PLAN.json --dir DIR --confirm` - live
+  apply into an operator directory: timestamped backups of existing
+  targets (`.gearport/backups/<plan_sha>/...`), atomic `.tmp` + rename
+  writes, sha256 verification, idempotent repeat, rollback via the same
+  `.gearport/manifest.json`. `migrate apply` stays sandbox-only.
+  Overlap with real config directories is refused before any write.
+
 ## Receiver slots in Settings
 
 Open **Settings → Receivers** to inspect every pairing slot on each connected
