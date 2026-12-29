@@ -38,6 +38,11 @@ const PAIRING_HOLD: Duration = Duration::from_secs(20);
 /// How long pairing waits for HID++ capture to release the receiver lease.
 const RECEIVER_LEASE_TIMEOUT: Duration = Duration::from_secs(5);
 
+/// How long `cancel` waits for the watcher's terminal cleanup after sending
+/// `Cancel`. The wait is bounded so a hung watcher cannot wedge the cancel
+/// call - and the GUI waiting for it - forever.
+const CANCEL_COMPLETION_TIMEOUT: Duration = Duration::from_secs(10);
+
 /// The session owner and the cell its phase is published to, behind one lock.
 ///
 /// [`Self::transition`] is the only way to the owner, and it publishes
@@ -183,6 +188,13 @@ impl PairingManager {
     /// Cancel and wait for terminal cleanup to release the receiver lease.
     /// The watcher restores receiver state before the translator ends the
     /// session; only then may the caller admit another pairing attempt.
+    ///
+    /// The wait is bounded by [`CANCEL_COMPLETION_TIMEOUT`]: a hung watcher
+    /// would otherwise wedge this call, and the GUI waiting for it, forever.
+    /// A timed-out cancel leaves the lease with the session, so it returns
+    /// [`PairingCommandError::ReceiverBusy`] - the same signal `start` and
+    /// `unpair` report when the receiver stays taken - and the caller may
+    /// retry.
     pub async fn cancel(&self) -> Result<(), PairingCommandError> {
         let pending = self.session.transition(|owner| {
             let Some((session, completion)) = owner.subscribe_completion() else {
@@ -199,7 +211,13 @@ impl PairingManager {
         if let Some((session, mut completion)) = pending {
             // This sender never publishes values: closing it is the terminal
             // cleanup signal, including watcher failure and process shutdown.
-            let _ = completion.changed().await;
+            if tokio::time::timeout(CANCEL_COMPLETION_TIMEOUT, completion.changed())
+                .await
+                .is_err()
+            {
+                warn!(session = ?session, "pairing cancel timed out waiting for terminal cleanup");
+                return Err(PairingCommandError::ReceiverBusy);
+            }
             // Pairing success/timeout can beat the cancellation command.
             // Dismiss that result, but only this session's.
             self.session

@@ -615,3 +615,29 @@ async fn unpair_is_refused_while_a_pairing_session_holds_the_receiver() {
         Err(PairingFailure::ReceiverBusy)
     );
 }
+
+/// A hung watcher must not wedge `cancel`: the deadline expires, the caller
+/// is told the receiver is still busy, and the session itself (and its lease)
+/// survives so the next command can still reach it.
+#[tokio::test(start_paused = true)]
+async fn cancel_times_out_when_terminal_cleanup_never_arrives() {
+    let (ctrl_tx, mut ctrl_rx) = mpsc::unbounded_channel();
+    let manager = manager_with_ctrl(ctrl_tx);
+    let session = start_session(&manager, &mut ctrl_rx).await;
+    let mut cancel = std::pin::pin!(manager.cancel());
+    assert!(futures::poll!(&mut cancel).is_pending());
+    assert!(matches!(
+        ctrl_rx.try_recv().unwrap(),
+        PairingControl::Cancel { .. }
+    ));
+    tokio::time::advance(CANCEL_COMPLETION_TIMEOUT + Duration::from_millis(1)).await;
+    assert_eq!(cancel.await, Err(PairingCommandError::ReceiverBusy));
+    // The timed-out cancel leaves the session live, so a retry still reaches
+    // the watcher and receives a cancel of its own.
+    let mut retry = std::pin::pin!(manager.cancel());
+    assert!(futures::poll!(&mut retry).is_pending());
+    assert!(matches!(
+        ctrl_rx.try_recv().unwrap(),
+        PairingControl::Cancel { session: id, .. } if id == session
+    ));
+}
