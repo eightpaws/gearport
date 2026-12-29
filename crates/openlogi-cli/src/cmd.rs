@@ -7,6 +7,7 @@ pub mod api;
 pub mod advice;
 pub mod assets;
 pub mod backlight;
+pub mod battery;
 pub mod camera;
 pub mod devices;
 pub mod diag;
@@ -33,6 +34,8 @@ pub enum Command {
     Devices(devices::DevicesArgs),
     /// Read or persistently set the keyboard backlight (HID++ 0x1982).
     Backlight(backlight::BacklightArgs),
+    /// Health read of a device cell's battery, from the agent's inventory.
+    Battery(battery::BatteryArgs),
     /// List capture endpoints and set their volume/mute (Core Audio
     /// endpoints, live and system-wide).
     Mic(mic::MicArgs),
@@ -82,6 +85,7 @@ impl Command {
             Self::List(args) => return list::run(args).await,
             Self::Devices(args) => return devices::run(args).await,
             Self::Backlight(args) => backlight::run(args).await?,
+            Self::Battery(args) => return args.command.run().await,
             // Audio endpoint volume/mute writes go through MMDevice COM on
             // the calling thread — no async runtime needed.
             Self::Mic(args) => mic::run(args)?,
