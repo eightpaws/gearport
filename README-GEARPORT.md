@@ -22,7 +22,7 @@ Logitech по протоколу HID++ (приёмники Logi Bolt / Unifying,
 ## 0.3-alpha - что нового
 
 Рабочее имя релиза - 0.3-alpha (версия в `Cargo.toml` - `0.9.0`, как и для
-0.2/0.2.1). Итоги волн 36-41; полный состав, артефакты и ограничения -
+0.2/0.2.1). Итоги волн 36-43; полный состав, артефакты и ограничения -
 [`docs/reports/0.3-release.md`](docs/reports/0.3-release.md), критерии
 готовности - [`docs/reports/acceptance-0.3.md`](docs/reports/acceptance-0.3.md).
 
@@ -51,7 +51,12 @@ Logitech по протоколу HID++ (приёмники Logi Bolt / Unifying,
   (`scripts/guard-vm-check.ps1`,
   [`0.3-guard-vm-scenario.md`](docs/reports/0.3-guard-vm-scenario.md)).
 - **Fix `light detect` (волна 42, H-1).** `--vid`/`--pid` принимают
-  `0x`-префикс и десятичные USB-ids, не только чистый hex (`14b500ac`).
+  `0x`-префикс и десятичные USB-ids, не только чистый hex (`14b500ac`);
+  тест парсера переведён на `expect_err`, `clippy -p openlogi-cli`
+  чист (`821c60fa`).
+- **Тег `0.3-alpha`** создан локально на `821c60fa`; артефакты
+  `dist\gearport-0.3.0-alpha.zip` пересверены, хеши без расхождений
+  ([`0.3-release-verify.md`](docs/reports/0.3-release-verify.md)).
 
 Быстрый старт 0.3-alpha (из `dist\`, артефакт `gearport-0.3.0-alpha.zip`):
 
