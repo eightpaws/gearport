@@ -7,6 +7,7 @@ pub mod camera;
 pub mod inspector;
 pub mod keyboard;
 pub mod lighting;
+pub mod macros;
 pub mod mouse;
 pub mod pointer;
 pub mod profiles;

@@ -1757,6 +1757,59 @@ fn receiver_slot_is_named_only_for_receiver_routes() {
     assert_eq!(connection_summary(&direct), "Direct connection");
 }
 
+/// The Macros button in the Home header opens the macro library screen.
+#[gpui::test]
+fn the_macros_button_opens_the_macro_library_screen(cx: &mut gpui::TestAppContext) {
+    use gpui::{AppContext as _, Modifiers};
+    use gpui_kit::component::Root;
+    use openlogi_ipc::SecureInput;
+
+    use super::{AppView, menu};
+    use crate::services::{assets::AssetResolver, i18n::LOCALE_LOCK};
+    use crate::state::{AgentLink, AppState, Sources};
+
+    let _locale = LOCALE_LOCK.lock().unwrap();
+    rust_i18n::set_locale("en");
+    cx.update(gpui_kit::init);
+    cx.update(|cx| {
+        let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+        let resolver = AssetResolver::new();
+        let state = cx.new(|_| {
+            let mut state = AppState::new(Sources::in_memory(
+                openlogi_core::config::Config::ephemeral(),
+                &resolver,
+                commands,
+            ));
+            let _ = state.set_agent_link(AgentLink::Ready(status_with(SecureInput::Off)));
+            state
+        });
+        AppState::set_global(state, cx);
+        menu::install(cx);
+    });
+    let (_, cx) = cx.add_window_view(|window, cx| {
+        let view = cx.new(|cx| AppView::new(window, cx));
+        Root::new(view, window, cx)
+    });
+    let draw = |cx: &mut gpui::VisualTestContext| cx.update(|window, cx| window.draw(cx).clear(cx));
+
+    draw(cx);
+    assert!(cx.debug_bounds("macros-page").is_none());
+    let button = cx
+        .debug_bounds("home-macros")
+        .expect("the Home header offers the Macros screen");
+    cx.simulate_click(button.center(), Modifiers::none());
+    draw(cx);
+    assert!(cx.debug_bounds("macros-page").is_some());
+    assert!(
+        cx.debug_bounds("macros-panel").is_some(),
+        "the macro library panel renders on the Macros route"
+    );
+    assert!(
+        cx.debug_bounds("home-settings").is_none(),
+        "the Home header is replaced by the Macros header"
+    );
+}
+
 /// A healthy status — hook live — with `secure_input` as given.
 fn status_with(secure_input: openlogi_ipc::SecureInput) -> openlogi_ipc::AgentStatus {
     openlogi_ipc::AgentStatus {

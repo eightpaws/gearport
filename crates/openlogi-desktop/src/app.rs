@@ -8,7 +8,9 @@ use gpui_kit::base::Button as BaseButton;
 use gpui_kit::component::{
     Icon, IconName, TitleBar,
     button::{Button, ButtonVariants as _},
-    h_flex, v_flex,
+    h_flex,
+    scroll::ScrollableElement as _,
+    v_flex,
 };
 use openlogi_core::binding::GamingButtons;
 use openlogi_core::brand::APP_NAME;
@@ -26,6 +28,7 @@ use crate::features::keyboard::disable_keys::DisableKeysPanel;
 use crate::features::keyboard::function_row::FunctionRowView;
 use crate::features::lighting::keyboard_rgb::LightingPanel;
 use crate::features::lighting::standalone::LightPanel;
+use crate::features::macros::MacrosPanel;
 use crate::features::mouse::view::MouseModelView;
 use crate::features::pointer::dpi::DpiPanel;
 use crate::features::pointer::momentum::{MomentumPanel, MomentumScope};
@@ -34,7 +37,7 @@ use crate::features::profiles::{AppCatalogPicker, ProfileIconCache};
 use crate::services::assets::user_cache_root;
 use crate::state::{AgentLink, AppState, DeviceRecord, RemovalOrigin, StateEvent, StateEvents};
 use crate::ui::caption;
-use crate::ui::theme::{self, ContentWidth, Typography as _};
+use crate::ui::theme::{self, ContentWidth, SCREEN_PAD, Typography as _};
 
 pub(crate) mod deeplink;
 mod detail;
@@ -65,6 +68,8 @@ enum Route {
     Home,
     /// A single device's settings, identified by its user-facing record key.
     Device { record_key: String },
+    /// The macro library screen.
+    Macros,
 }
 
 /// The active section of the device-detail screen. Backs the detail `TabBar`;
@@ -255,6 +260,7 @@ pub struct AppView {
     camera_lens: Entity<CameraPanelPart>,
     light_panel: Entity<LightPanel>,
     audio_panel: Entity<AudioPanel>,
+    macros_panel: Entity<MacrosPanel>,
     profile_icons: ProfileIconCache,
     app_catalog: Entity<AppCatalogPicker>,
     /// Redraw the profile picker after discovery, filtering, or expansion changes.
@@ -348,6 +354,7 @@ impl AppView {
         let camera_lens = cx.new(|cx| CameraPanelPart::lens(camera_controls.clone(), cx));
         let light_panel = cx.new(LightPanel::new);
         let audio_panel = cx.new(AudioPanel::new);
+        let macros_panel = cx.new(|cx| MacrosPanel::new(window, cx));
         let profile_icons = ProfileIconCache::default();
         let app_catalog = cx.new(|cx| AppCatalogPicker::new(profile_icons.clone(), window, cx));
         let app_catalog_obs = cx.observe(&app_catalog, |_, _, cx| cx.notify());
@@ -374,6 +381,7 @@ impl AppView {
             camera_lens,
             light_panel,
             audio_panel,
+            macros_panel,
             profile_icons,
             app_catalog,
             _app_catalog_obs: app_catalog_obs,
@@ -455,6 +463,7 @@ impl AppView {
             | StateEvent::StalePairingRemovalFailed { .. }
             | StateEvent::CameraPermissionChanged
             | StateEvent::DiagnosticsChanged
+            | StateEvent::MacrosChanged
             | StateEvent::LanguageChanged => false,
             // App-wide settings render in their own window. The root only
             // cares when a persistence/reload failure opens or closes its
@@ -498,6 +507,13 @@ impl AppView {
     /// untouched — the route is purely presentational.
     fn go_home(&mut self, cx: &mut Context<Self>) {
         self.route = Route::Home;
+        cx.notify();
+    }
+
+    /// Open the macro library screen. Leaves the active-device selection
+    /// untouched — the route is purely presentational.
+    fn open_macros(&mut self, cx: &mut Context<Self>) {
+        self.route = Route::Macros;
         cx.notify();
     }
 
@@ -628,6 +644,23 @@ fn app_title_bar(cx: &App) -> impl IntoElement {
     )
 }
 
+/// The Macros screen header: back to Devices, the title, and the inspector
+/// toggle every screen's top bar carries.
+fn macros_header(cx: &mut Context<AppView>) -> impl IntoElement {
+    let pal = theme::palette(cx);
+    widgets::top_bar(pal)
+        .child(widgets::bar_action().child(widgets::back_button(cx)))
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .text_heading()
+                .child(tr!("macros.title")),
+        )
+        .child(widgets::bar_action().child(widgets::inspector_button()))
+}
+
 impl Render for AppView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let content = self.render_content(window, cx);
@@ -743,13 +776,13 @@ impl AppView {
         // the selection fell back to another device) pop quietly back to the
         // gallery rather than render a different device under the same screen.
         let show_device = match &self.route {
-            Route::Home => false,
+            Route::Home | Route::Macros => false,
             Route::Device { record_key } => AppState::try_global(cx)
                 .map(|state| state.read(cx))
                 .and_then(AppState::current_record)
                 .is_some_and(|record| record.record_key() == *record_key),
         };
-        if !show_device {
+        if matches!(self.route, Route::Device { .. }) && !show_device {
             self.route = Route::Home;
         }
 
@@ -811,6 +844,29 @@ impl AppView {
                     cx,
                 )
                 .into_any_element(),
+            )
+        } else if matches!(self.route, Route::Macros) {
+            self.camera_preview
+                .update(cx, |preview, cx| preview.set_target(None, cx));
+            (
+                macros_header(cx).into_any_element(),
+                v_flex()
+                    .flex_1()
+                    .w_full()
+                    .min_w_0()
+                    .min_h_0()
+                    .items_center()
+                    .overflow_y_scrollbar()
+                    .id("macros-page")
+                    .debug_selector(|| "macros-page".into())
+                    .p(SCREEN_PAD.rems())
+                    .child(
+                        div()
+                            .w_full()
+                            .max_w(ContentWidth::Large.rems())
+                            .child(self.macros_panel.clone()),
+                    )
+                    .into_any_element(),
             )
         } else {
             self.camera_preview

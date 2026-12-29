@@ -95,6 +95,12 @@ pub enum MacroError {
         /// The colliding id.
         id: u32,
     },
+    /// No macro with this id is in the library.
+    #[error("macro id {id} is not in the library")]
+    UnknownId {
+        /// The missing id.
+        id: u32,
+    },
 }
 
 /// A recorded macro: an ordered list of [`MacroStep`]s, replayed `repeat`
@@ -217,6 +223,23 @@ impl MacroLibrary {
         }
         self.macros.push(m);
         Ok(())
+    }
+
+    /// Replace the macro carrying `m.id` after validating the replacement.
+    /// Returns [`MacroError::UnknownId`] when the library has no such macro.
+    pub fn replace(&mut self, m: Macro) -> Result<(), MacroError> {
+        m.validate()?;
+        let Some(slot) = self.macros.iter_mut().find(|e| e.id == m.id) else {
+            return Err(MacroError::UnknownId { id: m.id });
+        };
+        *slot = m;
+        Ok(())
+    }
+
+    /// Remove the macro with `id`, returning it when it was present.
+    pub fn remove(&mut self, id: u32) -> Option<Macro> {
+        let index = self.macros.iter().position(|m| m.id == id)?;
+        Some(self.macros.remove(index))
     }
 
     /// The number of macros stored.
@@ -423,5 +446,47 @@ mod tests {
     fn total_delay_sums_only_delays() {
         let m = sample();
         assert_eq!(m.total_delay_ms(), 100);
+    }
+
+    #[test]
+    fn library_replaces_an_existing_macro() {
+        let mut lib = MacroLibrary::new();
+        lib.add(sample()).unwrap();
+        let updated = Macro::new(
+            1,
+            "Renamed",
+            vec![MacroStep::KeyPress(0x04), MacroStep::KeyRelease(0x04)],
+            5,
+        )
+        .unwrap();
+        lib.replace(updated.clone()).unwrap();
+        assert_eq!(lib.get(1), Some(&updated));
+        assert_eq!(lib.len(), 1);
+    }
+
+    #[test]
+    fn library_rejects_replacing_with_an_invalid_or_unknown_macro() {
+        let mut lib = MacroLibrary::new();
+        lib.add(sample()).unwrap();
+        let invalid = Macro {
+            id: 1,
+            name: String::new(),
+            steps: vec![MacroStep::KeyPress(1)],
+            repeat: 1,
+        };
+        assert_eq!(lib.replace(invalid), Err(MacroError::EmptyName));
+        assert_eq!(lib.get(1), Some(&sample()));
+
+        let unknown = Macro::new(9, "Missing", vec![MacroStep::KeyPress(1)], 1).unwrap();
+        assert_eq!(lib.replace(unknown), Err(MacroError::UnknownId { id: 9 }));
+    }
+
+    #[test]
+    fn library_removes_a_macro_by_id() {
+        let mut lib = MacroLibrary::new();
+        lib.add(sample()).unwrap();
+        assert_eq!(lib.remove(1), Some(sample()));
+        assert!(lib.is_empty());
+        assert_eq!(lib.remove(1), None);
     }
 }

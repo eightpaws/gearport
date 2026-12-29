@@ -106,6 +106,8 @@ pub(crate) enum StateEvent {
     LanguageChanged,
     /// The read-only device inspector was shown or hidden.
     InspectorChanged,
+    /// The macro library, its selection, or its replay requests changed.
+    MacrosChanged,
 }
 
 impl StateEvent {
@@ -138,7 +140,8 @@ impl StateEvent {
             | Self::SettingsChanged
             | Self::FlowChanged
             | Self::LanguageChanged
-            | Self::InspectorChanged => None,
+            | Self::InspectorChanged
+            | Self::MacrosChanged => None,
         }
     }
 }
@@ -294,6 +297,7 @@ impl AppState {
             | StateEvent::DeviceConfigChanged(_)
             | StateEvent::SettingsChanged
             | StateEvent::FlowChanged
+            | StateEvent::MacrosChanged
             | StateEvent::LanguageChanged => {
                 topic(event) && event.device().is_none_or(|key| self.is_current_device(key))
             }
