@@ -279,4 +279,56 @@ mod tests {
             assert_eq!(rule.length, expected_len);
         }
     }
+
+    #[test]
+    fn payload_contents_never_change_the_interpretation() {
+        // The parser verifies the report id argument and the payload
+        // length only: the payload stays opaque, so corrupted bytes,
+        // flipped bits, and payloads shaped like *other* report ids all
+        // decode to the same frame as the canonical ones.
+        let canonical: Vec<u8> = vec![0x00; G600_PROFILE_LEN];
+        let one_flipped_bit = {
+            let mut p = vec![0xa5u8; G600_PROFILE_LEN];
+            p[77] ^= 0x40;
+            p
+        };
+        let id_shaped = {
+            let mut p = vec![0x5au8; G600_PROFILE_LEN];
+            p[0] = 0xf5;
+            p
+        };
+        let patterns: [&[u8]; 6] = [
+            &[],
+            &canonical,
+            &[0xf4u8; G600_PROFILE_LEN],
+            &one_flipped_bit,
+            &id_shaped,
+            &[0xffu8; G600_PROFILE_LEN],
+        ];
+        for index in 1u8..=3 {
+            let id = 0xf2 + index;
+            // The empty payload belongs to the id-only frame alone: a
+            // profile frame demands its documented length whatever the
+            // contents, and the non-empty patterns below prove the
+            // contents themselves never change the verdict.
+            for payload in &patterns[1..] {
+                assert_eq!(
+                    parse(id, payload),
+                    Ok(G600Frame::OnboardProfile { index }),
+                    "report {id:#04x} with {} bytes of payload",
+                    payload.len()
+                );
+            }
+        }
+        // The id-only frame stays lenient under every shape, empty
+        // and full-size alike.
+        for payload in patterns {
+            assert_eq!(
+                parse(0xf0, payload),
+                Ok(G600Frame::ActiveProfileAndDpiSlot),
+                "0xf0 with {} bytes of payload",
+                payload.len()
+            );
+        }
+    }
 }
