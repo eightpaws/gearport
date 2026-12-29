@@ -29,6 +29,10 @@ runner = ".cargo/run-macos.sh"
 # above. An exported CLIPPY_CONF_DIR still takes precedence.
 [env]
 CLIPPY_CONF_DIR = { value = ".cargo", relative = true }
+# gpui debug test threads overflow the default stack once the locale tables
+# grow (backlight tests hit STATUS_STACK_OVERFLOW after the 0.2 inspector
+# keys); 16 MiB keeps the test suite deterministic.
+RUST_MIN_STACK = "16777216"
 
 [alias]
 xtask = "run -p xtask --"
