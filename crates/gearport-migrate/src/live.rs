@@ -39,8 +39,8 @@ use std::{
 use serde_json::Value;
 
 use crate::sandbox::{
-    self, ApplyReport, ItemEntry, WroteEntry, FailedEntry, SandboxError, SANDBOX_SUBDIR,
-    BACKUPS_SUBDIR,
+    self, ApplyReport, BACKUPS_SUBDIR, FailedEntry, ItemEntry, SANDBOX_SUBDIR, SandboxError,
+    WroteEntry,
 };
 
 /// Дискриминатор `kind` живого отчёта применения.
@@ -147,8 +147,8 @@ fn apply_live_inner(
         path: plan_file.display().to_string(),
         source: e,
     })?;
-    let plan: Value =
-        serde_json::from_slice(&plan_bytes).map_err(|e| sandbox::SandboxError::NotJson(e.to_string()))?;
+    let plan: Value = serde_json::from_slice(&plan_bytes)
+        .map_err(|e| sandbox::SandboxError::NotJson(e.to_string()))?;
     let errs = sandbox::validate_plan(&plan);
     if !errs.is_empty() {
         return Err(sandbox::SandboxError::InvalidPlan(errs).into());
@@ -221,7 +221,11 @@ fn apply_live_inner(
     let (written, skipped, failed, state_items) =
         write_live_items(dir, &items, &plan_sha, &bdir, &stamp);
 
-    let status = if failed.is_empty() { "applied" } else { "partial" };
+    let status = if failed.is_empty() {
+        "applied"
+    } else {
+        "partial"
+    };
     let state = sandbox::StateFile {
         kind: "gearport-live-apply-state".to_owned(),
         plan_sha256: plan_sha.clone(),
@@ -366,7 +370,10 @@ fn write_live_items(
                 path: item.target_path.clone(),
                 sha256: content_sha.clone(),
             });
-            let backup_sha = backup.as_ref().map(|b| sandbox::sha256_file(b)).transpose()?;
+            let backup_sha = backup
+                .as_ref()
+                .map(|b| sandbox::sha256_file(b))
+                .transpose()?;
             state_items.insert(
                 item.id.clone(),
                 sandbox::StateItem {
@@ -388,8 +395,7 @@ fn write_live_items(
             // HIGH-2 (wave33): цель могла быть записана, а упавшая
             // верификация не должна скрывать бэкап - откат
             // восстанавливает `failed`-цели с бэкапом.
-            let backup_sha256 =
-                backup.as_ref().and_then(|b| sandbox::sha256_file(b).ok());
+            let backup_sha256 = backup.as_ref().and_then(|b| sandbox::sha256_file(b).ok());
             state_items.insert(
                 item.id.clone(),
                 sandbox::StateItem {
@@ -422,11 +428,9 @@ fn backup_live_target(
     n: usize,
     stamp: &str,
 ) -> Result<(Option<PathBuf>, bool), sandbox::SandboxError> {
-    let name =
-        target.file_name().map_or_else(
-            || format!("item-{n}"),
-            |s| s.to_string_lossy().into_owned(),
-        );
+    let name = target
+        .file_name()
+        .map_or_else(|| format!("item-{n}"), |s| s.to_string_lossy().into_owned());
     fs::create_dir_all(bdir)?;
     // MEDIUM-1 (wave33): метка - секунды; два применения в одну
     // секунду не обязаны затирать первый бэкап: при коллизии
@@ -509,8 +513,8 @@ mod tests {
     fn live_refuses_without_confirm_and_writes_nothing() {
         let (plan_file, dir, _root) = demo_paths("refuse");
         write_demo_plan(&plan_file);
-        let err = apply_live(&plan_file, &dir, &LiveOptions::new())
-            .expect_err("без --confirm отказ");
+        let err =
+            apply_live(&plan_file, &dir, &LiveOptions::new()).expect_err("без --confirm отказ");
         assert!(matches!(err, LiveError::Refused));
         assert_eq!(err.exit_code(), 2);
         assert!(!dir.exists(), "отказ обязан быть без побочных эффектов");
@@ -539,7 +543,12 @@ mod tests {
             .join(&plan_sha);
         let backups: Vec<String> = fs::read_dir(&bdir)
             .expect("каталог бэкапов")
-            .map(|e| e.expect("запись").file_name().to_string_lossy().into_owned())
+            .map(|e| {
+                e.expect("запись")
+                    .file_name()
+                    .to_string_lossy()
+                    .into_owned()
+            })
             .collect();
         // Метка времени в имени бэкапа.
         let stamp = backup_stamp(sandbox::now_epoch());
@@ -549,9 +558,9 @@ mod tests {
                 .is_some_and(|e| e.eq_ignore_ascii_case("bak"))
         };
         assert!(
-            backups.iter().any(|n| {
-                is_bak(n) && n.replace(['-', ':'], "").contains(&stamp[..8])
-            }),
+            backups
+                .iter()
+                .any(|n| { is_bak(n) && n.replace(['-', ':'], "").contains(&stamp[..8]) }),
             "бэкап обязан нести метку времени: {backups:?}"
         );
         let backup = backups
@@ -563,9 +572,11 @@ mod tests {
         // Целевой файл перезаписан и верифицирован.
         assert_ne!(fs::read(&existing).expect("файл"), original);
         // Журнал - та же форма, что у песочницы; откат по нему работает.
-        let manifest =
-            crate::rollback_manifest::read_manifest(&dir).expect("журнал");
-        assert_eq!(manifest.kind, crate::rollback_manifest::ROLLBACK_MANIFEST_KIND);
+        let manifest = crate::rollback_manifest::read_manifest(&dir).expect("журнал");
+        assert_eq!(
+            manifest.kind,
+            crate::rollback_manifest::ROLLBACK_MANIFEST_KIND
+        );
         assert_eq!(manifest.schema_version, sandbox::PLAN_SCHEMA_VERSION);
         assert_eq!(manifest.status, "applied");
         assert_eq!(manifest.entries.len(), 3);
@@ -600,9 +611,11 @@ mod tests {
         );
         assert!(!dir.join("profiles/main/dpi.json").exists());
         assert!(!dir.join("settings/autostart.json").exists());
-        let manifest =
-            crate::rollback_manifest::read_manifest(&dir).expect("журнал");
-        assert_eq!(manifest.status, crate::rollback_manifest::STATUS_ROLLED_BACK);
+        let manifest = crate::rollback_manifest::read_manifest(&dir).expect("журнал");
+        assert_eq!(
+            manifest.status,
+            crate::rollback_manifest::STATUS_ROLLED_BACK
+        );
         let state = sandbox::read_state(&dir).expect("состояние");
         assert_eq!(state.status, crate::rollback_manifest::STATUS_ROLLED_BACK);
     }
