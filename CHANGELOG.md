@@ -57,7 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - *(cli)* `light detect` принимает `0x`-префикс и десятичные USB-ids
-  (`--vid 0x046d` / `--vid 461`), а не только чистый hex (волна 40,
+  (`--vid 0x046d` / `--vid 1133`), а не только чистый hex (волна 40,
   H-1; `14b500ac`).
 - *(cli)* тест `usb_ids_accept_hex_prefix_and_decimal` переведён на
   `expect_err` - `cargo clippy -p openlogi-cli` чист (волна 43,
