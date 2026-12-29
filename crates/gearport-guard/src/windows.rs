@@ -85,6 +85,17 @@ fn policy_subpath(key: &str) -> Result<&str, SetValueError> {
     })
 }
 
+/// Маршрут `remove` для отката §9: «не было» — уже «нет»
+/// (`Ok(())`); прочие ошибки (`PermissionDenied` и тому подобные) —
+/// сбой, а не тихое «отсутствует» (иначе откат партии обрывается).
+fn remove_result(result: io::Result<()>) -> io::Result<()> {
+    match result {
+        Ok(()) => Ok(()),
+        Err(err) if is_missing(&err) => Ok(()),
+        Err(err) => Err(err),
+    }
+}
+
 impl RegistryBackend for WindowsRegistryBackend {
     fn get(&mut self, key: &str, name: &str) -> Result<Option<RegValue>, SetValueError> {
         self.check(key, name)?;
@@ -119,18 +130,12 @@ impl RegistryBackend for WindowsRegistryBackend {
     fn remove(&mut self, key: &str, name: &str) -> Result<(), SetValueError> {
         self.check(key, name)?;
         let subpath = policy_subpath(key)?;
-        match RegKey::predef(HKEY_LOCAL_MACHINE)
-            .open_subkey_with_flags(subpath, KEY_WRITE | KEY_WOW64_64KEY)
-        {
-            Ok(sub) => match sub.delete_value(name) {
-                Ok(()) => Ok(()),
-                // Не было - уже «нет»: идемпотентный откат §9.
-                Err(err) if is_missing(&err) => Ok(()),
-                Err(err) => Err(os_error(key, name, &err)),
-            },
-            Err(err) if is_missing(&err) => Ok(()),
-            Err(err) => Err(os_error(key, name, &err)),
-        }
+        // Не было - уже «нет»: идемпотентный откат §9; классовый
+        // маршрут - в `remove_result` (тестируется без реестра).
+        let opened = RegKey::predef(HKEY_LOCAL_MACHINE)
+            .open_subkey_with_flags(subpath, KEY_WRITE | KEY_WOW64_64KEY);
+        remove_result(opened.and_then(|sub| sub.delete_value(name)))
+            .map_err(|err| os_error(key, name, &err))
     }
 }
 
@@ -213,5 +218,32 @@ mod tests {
         )));
         // Отсутствие ключа/значения в реестре - те же два класса:
         // `None` для NotFound, ошибка для остальных.
+    }
+
+    /// Идемпотентный откат §9: `NotFound` на пути `remove` - уже
+    /// «нет» (`Ok(())`); прочие ошибки - сбой, а не тихое
+    /// «отсутствует» (иначе откат партии обрывается на середине).
+    #[test]
+    fn remove_result_maps_missing_to_ok_and_other_errors_to_failures() {
+        remove_result(Ok(())).expect("успех проходит");
+        remove_result(Err(io::Error::from(io::ErrorKind::NotFound)))
+            .expect("«не было» - идемпотентный успех");
+        remove_result(Err(io::Error::from(io::ErrorKind::PermissionDenied)))
+            .expect_err("отказ остаётся отказом");
+    }
+
+    /// Отказ по allowlist на `remove`: ключ вне политики
+    /// отклоняется до первого системного вызова.
+    #[test]
+    fn remove_refuses_non_policy_path_before_registry() {
+        let mut backend = WindowsRegistryBackend::new(&[]).expect("пустая политика");
+        let err = backend
+            .remove(
+                r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run",
+                "gearport",
+            )
+            .expect_err("путь не в allowlist");
+        assert!(err.key.contains("Run"));
+        assert!(err.reason.contains("allowlist"));
     }
 }

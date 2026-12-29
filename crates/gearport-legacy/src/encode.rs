@@ -93,15 +93,16 @@ pub const fn encode_backlight(brightness: u8) -> [u8; 1] {
     [brightness]
 }
 
-/// Encode the game-mode `0x0305` frame for a state: `05 [state] 19
-/// 49 51 ff ff ff` (`docs/reports/hw-g710-live.md`), the Windows path
+/// Encode the game-mode `0x0305` write frame for a state: `05 [state]
+/// 19 49 51 ff ff` (`docs/reports/hw-g710-live.md`), the Windows path
 /// of LGS. The frame is self-framing - its payload starts with its own
 /// `0x05`, exactly as [`crate::decode_game_mode`] consumes it.
 ///
-/// The live G710+ answers with this 8-byte frame; the former 7-byte
-/// layout (`... ff ff`) is rejected by the decoder and never produced
-/// here. The frame bytes come from the same constants the decoder
-/// validates.
+/// The encoder produced the documented 7-byte write frame, and the
+/// decode side accepts both it and the 8-byte frame the live keyboard
+/// answers on a GET (the trailing byte is `0xff`); the round trip is
+/// exact in both cases. The frame bytes come from the same constants
+/// the decoder validates.
 #[must_use]
 pub fn encode_game_mode(state: GameModeState) -> [u8; GAME_MODE_REPORT_LEN] {
     let state_byte = match state {

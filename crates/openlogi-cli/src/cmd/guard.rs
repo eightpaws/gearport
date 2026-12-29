@@ -152,16 +152,27 @@ fn write_journal(file: &JournalFile) -> Result<PathBuf> {
     ))
 }
 
-/// Бэкенд реестра для применения: живой (`HKLM`) на Windows,
-/// `MemoryBackend` на остальных ОС (живых записей в тестах нет).
-fn backend_for_writes() -> Box<dyn RegistryBackend> {
+/// Бэкенд реестра для применения и отката: на Windows -
+/// [`gearport_guard::windows::WindowsRegistryBackend`] (allowlist из
+/// `default_policy`, только `HKLM\…`, отказ до первого системного
+/// вызова), на остальных ОС - `MemoryBackend` (живых записей в
+/// тестах нет).
+fn backend_for_writes(deny: &[String]) -> Result<Box<dyn RegistryBackend>> {
     #[cfg(windows)]
     {
-        Box::new(live::WindowsBackend)
+        let backend = gearport_guard::windows::WindowsRegistryBackend::new(deny)
+            .map_err(|error| {
+                anyhow!(
+                    "HWID `{}` запрещён: HWID `0x046d` - железо Logitech, оно ломает инбоксовый драйвер",
+                    error.hwid
+                )
+            })?;
+        Ok(Box::new(backend))
     }
     #[cfg(not(windows))]
     {
-        Box::new(gearport_guard::backend::MemoryBackend::empty())
+        let _ = deny;
+        Ok(Box::new(gearport_guard::backend::MemoryBackend::empty()))
     }
 }
 
@@ -186,7 +197,7 @@ fn require_live_registry() -> Result<()> {
 fn status(opts: &GuardOptions) -> Result<()> {
     let deny = opts.deny.clone();
     let policy = build_policy(&deny)?;
-    let mut backend = backend_for_writes();
+    let mut backend = backend_for_writes(&deny)?;
     let entries = policy
         .iter()
         .map(|value| EntryView {
@@ -210,7 +221,7 @@ fn status(opts: &GuardOptions) -> Result<()> {
 fn apply(opts: &ApplyOptions) -> Result<()> {
     let deny = opts.opts.deny.clone();
     let policy = build_policy(&deny)?;
-    let mut backend = backend_for_writes();
+    let mut backend = backend_for_writes(&deny)?;
 
     // Текущие значения показываем в обоих режимах: это входит в
     // «показ политики и текущих значений».
@@ -309,7 +320,9 @@ fn rollback(opts: RollbackOptions) -> Result<()> {
         return Ok(());
     }
     require_live_registry()?;
-    let mut backend = backend_for_writes();
+    // Allowlist бэкенда строится из `deny_ids` журнала: откат
+    // трогает только пары, решённые политикой этого же прогона.
+    let mut backend = backend_for_writes(&file.deny_ids)?;
     // `RollbackError` не несёт `Display`.
     rollback_journal(&mut *backend, &journal)
         .map_err(|error| anyhow!("откат не удался: {error:?}"))?;
@@ -377,7 +390,31 @@ impl JournalFile {
     fn load(path: &Path) -> Result<Self> {
         let text = std::fs::read_to_string(path)
             .with_context(|| format!("не удалось прочитать журнал {}", path.display()))?;
-        serde_json::from_str(&text).with_context(|| format!("журнал {} повреждён", path.display()))
+        let file: JournalFile = serde_json::from_str(&text)
+            .with_context(|| format!("журнал {} повреждён", path.display()))?;
+        file.validate()?;
+        Ok(file)
+    }
+
+    /// Проверка журнала перед откатом (§12): каждая запись - пара
+    /// `(key, name)` из [`build_policy`] для `deny_ids` самого
+    /// журнала; чужой `HKLM\…`-путь отклоняется, а не уходит
+    /// бэкенду. `previous` - `u32` по типу, что и есть DWORD.
+    fn validate(&self) -> Result<()> {
+        let allowed = build_policy(&self.deny_ids)?;
+        for entry in &self.entries {
+            let known = allowed
+                .iter()
+                .any(|value| value.key == entry.key && value.name == entry.name);
+            if !known {
+                return Err(anyhow!(
+                    "журнал содержит запись вне политики: {}\\{}",
+                    entry.key,
+                    entry.name
+                ));
+            }
+        }
+        Ok(())
     }
 }
 
@@ -387,76 +424,6 @@ pub fn run(args: GuardArgs) -> Result<()> {
         GuardCommand::Status(opts) => status(&opts),
         GuardCommand::Apply(opts) => apply(&opts),
         GuardCommand::Rollback(opts) => rollback(opts),
-    }
-}
-
-/// Живой бэкенд `HKLM` для Windows (только `cfg(windows)`).
-#[cfg(windows)]
-mod live {
-    use gearport_guard::backend::{RegValue, RegistryBackend, SetValueError};
-    use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_64KEY, KEY_WRITE};
-    use winreg::{HKEY, RegKey};
-
-    /// Бэкенд реестра: пути политики приходят с префиксом `HKLM\`.
-    #[derive(Default)]
-    pub struct WindowsBackend;
-
-    /// `HKLM\...` -> `(HKEY, относительный путь)`.
-    fn split_root(key: &str) -> Option<(HKEY, &str)> {
-        if let Some(rest) = key.strip_prefix("HKLM\\") {
-            Some((HKEY_LOCAL_MACHINE, rest))
-        } else if let Some(rest) = key.strip_prefix("HKEY_LOCAL_MACHINE\\") {
-            Some((HKEY_LOCAL_MACHINE, rest))
-        } else {
-            None
-        }
-    }
-
-    fn denied(key: &str, name: &str, reason: &str) -> SetValueError {
-        SetValueError {
-            key: key.into(),
-            name: name.into(),
-            reason: reason.into(),
-        }
-    }
-
-    impl RegistryBackend for WindowsBackend {
-        fn get(&mut self, key: &str, name: &str) -> Result<Option<RegValue>, SetValueError> {
-            let (root, rest) = split_root(key)
-                .ok_or_else(|| denied(key, name, "путь политики должен начинаться с `HKLM\\`"))?;
-            // Ключ не найден - значения ещё нет; это не ошибка.
-            let opened =
-                RegKey::predef(root).open_subkey_with_flags(rest, KEY_READ | KEY_WOW64_64KEY);
-            let Ok(key) = opened else {
-                return Ok(None);
-            };
-            Ok(key.get_value::<RegValue, _>(name).ok())
-        }
-
-        fn set(&mut self, key: &str, name: &str, value: RegValue) -> Result<(), SetValueError> {
-            let (root, rest) = split_root(key)
-                .ok_or_else(|| denied(key, name, "путь политики должен начинаться с `HKLM\\`"))?;
-            let opened = RegKey::predef(root)
-                .create_subkey_with_flags(rest, KEY_WRITE | KEY_WOW64_64KEY)
-                .map_err(|error| denied(key, name, &format!("не удалось создать ключ: {error}")))?;
-            opened
-                .0
-                .set_value(name, &value)
-                .map_err(|error| denied(key, name, &format!("не удалось записать: {error}")))?;
-            Ok(())
-        }
-
-        fn remove(&mut self, key: &str, name: &str) -> Result<(), SetValueError> {
-            let (root, rest) = split_root(key)
-                .ok_or_else(|| denied(key, name, "путь политики должен начинаться с `HKLM\\`"))?;
-            let opened = RegKey::predef(root)
-                .open_subkey_with_flags(rest, KEY_WRITE | KEY_WOW64_64KEY)
-                .map_err(|error| denied(key, name, &format!("не удалось открыть ключ: {error}")))?;
-            opened
-                .delete_value(name)
-                .map_err(|error| denied(key, name, &format!("не удалось удалить: {error}")))?;
-            Ok(())
-        }
     }
 }
 
@@ -612,6 +579,31 @@ mod tests {
             r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate"
         );
         assert_eq!(value["entries"][0]["previous"], 0);
+    }
+
+    /// Запись журнала вне политики отклоняется при `load`
+    /// (HIGH-1): чужой `HKLM`-ключ не доходит до отката.
+    #[test]
+    fn journal_load_rejects_entries_outside_policy() {
+        let dir = tempfile::tempdir().expect("временный каталог");
+        let path = dir.path().join("journal.json");
+        let file = JournalFile {
+            version: JOURNAL_VERSION,
+            created_unix: 0,
+            deny_ids: vec![r"USB\VID_1037&PID_5000".to_string()],
+            entries: vec![JournalEntry {
+                key: r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run".into(),
+                name: "gearport".into(),
+                previous: Some(1),
+            }],
+        };
+        file.save(&path).expect("запись журнала");
+        let error = JournalFile::load(&path).expect_err("запись вне политики");
+        let message = error.to_string();
+        assert!(
+            message.contains("Run"),
+            "отказ называет чужой ключ: {message}"
+        );
     }
 
     /// Слоты кандидатов журнала: сначала `%PROGRAMDATA%`, потом
