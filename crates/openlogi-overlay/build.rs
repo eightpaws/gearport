@@ -55,12 +55,12 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "CompanyName", "AprilNEA"
-            VALUE "FileDescription", "OpenLogi Actions Ring Overlay"
+            VALUE "CompanyName", "Gearport"
+            VALUE "FileDescription", "Gearport Actions Ring Overlay"
             VALUE "FileVersion", "{version}"
             VALUE "InternalName", "openlogi-overlay"
             VALUE "OriginalFilename", "openlogi-overlay.exe"
-            VALUE "ProductName", "OpenLogi"
+            VALUE "ProductName", "Gearport"
             VALUE "ProductVersion", "{version}"
         END
     END

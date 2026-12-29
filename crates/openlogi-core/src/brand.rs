@@ -17,12 +17,12 @@ use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_decode_str, utf8_perc
 
 use crate::device_order::PhysicalDeviceKey;
 
-/// The OpenLogi GitHub repository.
-pub const REPO_URL: &str = "https://github.com/AprilNEA/OpenLogi";
+/// The Gearport GitHub repository.
+pub const REPO_URL: &str = "https://github.com/eightpaws/gearport";
 /// The README, used as the in-app "Help" link.
-pub const HELP_URL: &str = "https://github.com/AprilNEA/OpenLogi#readme";
+pub const HELP_URL: &str = "https://github.com/eightpaws/gearport#readme";
 /// The "latest release" page.
-pub const RELEASES_URL: &str = "https://github.com/AprilNEA/OpenLogi/releases/latest";
+pub const RELEASES_URL: &str = "https://github.com/eightpaws/gearport/releases/latest";
 
 /// The application identifier: the Wayland xdg-toplevel `app_id` (and X11
 /// `WM_CLASS`) the GUI advertises, the root of the Gearport macOS bundle-id
@@ -630,5 +630,22 @@ mod tests {
         assert!(!is_openlogi_foreground_id(r"c:\apps\openlogic.exe"));
         assert!(!is_openlogi_foreground_id("com.apple.Safari"));
         assert!(!is_openlogi_foreground_id(""));
+    }
+}
+
+#[cfg(test)]
+mod rebrand_tests {
+    use crate::brand::{HELP_URL, REPO_URL, RELEASES_URL};
+
+    #[test]
+    fn public_urls_point_at_gearport_and_not_the_upstream_fork() {
+        for url in [REPO_URL, HELP_URL, RELEASES_URL] {
+            assert!(
+                url.starts_with("https://github.com/eightpaws/gearport"),
+                "must live under eightpaws/gearport: {url}"
+            );
+            assert!(!url.contains("AprilNEA"), "no upstream author in URL: {url}");
+            assert!(!url.contains("OpenLogi"), "no upstream product in URL: {url}");
+        }
     }
 }

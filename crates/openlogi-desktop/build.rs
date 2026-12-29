@@ -111,12 +111,12 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "CompanyName", "AprilNEA"
-            VALUE "FileDescription", "OpenLogi"
+            VALUE "CompanyName", "Gearport"
+            VALUE "FileDescription", "Gearport"
             VALUE "FileVersion", "{version}"
             VALUE "InternalName", "openlogi-desktop"
             VALUE "OriginalFilename", "OpenLogi.exe"
-            VALUE "ProductName", "OpenLogi"
+            VALUE "ProductName", "Gearport"
             VALUE "ProductVersion", "{version}"
         END
     END
