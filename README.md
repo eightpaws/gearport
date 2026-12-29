@@ -1,4 +1,5 @@
 > [!WARNING]
+> **Gearport** is a fork of [OpenLogi](https://github.com/AprilNEA/OpenLogi) (c) 2026 AprilNEA, MIT/Apache-2.0; the upstream license and attributions still apply.
 > **OpenLogi is under active development** and not yet stable — features and config may still change. Give the repo a **Star** ⭐ and **Watch** 👀 it to get notified when a new release lands.
 
 <p align="center">

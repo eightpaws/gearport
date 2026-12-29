@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Gearport 0.1.0 alpha (2026-12-29)
+
+- Первая версия под именем Gearport - форк [OpenLogi](https://github.com/AprilNEA/OpenLogi)
+  (c) 2026 AprilNEA, лицензии MIT/Apache-2.0
+- публичные ссылки и URL переведены на `https://github.com/eightpaws/gearport`
+  (`brand.rs`: REPO_URL, HELP_URL, RELEASES_URL) с юнит-тестом
+- Windows-ресурсы `build.rs` (agent/desktop/overlay): CompanyName = Gearport,
+  ProductName/FileDescription = Gearport
+- версия в корневом `Cargo.toml` сброшена с 0.9.2 на 0.1.0 (включая локальные
+  зависимости); `Cargo.lock` обновлён
+- добавлен `NOTICE` с атрибуцией OpenLogi и перечнем изменений форка
+
 ## [Unreleased]
 
 - *(cli)* `mic list --json`: стабильная JSON-схема списка эндпоинтов

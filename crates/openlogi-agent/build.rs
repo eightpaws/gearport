@@ -54,12 +54,12 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "CompanyName", "AprilNEA"
-            VALUE "FileDescription", "OpenLogi Background Agent"
+            VALUE "CompanyName", "Gearport"
+            VALUE "FileDescription", "Gearport Background Agent"
             VALUE "FileVersion", "{version}"
             VALUE "InternalName", "openlogi-agent"
             VALUE "OriginalFilename", "openlogi-agent.exe"
-            VALUE "ProductName", "OpenLogi"
+            VALUE "ProductName", "Gearport"
             VALUE "ProductVersion", "{version}"
         END
     END
