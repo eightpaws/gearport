@@ -15,6 +15,7 @@ use gpui_kit::component::{h_flex, input::InputState, scroll::ScrollableElement a
 use openlogi_core::battery_health::BatteryHealth;
 use openlogi_core::device::{BatteryInfo, Capabilities, DeviceKind};
 use openlogi_core::hid::{DeviceRoute, LOGITECH_VENDOR_ID, ReceiverBrand};
+use openlogi_device_registry::category::{self, Category, Control};
 
 use crate::app::AppView;
 use crate::features::{advice, battery_health};
@@ -36,6 +37,68 @@ pub(crate) struct InspectorSlot {
     pub occupied: bool,
 }
 
+/// The identity-table family the inspector shows for a device: category,
+/// marketed name, and the read/control verdict from the single owner of that
+/// decision ([`category::detect`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct InspectorFamily {
+    /// The marketed name from the identity table.
+    pub name: &'static str,
+    /// The family category (`Light` / `Keypad`).
+    pub category: Category,
+    /// The read/control verdict (`Illumination` / `DryRun`).
+    pub control: Control,
+}
+
+/// Catalog key for a family category.
+fn category_key(category: Category) -> &'static str {
+    match category {
+        Category::Light => "inspector.category_light",
+        Category::Keypad => "inspector.category_keypad",
+    }
+}
+
+/// Catalog key for a read/control verdict: confirmed protocol or plan only.
+fn confirmation_key(control: Control) -> &'static str {
+    match control {
+        Control::Illumination => "inspector.confirmation_illumination",
+        Control::DryRun => "inspector.confirmation_dry_run",
+    }
+}
+
+/// Localized family category label.
+fn category_label(category: Category) -> String {
+    tr!(category_key(category)).to_string()
+}
+
+/// Localized confirmation/plan label for a family's control verdict.
+fn confirmation_label(control: Control) -> String {
+    tr!(confirmation_key(control)).to_string()
+}
+
+/// Identity rows for the `family` projection: category, marketed table name
+/// and confirmation/plan verdict. A device no table claims says so once, with
+/// "no verdict", instead of inventing a category.
+fn family_rows(family: Option<InspectorFamily>) -> Vec<(&'static str, String)> {
+    match family {
+        Some(family) => vec![
+            ("inspector.category", category_label(family.category)),
+            ("inspector.family", family.name.to_string()),
+            ("inspector.confirmation", confirmation_label(family.control)),
+        ],
+        None => vec![
+            (
+                "inspector.category",
+                tr!("inspector.no_verdict").to_string(),
+            ),
+            (
+                "inspector.confirmation",
+                tr!("inspector.no_verdict").to_string(),
+            ),
+        ],
+    }
+}
+
 /// Everything the inspector renders for the selected device, built once per
 /// frame from the shared state without any device I/O.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -48,6 +111,10 @@ pub(crate) struct InspectorData {
     pub kind: Option<DeviceKind>,
     /// `046d:xxxx` identity, when any transport id is known.
     pub vid_pid: Option<String>,
+    /// The identity-table family for the selected device - category and the
+    /// read/control verdict from [`category::detect`] - `None` when the
+    /// device's VID:PID belongs to no table ("нет вердикта").
+    pub family: Option<InspectorFamily>,
     /// How the device is reached ("Bolt receiver · Slot 4", "UVC", ...).
     pub source: Option<String>,
     /// Masked serial, `None` when the snapshot carries none.
@@ -91,6 +158,13 @@ impl InspectorData {
         };
         let firmware = None;
         let vid_pid = vid_pid(record);
+        let family = usb_ids(record).and_then(|(vendor_id, product_id)| {
+            category::detect(vendor_id, product_id).map(|detected| InspectorFamily {
+                name: detected.name,
+                category: detected.category,
+                control: detected.control(),
+            })
+        });
         let battery_health = battery_health::health_of(record.battery.as_ref());
         let advice = advice::AdviceView::for_record(vid_pid.as_deref(), record);
         Self {
@@ -98,6 +172,7 @@ impl InspectorData {
             model_name: Some(record.model_name.clone()),
             kind: Some(record.kind),
             vid_pid,
+            family,
             source: Some(source_label(record)),
             serial: record.serial_number.as_deref().map(mask_serial),
             firmware,
@@ -130,7 +205,13 @@ impl InspectorData {
 
 /// `046d:xxxx` for the device, from its route, wireless PID, or model info.
 fn vid_pid(record: &DeviceRecord) -> Option<String> {
-    let format = |pid: u16| format!("{LOGITECH_VENDOR_ID:04x}:{pid:04x}");
+    usb_ids(record).map(|(vendor_id, product_id)| format!("{vendor_id:04x}:{product_id:04x}"))
+}
+
+/// The USB identity (Logitech vendor id + product id) a route, wireless PID,
+/// or model-info lookup ultimately resolves to - the bare pair the registry
+/// tables answer from. `None` when the snapshot carries no identity at all.
+fn usb_ids(record: &DeviceRecord) -> Option<(u16, u16)> {
     match record.route.as_ref() {
         Some(
             DeviceRoute::Direct {
@@ -142,13 +223,17 @@ fn vid_pid(record: &DeviceRecord) -> Option<String> {
                 product_id,
                 ..
             },
-        ) => Some(format!("{vendor_id:04x}:{product_id:04x}")),
-        Some(DeviceRoute::Bolt { .. } | DeviceRoute::Unifying { .. }) => record.wpid.map(format),
+        ) => Some((*vendor_id, *product_id)),
+        Some(DeviceRoute::Bolt { .. } | DeviceRoute::Unifying { .. }) => {
+            record.wpid.map(|pid| (LOGITECH_VENDOR_ID, pid))
+        }
         None => {
             if record.kind == DeviceKind::Camera {
                 // Cameras carry their USB product id in the model key (the
                 // registry's 4-hex pid); the vendor is Logitech.
-                u16::from_str_radix(&record.model_key, 16).ok().map(format)
+                u16::from_str_radix(&record.model_key, 16)
+                    .ok()
+                    .map(|pid| (LOGITECH_VENDOR_ID, pid))
             } else {
                 record
                     .wpid
@@ -158,7 +243,7 @@ fn vid_pid(record: &DeviceRecord) -> Option<String> {
                             .as_ref()
                             .and_then(|info| info.model_ids.iter().copied().find(|pid| *pid != 0))
                     })
-                    .map(format)
+                    .map(|pid| (LOGITECH_VENDOR_ID, pid))
             }
         }
     }
@@ -531,6 +616,11 @@ fn identity_section(data: &InspectorData, pal: Palette) -> impl IntoElement {
             .clone()
             .unwrap_or_else(|| tr!("inspector.no_data").to_string()),
     ));
+    rows.extend(
+        family_rows(data.family)
+            .into_iter()
+            .map(|(key, value)| (tr!(key).to_string(), value)),
+    );
     rows.push((
         tr!("inspector.source").to_string(),
         data.source
@@ -654,7 +744,12 @@ mod tests {
     use openlogi_core::config::Config;
     use openlogi_core::device::Capabilities;
 
-    use super::{InspectorData, capability_names, mask_serial};
+    use openlogi_device_registry::category::{Category, Control};
+
+    use super::{
+        InspectorData, InspectorFamily, capability_names, category_key, confirmation_key,
+        family_rows, mask_serial,
+    };
     use crate::features::advice;
     use crate::services::assets::AssetResolver;
     use crate::state::tests::direct_inventory;
@@ -794,6 +889,68 @@ mod tests {
     }
 
     #[test]
+    fn category_keys_cover_both_standalone_families() {
+        assert_eq!(category_key(Category::Light), "inspector.category_light");
+        assert_eq!(category_key(Category::Keypad), "inspector.category_keypad");
+    }
+
+    #[test]
+    fn confirmation_keys_distinguish_confirmed_protocol_from_plan() {
+        assert_eq!(
+            confirmation_key(Control::Illumination),
+            "inspector.confirmation_illumination"
+        );
+        assert_eq!(
+            confirmation_key(Control::DryRun),
+            "inspector.confirmation_dry_run"
+        );
+    }
+
+    #[test]
+    fn family_rows_render_category_family_and_confirmation() {
+        let light = InspectorFamily {
+            name: "Litra Glow",
+            category: Category::Light,
+            control: Control::Illumination,
+        };
+        let rows = family_rows(Some(light));
+        assert_eq!(
+            rows.iter().map(|(key, _)| *key).collect::<Vec<_>>(),
+            vec![
+                "inspector.category",
+                "inspector.family",
+                "inspector.confirmation"
+            ]
+        );
+        assert_eq!(rows[0].1, tr!("inspector.category_light").to_string());
+        assert_eq!(rows[1].1, "Litra Glow");
+        assert_eq!(
+            rows[2].1,
+            tr!("inspector.confirmation_illumination").to_string()
+        );
+
+        let keypad = InspectorFamily {
+            name: "MX Creative Keypad",
+            category: Category::Keypad,
+            control: Control::DryRun,
+        };
+        let rows = family_rows(Some(keypad));
+        assert_eq!(rows[0].1, tr!("inspector.category_keypad").to_string());
+        assert_eq!(rows[2].1, tr!("inspector.confirmation_dry_run").to_string());
+    }
+
+    #[test]
+    fn family_rows_say_no_verdict_for_an_unclaimed_identity() {
+        let rows = family_rows(None);
+        assert_eq!(rows.len(), 2);
+        assert!(
+            rows.iter()
+                .all(|(_, value)| value == &tr!("inspector.no_verdict").to_string()),
+            "an unclaimed identity never invents a category or verdict"
+        );
+    }
+
+    #[test]
     fn the_selected_device_projects_identity_from_the_snapshot() {
         let resolver = AssetResolver::new();
         let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
@@ -807,6 +964,10 @@ mod tests {
         assert!(data.has_device());
         assert!(data.name.is_some());
         assert_eq!(data.vid_pid.as_deref(), Some("046d:b023"));
+        assert_eq!(
+            data.family, None,
+            "an identity no registry table claims gets no verdict"
+        );
         assert_eq!(data.firmware, None, "the snapshot carries no firmware");
         assert!(
             data.slots.is_empty(),
@@ -900,6 +1061,10 @@ mod tests {
         assert_eq!(data.name.as_deref(), Some("Litra Glow"));
         assert_eq!(data.vid_pid.as_deref(), Some("046d:c900"));
         assert_eq!(data.kind, Some(DeviceKind::Light));
+        let family = data.family.expect("the Litra identity has a table verdict");
+        assert_eq!(family.name, "Litra Glow");
+        assert_eq!(family.category, Category::Light);
+        assert_eq!(family.control, Control::Illumination);
         assert!(data.source.is_some());
         assert!(data.channel.is_some());
         // The light's own HID++ capability node is not in the snapshot, so the
@@ -949,6 +1114,12 @@ mod tests {
         assert_eq!(data.name.as_deref(), Some("MX Creative Keypad"));
         assert_eq!(data.vid_pid.as_deref(), Some("046d:c354"));
         assert_eq!(data.kind, Some(DeviceKind::Numpad));
+        let family = data
+            .family
+            .expect("the keypad identity has a table verdict");
+        assert_eq!(family.name, "MX Creative Keypad");
+        assert_eq!(family.category, Category::Keypad);
+        assert_eq!(family.control, Control::DryRun);
         assert!(data.source.is_some());
         assert!(data.slots.is_empty(), "a direct pad has no receiver slots");
     }
