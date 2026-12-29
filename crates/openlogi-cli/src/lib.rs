@@ -16,6 +16,9 @@ mod cmd;
     version,
     about = "OpenLogi: a local-first companion for Logitech HID++ peripherals.",
     long_about = None,
+    // The built-in `help` subcommand would collide with `gearport help
+    // <device>` (the advice lookup, AC3). `-h`/`--help` still work.
+    disable_help_subcommand = true,
 )]
 struct Cli {
     #[command(subcommand)]

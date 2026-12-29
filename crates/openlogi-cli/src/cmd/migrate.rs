@@ -848,8 +848,10 @@ mod tests {
     use super::*;
 
     /// The real `openlogi` parser surface, so tests exercise the shipped
-    /// wiring rather than a mocked command tree.
+    /// wiring rather than a mocked command tree. `disable_help_subcommand`
+    /// - как в живом `Cli`: `help` занята командой советов (AC3).
     #[derive(Parser, Debug)]
+    #[command(disable_help_subcommand = true)]
     struct Harness {
         #[command(subcommand)]
         cmd: Command,

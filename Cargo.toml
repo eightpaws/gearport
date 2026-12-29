@@ -26,6 +26,7 @@ members = [
     "crates/gearport-legacy",
     "crates/gearport-migrate",
     "crates/gearport-guard",
+    "crates/gearport-advice",
     "xtask",
 ]
 # The CLI used to be the root package, so a bare `cargo build` / `cargo run`

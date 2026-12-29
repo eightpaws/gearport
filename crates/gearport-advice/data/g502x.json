@@ -1,0 +1,62 @@
+{
+  "device": "g502x",
+  "matches": ["g502x", "g502-x", "g502-x-lightspeed", "046d:409f"],
+  "items": [
+    {
+      "topic": "DPI",
+      "q": "Как проверить и изменить DPI на G502 X?",
+      "a": "DPI читается и пишется через фичу HID++ 2.0 adjustable DPI (0x2202). Для проверки: `openlogi diag dpi` - чтение, маленькая дельта, обратное чтение, откат.",
+      "steps": [
+        "Подключите мышь к ресиверу или по USB.",
+        "Запустите `openlogi diag dpi` - команда читает текущее значение, пишет тестовую дельту, читает обратно и откатывается.",
+        "Для постоянной настройки используйте профиль в приложении gears/gearport."
+      ],
+      "source": "docs/DEVELOPMENT.md (Лок-фичи агент-ядро, `crates/openlogi-device/src/write/dpi.rs`)",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Wheel mouse wheel",
+      "q": "Как меняется разрешение колесика (run/smart scroll)?",
+      "a": "Колесо - это HID++ 0x2121 (wheel reporting resolution). Чтение и запись: `openlogi diag wheel`.",
+      "steps": [
+        "Запустите `openlogi diag wheel`.",
+        "Следуйте промпту: чтение -> тестовое значение -> обратное чтение -> откат."
+      ],
+      "source": "crates/openlogi-cli/src/cmd/diag/wheel.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "SmartShift",
+      "q": "Что такое SmartShift и как его проверить?",
+      "a": "SmartShift - автоматическое переключение свободного прокрута (ratchet -> free spin) под нагрузкой. Проверяется `openlogi diag smartshift`: чтение режима, переключение, обратное чтение, откат.",
+      "steps": [
+        "Запустите `openlogi diag smartshift`.",
+        "Смотрите отчёт: режим до/после и восстановление."
+      ],
+      "source": "crates/openlogi-cli/src/cmd/diag/smartshift.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Onboard profiles",
+      "q": "Есть ли у G502 X встроенные профили?",
+      "a": "Да, G-серия держит профили on-board; `openlogi diag onboard` читает их и текущий режим. Изменение - через инструменты записи приложения; диагностика только читает.",
+      "steps": [
+        "Запустите `openlogi diag onboard`.",
+        "Сравните режим и профили с ожидаемыми."
+      ],
+      "source": "crates/openlogi-cli/src/cmd/diag/onboard.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Battery",
+      "q": "Как проверить заряд?",
+      "a": "Батарея читается сырой HID++ 0x1004/0x1000/0x1F20: `openlogi diag battery`.",
+      "steps": [
+        "Запустите `openlogi diag battery`.",
+        "Смотрите уровень и статус зарядки."
+      ],
+      "source": "crates/openlogi-cli/src/cmd/diag/battery.rs",
+      "updated": "2026-12-29"
+    }
+  ]
+}

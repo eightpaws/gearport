@@ -1,0 +1,50 @@
+{
+  "device": "g710",
+  "matches": ["g710", "g710-plus"],
+  "items": [
+    {
+      "topic": "Connection",
+      "q": "Как подключён G710+?",
+      "a": "G710+ (046d:c24d) - отдельный участок: сырой HID, страница использования 0xff00; не обычный HIDS. Протокол и отчёты: `docs/specs/g710-protocol.md`, `docs/specs/g710-hidpp10-ids.md`.",
+      "steps": [
+        "Подключите клавиатуру по USB.",
+        "Убедитесь, что система видит устройство 046d:c24d."
+      ],
+      "source": "docs/specs/g710-protocol.md",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Live control",
+      "q": "Можно ли управлять G710+ из приложения?",
+      "a": "Да: `openlogi g710` - чтение, запись с бэкапом и откатом по сырому-HID-каналу; приоритет-сессия с откатом при рассогласовании.",
+      "steps": [
+        "Запустите `openlogi g710 --help`.",
+        "Используйте подкоманды чтения/записи; сессия сама делает снимок и откат."
+      ],
+      "source": "crates/openlogi-cli/src/cmd/g710.rs, crates/gearport-legacy/src/session.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Gaming mode",
+      "q": "Как включить/выключить игровой режим?",
+      "a": "Игровой режим - репорт `game_mode` (0x0305), 7-байтовый кадр. Включение и выключение - через запись в сессии g710; отдельной команды включения в диагностике нет.",
+      "steps": [
+        "Откройте сессию `openlogi g710`.",
+        "Запишите encoded-кадр игрового режима."
+      ],
+      "source": "crates/gearport-legacy/src/encode.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Fixtures/replay",
+      "q": "Есть ли тестовые записи G710+?",
+      "a": "Да: `fixtures/raw-hid/g710-001` - синтетический профиль; реплей - `openlogi diag legacy` (декод `records.json`, постеповый отчёт).",
+      "steps": [
+        "Запустите `openlogi diag legacy` без аргументов.",
+        "Сравните шаги с ожидаемыми."
+      ],
+      "source": "fixtures/README.md, crates/openlogi-cli/src/cmd/diag/legacy.rs",
+      "updated": "2026-12-29"
+    }
+  ]
+}

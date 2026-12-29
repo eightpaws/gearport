@@ -1,0 +1,39 @@
+{
+  "device": "c310",
+  "matches": ["c310", "046d:081b"],
+  "items": [
+    {
+      "topic": "UVC controls",
+      "q": "Какие контролы у веб-камеры?",
+      "a": "UVC-контролы читаются и пишутся `openlogi camera <control> <value>`; `--help` - справочник имён (zoom, pan, tilt, focus, exposure, sharpness, …), `openlogi camera --help` покажет все имена.",
+      "steps": [
+        "Запустите `openlogi camera zoom 50`.",
+        "Проверьте результат в приложении."
+      ],
+      "source": "crates/openlogi-cli/src/cmd/camera.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Snapshot",
+      "q": "Как сделать снимок кадра?",
+      "a": "`openlogi snapshot` - один кадр из веб-камеры Logitech в PNG; `--camera <uid>` выберает камеру.",
+      "steps": [
+        "Подключите камеру.",
+        "Запустите `openlogi snapshot [--camera <uid>]`."
+      ],
+      "source": "crates/openlogi-cli/src/cmd/snapshot.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Serial/id",
+      "q": "Как узнать идентификатор камеры?",
+      "a": "Камера определяется по usb vid:pid; `openlogi devices` печатает список с маскировкой, `--include-serial` покажет серийники (диагностика).",
+      "steps": [
+        "Запустите `openlogi devices`.",
+        "Для полного вывода добавьте `--include-serial`."
+      ],
+      "source": "crates/openlogi-cli/src/cmd/devices.rs",
+      "updated": "2026-12-29"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "device": "mic-c310",
+  "matches": ["mic-c310", "046d:081a"],
+  "items": [
+    {
+      "topic": "Microphone endpoints",
+      "q": "Как найти ваш микрофон?",
+      "a": "`openlogi mic list` печатает все захватывающие endpoinint с громкостью, mute и id; `--uid <substring>` - фильтр по подстроке.",
+      "steps": [
+        "Запустите `openlogi mic list`.",
+        "Найдите нужное имя."
+      ],
+      "source": "crates/openlogi-cli/src/cmd/mic.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Volume/mute",
+      "q": "Как поставить громкость?",
+      "a": "`openlogi mic volume <0..=100> --confirm` - живая и системная громкость; `openlogi mic mute on --confirm` - выключить звук. Без `--confirm` система мутится только в плейн-текст.",
+      "steps": [
+        "Запустите `openlogi mic volume 50 --confirm`.",
+        "Проверьте уровень."
+      ],
+      "source": "crates/openlogi-cli/src/cmd/mic.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Redaction",
+      "q": "Зачем маскировка?",
+      "a": "Ключи `--include-private`/`--redact-serial` управляют показом приватного: по умолчанию серийники скрыты; для диагностики - показывайте.",
+      "steps": [
+        "Для отладки добавьте `--include-private`.",
+        "Для небезопасного вывода - `--redact-serial`."
+      ],
+      "source": "crates/openlogi-cli/src/cmd/mic.rs",
+      "updated": "2026-12-29"
+    }
+  ]
+}

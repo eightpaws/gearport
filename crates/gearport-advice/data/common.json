@@ -1,0 +1,73 @@
+{
+  "device": "common",
+  "matches": ["common", "046d"],
+  "items": [
+    {
+      "topic": "Finding a device",
+      "q": "Как увидеть, что устройство подключено?",
+      "a": "Список подключённых устройств: `openlogi list` (таблица) или `openlogi devices --json` (полная инвентаризация). Не видите - проверьте кабель/батареи/ресивер.",
+      "steps": [
+        "Запустите `openlogi list`.",
+        "Если пусто - `openlogi devices`, затем `openlogi guard status`."
+      ],
+      "source": "docs/USAGE.md, crates/openlogi-cli/src/cmd/list.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Pairing",
+      "q": "Как спарить беспроводное устройство?",
+      "a": "Откройте добавление устройства в приложении, переведите устройство в режим сопряжения и выберите ресивер (Bolt для Bolt-устройств, Unifying - для Unifying); для C547/старых - см. c547.",
+      "steps": [
+        "В приложении: Add device.",
+        "Выберите ресивер и дождитесь сопряжения."
+      ],
+      "source": "docs/PAIRING.md",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Backlight",
+      "q": "Как настроить подсветку клавиатуры?",
+      "a": "`openlogi backlight status` читает, `openlogi backlight` в приложении - пишет; на Windows G-серии подсветка тоже доступна.",
+      "steps": [
+        "Запустите `openlogi backlight status`.",
+        "Измените пресет в приложении."
+      ],
+      "source": "docs/USAGE.md (Backlight), crates/openlogi-cli/src/cmd/backlight.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Diagnose writing",
+      "q": "Как проверить, что запись в устройство работает?",
+      "a": "`openlogi diag features` - смотрит все фичи; `openlogi diag <action>` - дельта-тест с откатом; репорты в `--json`.",
+      "steps": [
+        "Запустите `openlogi diag features`.",
+        "Для проверки записи - любой `openlogi diag` с откатом."
+      ],
+      "source": "docs/USAGE.md, crates/openlogi-cli/src/cmd/diag.rs",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Config",
+      "q": "Где лежат профили?",
+      "a": "Томл-конфиг: `~/.config/openlogi/config.toml` (или `%APPDATA%`); документация - `docs/CONFIGURATION.md`.",
+      "steps": [
+        "Откройте `docs/CONFIGURATION.md`.",
+        "Правьте `config.toml` и перезапустите."
+      ],
+      "source": "docs/CONFIGURATION.md",
+      "updated": "2026-12-29"
+    },
+    {
+      "topic": "Permissions macOS",
+      "q": "Нет устройства на macOS?",
+      "a": "Проверьте Input Monitoring и Bluetooth в настройках; это документировано: `.claude/skills/openlogi-macos-permissions/SKILL.md`.",
+      "steps": [
+        "Системные настройки -> Конфиденциальность -> Input Monitoring.",
+        "Добавьте приложение.",
+        "Перезапустите."
+      ],
+      "source": ".agents/skills/openlogi-macos-permissions/SKILL.md",
+      "updated": "2026-12-29"
+    }
+  ]
+}
