@@ -89,19 +89,51 @@ mod tests {
         assert!(hits.iter().any(|(a, _)| a.device == "g502x"));
     }
 
-    /// Тема покрытия для гейта контента: одна и та же десятка
-    /// подстрок для каждого файл-устройства.
-    const COVERAGE_NEEDLES: &[&str] = &[
-        "батар",
-        "сопряж",
-        "подключ",
-        "кнопк",
-        "dpi",
-        "макрос",
-        "прошив",
-        "драйвер",
-        "чист",
-        "подсвет",
+    /// Дубликаты вопросов внутри одного файла - контент-дефект: два
+    /// ответа на один и тот же вопрос путают поиск и пользователя.
+    #[test]
+    fn no_duplicate_questions() {
+        let advice = load_all().expect("база валидна");
+        for entry in &advice {
+            let mut seen = std::collections::HashSet::new();
+            for (index, item) in entry.items.iter().enumerate() {
+                let key = item.q.trim().to_lowercase();
+                assert!(
+                    seen.insert(key),
+                    "`{}`: дубль вопроса `{}` (items[{}])",
+                    entry.device,
+                    item.q,
+                    index
+                );
+            }
+        }
+    }
+
+    /// Тема покрытия для гейта контента: для каждой темы - допустимые
+    /// подстроки в `topic`/`q`/`a` (достаточно любой).
+    const COVERAGE_TOPICS: &[(&str, &[&str])] = &[
+        ("battery", &["батар"]),
+        ("pairing", &["сопряж"]),
+        ("connection", &["подключ"]),
+        ("lighting", &["подсвет"]),
+        ("buttons", &["кнопк"]),
+        ("dpi", &["dpi"]),
+        ("macros", &["макрос"]),
+        ("firmware", &["прошив"]),
+        ("driver", &["драйвер"]),
+        ("cleaning", &["чист"]),
+        ("warranty", &["гарант"]),
+        (
+            "troubleshooting",
+            &[
+                "что делать",
+                "не отвечает",
+                "не определя",
+                "не видно",
+                "занят",
+                "ошибк",
+            ],
+        ),
     ];
 
     /// Файлы-устройства, подпадающие под гейт контента.
@@ -112,9 +144,10 @@ mod tests {
     const MIN_ITEMS_PER_DEVICE: usize = 20;
 
     /// Гейт контента (задача 0.3): у каждого файл-устройства 20+ ответов
-    /// и все десять тем покрытия (батарея, сопряжение, подключение,
-    /// кнопки, DPI, макросы, прошивка, драйвер, чистка, подсветка)
-    /// представлены ключевыми подстроками в `topic`/`q`/`a`.
+    /// и все двенадцать тем покрытия (battery, pairing, connection,
+    /// lighting, buttons, DPI, macros, firmware, driver, cleaning,
+    /// warranty, troubleshooting) представлены ключевыми подстроками
+    /// в `topic`/`q`/`a`.
     #[test]
     fn content_coverage_gate() {
         let advice = load_all().expect("база валидна");
@@ -135,10 +168,10 @@ mod tests {
                 .collect::<Vec<_>>()
                 .join(" ")
                 .to_lowercase();
-            for needle in COVERAGE_NEEDLES {
+            for (topic, needles) in COVERAGE_TOPICS {
                 assert!(
-                    blob.contains(needle),
-                    "`{device}`: тема `{needle}` не покрыта контентом"
+                    needles.iter().any(|n| blob.contains(n)),
+                    "`{device}`: тема `{topic}` не покрыта контентом"
                 );
             }
         }

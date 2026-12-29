@@ -69,7 +69,7 @@
         "Добавьте приложение.",
         "Перезапустите."
       ],
-      "source": ".agents/skills/openlogi-macos-permissions/SKILL.md",
+      "source": ".claude/skills/openlogi-macos-permissions/SKILL.md",
       "updated": "2026-12-29"
     },
     {
