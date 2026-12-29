@@ -15,6 +15,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--dry-run` (только чтение); `dry-run`/`--confirm` относятся к
   `apply`/`rollback`
 
+## [0.2.1] - 2026-12-29
+
+Точечный выпуск рабочей линии 0.2 (версия в `Cargo.toml` по-прежнему
+`0.9.0`). Состав закреплён в `docs/reports/0.2.1-release.md`; статус
+каждого пункта на HEAD волны указан там же.
+
+### Added
+
+- *(cli)* `guard`: у журнала политик (`guard-journal.json`) есть поле
+  `version` (формат журнала версионирован, `JOURNAL_VERSION`).
+- *(cli)* `mic`: `--json` - машиночитаемый вывод списка эндпоинтов.
+- *(cli)* `receiver slots`: подсказка в выводе о свободных слотах
+  приёмника при занятом G HUB.
+- *(gui)* Экран советов: поиск по вкомпилированной базе
+  `gearport-advice` (карточки с точным и подстрочным совпадением).
+- *(legacy)* Старт поддержки линейки G110/G500/G600/G602/G700:
+  каркас `gearport-legacy` (detect/parse G600), фикстуры и
+  спецификация `docs/specs/legacy-0.3.md`.
+
+### Notes
+
+- Сборка и артефакты 0.2.1 - вне объёма этой волны; таблица артефактов
+  в отчёте заполняется после сборки.
+
 ## [0.2] - 2026-12-29
 
 Gearport release line: 0.2 is the working release name; the Cargo
