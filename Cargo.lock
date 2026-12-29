@@ -6258,6 +6258,7 @@ dependencies = [
  "derive_more",
  "disclaim",
  "embed-resource",
+ "gearport-advice",
  "gpui-kit",
  "gpui-tcc",
  "gpui-updater-pre",

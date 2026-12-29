@@ -12,11 +12,14 @@ use gpui::{
 };
 use gpui_kit::base::Button as BaseButton;
 use gpui_kit::component::{h_flex, scroll::ScrollableElement as _, v_flex};
+use openlogi_core::battery_health::BatteryHealth;
 use openlogi_core::device::{BatteryInfo, Capabilities, DeviceKind};
 use openlogi_core::hid::{DeviceRoute, LOGITECH_VENDOR_ID, ReceiverBrand};
 
 use crate::app::AppView;
-use crate::state::{AppState, DeviceRecord, ReceiverSlots, SlotOccupant};
+use crate::features::{advice, battery_health};
+use crate::state::{AppState, DeviceRecord, InspectorTab, ReceiverSlots, SlotOccupant};
+use crate::ui::components::{segment, segment_track};
 use crate::ui::theme::{self, Palette, Typography as _};
 
 /// Width of the inspector sidebar, matching the binding inspector column.
@@ -55,6 +58,11 @@ pub(crate) struct InspectorData {
     pub firmware: Option<String>,
     /// Battery reading, when the device reports one.
     pub battery: Option<String>,
+    /// Health verdict over the battery reading; `None` when the device
+    /// reports no battery at all.
+    pub battery_health: Option<BatteryHealth>,
+    /// Advice cards for the selected device from the embedded base.
+    pub advice: advice::AdviceView,
     /// Channel state label ("Online" / "Offline").
     pub channel: Option<String>,
     /// Measured HID++ capabilities as stable feature names.
@@ -82,15 +90,20 @@ impl InspectorData {
             };
         };
         let firmware = None;
+        let vid_pid = vid_pid(record);
+        let battery_health = battery_health::health_of(record.battery.as_ref());
+        let advice = advice::AdviceView::for_record(vid_pid.as_deref(), record);
         Self {
             name: Some(record.display_name.clone()),
             model_name: Some(record.model_name.clone()),
             kind: Some(record.kind),
-            vid_pid: vid_pid(record),
+            vid_pid,
             source: Some(source_label(record)),
             serial: record.serial_number.as_deref().map(mask_serial),
             firmware,
             battery: record.battery.as_ref().map(battery_label),
+            battery_health,
+            advice,
             channel: Some(if record.is_online() {
                 tr!("inspector.channel_online").to_string()
             } else {
@@ -331,8 +344,10 @@ fn headset_names(state: &AppState) -> Vec<String> {
 /// The inspector sidebar for the main window's right edge.
 pub(crate) fn inspector_panel(cx: &mut Context<AppView>) -> impl IntoElement {
     let pal = theme::palette(cx);
-    let data =
-        AppState::try_read(cx).map_or_else(InspectorData::default, InspectorData::from_state);
+    let (data, tab) = AppState::try_read(cx).map_or_else(
+        || (InspectorData::default(), InspectorTab::Overview),
+        |state| (InspectorData::from_state(state), state.inspector_tab()),
+    );
     let title = data
         .name
         .clone()
@@ -376,6 +391,7 @@ pub(crate) fn inspector_panel(cx: &mut Context<AppView>) -> impl IntoElement {
                         }),
                 ),
         )
+        .child(inspector_tabs(tab, pal))
         .child(
             v_flex()
                 .id("device-inspector-body")
@@ -385,28 +401,78 @@ pub(crate) fn inspector_panel(cx: &mut Context<AppView>) -> impl IntoElement {
                 .overflow_y_scrollbar()
                 .p_3()
                 .gap_4()
-                .when(!data.has_device(), |column| {
-                    column.child(
-                        div()
-                            .text_body()
-                            .text_color(pal.text_muted)
-                            .child(tr!("inspector.no_device")),
+                .when(tab == InspectorTab::Overview, |column| {
+                    column
+                        .when(!data.has_device(), |column| {
+                            column.child(
+                                div()
+                                    .text_body()
+                                    .text_color(pal.text_muted)
+                                    .child(tr!("inspector.no_device")),
+                            )
+                        })
+                        .when(data.has_device(), |column| {
+                            column.child(identity_section(&data, pal))
+                        })
+                        .when(data.has_device(), |column| {
+                            column.child(connection_section(&data, pal))
+                        })
+                        .when_some(data.battery_health.as_ref(), |column, health| {
+                            column.child(battery_health::battery_health_section(health, pal))
+                        })
+                        .when(data.has_device(), |column| {
+                            column.child(capabilities_section(&data, pal))
+                        })
+                        .when(data.has_device(), |column| {
+                            column.child(slots_section(&data, pal))
+                        })
+                        .child(camera_audio_section(&data, pal))
+                        .child(raw_hint(pal))
+                })
+                .when(tab == InspectorTab::Advice, |column| {
+                    column.child(advice::advice_panel(&data.advice, pal))
+                }),
+        )
+}
+
+/// The inspector's page switcher: the device overview and the advice page.
+fn inspector_tabs(active: InspectorTab, pal: Palette) -> impl IntoElement {
+    h_flex()
+        .flex_shrink_0()
+        .w_full()
+        .px_3()
+        .py_2()
+        .border_b_1()
+        .border_color(pal.border)
+        .child(
+            segment_track(pal)
+                .w_full()
+                .child(
+                    segment(
+                        "inspector-tab-overview",
+                        active == InspectorTab::Overview,
+                        pal,
                     )
-                })
-                .when(data.has_device(), |column| {
-                    column.child(identity_section(&data, pal))
-                })
-                .when(data.has_device(), |column| {
-                    column.child(connection_section(&data, pal))
-                })
-                .when(data.has_device(), |column| {
-                    column.child(capabilities_section(&data, pal))
-                })
-                .when(data.has_device(), |column| {
-                    column.child(slots_section(&data, pal))
-                })
-                .child(camera_audio_section(&data, pal))
-                .child(raw_hint(pal)),
+                    .debug_selector(|| "inspector-tab-overview".into())
+                    .flex_1()
+                    .child(tr!("inspector.tab_overview"))
+                    .on_click(|_, _, cx| {
+                        AppState::apply(cx, |state| {
+                            state.set_inspector_tab(InspectorTab::Overview)
+                        });
+                    }),
+                )
+                .child(
+                    segment("inspector-tab-advice", active == InspectorTab::Advice, pal)
+                        .debug_selector(|| "inspector-tab-advice".into())
+                        .flex_1()
+                        .child(tr!("inspector.tab_advice"))
+                        .on_click(|_, _, cx| {
+                            AppState::apply(cx, |state| {
+                                state.set_inspector_tab(InspectorTab::Advice)
+                            });
+                        }),
+                ),
         )
 }
 
@@ -601,6 +667,86 @@ mod tests {
         assert!(data.cameras.is_empty());
         assert!(data.microphones.is_empty());
         assert!(data.headsets.is_empty());
+        assert_eq!(data.battery_health, None);
+        assert!(data.advice.cards.is_empty());
+        assert_eq!(data.advice.error, None);
+    }
+
+    #[test]
+    fn the_inspector_tab_switches_and_announces_the_change() {
+        use crate::state::{InspectorTab, StateEvent};
+
+        let mut state = no_device_state();
+        assert_eq!(state.inspector_tab(), InspectorTab::Overview);
+        let events = state.set_inspector_tab(InspectorTab::Advice);
+        assert!(events.contains(&StateEvent::InspectorChanged));
+        assert_eq!(state.inspector_tab(), InspectorTab::Advice);
+        // Setting the page that is already active announces nothing.
+        assert!(state.set_inspector_tab(InspectorTab::Advice).is_empty());
+        let events = state.set_inspector_tab(InspectorTab::Overview);
+        assert!(events.contains(&StateEvent::InspectorChanged));
+        assert_eq!(state.inspector_tab(), InspectorTab::Overview);
+    }
+
+    #[test]
+    fn the_g502x_inspector_projects_advice_and_battery_health() {
+        use openlogi_core::battery_health::BatteryHealthVerdict;
+        use openlogi_core::device::{
+            BatteryInfo, BatteryLevel, BatteryStatus, DeviceInventory, DeviceKind, PairedDevice,
+            ReceiverInfo,
+        };
+
+        let resolver = AssetResolver::new();
+        let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+        let inventory = DeviceInventory {
+            receiver: ReceiverInfo {
+                name: "Logi Bolt Receiver".into(),
+                vendor_id: 0x046d,
+                product_id: 0xc548,
+                unique_id: Some("bolt-uid".into()),
+            },
+            paired: vec![PairedDevice {
+                slot: 1,
+                codename: Some("G502 X LS".into()),
+                wpid: Some(0x409f),
+                kind: DeviceKind::Mouse,
+                online: true,
+                battery: Some(BatteryInfo {
+                    percentage: Some(64),
+                    level: BatteryLevel::Good,
+                    status: BatteryStatus::Discharging,
+                }),
+                model_info: None,
+                capabilities: None,
+                settings_revision: 0,
+                hidpp10: true,
+            }],
+        };
+        let state = AppState::new(Sources {
+            inventories: std::slice::from_ref(&inventory),
+            ..Sources::in_memory(Config::ephemeral(), &resolver, commands)
+        });
+
+        let data = InspectorData::from_state(&state);
+        // The embedded base matched the mouse by its wireless vid:pid.
+        assert_eq!(data.advice.error, None);
+        assert!(!data.advice.cards.is_empty(), "g502x advice is embedded");
+        assert!(
+            data.advice.cards.iter().all(|card| card.device == "g502x"),
+            "only the matched device's advice cards are shown"
+        );
+        assert!(
+            data.advice
+                .cards
+                .iter()
+                .any(|card| card.topic == "DPI" && !card.steps.is_empty()),
+            "cards carry the topic, answer and steps"
+        );
+        // The reading yields a verdict; the inventory carries no voltage, so
+        // the core module honestly says `Unknown`.
+        let health = data.battery_health.expect("a reading yields a verdict");
+        assert_eq!(health.verdict, BatteryHealthVerdict::Unknown);
+        assert_eq!(health.level_pct, 64);
     }
 
     #[test]

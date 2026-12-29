@@ -1,0 +1,24 @@
+# Owner: openlogi_core::battery_health::from_reading - the health verdict for
+# one battery reading the device inventory carries. The inventory has no
+# terminal voltage and no discharge history yet, so the verdict is an honest
+# Unknown; the CLI (`gearport battery health`) and the desktop inspector both
+# present a reading through from_reading. Assembling the zero-width band and
+# empty history at a call site would be a second copy of that decision, and
+# the two surfaces could then disagree about what the inventory proves.
+id: core-battery-health-reading-owner
+language: rust
+severity: error
+message: A device battery reading's health verdict comes from openlogi_core::battery_health::from_reading; do not build a zero-width CellBand at the call site.
+note: |
+  The CLI's `health_for` and the inspector's battery-health block both read
+  the inventory's last battery reading, which carries no terminal voltage and
+  no discharge history. from_reading owns that input assembly so both say
+  `Unknown` for the same reason. See "Single source of truth" in AGENTS.md.
+files:
+  - crates/**/*.rs
+ignores:
+  - crates/openlogi-core/src/battery_health.rs
+  - "**/tests.rs"
+  - "**/tests/**"
+rule:
+  pattern: 'CellBand { full_mv: 0, empty_mv: 0 }'
