@@ -693,7 +693,7 @@ mod controls {
             ]
         );
         assert_eq!(
-            choice(&entries, "Managed by OpenLogi"),
+            choice(&entries, "Managed by Gearport"),
             (true, Some(Change::Managed(false)))
         );
         assert!(
@@ -782,7 +782,7 @@ mod controls {
                 tunable_torque: None,
             }))
         );
-        assert!(choice(&entries, "Managed by OpenLogi").1.is_some());
+        assert!(choice(&entries, "Managed by Gearport").1.is_some());
     }
 
     #[test]
@@ -1017,11 +1017,11 @@ mod controls {
         assert!(
             choices(&entries)
                 .iter()
-                .filter(|(title, ..)| title != "Managed by OpenLogi")
+                .filter(|(title, ..)| title != "Managed by Gearport")
                 .all(|(.., change)| change.is_none())
         );
         assert_eq!(
-            choice(&entries, "Managed by OpenLogi").1,
+            choice(&entries, "Managed by Gearport").1,
             Some(Change::Managed(false)),
             "saved, so it changes offline"
         );
@@ -1271,7 +1271,7 @@ mod controls {
         memory.failure = Some(Failure::LinkOverride);
         assert_eq!(
             notes(&row.entries(&memory))[0],
-            "Not saved: this connection has its own value. Change it in OpenLogi."
+            "Not saved: this connection has its own value. Change it in Gearport."
         );
     }
 
