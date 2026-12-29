@@ -5,12 +5,16 @@
 //! Every migration step - detect, plan preview, sandboxed apply, verify,
 //! rollback and rollback-manifest status - runs in the agent through
 //! [`openlogi_ipc::MigrateRequest`]; nothing is spawned from the render path
-//! and no HID device is touched.
+//! and no HID device is touched. The preview is editable before apply
+//! ([`EditPlan`]): rows can be excluded, mapped rows retargeted, the summary
+//! recomputed, and the plan reset to the snapshot the agent returned. Edits
+//! live in this UI model only; apply still rebuilds the plan inside the
+//! agent, so nothing here writes config.
 
 use gpui::{
-    App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, Size, StatefulInteractiveElement as _, Styled as _,
-    Subscription, Window, div, prelude::FluentBuilder as _, px,
+    App, AppContext as _, Context, ElementId, Entity, FocusHandle, InteractiveElement as _,
+    IntoElement, ParentElement as _, Render, SharedString, Size, StatefulInteractiveElement as _,
+    Styled as _, Subscription, Window, div, prelude::FluentBuilder as _, px,
 };
 use gpui_kit::component::{
     Disableable as _, Icon, IconName, Sizable as _,
@@ -88,15 +92,133 @@ struct Detection {
     conflict: bool,
 }
 
-/// Compact plan preview: device/profile/assignment/unmapped counts plus a few
-/// human-readable rows from the plan JSON.
+/// Planning state of one plan row.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum ItemState {
+    /// Mapped to a concrete Gearport target.
+    #[default]
+    Mapped,
+    /// Slot could not be mapped; the plan records it as it is.
+    Unmapped,
+}
+
+/// One editable plan row: a G HUB slot assignment or an LGS plan item.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct EditItem {
+    /// Stable key: G HUB `slotId`, or the LGS item id.
+    key: String,
+    /// Containing profile name (GHUB) or source artifact path (LGS).
+    container: String,
+    /// Target the plan currently carries (Gearport control or path).
+    target: String,
+    /// Target captured at preview time; [`EditPlan::reset`] restores it.
+    original_target: String,
+    /// Confidence label from the plan (`verified`, `inferred`, ...).
+    confidence: String,
+    state: ItemState,
+    /// The plan model carries a concrete target, so the row may be retargeted.
+    editable: bool,
+    /// The user excluded the row from the apply set.
+    excluded: bool,
+}
+
+impl EditItem {
+    /// One-line label: `container: key -> target [confidence]`.
+    fn label(&self) -> String {
+        if self.confidence.is_empty() {
+            format!("{}: {} -> {}", self.container, self.key, self.target)
+        } else {
+            format!(
+                "{}: {} -> {} [{}]",
+                self.container, self.key, self.target, self.confidence
+            )
+        }
+    }
+}
+
+/// Live counts shown in the plan card after editing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct PlanCounts {
+    mapped: usize,
+    unmapped: usize,
+    excluded: usize,
+}
+
+/// Editable plan state: the snapshot exactly as the agent reported it plus
+/// the live edit layer. Pure data - the wizard only previews; apply rebuilds
+/// the plan inside the agent from the source, so nothing here writes config.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-struct PlanSummary {
+struct EditPlan {
     devices: usize,
     profiles: usize,
-    assignments: usize,
-    unmapped: usize,
-    rows: Vec<String>,
+    items: Vec<EditItem>,
+    original: Vec<EditItem>,
+}
+
+impl EditPlan {
+    fn new(devices: usize, profiles: usize, items: Vec<EditItem>) -> Self {
+        let original = items.clone();
+        Self {
+            devices,
+            profiles,
+            items,
+            original,
+        }
+    }
+
+    /// Item at `index`, when the index is in range.
+    fn item(&self, index: usize) -> Option<&EditItem> {
+        self.items.get(index)
+    }
+
+    /// Exclude or back in the item at `index`.
+    fn toggle_excluded(&mut self, index: usize) {
+        if let Some(item) = self.items.get_mut(index) {
+            item.excluded = !item.excluded;
+        }
+    }
+
+    /// Retarget the item at `index`. Allowed only when the plan model carries
+    /// a concrete target for the row (mapped, not excluded) and the new target
+    /// is not empty.
+    fn set_target(&mut self, index: usize, target: &str) {
+        let target = target.trim();
+        if target.is_empty() {
+            return;
+        }
+        let Some(item) = self.items.get_mut(index) else {
+            return;
+        };
+        if item.excluded || !item.editable {
+            return;
+        }
+        item.target = target.to_string();
+    }
+
+    /// Back to the snapshot every item was previewed with.
+    fn reset(&mut self) {
+        self.items = self.original.clone();
+    }
+
+    /// Live mapped/unmapped/excluded counts.
+    fn counts(&self) -> PlanCounts {
+        let mut counts = PlanCounts::default();
+        for item in &self.items {
+            if item.excluded {
+                counts.excluded += 1;
+            } else if item.state == ItemState::Mapped {
+                counts.mapped += 1;
+            } else {
+                counts.unmapped += 1;
+            }
+        }
+        counts
+    }
+
+    /// Whether any item drifted from the preview snapshot.
+    fn edited(&self) -> bool {
+        self.items != self.original
+    }
 }
 
 /// Result lines parsed from an apply/verify/rollback JSON report.
@@ -129,8 +251,9 @@ pub struct ImportWizardView {
     busy: bool,
     status: Status,
     detection: Option<Detection>,
-    plan: Option<PlanSummary>,
-    plan_json: Option<String>,
+    plan: Option<EditPlan>,
+    /// Row whose target is being edited inline: `(item index, input)`.
+    retarget: Option<(usize, Entity<InputState>)>,
     report: Option<ReportSummary>,
     manifest: Option<ManifestSummary>,
     last_error: Option<String>,
@@ -158,7 +281,7 @@ impl ImportWizardView {
             status: Status::Idle,
             detection: None,
             plan: None,
-            plan_json: None,
+            retarget: None,
             report: None,
             manifest: None,
             last_error: None,
@@ -238,13 +361,12 @@ impl ImportWizardView {
             Op::Plan => {
                 if response.ok {
                     if let Some(value) = parsed.as_ref() {
-                        self.plan = Some(parse_plan(self.source, value));
-                        self.plan_json = Some(response.json.clone());
+                        self.plan = Some(parse_edit_plan(self.source, value));
                     }
                 } else {
                     self.plan = None;
-                    self.plan_json = None;
                 }
+                self.retarget = None;
             }
             Op::Apply | Op::Verify | Op::Rollback => {
                 if let Some(value) = parsed.as_ref() {
@@ -276,7 +398,7 @@ impl ImportWizardView {
         }
         self.source = source;
         self.plan = None;
-        self.plan_json = None;
+        self.retarget = None;
         cx.notify();
     }
 
@@ -327,6 +449,65 @@ impl ImportWizardView {
         }
         self.start(Op::Rollback, MigrateRequest::Rollback { sandbox }, cx);
     }
+
+    /// Exclude or back in one plan row. Closing the inline editor when the
+    /// excluded row was being retargeted keeps the UI state consistent.
+    fn toggle_item(&mut self, index: usize, cx: &mut Context<Self>) {
+        let Some(plan) = self.plan.as_mut() else {
+            return;
+        };
+        plan.toggle_excluded(index);
+        if self
+            .retarget
+            .as_ref()
+            .is_some_and(|(item, _)| *item == index)
+        {
+            self.retarget = None;
+        }
+        cx.notify();
+    }
+
+    /// Open the inline target editor for one row. The plan model must allow
+    /// retargeting the row (mapped, not excluded).
+    fn begin_retarget(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(plan) = self.plan.as_ref() else {
+            return;
+        };
+        let Some(item) = plan.item(index) else {
+            return;
+        };
+        if item.excluded || !item.editable {
+            return;
+        }
+        let input = cx.new(|cx| {
+            InputState::new(window, cx)
+                .placeholder(tr!("import_wizard.target_placeholder"))
+                .default_value(item.target.clone())
+        });
+        self.retarget = Some((index, input));
+        cx.notify();
+    }
+
+    /// Commit the inline editor into the plan model.
+    fn commit_retarget(&mut self, cx: &mut Context<Self>) {
+        let Some((index, input)) = self.retarget.take() else {
+            return;
+        };
+        let value = input.read(cx).value();
+        if let Some(plan) = self.plan.as_mut() {
+            plan.set_target(index, &value);
+        }
+        cx.notify();
+    }
+
+    /// Discard every edit and return to the preview snapshot.
+    fn reset_plan(&mut self, cx: &mut Context<Self>) {
+        if let Some(plan) = self.plan.as_mut() {
+            plan.reset();
+        }
+        self.retarget = None;
+        cx.notify();
+    }
 }
 
 impl AuxWindow for ImportWizardView {
@@ -366,7 +547,14 @@ impl Render for ImportWizardView {
                     .gap_4()
                     .p_6()
                     .child(source_section(&self.source, self.detection, busy, pal, cx))
-                    .child(plan_section(self.plan.as_ref(), busy, pal, cx))
+                    .child(plan_section(
+                        self.plan.as_ref(),
+                        self.retarget.as_ref(),
+                        busy,
+                        pal,
+                        window,
+                        cx,
+                    ))
                     .child(sandbox_section(
                         &self.sandbox_path,
                         self.detection,
@@ -530,11 +718,14 @@ fn source_fact(label: SharedString, found: bool, pal: Palette) -> impl IntoEleme
 }
 
 fn plan_section(
-    plan: Option<&PlanSummary>,
+    plan: Option<&EditPlan>,
+    retarget: Option<&(usize, Entity<InputState>)>,
     busy: bool,
     pal: Palette,
+    window: &mut Window,
     cx: &mut Context<ImportWizardView>,
 ) -> impl IntoElement {
+    let edited = plan.is_some_and(EditPlan::edited);
     let card = section_card(pal).child(
         h_flex()
             .w_full()
@@ -547,54 +738,178 @@ fn plan_section(
                     .child(tr!("import_wizard.plan_section")),
             )
             .child(
-                control_button("import-preview-plan")
-                    .outline()
-                    .disabled(busy)
-                    .label(tr!("import_wizard.preview_plan"))
-                    .on_click(cx.listener(|view, _, _, cx| view.preview_plan(cx))),
+                h_flex()
+                    .gap_2()
+                    .child(
+                        control_button("import-reset-plan")
+                            .outline()
+                            .disabled(busy || !edited)
+                            .label(tr!("import_wizard.plan_reset"))
+                            .on_click(cx.listener(|view, _, _, cx| view.reset_plan(cx))),
+                    )
+                    .child(
+                        control_button("import-preview-plan")
+                            .outline()
+                            .disabled(busy)
+                            .label(tr!("import_wizard.preview_plan"))
+                            .on_click(cx.listener(|view, _, _, cx| view.preview_plan(cx))),
+                    ),
             ),
     );
-    match plan {
-        None => card.child(hint(tr!("import_wizard.plan_rows_empty"), pal)),
-        Some(plan) => card
+    let Some(plan) = plan else {
+        return card.child(hint(tr!("import_wizard.plan_rows_empty"), pal));
+    };
+    let counts = plan.counts();
+    card.child(
+        h_flex()
+            .flex_wrap()
+            .gap_4()
+            .child(count_fact(
+                tr!("import_wizard.plan_devices", count => plan.devices),
+                pal,
+            ))
+            .child(count_fact(
+                tr!("import_wizard.plan_profiles", count => plan.profiles),
+                pal,
+            ))
+            .child(div().text_body().child(tr!(
+                "import_wizard.plan_edit_counts",
+                mapped => counts.mapped,
+                unmapped => counts.unmapped,
+                excluded => counts.excluded,
+            ))),
+    )
+    .when(counts.unmapped > 0, |card| {
+        card.child(
+            div()
+                .text_caption()
+                .text_color(pal.text_muted)
+                .child(tr!("import_wizard.plan_unmapped_warning")),
+        )
+    })
+    .when(counts.excluded > 0, |card| {
+        card.child(
+            div()
+                .text_caption()
+                .text_color(pal.text_muted)
+                .child(tr!("import_wizard.plan_excluded_hint")),
+        )
+    })
+    .child(
+        div()
+            .text_caption()
+            .text_color(pal.text_muted)
+            .child(tr!("import_wizard.plan_edit_hint")),
+    )
+    .child(
+        v_flex().gap_2().children(
+            plan.items
+                .iter()
+                .enumerate()
+                .map(|(index, item)| plan_row(index, item, retarget, busy, pal, window, cx)),
+        ),
+    )
+}
+
+/// One editable plan row: exclude/restore button, label, and the inline
+/// target editor when this row is being retargeted. Returns a plain `Div` so
+/// the returned element owns nothing borrowed from the render context (the
+/// 2024 edition would otherwise capture every input lifetime in the opaque
+/// type, which `children()` cannot accept from a repeated closure).
+fn plan_row(
+    index: usize,
+    item: &EditItem,
+    retarget: Option<&(usize, Entity<InputState>)>,
+    busy: bool,
+    pal: Palette,
+    window: &mut Window,
+    cx: &mut Context<ImportWizardView>,
+) -> gpui::Div {
+    let exclude_id: ElementId = (
+        ElementId::from("import-wizard-item"),
+        format!("exclude-{index}"),
+    )
+        .into();
+    let retarget_id: ElementId = (
+        ElementId::from("import-wizard-retarget"),
+        format!("target-{index}"),
+    )
+        .into();
+    let label = if item.excluded {
+        format!(
+            "{} ({})",
+            item.label(),
+            tr!("import_wizard.item_excluded_mark")
+        )
+    } else {
+        item.label()
+    };
+    let mut row = v_flex().gap_2().child(
+        h_flex()
+            .w_full()
+            .gap_2()
+            .items_center()
             .child(
-                h_flex()
-                    .flex_wrap()
-                    .gap_4()
-                    .child(count_fact(
-                        tr!("import_wizard.plan_devices", count => plan.devices),
-                        pal,
-                    ))
-                    .child(count_fact(
-                        tr!("import_wizard.plan_profiles", count => plan.profiles),
-                        pal,
-                    ))
-                    .child(count_fact(
-                        tr!("import_wizard.plan_assignments", count => plan.assignments),
-                        pal,
-                    ))
-                    .child(count_fact(
-                        tr!("import_wizard.plan_unmapped", count => plan.unmapped),
-                        pal,
-                    )),
+                control_button(exclude_id)
+                    .outline()
+                    .disabled(busy)
+                    .label(if item.excluded {
+                        tr!("import_wizard.item_restore")
+                    } else {
+                        tr!("import_wizard.item_exclude")
+                    })
+                    .on_click(cx.listener(move |view, _, _, cx| view.toggle_item(index, cx))),
             )
-            .when(plan.unmapped > 0, |card| {
-                card.child(
-                    div()
-                        .text_caption()
-                        .text_color(pal.text_muted)
-                        .child(tr!("import_wizard.plan_unmapped_warning")),
+            .child(
+                div()
+                    .text_body()
+                    .when(item.excluded, |div| div.text_color(pal.text_muted))
+                    .child(SharedString::from(label)),
+            )
+            .when(!item.excluded && item.editable, |row| {
+                row.child(
+                    control_button(retarget_id)
+                        .outline()
+                        .disabled(busy)
+                        .label(tr!("import_wizard.item_target"))
+                        .on_click(cx.listener(move |view, _, window, cx| {
+                            view.begin_retarget(index, window, cx)
+                        })),
                 )
-            })
-            .when(!plan.rows.is_empty(), |card| {
-                card.child(v_flex().gap_1().children(plan.rows.iter().map(|row| {
-                    div()
-                        .text_caption()
-                        .text_color(pal.text_muted)
-                        .child(SharedString::from(row.clone()))
-                })))
             }),
+    );
+    if retarget.is_some_and(|(active, _)| *active == index) {
+        if let Some((_, input)) = retarget {
+            localize_placeholder(input, tr!("import_wizard.target_placeholder"), window, cx);
+            row = row.child(
+                v_flex()
+                    .gap_2()
+                    .child(h_flex().w_full().child(control_input(input)))
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .child(
+                                control_button("import-retarget-set")
+                                    .primary()
+                                    .label(tr!("import_wizard.item_retarget_set"))
+                                    .on_click(
+                                        cx.listener(|view, _, _, cx| view.commit_retarget(cx)),
+                                    ),
+                            )
+                            .child(
+                                control_button("import-retarget-cancel")
+                                    .outline()
+                                    .label(tr!("import_wizard.item_retarget_cancel"))
+                                    .on_click(cx.listener(|view, _, _, cx| {
+                                        view.retarget = None;
+                                        cx.notify();
+                                    })),
+                            ),
+                    ),
+            );
+        }
     }
+    row
 }
 
 fn count_fact(label: SharedString, _pal: Palette) -> impl IntoElement {
@@ -821,80 +1136,100 @@ fn parse_detection(value: &serde_json::Value) -> Detection {
     }
 }
 
-/// Summarize either plan shape (G HUB `profiles`/`devices`/`unmapped_assignments`
-/// or LGS `items[]`) for the preview card.
-fn parse_plan(source: MigrateSource, value: &serde_json::Value) -> PlanSummary {
-    let mut summary = PlanSummary::default();
+/// Contract §3 `target.kind` values a wizard row may retarget. Anything else
+/// (including an unmapped slot) is not editable from the plan model.
+const TARGET_RETARGET_KINDS: [&str; 6] = [
+    "gearport-profile",
+    "gearport-dpi",
+    "gearport-macro",
+    "gearport-backlight",
+    "gearport-autostart",
+    "gearport-binding",
+];
+
+/// First present string among the keys, in order.
+fn first_str(value: &serde_json::Value, keys: &[&str]) -> Option<String> {
+    keys.iter().find_map(|key| {
+        value
+            .get(*key)
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_string)
+    })
+}
+
+/// Build the editable model from either plan shape (G HUB
+/// `profiles[].assignments[]` or LGS `items[]`). A slot is `Mapped` only
+/// when the plan carries a concrete target for it; the same rows feed
+/// `EditPlan`'s live counts.
+fn parse_edit_plan(source: MigrateSource, value: &serde_json::Value) -> EditPlan {
+    let mut devices = 0;
+    let mut profiles = 0;
+    let mut items: Vec<EditItem> = Vec::new();
     match source {
         MigrateSource::Ghub => {
-            summary.devices = value
+            devices = value
                 .get("devices")
                 .and_then(serde_json::Value::as_array)
                 .map_or(0, Vec::len);
-            if let Some(profiles) = value.get("profiles").and_then(serde_json::Value::as_array) {
-                summary.profiles = profiles.len();
-                for profile in profiles {
+            if let Some(list) = value.get("profiles").and_then(serde_json::Value::as_array) {
+                profiles = list.len();
+                for profile in list {
                     let name = profile
                         .get("name")
                         .and_then(serde_json::Value::as_str)
-                        .unwrap_or("(profile)");
-                    if let Some(assignments) = profile
+                        .unwrap_or("(profile)")
+                        .to_string();
+                    let Some(assignments) = profile
                         .get("assignments")
                         .and_then(serde_json::Value::as_array)
-                    {
-                        summary.assignments += assignments.len();
-                        for assignment in assignments.iter().take(20) {
-                            let slot = assignment
-                                .get("slot_id")
-                                .and_then(serde_json::Value::as_str)
-                                .unwrap_or("?");
-                            let target = assignment
-                                .get("gearport_control")
-                                .or_else(|| assignment.get("card_id"))
-                                .and_then(serde_json::Value::as_str)
-                                .unwrap_or("?");
-                            let confidence = assignment
-                                .get("confidence")
-                                .and_then(serde_json::Value::as_str)
-                                .unwrap_or("");
-                            if summary.rows.len() < 12 {
-                                summary
-                                    .rows
-                                    .push(format!("{name}: {slot} -> {target} [{confidence}]"));
-                            }
-                        }
-                    }
-                }
-            }
-            if let Some(unmapped) = value
-                .get("unmapped_assignments")
-                .and_then(serde_json::Value::as_array)
-            {
-                summary.unmapped = unmapped.len();
-                for item in unmapped.iter().take(6) {
-                    let text = item
-                        .get("reason")
-                        .and_then(serde_json::Value::as_str)
-                        .or_else(|| item.get("slot_id").and_then(serde_json::Value::as_str))
-                        .unwrap_or("unmapped");
-                    if summary.rows.len() < 18 {
-                        summary.rows.push(format!("UNMAPPED: {text}"));
+                    else {
+                        continue;
+                    };
+                    for assignment in assignments {
+                        let slot = first_str(assignment, &["slot_id", "slotId"])
+                            .unwrap_or_else(|| "?".into());
+                        let target =
+                            first_str(assignment, &["gearport_control", "card_id", "cardId"])
+                                .unwrap_or_default();
+                        let confidence = assignment
+                            .get("confidence")
+                            .and_then(serde_json::Value::as_str)
+                            .unwrap_or("")
+                            .to_string();
+                        let mapped = !target.is_empty()
+                            && !target.eq_ignore_ascii_case("UNMAPPED")
+                            && !confidence.eq_ignore_ascii_case("unmapped");
+                        items.push(EditItem {
+                            key: slot,
+                            container: name.clone(),
+                            target: target.clone(),
+                            original_target: target,
+                            confidence,
+                            state: if mapped {
+                                ItemState::Mapped
+                            } else {
+                                ItemState::Unmapped
+                            },
+                            editable: mapped,
+                            excluded: false,
+                        });
                     }
                 }
             }
         }
         MigrateSource::Lgs => {
-            if let Some(items) = value.get("items").and_then(serde_json::Value::as_array) {
-                summary.devices = 0;
-                summary.profiles = items
-                    .iter()
-                    .filter(|item| {
-                        item.pointer("/target/kind")
-                            .and_then(serde_json::Value::as_str)
-                            == Some("gearport-profile")
-                    })
-                    .count();
-                for item in items {
+            if let Some(list) = value.get("items").and_then(serde_json::Value::as_array) {
+                for item in list {
+                    let key = item
+                        .get("id")
+                        .and_then(serde_json::Value::as_str)
+                        .unwrap_or("?")
+                        .to_string();
+                    let container = item
+                        .pointer("/source_ref/path")
+                        .and_then(serde_json::Value::as_str)
+                        .unwrap_or("")
+                        .to_string();
                     let kind = item
                         .pointer("/target/kind")
                         .and_then(serde_json::Value::as_str)
@@ -902,27 +1237,30 @@ fn parse_plan(source: MigrateSource, value: &serde_json::Value) -> PlanSummary {
                     let target = item
                         .pointer("/target/path")
                         .and_then(serde_json::Value::as_str)
-                        .unwrap_or("");
-                    let source_path = item
-                        .pointer("/source_ref/path")
-                        .and_then(serde_json::Value::as_str)
-                        .unwrap_or("");
-                    if kind == "gearport-binding" {
-                        summary.assignments += 1;
-                    }
-                    if target.to_ascii_lowercase().contains("unmapped") {
-                        summary.unmapped += 1;
-                    }
-                    if summary.rows.len() < 12 {
-                        summary
-                            .rows
-                            .push(format!("{source_path} -> {kind}:{target}"));
-                    }
+                        .unwrap_or("")
+                        .to_string();
+                    let mapped = !target.is_empty()
+                        && !target.to_ascii_lowercase().contains("unmapped")
+                        && TARGET_RETARGET_KINDS.contains(&kind);
+                    items.push(EditItem {
+                        key: key.clone(),
+                        container,
+                        target: target.clone(),
+                        original_target: target,
+                        confidence: kind.to_string(),
+                        state: if mapped {
+                            ItemState::Mapped
+                        } else {
+                            ItemState::Unmapped
+                        },
+                        editable: mapped,
+                        excluded: false,
+                    });
                 }
             }
         }
     }
-    summary
+    EditPlan::new(devices, profiles, items)
 }
 
 /// Parse apply / verify / rollback reports into the counts the result card
@@ -1023,44 +1361,136 @@ mod tests {
         assert!(parse_detection(&both).conflict);
     }
 
+    fn test_item(key: &str, target: &str, confidence: &str, mapped: bool) -> EditItem {
+        EditItem {
+            key: key.to_string(),
+            container: "Default".to_string(),
+            target: target.to_string(),
+            original_target: target.to_string(),
+            confidence: confidence.to_string(),
+            state: if mapped {
+                ItemState::Mapped
+            } else {
+                ItemState::Unmapped
+            },
+            editable: mapped,
+            excluded: false,
+        }
+    }
+
+    fn test_plan() -> EditPlan {
+        EditPlan::new(
+            1,
+            1,
+            vec![
+                test_item("g6", "ButtonId::G6", "verified", true),
+                test_item("g1", "UNMAPPED", "unmapped", false),
+            ],
+        )
+    }
+
     #[test]
-    fn ghub_plan_summary_counts_devices_profiles_assignments_and_unmapped() {
+    fn edit_plan_parses_ghub_assignments_with_mapped_and_unmapped_states() {
         let value: serde_json::Value = serde_json::from_str(
             r#"{
                 "devices":[{"modelId":"g502x-lightspeed"}],
                 "profiles":[{"name":"Default","assignments":[
-                    {"slot_id":"g6","gearport_control":"ButtonId::G6","confidence":"verified"},
-                    {"slot_id":"g1","gearport_control":"UNMAPPED","confidence":"unmapped"}
-                ]}],
-                "unmapped_assignments":[{"slot_id":"g1","reason":"no button id"}]
+                    {"slotId":"g6","gearport_control":"ButtonId::G6","confidence":"verified"},
+                    {"slotId":"g1","cardId":"UNMAPPED","confidence":"unmapped"}
+                ]}]
             }"#,
         )
         .unwrap();
-        let summary = parse_plan(MigrateSource::Ghub, &value);
-        assert_eq!(summary.devices, 1);
-        assert_eq!(summary.profiles, 1);
-        assert_eq!(summary.assignments, 2);
-        assert_eq!(summary.unmapped, 1);
-        assert!(summary.rows.iter().any(|row| row.contains("UNMAPPED")));
+        let plan = parse_edit_plan(MigrateSource::Ghub, &value);
+        assert_eq!(plan.devices, 1);
+        assert_eq!(plan.profiles, 1);
+        assert_eq!(plan.items.len(), 2);
+        assert_eq!(plan.items[0].state, ItemState::Mapped);
+        assert!(plan.items[0].editable);
+        assert_eq!(plan.items[0].key, "g6");
+        assert_eq!(plan.items[0].container, "Default");
+        assert_eq!(plan.items[1].state, ItemState::Unmapped);
+        assert!(!plan.items[1].editable);
+        assert_eq!(
+            plan.items[0].label(),
+            "Default: g6 -> ButtonId::G6 [verified]"
+        );
+        let counts = plan.counts();
+        assert_eq!((counts.mapped, counts.unmapped, counts.excluded), (1, 1, 0));
     }
 
     #[test]
-    fn lgs_plan_summary_counts_binding_items_and_unmapped_targets() {
+    fn edit_plan_parses_lgs_items_and_gates_editing_on_contract_kinds() {
         let value: serde_json::Value = serde_json::from_str(
             r#"{
                 "items":[
-                    {"source_ref":{"kind":"lgs-xml-path","path":"p.xml"},"target":{"kind":"gearport-binding","path":"bindings/g1"},"sha256":"aa"},
-                    {"source_ref":{"kind":"lgs-json-path","path":"settings.json"},"target":{"kind":"gearport-profile","path":"profiles/main"},"sha256":"bb"},
-                    {"source_ref":{"kind":"lgs-xml-path","path":"p.xml"},"target":{"kind":"gearport-binding","path":"UNMAPPED/g2"},"sha256":"cc"}
+                    {"id":"b1","source_ref":{"kind":"lgs-xml-path","path":"p.xml"},"target":{"kind":"gearport-binding","path":"bindings/g1"}},
+                    {"id":"p1","source_ref":{"kind":"lgs-json-path","path":"settings.json"},"target":{"kind":"gearport-profile","path":"profiles/main"}},
+                    {"id":"u1","source_ref":{"kind":"lgs-xml-path","path":"p.xml"},"target":{"kind":"gearport-binding","path":"UNMAPPED/g2"}}
                 ]
             }"#,
         )
         .unwrap();
-        let summary = parse_plan(MigrateSource::Lgs, &value);
-        assert_eq!(summary.profiles, 1);
-        assert_eq!(summary.assignments, 2);
-        assert_eq!(summary.unmapped, 1);
-        assert_eq!(summary.rows.len(), 3);
+        let plan = parse_edit_plan(MigrateSource::Lgs, &value);
+        assert_eq!(plan.items.len(), 3);
+        assert_eq!(plan.items[0].state, ItemState::Mapped);
+        assert!(plan.items[0].editable);
+        assert_eq!(plan.items[1].state, ItemState::Mapped);
+        assert_eq!(plan.items[2].state, ItemState::Unmapped);
+        assert!(!plan.items[2].editable);
+        assert_eq!(plan.items[0].container, "p.xml");
+        let counts = plan.counts();
+        assert_eq!((counts.mapped, counts.unmapped, counts.excluded), (2, 1, 0));
+    }
+
+    #[test]
+    fn excluding_rows_moves_them_out_of_mapped_and_unmapped() {
+        let mut plan = test_plan();
+        assert!(!plan.edited());
+        plan.toggle_excluded(0);
+        assert!(plan.items[0].excluded);
+        assert!(!plan.items[1].excluded);
+        assert!(plan.edited());
+        let counts = plan.counts();
+        assert_eq!((counts.mapped, counts.unmapped, counts.excluded), (0, 1, 1));
+        plan.toggle_excluded(0);
+        assert!(!plan.items[0].excluded);
+        assert!(!plan.edited());
+        let counts = plan.counts();
+        assert_eq!((counts.mapped, counts.unmapped, counts.excluded), (1, 1, 0));
+    }
+
+    #[test]
+    fn set_target_edits_only_unexcluded_mapped_rows() {
+        let mut plan = test_plan();
+        plan.set_target(0, "ButtonId::MB4");
+        assert_eq!(plan.items[0].target, "ButtonId::MB4");
+        assert!(plan.edited());
+        plan.set_target(0, "   ");
+        assert_eq!(plan.items[0].target, "ButtonId::MB4");
+        plan.set_target(1, "ButtonId::G1");
+        assert_eq!(plan.items[1].target, "UNMAPPED");
+        plan.toggle_excluded(0);
+        plan.set_target(0, "ButtonId::G6");
+        assert_eq!(plan.items[0].target, "ButtonId::MB4");
+        plan.set_target(9, "ButtonId::X");
+        assert_eq!(plan.items.len(), 2);
+    }
+
+    #[test]
+    fn reset_restores_original_targets_and_exclusions() {
+        let mut plan = test_plan();
+        plan.set_target(0, "ButtonId::MB4");
+        plan.toggle_excluded(1);
+        assert!(plan.edited());
+        assert_eq!(plan.items[0].target, "ButtonId::MB4");
+        plan.reset();
+        assert!(!plan.edited());
+        assert_eq!(plan.items[0].target, "ButtonId::G6");
+        assert_eq!(plan.items[0].state, ItemState::Mapped);
+        assert!(!plan.items[0].excluded);
+        assert!(!plan.items[1].excluded);
+        assert_eq!(plan.items[1].target, "UNMAPPED");
     }
 
     #[test]
