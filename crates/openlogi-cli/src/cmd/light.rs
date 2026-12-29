@@ -854,8 +854,8 @@ mod tests {
         assert_eq!(super::parse_hex_u16("046d").unwrap(), 0x046d);
         assert_eq!(super::parse_hex_u16("51456").unwrap(), 51456);
         assert_eq!(super::parse_hex_u16("65535").unwrap(), 65535);
-        super::parse_hex_u16("0x10000").unwrap_err();
-        super::parse_hex_u16("70000").unwrap_err();
-        super::parse_hex_u16("zzzz").unwrap_err();
+        super::parse_hex_u16("0x10000").expect_err("out of range hex");
+        super::parse_hex_u16("70000").expect_err("out of range decimal");
+        super::parse_hex_u16("zzzz").expect_err("not a number");
     }
 }
