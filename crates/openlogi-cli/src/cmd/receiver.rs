@@ -251,6 +251,104 @@ impl From<&ReceiverSlot> for SlotJson {
     }
 }
 
+/// Why a discovered receiver node could not contribute a slot table.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ProblemKind {
+    /// Another process holds the receiver - Logi G HUB (`lghub_agent`) or a
+    /// second OpenLogi process - so nothing else can open it or read its
+    /// registers.
+    Busy,
+    /// The receiver was opened and is not held, but the slot registers did
+    /// not answer.
+    Unreadable,
+}
+
+/// One discovered receiver node that could not contribute a slot table:
+/// the name and USB ids to identify it, and why the read failed. Each
+/// problem rides into the JSON document with its hint, so a consumer that
+/// sees `count: 0` still sees what happened.
+#[derive(Clone, Debug)]
+struct ReceiverProblem {
+    name: String,
+    product_id: u16,
+    kind: ProblemKind,
+}
+
+/// The user-visible hint for a held receiver: the usual holder is Logi G HUB.
+const HUB_HINT: &str =
+    "ресивер занят другим процессом - останови Logi G HUB (lghub) и повтори команду";
+/// The generic hint when the cause is not occupancy.
+const GENERIC_HINT: &str = "не удалось прочитать слоты ресивера - проверь, \
+    что ресивер подключён и распознаётся, и повтори команду";
+
+impl ReceiverProblem {
+    /// The text a consumer shows: name the holder for `Busy`, keep it
+    /// generic for anything else.
+    #[must_use]
+    fn hint(&self) -> &'static str {
+        match self.kind {
+            ProblemKind::Busy => HUB_HINT,
+            ProblemKind::Unreadable => GENERIC_HINT,
+        }
+    }
+}
+
+/// The document-wide hint: the distinct hints of every problem, in
+/// discovery order, or `None` when every read succeeded.
+#[must_use]
+fn problems_hint(problems: &[ReceiverProblem]) -> Option<String> {
+    let mut seen: Vec<&str> = Vec::new();
+    for problem in problems {
+        let hint = problem.hint();
+        if !seen.contains(&hint) {
+            seen.push(hint);
+        }
+    }
+    if seen.is_empty() {
+        None
+    } else {
+        Some(seen.join("; "))
+    }
+}
+
+/// The `receiver slots` JSON document: the projection of each readable
+/// receiver, every skipped node as a `problems` entry with its own hint,
+/// and the document-wide `hint` covering the problems (null when none).
+fn slots_json(
+    receivers: &[ReceiverReport],
+    problems: &[ReceiverProblem],
+    policy: SerialPolicy,
+) -> Result<serde_json::Value> {
+    let receivers_json: Vec<serde_json::Value> = receivers
+        .iter()
+        .map(|report| project_json(report, policy))
+        .collect::<Result<Vec<_>>>()?;
+    let problems_json: Vec<serde_json::Value> = problems
+        .iter()
+        .map(|problem| {
+            json!({
+                "name": problem.name,
+                "product_id": hex_id(problem.product_id),
+                "kind": match problem.kind {
+                    ProblemKind::Busy => "busy",
+                    ProblemKind::Unreadable => "unreadable",
+                },
+                "hint": problem.hint(),
+            })
+        })
+        .collect();
+    Ok(json!({
+        "schema_version": 1,
+        "count": receivers_json.len(),
+        // `false` only when the document really carries the private
+        // fields (`--include-private`); redaction still hides them.
+        "private_suppressed": !matches!(policy, SerialPolicy::Include),
+        "receivers": receivers_json,
+        "problems": problems_json,
+        "hint": problems_hint(problems),
+    }))
+}
+
 /// USB ids, the lowercase hex shape the rest of the CLI prints.
 #[must_use]
 fn hex_id(value: u16) -> String {
@@ -342,9 +440,13 @@ struct ReceiverReport {
 }
 
 /// Outcome of opening one HID++ node during receiver discovery: an open
-/// failure on one receiver skips that node (with a diagnostic) instead of
-/// aborting discovery for the receivers that do open.
-fn skip_open_failure<T>(node: &NodeInfo, result: Result<Option<T>, BackendError>) -> Option<T> {
+/// failure on one receiver is recorded as a problem (with a diagnostic)
+/// instead of aborting discovery for the receivers that do open.
+fn skip_open_failure<T>(
+    node: &NodeInfo,
+    result: Result<Option<T>, BackendError>,
+    problems: &mut Vec<ReceiverProblem>,
+) -> Option<T> {
     match result {
         Ok(channel) => channel,
         Err(error) => {
@@ -353,6 +455,11 @@ fn skip_open_failure<T>(node: &NodeInfo, result: Result<Option<T>, BackendError>
                 node.name,
                 hex_id(node.product_id)
             );
+            problems.push(ReceiverProblem {
+                name: node.name.clone(),
+                product_id: node.product_id,
+                kind: ProblemKind::Busy,
+            });
             None
         }
     }
@@ -360,69 +467,83 @@ fn skip_open_failure<T>(node: &NodeInfo, result: Result<Option<T>, BackendError>
 
 /// Enumerate the host's HID nodes, keep the ones the registry names as
 /// receivers, and read each one's slot table. A node that cannot be opened
-/// or whose registers another OpenLogi process still holds is passed over
-/// rather than aborting the whole discovery: the remaining receivers still
-/// produce a partial result.
-async fn discover_receivers() -> Result<Vec<ReceiverReport>> {
+/// (the receiver is held, e.g. by `lghub_agent`) or whose registers another
+/// OpenLogi process still holds is passed over rather than aborting the
+/// whole discovery; each skip is recorded as a problem the JSON document
+/// reports instead of silently showing `count: 0`.
+async fn discover_receivers() -> Result<(Vec<ReceiverReport>, Vec<ReceiverProblem>)> {
     let backend = backend();
     let mut out = Vec::new();
+    let mut problems = Vec::new();
     for node in backend.enumerate_hidpp().await? {
         let Some(descriptor) = find_receiver(node.vendor_id, node.product_id) else {
             continue;
         };
-        let Some(channel) = skip_open_failure(&node, backend.open_hidpp(&node).await) else {
+        let Some(channel) =
+            skip_open_failure(&node, backend.open_hidpp(&node).await, &mut problems)
+        else {
             continue;
         };
         let Some(_registers) = lock_receiver_registers(&node.id, RECEIVER_REGISTER_TIMEOUT).await
         else {
             eprintln!(
-                "receiver {} is held by another OpenLogi process - skipped",
+                "receiver {} is held by another process - skipped",
                 node.name
             );
+            problems.push(ReceiverProblem {
+                name: node.name.clone(),
+                product_id: node.product_id,
+                kind: ProblemKind::Busy,
+            });
             continue;
         };
         match list_receiver_slots(&channel).await {
             Ok(slots) => out.push(ReceiverReport { descriptor, slots }),
-            Err(error) => eprintln!(
-                "receiver {} ({}) : slot read failed: {error}",
-                node.name,
-                hex_id(node.product_id)
-            ),
+            Err(error) => {
+                eprintln!(
+                    "receiver {} ({}) : slot read failed: {error}",
+                    node.name,
+                    hex_id(node.product_id)
+                );
+                problems.push(ReceiverProblem {
+                    name: node.name.clone(),
+                    product_id: node.product_id,
+                    kind: ProblemKind::Unreadable,
+                });
+            }
         }
     }
-    Ok(out)
+    Ok((out, problems))
 }
 
 /// Print the receivers, as a table or as JSON with `--json`. The slot
 /// unit ids and stored names are private (`devinfo-contract.md` §4): the
 /// default masks them, `--include-private` and `--redact-serial` are the
-/// explicit choices.
+/// explicit choices. Observations that could not be read are reported as
+/// problems with a hint, so an empty table never looks like a silent none.
 async fn run(args: SlotsArgs) -> Result<()> {
-    let receivers = discover_receivers().await?;
+    let (receivers, problems) = discover_receivers().await?;
     let policy = args.serial_policy();
 
     if args.json {
         let mut stdout = std::io::stdout().lock();
         serde_json::to_writer_pretty(
             &mut stdout,
-            &json!({
-                "schema_version": 1,
-                "count": receivers.len(),
-                // `false` only when the document really carries the private
-                // fields (`--include-private`); redaction still hides them.
-                "private_suppressed": !matches!(policy, SerialPolicy::Include),
-                "receivers": receivers
-                    .iter()
-                    .map(|receiver| project_json(receiver, policy))
-                    .collect::<Result<Vec<_>>>()?,
-            }),
+            &slots_json(&receivers, &problems, policy)?,
         )?;
         writeln!(stdout)?;
-    } else if receivers.is_empty() {
-        println!("No Logitech receiver found.");
     } else {
-        for receiver in &receivers {
-            print_receiver(receiver, policy);
+        for problem in &problems {
+            eprintln!("{} ({}): {}", problem.name, hex_id(problem.product_id), problem.hint());
+        }
+        if receivers.is_empty() {
+            if problems.is_empty() {
+                println!("No Logitech receiver found.");
+            }
+        } else {
+            for receiver in &receivers {
+                print_receiver(receiver, policy);
+            }
         }
     }
     Ok(())
@@ -1119,13 +1240,81 @@ mod tests {
             manufacturer: Some("Logitech".to_string()),
             serial_number: None,
         };
+        let mut problems = Vec::new();
         assert_eq!(
-            skip_open_failure::<u32>(&node, Err(BackendError::Disconnected)),
+            skip_open_failure::<u32>(&node, Err(BackendError::Disconnected), &mut problems),
             None,
             "ошибка открытия одного узла пропускается, а не обрывает поиск"
         );
-        assert_eq!(skip_open_failure::<u32>(&node, Ok(None)), None);
-        assert_eq!(skip_open_failure(&node, Ok(Some(7))), Some(7));
+        assert_eq!(problems.len(), 1, "открытый сбой записан как проблема");
+        assert_eq!(problems[0].name, "Logi Bolt Receiver");
+        assert_eq!(problems[0].product_id, 0xc548);
+        assert_eq!(problems[0].kind, ProblemKind::Busy);
+        assert!(problems[0].hint().contains("Logi G HUB"));
+        assert_eq!(skip_open_failure::<u32>(&node, Ok(None), &mut problems), None);
+        assert_eq!(skip_open_failure(&node, Ok(Some(7)), &mut problems), Some(7));
+    }
+
+    /// The document-wide hint: empty for no problems, each distinct kind's
+    /// text once, and the busy hint names Logi G HUB.
+    #[test]
+    fn problems_hint_formats_busy_and_generic_messages() {
+        let busy = ReceiverProblem {
+            name: "Logi Bolt Receiver".to_string(),
+            product_id: 0xc548,
+            kind: ProblemKind::Busy,
+        };
+        let unreadable = ReceiverProblem {
+            name: "Unifying Receiver".to_string(),
+            product_id: 0xc532,
+            kind: ProblemKind::Unreadable,
+        };
+        assert_eq!(problems_hint(&[]), None, "нет проблем - нет подсказки");
+        let busy_only = problems_hint(&[busy.clone(), busy.clone()]).expect("подсказка есть");
+        assert!(busy_only.contains("Logi G HUB"), "{busy_only}");
+        assert_eq!(busy_only.matches("ресивер занят").count(), 1, "{busy_only}");
+        let both = problems_hint(&[busy, unreadable]).expect("подсказка есть");
+        assert!(both.contains("Logi G HUB"), "{both}");
+        assert!(both.contains("подключён"), "{both}");
+    }
+
+    /// The JSON document carries `count`, the `problems` array with a
+    /// per-entry hint, and the document-wide `hint`; a receiver held by
+    /// `lghub`-class holders yields `kind: "busy"` plus the G HUB
+    /// suggestion, never a bare `count: 0`.
+    #[test]
+    fn slots_json_reports_problems_and_hints() {
+        let descriptor = find_receiver(0x046d, 0xc548).expect("C548 is in the registry");
+        let report = ReceiverReport {
+            descriptor,
+            slots: vec![ReceiverSlot {
+                index: 1,
+                paired: false,
+                device_id: None,
+                name: None,
+            }],
+        };
+        let problems = vec![ReceiverProblem {
+            name: "Logi Bolt Receiver".to_string(),
+            product_id: 0xc548,
+            kind: ProblemKind::Busy,
+        }];
+        let document = slots_json(&[], &problems, SerialPolicy::Suppress).unwrap();
+        assert_eq!(document["count"], 0);
+        assert_eq!(document["problems"].as_array().unwrap().len(), 1);
+        assert_eq!(document["problems"][0]["kind"], "busy");
+        assert!(document["problems"][0]["hint"]
+            .as_str()
+            .unwrap()
+            .contains("Logi G HUB"));
+        assert!(document["hint"].as_str().unwrap().contains("Logi G HUB"));
+        // The readable-receiver path keeps its worked document: one
+        // receiver, an empty problems list, and no document hint.
+        let ok = slots_json(&[report], &[], SerialPolicy::Suppress).unwrap();
+        assert_eq!(ok["count"], 1);
+        assert_eq!(ok["problems"], serde_json::Value::Array(vec![]));
+        assert_eq!(ok["hint"], serde_json::Value::Null);
+        assert_eq!(ok["private_suppressed"], true);
     }
 
     #[test]
