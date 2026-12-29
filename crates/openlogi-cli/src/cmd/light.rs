@@ -260,7 +260,11 @@ fn select<'a>(
 
 #[cfg(test)]
 mod tests {
-    use super::{LightCommand, brightness_command, describe_state, select};
+    use super::{
+        BrightnessArgs, DeviceArgs, LightCmd, LightCommand, TemperatureArgs,
+        brightness_command, describe_state, select,
+    };
+    use crate::cmd::Command;
     use openlogi_core::device::{
         DeviceKind, LightCapabilities, LightState, LightValueRange, LightValueUnit,
         RawDeviceAddress, StandaloneDevice,
@@ -362,5 +366,91 @@ mod tests {
                 "brightness: 136 lm (20–250 lm), limited to 150 lm right now",
             ]
         );
+    }
+
+    use clap::Parser;
+
+    /// Parse the `openlogi light` control surface through the real CLI tree:
+    /// each case is exactly the arguments the user would type.
+    fn parse_light(args: &[&str]) -> Result<Command, clap::Error> {
+        let mut command_line = vec!["openlogi", "light"];
+        command_line.extend(args);
+        crate::Cli::try_parse_from(command_line).map(|cli| cli.cmd.expect("subcommand present"))
+    }
+
+    /// Every Litra control the CLI exposes parses into its command: the
+    /// read-only scan and status, power on/off, and temperature.
+    #[test]
+    fn light_control_surface_parses_into_commands() {
+        use Command::Light;
+
+        assert!(matches!(
+            parse_light(&["list"]),
+            Ok(Light(LightCmd::List))
+        ));
+        assert!(matches!(
+            parse_light(&["on"]),
+            Ok(Light(LightCmd::On(DeviceArgs { device: None })))
+        ));
+        assert!(matches!(
+            parse_light(&["off", "--device", "beam"]),
+            Ok(Light(LightCmd::Off(DeviceArgs {
+                device: Some(_)
+            })))
+        ));
+        assert!(matches!(
+            parse_light(&["status"]),
+            Ok(Light(LightCmd::Status(DeviceArgs { device: None })))
+        ));
+        let temperature =
+            parse_light(&["temperature", "--kelvin", "4600", "--device", "glow"])
+                .expect("temperature parses");
+        match temperature {
+            Command::Light(LightCmd::Temperature(TemperatureArgs {
+                kelvin,
+                device: DeviceArgs { device: Some(query) },
+            })) => {
+                assert_eq!(kelvin, 4600);
+                assert_eq!(query, "glow");
+            }
+            other => panic!("expected Light, got {other:?}"),
+        }
+    }
+
+    /// Brightness accepts exactly one of the two scales: percent is bounded
+    /// by the parser, while a missing or conflicting scale fails the command
+    /// builder before any hardware is touched.
+    #[test]
+    fn light_brightness_accepts_one_scale_and_rejects_the_other() {
+        match parse_light(&["brightness", "--percent", "50"]).expect("percent parses") {
+            Command::Light(LightCmd::Brightness(args)) => {
+                assert_eq!(args.percent, Some(50));
+                assert_eq!(args.lumens, None);
+                assert!(args.device.device.is_none());
+            }
+            other => panic!("expected Light, got {other:?}"),
+        }
+
+        match parse_light(&["brightness", "--lumens", "200"]).expect("lumens parse") {
+            Command::Light(LightCmd::Brightness(BrightnessArgs {
+                percent: None,
+                lumens: Some(200),
+                ..
+            })) => {}
+            other => panic!("expected Light, got {other:?}"),
+        }
+
+        match parse_light(&["brightness"]).expect("bare brightness parses") {
+            Command::Light(LightCmd::Brightness(BrightnessArgs {
+                percent: None,
+                lumens: None,
+                ..
+            })) => {}
+            other => panic!("expected Light, got {other:?}"),
+        }
+        brightness_command(None, None).expect_err("a missing scale fails the command builder");
+        parse_light(&["brightness", "--percent", "50", "--lumens", "200"])
+            .expect_err("the two scales conflict");
+        parse_light(&["brightness", "--percent", "101"]).expect_err("percent above 100 fails");
     }
 }
