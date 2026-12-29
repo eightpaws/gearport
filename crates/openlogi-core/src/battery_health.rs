@@ -231,6 +231,30 @@ pub fn evaluate(
     }
 }
 
+/// The health estimate for one battery reading the device inventory carries.
+///
+/// The inventory carries no terminal voltage and no discharge history yet, so
+/// the verdict is the module's honest [`BatteryHealthVerdict::Unknown`]: the
+/// comparison is refused, the estimate fields stay `None`, and no band or
+/// nominal value is invented. `None` (no reading) is the same `Unknown` with a
+/// zero level. Both the CLI and the GUI present a reading through this
+/// function, so they cannot disagree about what the inventory proves.
+#[must_use]
+pub fn from_reading(level_pct: Option<u8>) -> BatteryHealth {
+    evaluate(
+        level_pct.unwrap_or(0),
+        None,
+        // A zero-width band is the module's own "no band to compare" input:
+        // it refuses the verdict exactly like a missing voltage would.
+        CellBand {
+            full_mv: 0,
+            empty_mv: 0,
+        },
+        &[],
+        HealthSource::Device,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -428,6 +452,24 @@ mod tests {
         );
         assert_eq!(low.voltage_mv, Some(1000));
         assert_eq!(low.verdict, BatteryHealthVerdict::Good);
+    }
+
+    /// An inventory reading without a voltage or a history stays `Unknown`,
+    /// and keeps the reading it did carry.
+    #[test]
+    fn an_inventory_reading_without_voltage_is_unknown() {
+        let health = from_reading(Some(42));
+        assert_eq!(health.verdict, BatteryHealthVerdict::Unknown);
+        assert_eq!(health.level_pct, 42);
+        assert_eq!(health.voltage_mv, None);
+        assert_eq!(health.est_capacity_pct, None);
+        assert_eq!(health.est_cycles, 0);
+        assert_eq!(health.source, HealthSource::Device);
+        // No reading at all is the same honest `Unknown` with a zero level.
+        let none = from_reading(None);
+        assert_eq!(none.verdict, BatteryHealthVerdict::Unknown);
+        assert_eq!(none.level_pct, 0);
+        assert_eq!(none.voltage_mv, None);
     }
 
     #[test]

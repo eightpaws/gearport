@@ -20,7 +20,7 @@ use std::{io::Write as _, process::ExitCode};
 
 use anyhow::{Context, Result, bail};
 use clap::{Args, Subcommand};
-use openlogi_core::battery_health::{BatteryHealth, CellBand, HealthSource, evaluate};
+use openlogi_core::battery_health::{BatteryHealth, from_reading};
 use openlogi_core::device::{BatteryInfo, DeviceInventory};
 use openlogi_ipc::AgentSnapshot;
 use serde_json::json;
@@ -175,18 +175,7 @@ fn select_match<'a, 'b>(
 /// history are the agent's next step (`docs/reports/0.2-battery-health.md`
 /// §3); this command is the CLI seam that will carry them.
 fn health_for(battery: Option<&BatteryInfo>) -> BatteryHealth {
-    evaluate(
-        battery.and_then(|battery| battery.percentage).unwrap_or(0),
-        None,
-        // A zero-width band is the module's own "no band to compare" input:
-        // it refuses the verdict exactly like a missing voltage would.
-        CellBand {
-            full_mv: 0,
-            empty_mv: 0,
-        },
-        &[],
-        HealthSource::Device,
-    )
+    from_reading(battery.and_then(|battery| battery.percentage))
 }
 
 fn render_text(view: &HealthView) -> String {

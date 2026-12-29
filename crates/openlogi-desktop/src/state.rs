@@ -49,6 +49,19 @@ pub(crate) use macros::{parse_delay_ms, parse_key_usage, parse_repeat};
 pub(crate) use named_profiles::NamedProfileEditError;
 pub(crate) use receivers::{ReceiverSlot, ReceiverSlots, SlotOccupant};
 
+/// Which page the read-only device inspector shows.
+///
+/// Presentation only: switching pages writes no configuration and reads no
+/// hardware.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum InspectorTab {
+    /// Device identity, connection, battery health, slots and host audio.
+    #[default]
+    Overview,
+    /// Device advice from the embedded `gearport-advice` base.
+    Advice,
+}
+
 /// Result of confirming a SmartShift write by reading the value back.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SmartShiftWriteStatus {
@@ -226,6 +239,8 @@ pub struct AppState {
     /// Whether the main window shows the read-only device inspector panel.
     /// Presentation only: toggling it writes no configuration.
     show_inspector: bool,
+    /// Which page the inspector shows; see [`InspectorTab`].
+    inspector_tab: InspectorTab,
     /// Last host enumeration of microphones and headsets for the inspector's
     /// `camera_audio` section.
     camera_audio: camera_audio::CameraAudio,
@@ -343,6 +358,7 @@ impl AppState {
             lights: LightSession::default(),
             duration_steps: DurationSteps::Short,
             show_inspector: false,
+            inspector_tab: InspectorTab::default(),
             camera_audio: camera_audio::CameraAudio::default(),
             macros: macros::MacroState::default(),
             disable_keys_reads: DisableKeysReads::default(),
@@ -653,6 +669,23 @@ impl AppState {
     /// Flip the inspector's visibility.
     pub fn toggle_inspector(&mut self) -> StateEvents {
         self.set_show_inspector(!self.show_inspector)
+    }
+
+    /// Which page the inspector shows.
+    #[must_use]
+    pub fn inspector_tab(&self) -> InspectorTab {
+        self.inspector_tab
+    }
+
+    /// Switch the inspector's page. Presentation only: announces
+    /// [`StateEvent::InspectorChanged`] so the root view repaints, and writes
+    /// nothing to configuration.
+    pub fn set_inspector_tab(&mut self, tab: InspectorTab) -> StateEvents {
+        if self.inspector_tab == tab {
+            return StateEvents::none();
+        }
+        self.inspector_tab = tab;
+        StateEvent::InspectorChanged.into()
     }
 
     /// Last host enumeration of microphones and headsets for the inspector's
