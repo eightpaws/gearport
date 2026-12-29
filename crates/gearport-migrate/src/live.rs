@@ -154,6 +154,9 @@ fn apply_live_inner(
         return Err(sandbox::SandboxError::InvalidPlan(errs).into());
     }
     let plan_sha = sandbox::sha256_bytes(&plan_bytes);
+    // HIGH-1 (wave48): проверка `id` выполняется до `ensure_sandbox` -
+    // отказ обязан быть без побочных эффектов (каталог не создаётся).
+    let items = sandbox::extracted_items(&plan)?;
 
     if !options.force {
         let built_at = plan["built_at"].as_str().unwrap_or_default();
@@ -196,7 +199,6 @@ fn apply_live_inner(
         });
     }
 
-    let items = sandbox::extracted_items(&plan)?;
     // До записи - проверка всех путей: без частичных записей при битом
     // плане (дубли целей и выходы наружу).
     let mut seen: BTreeMap<PathBuf, String> = BTreeMap::new();
@@ -345,7 +347,7 @@ fn write_live_items(
             // Атомарная запись: `.tmp`-сосед, затем `rename` на место.
             // `rename` заменяет существующий файл атомарно; `.tmp` не
             // остаётся, если `rename` упал - чистим в `Err`.
-            let tmp = sibling_tmp(&target, &item.id);
+            let tmp = sibling_tmp(dir, &target, &item.id)?;
             let write = (|| -> Result<(), std::io::Error> {
                 fs::write(&tmp, &content)?;
                 fs::rename(&tmp, &target)?;
@@ -465,17 +467,37 @@ fn unique_backup_path(bdir: &Path, base: &str, ext: &str) -> PathBuf {
 }
 
 /// Временный сосед целевого файла для атомарной записи.
-fn sibling_tmp(target: &Path, id: &str) -> PathBuf {
+///
+/// HIGH-1 (wave46-3): `.tmp`-имя строится из `id`, поэтому путь
+/// обязан оставаться внутри закреплённого корня: `id` обязана
+/// проходить [`sandbox::is_valid_item_id`], а канонический каталог
+/// цели - лежать внутри канонического `dir`.
+fn sibling_tmp(sandbox: &Path, target: &Path, id: &str) -> Result<PathBuf, SandboxError> {
+    if !sandbox::is_valid_item_id(id) {
+        return Err(SandboxError::BadItemId(id.to_owned()));
+    }
     let name = target
         .file_name()
         .map_or_else(|| "target".to_owned(), |s| s.to_string_lossy().into_owned());
-    target.with_file_name(format!(".{name}.{id}.tmp"))
+    // Привязка к закреплённому корню: канонический каталог цели
+    // обязан канонически лежать внутри песочницы.
+    let root = sandbox.canonicalize()?;
+    let parent = target
+        .parent()
+        .ok_or_else(|| SandboxError::BadTarget(target.display().to_string()))?;
+    if let Ok(parent) = parent.canonicalize()
+        && !parent.starts_with(&root)
+    {
+        return Err(SandboxError::OutsideSandbox(target.display().to_string()));
+    }
+    Ok(target.with_file_name(format!(".{name}.{id}.tmp")))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::sandbox;
+    use serde_json::json;
 
     fn temp_root(tag: &str) -> PathBuf {
         let base = std::env::temp_dir().join(format!(
@@ -673,5 +695,29 @@ mod tests {
         assert_ne!(first, second, "имена обязаны различаться");
         assert_eq!(fs::read(first.expect("путь")).unwrap(), b"v1");
         assert_eq!(fs::read(second.expect("путь")).unwrap(), b"v2");
+    }
+
+    /// HIGH-1 (wave46-3): опасный `id` в живом режиме отклоняется до
+    /// записи - каталог применения не создаётся, файлы не пишутся.
+    #[test]
+    fn live_rejects_unsafe_item_ids() {
+        let unsafe_ids = ["..", "a/b", "a\\b", "/abs/path", "nul\0id", "a b"];
+        for (n, bad) in unsafe_ids.iter().enumerate() {
+            let (plan_file, dir, _root) = demo_paths(&format!("live-unsafe-{n}"));
+            let mut plan = sandbox::demo_plan();
+            plan["items"][0]["id"] = json!(bad);
+            fs::write(
+                &plan_file,
+                serde_json::to_vec_pretty(&plan).expect("сериализовать план"),
+            )
+            .expect("записать план");
+            let err = apply_live(&plan_file, &dir, &confirmed()).expect_err("опасный id - отказ");
+            assert!(
+                matches!(err, LiveError::Sandbox(SandboxError::BadItemId(_))),
+                "{bad:?}: {err:?}"
+            );
+            assert_eq!(err.exit_code(), 2);
+            assert!(!dir.exists(), "{bad:?}: каталог не создаётся");
+        }
     }
 }

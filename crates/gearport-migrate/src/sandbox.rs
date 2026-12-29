@@ -122,6 +122,11 @@ pub enum SandboxError {
         /// `id` пункта, который уже занял этот путь.
         owner: String,
     },
+    /// Идентификатор пункта плана непригоден для построения путей
+    /// (код 2): HIGH-1 (wave48) - `id` входит в `.tmp`-имя атомарной
+    /// записи, поэтому опасный `id` отклоняется до записи.
+    #[error("недопустимый id пункта плана: {0:?}")]
+    BadItemId(String),
     /// План истёк: `built_at` + `max_age` (код 4); лечится `force`.
     #[error("план истёк (built_at {built_at}, лимит {max_age_hours} ч)")]
     Expired {
@@ -381,6 +386,12 @@ pub(crate) fn extracted_items(plan: &Value) -> Result<Vec<PlanItem<'_>>, Sandbox
                     "items[{n}]: нет поля id (внутренняя ошибка)"
                 )])
             })?;
+        // HIGH-1 (wave48): `id` входит в `.tmp`-имя атомарной записи
+        // в живом режиме, поэтому опасный `id` отклоняется до
+        // записи - общий контроль для обоих режимов применения.
+        if !is_valid_item_id(&id) {
+            return Err(SandboxError::BadItemId(id));
+        }
         let target_path = value
             .get("target")
             .and_then(|t| t.get("path"))
@@ -712,6 +723,21 @@ pub fn ensure_sandbox(dir: &Path, forbidden: Option<&[PathBuf]>) -> Result<PathB
     Ok(dir.to_path_buf())
 }
 
+/// Строгая валидация `id` пункта плана: только `[A-Za-z0-9._-]`,
+/// не пустой, без `..`-подстроки, без разделителей (`/`, `\`), без
+/// абсолютных путей, NUL и пробельных/управляющих символов.
+/// HIGH-1 (wave46-3): `id` входит в `.tmp`-имя атомарной записи в
+/// живом режиме применения, поэтому путь обязан строиться из
+/// безопасной компоненты, а не из произвольной строки.
+#[must_use]
+pub fn is_valid_item_id(id: &str) -> bool {
+    !id.is_empty()
+        && !id.contains("..")
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+}
+
 /// Разрешает целевой путь внутри песочницы. Абсолютный путь, `~` и
 /// выход через `..` наружу - ошибка ([`SandboxError::BadTarget`],
 /// [`SandboxError::OutsideSandbox`]).
@@ -906,6 +932,9 @@ pub fn apply_sandbox(
         return Err(SandboxError::InvalidPlan(errs));
     }
     let plan_sha = sha256_bytes(&plan_bytes);
+    // HIGH-1 (wave48): проверка `id` выполняется до `ensure_sandbox` -
+    // отказ обязан быть без побочных эффектов (каталог не создаётся).
+    let items = extracted_items(&plan)?;
 
     if !options.force {
         let built_at = plan["built_at"].as_str().unwrap_or_default();
@@ -941,8 +970,6 @@ pub fn apply_sandbox(
             note: Some("план уже применён; файлы и состояние без изменений".to_owned()),
         });
     }
-
-    let items = extracted_items(&plan)?;
 
     // До записи - проверка всех путей: без частичных записей при
     // битом плане (дубли целей и выходы наружу).
@@ -1888,5 +1915,65 @@ mod tests {
             default_sandbox_dir().file_name().and_then(|s| s.to_str()),
             Some(DEFAULT_SANDBOX_NAME)
         );
+    }
+
+    /// HIGH-1 (wave46-3): опасный `id` отклоняется до записи -
+    /// ни песочница, ни файлы не создаются (§7, код 2).
+    #[test]
+    fn apply_rejects_unsafe_item_ids() {
+        let unsafe_ids = ["..", "a/b", "a\\b", "/abs/path", "nul\0id", "a b"];
+        for (n, bad) in unsafe_ids.iter().enumerate() {
+            let (plan_file, sandbox, _root) = demo_paths(&format!("unsafe-id-{n}"));
+            let mut plan = demo_plan();
+            plan["items"][0]["id"] = json!(bad);
+            fs::write(
+                &plan_file,
+                serde_json::to_vec_pretty(&plan).expect("сериализовать план"),
+            )
+            .expect("записать план");
+            let err = apply_sandbox(&plan_file, &sandbox, &fresh_options())
+                .expect_err("опасный id обязан отклоняться");
+            assert!(
+                matches!(err, SandboxError::BadItemId(_)),
+                "{bad:?}: {err:?}"
+            );
+            assert_eq!(err.exit_code(), 2);
+            // Отказ без побочных эффектов: каталог песочницы не создан.
+            assert!(!sandbox.exists(), "{bad:?}: каталог не создаётся");
+        }
+    }
+
+    /// Пустой `id` отклоняется валидатором формы (§3) - тоже код 2.
+    #[test]
+    fn apply_rejects_empty_item_id() {
+        let (plan_file, sandbox, _root) = demo_paths("empty-id");
+        let mut plan = demo_plan();
+        plan["items"][0]["id"] = json!("");
+        fs::write(
+            &plan_file,
+            serde_json::to_vec_pretty(&plan).expect("сериализовать план"),
+        )
+        .expect("записать план");
+        let err = apply_sandbox(&plan_file, &sandbox, &fresh_options())
+            .expect_err("пустой id обязан отклоняться");
+        assert_eq!(err.exit_code(), 2);
+        assert!(!sandbox.exists(), "каталог не создаётся");
+    }
+
+    /// Стрингенция `id`: только `[A-Za-z0-9._-]`, без `..`,
+    /// разделителей, NUL и пробелов.
+    #[test]
+    fn item_id_charset_is_strict() {
+        assert!(is_valid_item_id("profile-main"));
+        assert!(is_valid_item_id("a.b_c-1"));
+        assert!(is_valid_item_id("a_b"));
+        assert!(!is_valid_item_id(""));
+        assert!(!is_valid_item_id(".."));
+        assert!(!is_valid_item_id("a..b"));
+        assert!(!is_valid_item_id("a/b"));
+        assert!(!is_valid_item_id("a\\b"));
+        assert!(!is_valid_item_id("nul\0id"));
+        assert!(!is_valid_item_id("a b"));
+        assert!(!is_valid_item_id("{guid}"));
     }
 }
