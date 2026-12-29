@@ -9,7 +9,8 @@ Logitech по протоколу HID++ (приёмники Logi Bolt / Unifying,
 переназначение кнопок, DPI, SmartShift, профили по приложениям, подсветка. Три процесса
 в бандле: GUI (`openlogi-desktop`), демон (`openlogi-agent`), overlay (`openlogi-overlay`);
 командный вход - бинарь `gearport`. Ядро и инструменты - Rust (workspace-версия
-`0.9.0`; рабочее имя релиза - 0.2), конфиг - один TOML-файл. Имена крейтов `openlogi-*`
+`0.9.0`; рабочее имя релиза - 0.3-alpha), конфиг - один TOML-файл.
+Имена крейтов `openlogi-*`
 сохранены осознанно (переименование не входит в объём волн); отображаемое имя и пути -
 `Gearport` (`APP_ID=org.gearport.gearport`, `~/.config/gearport`, старый `openlogi/`
 читается при отсутствии нового). Имя `Logitech` в этом файле - только имя производителя
@@ -17,6 +18,49 @@ Logitech по протоколу HID++ (приёмники Logi Bolt / Unifying,
 
 Документация по устройству кода: `docs/GEARPORT-CODE-MAP.md` (карта крейтов, зон и
 статусов волн).
+
+## 0.3-alpha - что нового
+
+Рабочее имя релиза - 0.3-alpha (версия в `Cargo.toml` - `0.9.0`, как и для
+0.2/0.2.1). Итоги волн 36-41; полный состав, артефакты и ограничения -
+[`docs/reports/0.3-release.md`](docs/reports/0.3-release.md), критерии
+готовности - [`docs/reports/acceptance-0.3.md`](docs/reports/acceptance-0.3.md).
+
+- **Legacy-каркас G110/G500/G600/G602/G700.** Крейт `gearport-legacy`:
+  `detect`/`parse` через таблицы идентичностей; подтверждён только
+  G600, на неизвестных кадрах - отказ (`LegacyError::UnconfirmedDevice`),
+  досье доказательств `evidence()`.
+- **Litra: detect + `light` CLI.** `046d:c900/c901`, HID++ `0x1990` +
+  raw-фолбэк; `gearport light list/detect/status/on/off/brightness/
+  temperature`, `light detect` - read-only вердикт по таблицам
+  `openlogi-device-registry` (включая `dry-run`-категорию MX Creative
+  Keypad `046d:c354`).
+- **Keypad: detect + категория.** `category::detect` по таблицам
+  `KEYPADS`, строка `kind: numpad` в инвентаре и `devices --json`.
+- **Советы 20+ и `advice` CLI.** Все шесть файлов `gearport-advice`
+  по 20+ ответов; команда `advice` (видимый алиас `help`),
+  `--json`, `--include-private` / `--redact-serial`.
+- **UI: секции «Light» и «Keypad»** в едином списке устройств
+  (собственные секции вместо фолбэков), тесты инспектора Litra/Keypad.
+- **WP9: остаток.** #2915 закрыт рантайм-детектом `host_arch()`;
+  шесть issue - открыты (железо/апстрим),
+  [`0.3-wp9-remain.md`](docs/reports/0.3-wp9-remain.md).
+- **CI: `windows-x64.yml`** - автономный Windows x64-гейт
+  ([`0.3-arm64-ci.md`](docs/reports/0.3-arm64-ci.md)); сценарий
+  проверки `guard` на чистой ВМ готов
+  (`scripts/guard-vm-check.ps1`,
+  [`0.3-guard-vm-scenario.md`](docs/reports/0.3-guard-vm-scenario.md)).
+- **Fix `light detect` (волна 42, H-1).** `--vid`/`--pid` принимают
+  `0x`-префикс и десятичные USB-ids, не только чистый hex (`14b500ac`).
+
+Быстрый старт 0.3-alpha (из `dist\`, артефакт `gearport-0.3.0-alpha.zip`):
+
+```bat
+dist\gearport.exe light list
+dist\gearport.exe light detect --vid 046d --pid c900
+dist\gearport.exe advice g502x --json
+dist\gearport.exe guard status
+```
 
 ## 0.2.1 - что нового
 
@@ -144,8 +188,10 @@ cargo-msvc.cmd run -p openlogi-desktop
 
 Бинарь `gearport` (`crates/openlogi-cli`, `[[bin]] name = "gearport"`) - тот же
 командный набор, что и `openlogi` (крейт `openlogi` - тонкий вход, вызывающий
-`openlogi_cli::run`). Ниже - команды рабочего контура 0.2 (сверены с
-`crates/openlogi-cli/src/cmd.rs`); полный список - `gearport --help`.
+`openlogi_cli::run`). Ниже - команды рабочего контура 0.2-0.3 (сверены с
+`crates/openlogi-cli/src/cmd.rs`: `devices`, `receiver`, `diag`, `migrate`,
+`g710`, `light`, `guard`, `battery`, `mic`, `advice`/`help` и др.); полный
+список - `gearport --help`.
 
 ### `gearport devices`
 
@@ -417,22 +463,31 @@ gearport mic mute on|off --confirm [--uid ПОДСТРОКА]
 
 Отчёт: `docs/reports/0.2-mic-set.md`.
 
-### `gearport help` (0.2)
+### `gearport advice` / `gearport help` (0.2, в 0.3 - справочник 20+)
 
 Справочник по устройствам из вкомпилированной базы `gearport-advice`
-(данные в репозитории, валидация на каждый ответ, без сети):
+(данные в репозитории, валидация на каждый ответ, без сети). Каноническое
+имя команды в 0.3 - `advice`, `help` - видимый алиас (`cmd.rs`,
+`#[command(visible_alias = "help")]`). В 0.3-alpha все шесть файлов
+`crates/gearport-advice/data/*.json` расширены до 20+ ответов
+(common 20, g502x 21, g710 20, c547 20, c310 21, mic-c310 20);
+схема AC3 не менялась.
 
 ```bat
-gearport help ЗАПРОС [--json]
+gearport advice ЗАПРОС [--json] [--include-private | --redact-serial]
+gearport help ЗАПРОС [--json]   :: тот же алиас
 ```
 
 ЗАПРОС - имя устройства (`g502x`, `g710`, `c547`, `c310`, `mic-c310`,
 `common`), USB-пара `vid:pid` (например, `046d:c547`) или подстрока
-вопроса / ответа. `--json` печатает `{items: [...]}` с `topic`, `q`,
-`a`, `steps`, `source`, `updated`. Ответов нет - ошибка и ненулевой
-код.
+вопроса / ответа. `--json` печатает стабильный документ (`schema_version`,
+`count`, `private_suppressed`, `items[]` с `device`, `matches`, `topic`,
+`q`, `a`, `steps`, `source`, `updated`, `hits`). `--include-private` /
+`--redact-serial` - маскировка приватных полей, как у `devices`/`mic`.
+Ответов нет - ошибка и ненулевой код.
 
-Отчёты: `docs/reports/0.2-advice-base.md`, `docs/reports/0.2-advice-content.md`.
+Отчёты: `docs/reports/0.2-advice-base.md`, `docs/reports/0.2-advice-content.md`,
+`docs/reports/0.3-advice-20.md`, `docs/reports/0.3-advice-cli.md`.
 
 ## Импорт (0.1, живой путь 0.2)
 
@@ -473,10 +528,11 @@ gearport help ЗАПРОС [--json]
 [`docs/reports/ui-screenshot.md`](docs/reports/ui-screenshot.md)). Полный
 чек-лист съёмки (`ui-0.1-*.png`) - [`docs/reports/ui-acceptance-checklist.md`](docs/reports/ui-acceptance-checklist.md).
 
-## Ограничения (актуально на 0.2, 29.12.2026)
+## Ограничения (актуально на 0.3-alpha, 29.12.2026)
 
-По [`0.2-release.md`](docs/reports/0.2-release.md) и
-[`acceptance-0.2.md`](docs/reports/acceptance-0.2.md):
+По [`0.3-release.md`](docs/reports/0.3-release.md) (и наследуя
+[`0.2-release.md`](docs/reports/0.2-release.md),
+[`acceptance-0.2.md`](docs/reports/acceptance-0.2.md)):
 
 - MSI не собран: WiX/candle/light на этом ПК отсутствуют;
   `OpenLogi.wxs` проверен статически; альтернатива -
@@ -522,6 +578,10 @@ gearport help ЗАПРОС [--json]
 
 ## Ссылки
 
+- [`docs/reports/0.3-release.md`](docs/reports/0.3-release.md) - отчёт
+  0.3-alpha: артефакты, проверки, честные границы;
+  [`docs/reports/acceptance-0.3.md`](docs/reports/acceptance-0.3.md) -
+  критерии готовности против факта.
 - [`docs/reports/0.2-release.md`](docs/reports/0.2-release.md) - отчёт
   0.2: артефакты, тесты, гейты, открытые пункты;
   [`docs/reports/acceptance-0.2.md`](docs/reports/acceptance-0.2.md) -
@@ -571,6 +631,15 @@ gearport help ЗАПРОС [--json]
 - `0.3-litra-control.md`, `0.3-litra-keypad-2.md`, `0.3-litra-keypad-3.md`,
   `0.3-ui-light-keypad.md`, `0.3-docs-light-legacy.md` - Litra,
   Keypad и этот документационный отчёт 0.3
+- `0.3-legacy-*.md` - каркас G110/G500/G600/G602/G700 (волны 36-40)
+- `0.3-advice-20.md`, `0.3-advice-cli.md` - советы 20+ и `advice` CLI
+- `0.3-arm64-ci.md`, `0.3-unix-audit.md`, `0.3-upstream-prep.md`,
+  `0.3-demo.md`, `0.3-optionsplus-live.md` - инфраструктурные отчёты
+- `0.3-guard-vm-scenario.md`, `0.3-wp9-remain.md` - сценарий guard на ВМ
+  и остаток WP9
+- `0.3-gates.md`, `0.3-gates-final.md`, `0.3-workspace-tests.md`,
+  `0.3-verification.md`, `0.3-release-verify.md`, `0.3-pr-draft.md`,
+  `acceptance-0.3.md` - гейты, верификация сборки и приёмка 0.3-alpha
 - `0.1-g710-cli.md`, `hw-g710-verify.md`, `hw-g710-write.md` - G710+
   живой прогон и запись
 - `e2e-migrate.log`, `demo-dry-run.log` - логи живых прогонов
