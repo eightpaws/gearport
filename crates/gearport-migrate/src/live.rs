@@ -439,30 +439,13 @@ fn backup_live_target(
     // имени добавляется счётчик.
     let base = format!("{n}-{name}.{stamp}");
     if target.is_file() {
-        let dst = unique_backup_path(bdir, &base, "bak");
+        let dst = sandbox::unique_backup_path(bdir, &base, "bak");
         fs::copy(target, &dst)?;
         Ok((Some(dst), false))
     } else {
-        let dst = unique_backup_path(bdir, &base, "absent");
+        let dst = sandbox::unique_backup_path(bdir, &base, "absent");
         fs::write(dst, [])?;
         Ok((None, true))
-    }
-}
-
-/// Свободный путь `<base>.<ext>` в `bdir`: при коллизии -
-/// `<base>-2.<ext>`, `<base>-3.<ext>` и так далее.
-fn unique_backup_path(bdir: &Path, base: &str, ext: &str) -> PathBuf {
-    let first = bdir.join(format!("{base}.{ext}"));
-    if !first.exists() {
-        return first;
-    }
-    let mut counter = 2usize;
-    loop {
-        let candidate = bdir.join(format!("{base}-{counter}.{ext}"));
-        if !candidate.exists() {
-            return candidate;
-        }
-        counter += 1;
     }
 }
 
