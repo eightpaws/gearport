@@ -1038,6 +1038,22 @@ fn result_section(
     })
 }
 
+/// The footer error line for a stored `last_error` (w8-2).
+///
+/// The value is either the short agent-error name an agent response carries
+/// or a full `import_wizard.*` key the wizard writes itself; both translate.
+/// Anything else is shown as it arrived.
+fn error_line(error: &str) -> SharedString {
+    let key = match error {
+        "agent_unavailable" | "import_wizard.status_agent_unavailable" => {
+            "import_wizard.status_agent_unavailable"
+        }
+        "import_wizard.error_missing_sandbox" => "import_wizard.error_missing_sandbox",
+        other => return SharedString::from(other),
+    };
+    tr!(key)
+}
+
 fn footer(
     view: &mut ImportWizardView,
     busy: bool,
@@ -1070,14 +1086,7 @@ fn footer(
             }
         }
     };
-    let error_text: Option<SharedString> = view.last_error.as_ref().map(|error| {
-        let key = match error.as_str() {
-            "agent_unavailable" => "import_wizard.status_agent_unavailable",
-            "import_wizard.error_missing_sandbox" => "import_wizard.error_missing_sandbox",
-            other => return SharedString::from(other),
-        };
-        tr!(key)
-    });
+    let error_text: Option<SharedString> = view.last_error.as_ref().map(|error| error_line(error));
     h_flex()
         .flex_shrink_0()
         .w_full()
@@ -1536,5 +1545,29 @@ mod tests {
         // real round-trip is exercised in agent-core tests.
         let _ = std::any::type_name::<crate::services::ipc::Command>();
         let _ = std::any::type_name::<RunMigrate>();
+    }
+
+    /// The footer translates every stored wizard error, including the full
+    /// key `start()` writes when the agent is unavailable, and shows
+    /// unknown text unchanged (w8-2).
+    #[test]
+    fn footer_error_line_translates_the_stored_keys() {
+        use crate::services::i18n::LOCALE_LOCK;
+        let _locale = LOCALE_LOCK.lock().unwrap();
+        rust_i18n::set_locale("en");
+        assert_eq!(
+            error_line("agent_unavailable"),
+            tr!("import_wizard.status_agent_unavailable")
+        );
+        assert_eq!(
+            error_line("import_wizard.status_agent_unavailable"),
+            tr!("import_wizard.status_agent_unavailable")
+        );
+        assert_eq!(
+            error_line("import_wizard.error_missing_sandbox"),
+            tr!("import_wizard.error_missing_sandbox")
+        );
+        // Unknown text stays as it arrived.
+        assert_eq!(error_line("some detail"), SharedString::from("some detail"));
     }
 }
