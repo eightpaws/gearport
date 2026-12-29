@@ -10,6 +10,8 @@
 
 use gpui::{App, Context, EventEmitter, Subscription};
 
+use openlogi_core::config::FlowConfigError;
+
 use super::AppState;
 use super::device_key::DeviceKey;
 use super::devices::DeviceRecord;
@@ -100,6 +102,9 @@ pub(crate) enum StateEvent {
     SettingsChanged,
     /// The `[flow]` configuration or a peer's link state changed.
     FlowChanged,
+    /// The configuration layer refused a `[flow]` edit; nothing changed. The
+    /// window explains the refusal instead of applying the edit.
+    FlowEditRefused(FlowConfigError),
     /// The interface language switched live. Views re-render localized strings
     /// on the accompanying refresh; this event is for localized text *cached
     /// in state*, which must be recomputed in the new locale.
@@ -139,6 +144,7 @@ impl StateEvent {
             | Self::CameraPermissionChanged
             | Self::SettingsChanged
             | Self::FlowChanged
+            | Self::FlowEditRefused(_)
             | Self::LanguageChanged
             | Self::InspectorChanged
             | Self::MacrosChanged => None,
@@ -297,6 +303,7 @@ impl AppState {
             | StateEvent::DeviceConfigChanged(_)
             | StateEvent::SettingsChanged
             | StateEvent::FlowChanged
+            | StateEvent::FlowEditRefused(_)
             | StateEvent::MacrosChanged
             | StateEvent::LanguageChanged => {
                 topic(event) && event.device().is_none_or(|key| self.is_current_device(key))

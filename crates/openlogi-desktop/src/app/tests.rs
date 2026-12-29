@@ -2447,3 +2447,69 @@ fn the_inspector_sidebar_toggles_from_the_header(cx: &mut gpui::TestAppContext) 
         "the collapse control hides the inspector"
     );
 }
+
+/// A stored tab the device stopped offering must not freeze repaints: the
+/// screen's fallback is what `repaints_for` gates on.
+#[gpui::test]
+fn a_stale_active_tab_still_gates_repaints_on_the_screen_tab(cx: &mut gpui::TestAppContext) {
+    use super::{DetailTab, StateEvent};
+    use crate::services::i18n::LOCALE_LOCK;
+    use crate::state::AppState;
+    use crate::state::tests::direct_inventory;
+
+    let _locale = LOCALE_LOCK.lock().unwrap();
+    let mut inventory = direct_inventory([0xa3, 0x93, 0xca, 0xe0]);
+    inventory
+        .paired[0]
+        .capabilities
+        .as_mut()
+        .expect("the fixture mouse has capabilities")
+        .buttons = true;
+    let (app_view, cx) = open_device_detail(
+        cx,
+        inventory,
+        openlogi_core::config::Config::ephemeral(),
+    );
+    let key = cx.update(|_window, cx| {
+        AppState::try_read(cx)
+            .expect("state is installed")
+            .current_record()
+            .expect("the device is selected")
+            .device_key()
+    });
+    cx.update(|window, cx| {
+        app_view.update(cx, |view, cx| {
+            // A mouse never offers the Camera tab; a stale stored tab must
+            // not gate repaints of the fallback tab's own content.
+            view.active_tab = DetailTab::Camera;
+            assert!(
+                view.repaints_for(&StateEvent::BindingsChanged(key), cx),
+                "the screen shows the fallback tab, and its edits repaint"
+            );
+        });
+        window.draw(cx).clear(cx);
+    });
+}
+
+/// `screen_tab` resolves the stored tab against the device's own list: a
+/// stored tab the device stopped offering falls back to its first.
+#[test]
+fn the_screen_tab_follows_the_device_offered_tabs() {
+    use super::screen_tab;
+
+    assert_eq!(screen_tab(None, DetailTab::Camera), DetailTab::Device);
+    let mouse = record(
+        DeviceKind::Mouse,
+        Some(Capabilities::presumed_from_kind(DeviceKind::Mouse)),
+    );
+    assert_eq!(
+        screen_tab(Some(&mouse), DetailTab::Camera),
+        DetailTab::Buttons,
+        "a stale tab falls back to the first the device offers"
+    );
+    assert_eq!(
+        screen_tab(Some(&mouse), DetailTab::Device),
+        DetailTab::Device,
+        "a stored tab the device offers stays put"
+    );
+}

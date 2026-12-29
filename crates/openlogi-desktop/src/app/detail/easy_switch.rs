@@ -8,7 +8,7 @@
 //! goes through [`AppState::rename_easy_switch_host`], which shows the name
 //! at once and lets the device's read-back replace it.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -266,18 +266,35 @@ fn open_rename_dialog(window: &mut Window, cx: &mut App, key: DeviceKey, slot: &
     // Set once Save is pressed on a name that does not fit, so an empty field
     // says why Save did nothing.
     let tried = Rc::new(Cell::new(false));
+    // What the state refused the last Save for. A refused rename keeps the
+    // dialog open with this line under the field instead of closing on a
+    // write that never left.
+    let refused: Rc<RefCell<Option<HostRenameRefusal>>> = Rc::new(RefCell::new(None));
     window.open_dialog(cx, move |dialog, window, cx| {
         input.update(cx, |input, cx| input.focus(window, cx));
         let pal = theme::palette(cx);
-        let check = name_check(&typed(&input, cx), max);
-        let caption = name_caption(check, max, tried.get());
+        let refusal = refused.borrow().clone();
+        let caption = match &refusal {
+            Some(refusal) => refusal_text(refusal),
+            None => name_caption(name_check(&typed(&input, cx), max), max, tried.get()),
+        };
         dialog
             .w(px(420.))
             .title(tr!("device.rename_computer_on_channel", channel => channel))
             .child(
                 v_flex().gap_2().child(control_input(&input)).child(
                     div()
-                        .debug_selector(|| "host-name-caption".into())
+                        .debug_selector({
+                            let refused = refusal.is_some();
+                            move || {
+                                if refused {
+                                    "host-rename-refused"
+                                } else {
+                                    "host-name-caption"
+                                }
+                                .into()
+                            }
+                        })
                         .text_caption()
                         .text_color(pal.text_muted)
                         .child(caption),
@@ -288,17 +305,30 @@ fn open_rename_dialog(window: &mut Window, cx: &mut App, key: DeviceKey, slot: &
                 let input = input.clone();
                 let key = key.clone();
                 let tried = tried.clone();
+                let refused = refused.clone();
                 move |_, window, cx| {
                     let name = typed(&input, cx);
                     if !matches!(name_check(&name, max), NameCheck::Fits { .. }) {
                         tried.set(true);
+                        refused.replace(None);
                         window.refresh();
                         return false;
                     }
-                    AppState::apply(cx, |state| {
-                        state.rename_easy_switch_host(&key, index, &name)
+                    let mut landed = false;
+                    AppState::update(cx, |state, cx| {
+                        match state.rename_easy_switch_host(&key, index, &name) {
+                            Ok(events) => {
+                                landed = true;
+                                refused.replace(None);
+                                events.emit(cx);
+                            }
+                            Err(refusal) => {
+                                refused.replace(Some(refusal));
+                            }
+                        }
                     });
-                    true
+                    window.refresh();
+                    landed
                 }
             })
     });
@@ -566,7 +596,11 @@ mod tests {
         press(cx, "dialog-save");
         assert!(
             cx.debug_bounds("host-name-caption").is_none(),
-            "Save on a name that fits closes the dialog"
+            "a well-shaped name is not refused for its shape"
+        );
+        assert!(
+            cx.debug_bounds("host-rename-refused").is_some(),
+            "a deviceless state refuses the rename: the dialog stays open and says why"
         );
 
         cx.update(|window, cx| open_rename_dialog(window, cx, key.clone(), &unnamed));
@@ -576,6 +610,38 @@ mod tests {
             cx.debug_bounds("host-name-caption").is_none(),
             "Cancel closes the dialog"
         );
+    }
+
+    /// A rename the state refuses does not close the dialog: the refusal
+    /// stays under the field, and a Save on a name that does not fit replaces
+    /// it with the shape prompt.
+    #[gpui::test]
+    fn a_refused_rename_keeps_the_dialog_open_until_another_save(cx: &mut TestAppContext) {
+        let _locale = LOCALE_LOCK.lock().unwrap();
+        rust_i18n::set_locale("en");
+        let cx = dialog_window(cx);
+        let key = DeviceKey::from("direct:046d:b35b:unit:a393cae0");
+        let unnamed = EasySwitchSlot {
+            name: None,
+            ..slot(1, Some("Studio"))
+        };
+        cx.update(|window, cx| open_rename_dialog(window, cx, key.clone(), &unnamed));
+        redraw(cx);
+        cx.simulate_input("Desk");
+        redraw(cx);
+        press(cx, "dialog-save");
+        assert!(
+            cx.debug_bounds("host-rename-refused").is_some(),
+            "the refusal explains the rename that never left"
+        );
+        cx.simulate_input(&"x".repeat(40));
+        redraw(cx);
+        press(cx, "dialog-save");
+        assert!(
+            cx.debug_bounds("host-rename-refused").is_none(),
+            "a fresh Save on an unshapely name replaces the refusal with the shape prompt"
+        );
+        assert!(cx.debug_bounds("host-name-caption").is_some());
     }
 
     /// Whether pressing channel 1's rename on a device that is `reachable` or

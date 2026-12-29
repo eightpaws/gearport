@@ -520,3 +520,31 @@ fn a_computer_the_agent_paired_is_adopted_before_the_next_save() {
         Some(FlowEdge::Left)
     );
 }
+
+/// A `[flow]` edit the config layer refuses must not be announced as a
+/// landed change; the refusal reaches the window on its own.
+#[test]
+fn a_refused_channel_edit_is_announced_as_a_refusal_not_a_change() {
+    use crate::state::StateEvent;
+
+    let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+    let mut state =
+        AppState::new(Sources::in_memory(Config::ephemeral(), &AssetResolver::new(), commands));
+    state.config.edit(|disk| {
+        disk.flow = config(vec![device("unit:a393cae0", 0, &[("work", 1), ("lab", 2)])]);
+    });
+    // `lab` already holds channel 3, so re-picking it for `work` is refused.
+    let events = state.commit_flow_channel(
+        &key("unit:a393cae0"),
+        &FlowHost::Peer(name("work")),
+        Some(slot(2)),
+    );
+    assert!(
+        !events.contains(&StateEvent::FlowChanged),
+        "a refusal is not a landed change: {events:?}"
+    );
+    assert!(
+        format!("{events:?}").contains("FlowEditRefused"),
+        "the refusal reaches the window: {events:?}"
+    );
+}

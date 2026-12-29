@@ -24,7 +24,7 @@ use gpui_kit::component::{
     radio::{Radio, RadioGroup},
     v_flex,
 };
-use openlogi_core::config::{FlowConfig, FlowEdge, FlowPeerName};
+use openlogi_core::config::{FlowConfig, FlowConfigError, FlowEdge, FlowPeerName};
 use openlogi_ipc::{FlowEdgeOff, FlowLinkState};
 
 use crate::state::{
@@ -109,6 +109,9 @@ pub struct FlowView {
     selected: FlowHost,
     /// The Add Computer dialog's form, while the dialog is open.
     pairing: Option<Entity<pairing::PairingForm>>,
+    /// The last `[flow]` edit the configuration refused, shown until the
+    /// window's next confirmed change.
+    refused: Option<FlowConfigError>,
     appearance_obs: Option<Subscription>,
     #[expect(dead_code, reason = "held to repaint on Flow and agent changes")]
     state_obs: Subscription,
@@ -124,8 +127,12 @@ impl FlowView {
             &AppState::global(cx),
             window,
             |this, _, event: &StateEvent, window, cx| {
+                if let StateEvent::FlowEditRefused(error) = event {
+                    this.refused = Some(error.clone());
+                }
                 if matches!(event, StateEvent::FlowChanged) {
                     this.follow_pairing(window, cx);
+                    this.refused = None;
                 }
                 if matches!(
                     event,
@@ -133,6 +140,7 @@ impl FlowView {
                         | StateEvent::AgentChanged
                         | StateEvent::InventoryChanged
                         | StateEvent::SettingsChanged
+                        | StateEvent::FlowEditRefused(_)
                 ) {
                     cx.notify();
                 }
@@ -145,6 +153,7 @@ impl FlowView {
             focus_handle,
             selected: FlowHost::This,
             pairing: None,
+            refused: None,
             appearance_obs: None,
             state_obs,
             release_obs,
@@ -196,7 +205,7 @@ impl Render for FlowView {
                                 .flex_1()
                                 .min_w_0()
                                 .child(arrangement::canvas(&model, &self.selected, pal, cx))
-                                .child(footer(&model, pal)),
+                                .child(footer(&model, self.refused.as_ref(), pal)),
                         )
                         .child(inspector::panel(&model, &self.selected, pal, window, cx)),
                 )
@@ -252,7 +261,11 @@ fn toolbar(model: &FlowModel, pal: Palette, cx: &Context<FlowView>) -> impl Into
 }
 
 /// The readiness summary and the trigger choice, under the arrangement.
-fn footer(model: &FlowModel, pal: Palette) -> impl IntoElement {
+fn footer(
+    model: &FlowModel,
+    refused: Option<&FlowConfigError>,
+    pal: Palette,
+) -> impl IntoElement {
     let require_modifier = model.config.require_modifier;
     v_flex()
         .flex_none()
@@ -264,6 +277,20 @@ fn footer(model: &FlowModel, pal: Palette) -> impl IntoElement {
         // With no peer the arrangement's empty state already says so.
         .when(model.readiness.health != FlowHealth::NoPeers, |footer| {
             footer.child(summary(&model.readiness, pal))
+        })
+        // A refused `[flow]` edit says why, instead of leaving its control
+        // to snap back unexplained.
+        .when_some(refused, |footer, error| {
+            footer.child(
+                div()
+                    .debug_selector(|| "flow-edit-refused".into())
+                    .text_caption()
+                    .text_color(pal.text_danger)
+                    .child(tr!(
+                        "flow.edit_refused",
+                        message => error.to_string()
+                    )),
+            )
         })
         .child(
             h_flex()

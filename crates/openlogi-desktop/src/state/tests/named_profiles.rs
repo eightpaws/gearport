@@ -260,9 +260,14 @@ fn a_failed_save_rolls_back_a_named_profile_edit() {
         .expect("the commit reports its event");
     assert_eq!(
         events,
-        [StateEvent::DeviceConfigChanged(DeviceKey::from(
-            KNOWN_MOUSE_KEY
-        ))]
+        [
+            StateEvent::DeviceConfigChanged(DeviceKey::from(
+                KNOWN_MOUSE_KEY
+            )),
+            // The failed save must reach the root view's fail-closed
+            // config-error screen now, not at the next unrelated event.
+            StateEvent::SettingsChanged
+        ]
     );
     assert_eq!(
         state.named_profiles().keys().collect::<Vec<_>>(),

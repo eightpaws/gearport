@@ -135,10 +135,26 @@ impl AppState {
             return receiver_events;
         }
 
-        let previous_key = self.current_record().map(DeviceRecord::inventory_key);
-        let new_index = previous_key
-            .as_deref()
-            .and_then(|k| merged_list.iter().position(|r| r.inventory_key() == k))
+        let previous = self.current_record();
+        let new_index = previous
+            .and_then(|record| {
+                merged_list
+                    .iter()
+                    .position(|r| r.inventory_key() == record.inventory_key())
+            })
+            .or_else(|| {
+                // A route adoption can re-key the selected device mid-refresh:
+                // the old card names the legacy key, while the rebuilt list
+                // carries the canonical one. Follow the canonical key, or the
+                // selection falls to the gallery's first card.
+                previous
+                    .and_then(|record| record.canonical_key.as_deref())
+                    .and_then(|canonical| {
+                        merged_list
+                            .iter()
+                            .position(|r| r.config_key == canonical)
+                    })
+            })
             .unwrap_or(0);
         let connected_keys = merged_list
             .iter()
