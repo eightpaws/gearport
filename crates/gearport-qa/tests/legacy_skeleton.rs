@@ -67,10 +67,7 @@ fn fixture_covers_every_skeleton_device_and_nothing_else() {
                 .get("note")
                 .and_then(Value::as_str)
                 .is_some_and(|note| note.contains("[hypothesis]")
-                    || entry
-                        .get("evidence")
-                        .and_then(Value::as_str)
-                        == Some("confirmed-registry")),
+                    || entry.get("evidence").and_then(Value::as_str) == Some("confirmed-registry")),
             "{id}: unconfirmed entries must carry the [hypothesis] marker"
         );
     }
@@ -151,7 +148,10 @@ fn only_the_g600_carries_identity_and_frame_rules() {
 #[test]
 fn skeleton_detects_only_the_g600_collection() {
     // Confirmed G600 vendor collection (registry identity).
-    assert_eq!(detect(0x046d, 0xc24a, 0xff80, 0x0080), Some(LegacyDevice::G600));
+    assert_eq!(
+        detect(0x046d, 0xc24a, 0xff80, 0x0080),
+        Some(LegacyDevice::G600)
+    );
     // G602 is known only through its bundled Nano receiver, never the device.
     assert_eq!(detect(0x046d, 0xc537, 0x0001, 0x0002), None);
     // Nothing else has a confirmed identity in this repository.
@@ -187,7 +187,10 @@ fn g600_frame_parser_always_agrees_with_the_fixture_rules() {
                 parsed.is_err(),
                 "report {report:#x}: unexpected length {other} must not parse"
             ),
-            None => assert!(parsed.is_ok(), "report {report:#x}: length-free frame must parse"),
+            None => assert!(
+                parsed.is_ok(),
+                "report {report:#x}: length-free frame must parse"
+            ),
         }
         // A wrong-length payload must never parse when a length is documented.
         if length.is_some() {

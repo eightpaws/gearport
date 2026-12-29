@@ -180,7 +180,12 @@ pub fn g602_receiver_registered() -> bool {
 ///
 /// [`openlogi_device_registry::g600::matches_g600`]
 #[must_use]
-pub fn detect(vendor_id: u16, product_id: u16, usage_page: u16, usage_id: u16) -> Option<LegacyDevice> {
+pub fn detect(
+    vendor_id: u16,
+    product_id: u16,
+    usage_page: u16,
+    usage_id: u16,
+) -> Option<LegacyDevice> {
     if g600::matches_g600(vendor_id, product_id, usage_page, usage_id) {
         return Some(LegacyDevice::G600);
     }
@@ -245,13 +250,21 @@ mod tests {
             LegacyDevice::G602,
             LegacyDevice::G700,
         ] {
-            assert_eq!(device.identity(), None, "{} has no registry identity", device.id());
+            assert_eq!(
+                device.identity(),
+                None,
+                "{} has no registry identity",
+                device.id()
+            );
         }
     }
 
     #[test]
     fn detect_matches_only_the_g600_collection() {
-        assert_eq!(detect(0x046d, 0xc24a, 0xff80, 0x0080), Some(LegacyDevice::G600));
+        assert_eq!(
+            detect(0x046d, 0xc24a, 0xff80, 0x0080),
+            Some(LegacyDevice::G600)
+        );
         // Sibling collections and other vendors are not this device.
         assert_eq!(detect(0x046d, 0xc24a, 0x0001, 0x0002), None);
         assert_eq!(detect(0xffff, 0xc24a, 0xff80, 0x0080), None);
