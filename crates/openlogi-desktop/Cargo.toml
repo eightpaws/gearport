@@ -71,6 +71,13 @@ gpui-tcc = { git = "https://github.com/AprilNEA/gpui-tcc", tag = "v0.1.1" }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 winreg = "0.55"
+# Host-architecture detection for the updater/diagnostics (OpenLogi#2915):
+# IsWow64Process2, not the process machine.
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+] }
 
 # Privacy grants (TCC/udev) and the Settings permissions page exist only on
 # macOS and Linux; the Windows build never compiles them.

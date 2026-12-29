@@ -216,10 +216,9 @@ fn redact_prefix(shown: &str, home: &str) -> Option<String> {
 }
 
 fn arch_label() -> &'static str {
-    match std::env::consts::ARCH {
-        "aarch64" => "arm64",
-        other => other,
-    }
+    // Single owner with the updater: platform::os::host_arch resolves the
+    // emulation case (OpenLogi#2915) for both.
+    crate::platform::os::host_arch()
 }
 
 #[cfg(test)]
