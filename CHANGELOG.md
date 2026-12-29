@@ -15,6 +15,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--dry-run` (только чтение); `dry-run`/`--confirm` относятся к
   `apply`/`rollback`
 
+## [0.3.0-alpha] - 2026-12-29
+
+Рабочее имя релиза - 0.3-alpha; версия в `Cargo.toml` остаётся `0.9.0`
+(наследие форка; та же convention, что и для 0.2/0.2.1). Состав закреплён
+в `docs/reports/0.3-release.md`.
+
+### Added
+
+- *(legacy)* Каркас `gearport-legacy` для G110/G500/G600/G602/G700:
+  `detect`/`parse` через таблицы идентичностей; из пяти устройств
+  подтверждён только G600 (`046d:c24a`, кадры `0xf0`, `0xf3`-`0xf5`,
+  профиль 154 байта); неизвестные кадры - `LegacyError::UnconfirmedDevice`;
+  досье доказательств - `evidence()` (`0.3-legacy-start.md`,
+  `0.3-legacy-parsers.md`, `0.3-legacy-more.md`, `0.3-legacy-more-2.md`,
+  `0.3-legacy-spec-advance.md`).
+- *(cli)* `light`: standalone-свет Litra (`046d:c900/c901`, HID++
+  `0x1990` + raw-фолбэк) - `light list/detect/status/on/off/
+  brightness/temperature`; `light detect` - read-only вердикт по
+  таблицам `openlogi-device-registry` без открытия устройства,
+  включая `dry-run`-категорию для MX Creative Keypad (`046d:c354`).
+- *(cli)* `advice` (видимый алиас `help`): справочник по устройствам из
+  вкомпилированной `gearport-advice`; все шесть файлов
+  `crates/gearport-advice/data/*.json` расширены до 20+ ответов
+  (схема AC3 не менялась); `--json` со стабильной JSON-схемой,
+  `--include-private` / `--redact-serial` (0.3-advice-20.md,
+  0.3-advice-cli.md).
+- *(gui)* Секции «Light» и «Keypad» в едином списке устройств
+  (собственные секции вместо фолбэков) и тесты инспектора для
+  Litra/Keypad (`0.3-ui-light-keypad.md`).
+- *(windows)* #2915: рантайм-детект `host_arch()` (`IsWow64Process2`
+  вместо `std::env::consts::ARCH`) - x64-процесс под эмуляцией не
+  закрепляет установку навсегда; остальные шесть WP9-issue - открыты,
+  требуют железа или апстрим-PR (`0.3-wp9-remain.md`).
+- *(ci)* `.github/workflows/windows-x64.yml` - автономный Windows
+  x64-гейт (`0.3-arm64-ci.md`).
+- *(guard)* Готовый сценарий проверки политики на чистой Windows VM:
+  текст сценария + `scripts/guard-vm-check.ps1` (локально проверен);
+  прогон на ВМ - отдельный шаг (`0.3-guard-vm-scenario.md`).
+
+### Fixed
+
+- *(cli)* `light detect` принимает `0x`-префикс и десятичные USB-ids
+  (`--vid 0x046d` / `--vid 461`), а не только чистый hex (волна 40,
+  H-1; `14b500ac`).
+
+### Notes
+
+- Артефакты 0.3-alpha собраны (`dist\gearport-0.3.0-alpha.zip`, четыре
+  бинаря с SHA-256) - полная таблица и проверки в
+  `docs/reports/0.3-release.md`; критерии готовности -
+  `docs/reports/acceptance-0.3.md`.
+- Честные границы: Litra - вердикт по скриптовому свету (живого
+  захвата в репозитории нет); Keypad - только detect/категория/
+  инспектор, новых write-путей нет; MSI не собран (WiX отсутствует);
+  из гейтов вне кода красны `openlogi-overlay` и `xtask`
+  (`0.3-workspace-tests.md`, `0.3-gates-final.md`).
+
 ## [0.2.1] - 2026-12-29
 
 Точечный выпуск рабочей линии 0.2 (версия в `Cargo.toml` по-прежнему
