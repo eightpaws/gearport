@@ -6210,6 +6210,7 @@ dependencies = [
  "openlogi-camera",
  "openlogi-core",
  "openlogi-device",
+ "openlogi-device-registry",
  "openlogi-fixture",
  "openlogi-hid",
  "openlogi-ipc",

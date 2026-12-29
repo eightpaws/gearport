@@ -17,6 +17,7 @@ path = "src/main.rs"
 [dependencies]
 openlogi-core = { path = "../openlogi-core", version = "0.9.0", features = ["logging", "worker"] }
 openlogi-device = { path = "../openlogi-device", version = "0.9.0" }
+openlogi-device-registry = { workspace = true }
 openlogi-fixture = { workspace = true, features = ["fs"] }
 openlogi-hid = { path = "../openlogi-hid", version = "0.9.0" }
 openlogi-camera = { path = "../openlogi-camera", version = "0.9.0" }

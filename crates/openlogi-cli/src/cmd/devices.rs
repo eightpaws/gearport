@@ -1249,6 +1249,30 @@ mod tests {
     }
 
     #[test]
+    fn a_keypad_row_keeps_the_registry_numpad_kind() {
+        // The Keypad (046d:c354) is wired and answers HID++, so it usually
+        // arrives as a direct-path `paired` row whose kind comes from
+        // `direct_identity_kind` (openlogi-device's probe). If the host
+        // lists it without a HID++ node, the same registry claim must ride
+        // the `hid-only` row: the tables, not the host, name it.
+        let rows = device_rows(
+            &[],
+            &[],
+            &[],
+            &[HidOnlyProduct {
+                product_id: 0xc354,
+                name: "MX Creative Keypad".to_string(),
+                kind: Some(DeviceKind::Numpad),
+            }],
+        );
+        assert_eq!(rows[0].category, "hid-only");
+        assert_eq!(rows[0].pid, "c354");
+        assert_eq!(rows[0].kind, DeviceKind::Numpad);
+        let json: serde_json::Value = serde_json::to_value(&rows[0]).expect("row serializes");
+        assert_eq!(json["kind"], "numpad");
+    }
+
+    #[test]
     fn rows_follow_receiver_pair_standalone_camera_hid_only_order() {
         // The table order the `list` command prints, guaranteed for JSON too.
         let mut paired = paired();

@@ -7,12 +7,17 @@
 use anyhow::{Context, Result, anyhow};
 use clap::{Args, Subcommand};
 use openlogi_core::device::{LightState, StandaloneDevice};
+use openlogi_device_registry::category;
 use openlogi_hid::{LightCommand, LitraModel, find_litra};
 
 #[derive(Debug, Subcommand)]
 pub enum LightCmd {
     /// List recognized standalone lights and their advertised controls.
     List,
+    /// Read-only: resolve a bare USB identity against the family tables, or
+    /// every recognized light the host lists, and print the confirmed
+    /// read/control verdict for each.
+    Detect(DetectArgs),
     /// Read a light's state back from the light itself.
     Status(DeviceArgs),
     /// Turn a light on.
@@ -23,6 +28,25 @@ pub enum LightCmd {
     Brightness(BrightnessArgs),
     /// Set colour temperature in Kelvin.
     Temperature(TemperatureArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct DetectArgs {
+    /// Bare USB vendor id for a one-off registry lookup, e.g. `046d`
+    /// (hex or decimal). Given with `--pid`, or neither.
+    #[arg(long, requires = "pid", value_parser = parse_hex_u16)]
+    vid: Option<u16>,
+    /// Bare USB product id for a one-off registry lookup, e.g. `c900`
+    /// (hex or decimal). Given with `--vid`, or neither.
+    #[arg(long, requires = "vid", value_parser = parse_hex_u16)]
+    pid: Option<u16>,
+}
+
+/// A bare USB id as the identity tables record it: hexadecimal (`c900`),
+/// with an optional `0x` prefix, or plain decimal.
+fn parse_hex_u16(text: &str) -> Result<u16, String> {
+    u16::from_str_radix(text.trim(), 16)
+        .map_err(|error| format!("'{text}' is not a valid hexadecimal USB id: {error}"))
 }
 
 #[derive(Debug, Args)]
@@ -57,6 +81,7 @@ impl LightCmd {
     pub async fn run(self) -> Result<()> {
         match self {
             Self::List => list().await,
+            Self::Detect(args) => detect(args).await,
             Self::Status(args) => status(args.device.as_deref()).await,
             Self::On(args) => set_power(args.device.as_deref(), true).await,
             Self::Off(args) => set_power(args.device.as_deref(), false).await,
@@ -75,6 +100,64 @@ async fn standalone() -> Result<Vec<StandaloneDevice>> {
         .into_iter()
         .filter(|device| device.light_capabilities.is_some())
         .collect())
+}
+
+/// Read-only identity detection for `light`: a bare USB VID/PID, or every
+/// recognized light the host lists. Prints the family name, the category and
+/// the confirmed read/control verdict from the single owner of that decision
+/// (`openlogi-device-registry`'s `category::detect`); the control commands
+/// themselves stay in the driver layer. A `DryRun` verdict (identity confirmed,
+/// no HID++ read/write — e.g. the keypad) prints a plan and writes nothing.
+async fn detect(args: DetectArgs) -> Result<()> {
+    if let (Some(vid), Some(pid)) = (args.vid, args.pid) {
+        print_detection(vid, pid);
+        return Ok(());
+    }
+    // No explicit identity: walk the host's standalone devices.
+    let devices = openlogi_hid::enumerate_standalone()
+        .await
+        .context("failed to enumerate standalone HID devices")?;
+    let lights: Vec<&StandaloneDevice> = devices
+        .iter()
+        .filter(|device| device.light_capabilities.is_some())
+        .collect();
+    if lights.is_empty() {
+        println!("No recognized standalone lights found.");
+        return Ok(());
+    }
+    for device in lights {
+        print_detection(device.address.vendor_id, device.address.product_id);
+    }
+    Ok(())
+}
+
+/// One detected line: identity, category, name, and the verdict word.
+/// Pure for tests: the `list`/`detect` command only prints what this returns.
+fn detect_line(vendor_id: u16, product_id: u16) -> String {
+    match category::detect(vendor_id, product_id) {
+        Some(detected) => {
+            let name = detected.name;
+            let category = detected.category;
+            let control = detected.control();
+            format!(
+                "{:04x}:{:04x} - {} ({}) [{}]",
+                vendor_id,
+                product_id,
+                name,
+                category.as_str(),
+                control.as_str()
+            )
+        }
+        None => format!(
+            "{vendor_id:04x}:{product_id:04x} - не опознано ни одной семьёй; вердикта нет \
+             (таблицы `category::detect` не называют эту пару). \
+             Чтение/запись не подключены: только `openlogi light list`.",
+        ),
+    }
+}
+
+fn print_detection(vendor_id: u16, product_id: u16) {
+    println!("{}", detect_line(vendor_id, product_id));
 }
 
 async fn list() -> Result<()> {
@@ -261,8 +344,8 @@ fn select<'a>(
 #[cfg(test)]
 mod tests {
     use super::{
-        BrightnessArgs, DeviceArgs, LightCmd, LightCommand, TemperatureArgs, brightness_command,
-        describe_state, select,
+        BrightnessArgs, DetectArgs, DeviceArgs, LightCmd, LightCommand, TemperatureArgs,
+        brightness_command, describe_state, detect_line, select,
     };
     use crate::cmd::Command;
     use openlogi_core::device::{
@@ -376,6 +459,51 @@ mod tests {
         let mut command_line = vec!["openlogi", "light"];
         command_line.extend(args);
         crate::Cli::try_parse_from(command_line).map(|cli| cli.cmd.expect("subcommand present"))
+    }
+
+    /// `light detect` parses bare, with a VID/PID pair, and rejects a
+    /// half-given identity: a bare Litra lookup must not guess the VID.
+    #[test]
+    fn light_detect_parses_and_needs_both_ids_together() {
+        use Command::Light;
+
+        assert!(matches!(
+            parse_light(&["detect"]),
+            Ok(Light(LightCmd::Detect(DetectArgs {
+                vid: None,
+                pid: None
+            })))
+        ));
+        assert!(matches!(
+            parse_light(&["detect", "--vid", "046d", "--pid", "c900"]),
+            Ok(Light(LightCmd::Detect(DetectArgs {
+                vid: Some(0x046d),
+                pid: Some(0xc900)
+            })))
+        ));
+        parse_light(&["detect", "--vid", "046d"]).expect_err("--vid without --pid fails");
+        parse_light(&["detect", "--pid", "c900"]).expect_err("--pid without --vid fails");
+    }
+
+    /// The verdict line comes from the registry tables — the single owner:
+    /// a Litra line is `illumination`, the keypad line is `dry-run`, and an
+    /// unclaimed pair states that no verdict exists instead of guessing.
+    #[test]
+    fn detect_lines_carry_the_registry_verdict_and_nothing_invented() {
+        // Litra: HID++ 0x1990 confirmed — the only Illumination verdict.
+        assert_eq!(
+            detect_line(0x046d, 0xc900),
+            "046d:c900 - Litra Glow (light) [illumination]"
+        );
+        // Keypad: identity confirmed, no HID++ read/write — dry-run.
+        assert_eq!(
+            detect_line(0x046d, 0xc354),
+            "046d:c354 - MX Creative Keypad (keypad) [dry-run]"
+        );
+        // Unknown identity: no verdict, and the line says so.
+        let unknown = detect_line(0x046d, 0x0000);
+        assert!(unknown.contains("046d:0000"), "{}", unknown);
+        assert!(unknown.contains("вердикта нет"), "{}", unknown);
     }
 
     /// Every Litra control the CLI exposes parses into its command: the
