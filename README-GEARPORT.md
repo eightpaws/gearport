@@ -54,9 +54,22 @@ Logitech по протоколу HID++ (приёмники Logi Bolt / Unifying,
   `0x`-префикс и десятичные USB-ids, не только чистый hex (`14b500ac`);
   тест парсера переведён на `expect_err`, `clippy -p openlogi-cli`
   чист (`821c60fa`).
-- **Тег `0.3-alpha`** создан локально на `821c60fa`; артефакты
-  `dist\gearport-0.3.0-alpha.zip` пересверены, хеши без расхождений
-  ([`0.3-release-verify.md`](docs/reports/0.3-release-verify.md)).
+- **Тег `0.3-alpha`** - аннотированный, указывает на `2e521ac5`
+  (тэггер `Anton`, 29.12.2026 14:59:27 +0300, сообщение «Gearport 0.3
+  alpha final: legacy skeleton, Litra/Keypad detect, advice 20+/CLI,
+  light --confirm gate, docs/UI shots»). Полный локальный реестр
+  (`git tag -l`): `0.1` (`f550f527`), `0.2` (`fa1ee02d`), `0.2.1`
+  (`7482ef8f`), `0.3-alpha` (`2e521ac5`) плюс 79 апстримных `v*`-тегов.
+- **Артефакт `dist\gearport-0.3.0-alpha.zip`** собран 29.12.2026
+  14:20:22 из коммита `14b500ac` (MANIFEST): 35 254 656 байт,
+  SHA-256 `1D9BC0D38253D02D826346B9042EDDD7EDE646F7A55AD939081F6
+  CD4133DA091` (пересверено `sha256sum`, сайдкар `.sha256` совпадает;
+  [`0.3-release-verify.md`](docs/reports/0.3-release-verify.md)).
+  **Артефакт и тег - разные деревья:** в зипе нет `light plan`/
+  `describe` и `--confirm`-гейта записи света (они въехали в
+  `1b0985db` 14:33, после сборки; справка гейта исправлена в
+  `1210c1db` 14:44), а тег ведёт на хед волны 43. Для записи света
+  нужна сборка из хеда тега `0.3-alpha`, не из зипа.
 
 Быстрый старт 0.3-alpha (из `dist\`, артефакт `gearport-0.3.0-alpha.zip`):
 
@@ -66,6 +79,55 @@ dist\gearport.exe light detect --vid 046d --pid c900
 dist\gearport.exe advice g502x --json
 dist\gearport.exe guard status
 ```
+
+Внимание: в этом артефакте запись света (`light on/off/brightness/
+temperature`) идёт без `--confirm`-гейта - гейт и `light plan`/
+`describe` в него не попали (сборка `14b500ac`, 14:20, позже -
+`1b0985db`). Чтение (`list`, `detect`, `status`) - безопасно.
+
+## 0.4 - состояние команд (после 0.3-alpha)
+
+0.4 - документационная волна (волна 44): код не менялся, зафиксировано
+состояние командного контура для следующего артефакта. Сводка, пруфы
+и откат - [`docs/reports/0.4-progress.md`](docs/reports/0.4-progress.md).
+
+Четыре поверхности 0.4 (сверены с `crates/openlogi-cli/src/cmd.rs`
+на хеде `2e521ac5` = тег `0.3-alpha`):
+
+- **`advice` (темы).** Каноническое имя команды - `advice`, видимый
+  алиас - `help`. ЗАПРОС - имя устройства (`g502x`, `g710`, `c547`,
+  `c310`, `mic-c310`, `common`), USB-пара `vid:pid` или подстрока;
+  подстрока ищется по полям `topic`/`q`/`a` каждого пункта, так что
+  совет находится и по теме; `--json` печатает стабильный документ
+  (`schema_version`, `count`, `private_suppressed`, `items[]` с
+  `device`, `matches`, `topic`, `q`, `a`, `steps`, `source`,
+  `updated`, `hits`). Отдельного флага `--topic` нет - поиск по
+  теме идёт позиционным запросом.
+- **`light --confirm`.** Запись света (`on`/`off`/`brightness`/
+  `temperature`) - только с `--confirm`; без флага - dry-run план
+  (`light plan`, алиас `describe`), байты не уходят. Справка `--help`
+  исправлена в волне 43 (`1210c1db`), гейт покрыт тестами.
+  Ограничение прежнее: на живом Litra запись не подтверждена
+  (нет USB-захвата, `docs/USAGE.md`).
+- **`legacy`.** Две поверхности: `openlogi diag legacy --fixture
+  PATH` - read-only декодирование записи G710+ продакшен-декодерами
+  `gearport-legacy`; `gearport g710 status/backup/leds/backlight/
+  game-mode/profile/remap` - живая запись с `--yes`, верификацией и
+  откатом там, где прошивка подтверждает запись (feature 8
+  backlight - без read-back, кэш хоста - источник истины).
+  Статус таблиц (`docs/specs/legacy-0.3.md`): подтверждён G600
+  (id и длины профилей), G110/G500 - не подтверждены, G602 - только
+  ресивер, G700 - `[hypothesis]`; неизвестный кадр - отказ
+  `LegacyError::UnconfirmedDevice`.
+- **`guard`.** `status` - только чтение; `apply`/`rollback` - dry-run
+  по умолчанию, запись в `HKLM\...` и журнал - только с `--confirm`.
+  Журнал версионирован (поле `version`, формат зафиксирован в
+  0.2.1): журнал иной версии отклоняется, а не принимается молча.
+  `--deny 0x046d` (само Logitech) отклоняется.
+
+Следующий артефакт должен собираться из хеда тега `0.3-alpha`
+(`2e521ac5`) или позднее: выпущенный зип (`14b500ac`) не содержит
+гейт записи света и `light plan`.
 
 ## 0.2.1 - что нового
 
@@ -474,9 +536,11 @@ gearport mic mute on|off --confirm [--uid ПОДСТРОКА]
 (данные в репозитории, валидация на каждый ответ, без сети). Каноническое
 имя команды в 0.3 - `advice`, `help` - видимый алиас (`cmd.rs`,
 `#[command(visible_alias = "help")]`). В 0.3-alpha все шесть файлов
-`crates/gearport-advice/data/*.json` расширены до 20+ ответов
-(common 20, g502x 21, g710 20, c547 20, c310 21, mic-c310 20);
-схема AC3 не менялась.
+`crates/gearport-advice/data/*.json` расширены до 20+ ответов;
+схема AC3 не менялась. Текущие счётчики (волна 43, `ec750920`,
+матрица покрытия `0.3-advice-matrix.md`): common 20, g502x 21, g710 20,
+c547 20, c310 20 (после матрицы 21 - 20), mic-c310 20; гейт
+`content_coverage_gate` - минимум 20 ответов на устройство.
 
 ```bat
 gearport advice ЗАПРОС [--json] [--include-private | --redact-serial]
@@ -572,7 +636,10 @@ gearport help ЗАПРОС [--json]   :: тот же алиас
 - Litra (0.3): путь записи в драйвере реализован, но на живом железе
   не подтверждён - в репозитории нет USB-захвата Litra, поведение
   проверено только на скриптованных фонарях (`DECISIONS.md` 2026-10);
-  живой прогон - следующий шаг.
+  живой прогон - следующий шаг. Гейт `--confirm` и `light plan`/
+  `describe` есть в дереве тега `0.3-alpha` (`2e521ac5`), но не в
+  выпущенном зипе (сборка `14b500ac`): в зипе запись света идёт
+  без гейта - для записи нужна сборка из хеда тега.
 - MX Creative Keypad (0.3): `dry-run` - идентичность подтверждена, но
   ни чтения, ни записи по HID++ (грид и LCD - vendor-канал `0x13`/`0x14`,
   не фича); панели управления в GUI нет.
@@ -645,6 +712,8 @@ gearport help ЗАПРОС [--json]   :: тот же алиас
 - `0.3-gates.md`, `0.3-gates-final.md`, `0.3-workspace-tests.md`,
   `0.3-verification.md`, `0.3-release-verify.md`, `0.3-pr-draft.md`,
   `acceptance-0.3.md` - гейты, верификация сборки и приёмка 0.3-alpha
+- `0.4-progress.md` - волна 0.4: состояние команд `advice`/`light`/
+  `legacy`/`guard`, исправление тегов и хеши (wave42 review M-1/M-2)
 - `0.1-g710-cli.md`, `hw-g710-verify.md`, `hw-g710-write.md` - G710+
   живой прогон и запись
 - `e2e-migrate.log`, `demo-dry-run.log` - логи живых прогонов

@@ -860,9 +860,11 @@ there are no infinite loops). Details: `docs/reports/0.2-macros.md`.
 ### Advice (0.2)
 
 The `gearport-advice` base is embedded in the binary (its data lives in
-the repository) and validated on every answer; the `gearport help`
-command reads it without a network. There is no TOML section: advice is
-repository data, not configuration.
+the repository) and validated on every answer; the `gearport advice`
+command (visible alias `help`) reads it without a network. There is no
+TOML section: advice is repository data, not configuration. The query
+also matches each item's `topic`, `q`, and `a`, so a topic keyword
+finds the matching advice; there is no separate `--topic` flag.
 
 ### Battery health (0.2)
 
@@ -879,7 +881,7 @@ controls the agent's low-battery notice. Details:
 
 ### Litra и MX Creative Keypad (0.3)
 
-У этой техники нет отдельной TOML-секции, и Ни одна команда 0.3 не
+У этой техники нет отдельной TOML-секции, и ни одна команда 0.3 не
 пишет в `config.toml`:
 
 - Litra (046d:c900, 046d:c901): агент достигает свет по HID++
@@ -896,3 +898,24 @@ controls the agent's low-battery notice. Details:
   `illumination`/`dry-run`) - таблицы `openlogi-device-registry`
   (`category::detect`); в `config.toml` и UI вердикт не дублируется -
   это данные реестра, не настройка (`docs/specs/litra-keypad-0.3.md`).
+
+### Gearport 0.3-0.4: команды и `config.toml`
+
+Ни одна команда рабочего контура 0.3-0.4 не пишет и не читает
+`config.toml`; состояние, которое они меняют, живёт в других местах:
+
+- `gearport light` (0.3) пишет свет напрямую в устройство и только с
+  `--confirm`; без флага - dry-run план (`light plan`/`describe`),
+  байты не уходят. Ключ света в `config.toml` - существующий механизм
+  (см. `standalone light` выше, им владеет агент); CLI его не трогает.
+- `gearport guard` (0.2) пишет политики реестра (`HKLM\...`) и
+  версионированный JSON-журнал (`%PROGRAMDATA%\Gearport\guard-journal.json`,
+  поле `version`; журнал иной версии отклоняется). Журнал - не
+  конфигурация и в `config.toml` не попадает.
+- `gearport g710` / `openlogi diag legacy` (0.3) работают с устройством
+  или читают fixture-файл; конфигурации не касаются.
+- `gearport advice` (0.2, база расширена в 0.3) читает вкомпилированные
+  данные репозитория; TOML-секции нет.
+
+Состав и откат волн, подтвердивших эти границы:
+[`docs/reports/0.4-progress.md`](reports/0.4-progress.md).

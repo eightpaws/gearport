@@ -18,8 +18,10 @@ over the same crate. 0.2 additions and changes, verified against
   flag. `apply` is dry-run by default: it writes to `HKLM\...`
   only with `--confirm`; `rollback` restores from the JSON journal
   (default `%PROGRAMDATA%\Gearport\guard-journal.json`) and also needs
-  `--confirm`. `--deny HWID` blocks vendor devices; `0x046d` (Logitech
-  itself) is rejected.
+  `--confirm`. The journal is versioned (a `version` field, format
+  pinned in 0.2.1): a journal of another version is rejected, never
+  applied silently. `--deny HWID` blocks vendor devices; `0x046d`
+  (Logitech itself) is rejected.
 - `gearport battery health [--json] [--device NAME]` - battery health
   verdict (`Good`/`Fair`/`Degraded`/`Unknown`, `est_capacity_pct`,
   `est_cycles`) from the running agent's inventory, falling back to this
@@ -33,10 +35,15 @@ over the same crate. 0.2 additions and changes, verified against
   `mic list --json` emits the same list as a stable document
   (`schema_version`, `count`, `private_suppressed`, `endpoints[]` with
   `name`, `id`, `default`, `volume_pct`, `muted`, `state`).
-- `gearport help QUERY [--json]` - device Q&A from the embedded
-  `gearport-advice` base: a device name (`g502x`, `g710`, `c547`,
-  `c310`, `mic-c310`, `common`), a USB `vid:pid`, or a question
-  substring. No network; no match is an error.
+- `gearport advice QUERY [--json]` (visible alias `help`) - device
+  Q&A from the embedded `gearport-advice` base. QUERY is a device
+  name (`g502x`, `g710`, `c547`, `c310`, `mic-c310`, `common`), a
+  USB `vid:pid`, or a substring; the substring is matched against
+  each item's `topic`, `q`, and `a`, so a topic keyword finds the
+  matching advice - there is no separate `--topic` flag. `--json`
+  emits a stable document whose `items[]` carry `device`, `matches`,
+  `topic`, `q`, `a`, `steps`, `source`, `updated`, `hits`. No
+  network; no match is an error.
 - `gearport receiver pair/unpair` now offers `--dry-run` (packet
   preview) and `--confirm` (live session through `openlogi-device::pairing`)
   as mutually exclusive modes; without either the command fails with a
@@ -105,6 +112,12 @@ gearport light describe temperature --kelvin 4600 --device Glow
   `--lumens` against the range the light reports, or the model's
   static range when only the raw report reaches it. Both scales at
   once are refused.
+- Gate provenance: the released `dist\gearport-0.3.0-alpha.zip` was
+  built from `14b500ac`, before `light plan`/`describe` and the
+  `--confirm` gate existed: in that artifact the write commands send
+  bytes without asking. The gate, the plan, and the corrected `--help`
+  wording (wave 43, `1210c1db`) are in the tree of tag `0.3-alpha`
+  (`2e521ac5`); build from that tree, or later, for writes.
 
 ### MX Creative Keypad
 
@@ -123,6 +136,28 @@ repository has no USB capture of a Litra and nothing on a real light
 was ever read back. The behaviour is verified against scripted lights
 only (`docs/DECISIONS.md`, 2026-10). Treat `light on/off/brightness/
 temperature` as unproven on real devices until a live run confirms it.
+
+## Legacy keyboards (0.3)
+
+Two surfaces, one library (`gearport-legacy`):
+
+- `openlogi diag legacy --fixture PATH` - a read-only decode of a
+  recorded G710+ raw-HID session through the production
+  `gearport-legacy` decoders, printed as a per-step summary. It
+  never touches a device.
+- `gearport g710 status|backup|leds|backlight|game-mode|profile|
+  remap` - live control of the G710+ (`046d:c24d`) over the raw-HID
+  vendor channel. Every write requires `--yes`. `leds`, `profile`,
+  and `remap` are verified with rollback on mismatch; `backlight`
+  writes the feature 8 byte without read-back verification (the host
+  cache is the authority); `game-mode` writes the `0x0305` frame.
+  Feature 9 (`remap`) is not read-back verifiable; a USBPcap
+  reference is required before production.
+
+Honest status of the `gearport-legacy` tables (`docs/specs/legacy-0.3.md`):
+the G600 identity and profile lengths are confirmed; G110 and G500
+are unconfirmed; G602 is receiver-only; G700 is a `[hypothesis]`.
+An unconfirmed frame is refused (`LegacyError::UnconfirmedDevice`).
 
 ## Receiver slots in Settings
 
