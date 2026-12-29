@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "specimen": "litra-keypad-0.3",
+  "note": "Skeleton fixture for the 0.3 Litra/Keypad detect sweep. Identity, category, and name come from openlogi-device-registry (litra.rs, keypad.rs): the category skeleton (openlogi-device-registry::category) is a lookup into those tables, never a parallel table. No frame or payload facts are recorded here: the Litra 0x1990 read/write path and the keypad's LCD vendor channel are owned, hardware-verified elsewhere (docs/DECISIONS.md 2026-10; crates/openlogi-device/src/keypad_vendor.rs). The skeleton adds a category and a name only; it never adds a write path, and an unconfirmed identity must never grow one. The console entry is an explicit no-data stub: the HID++ 0x0005 vocabulary names a ProgrammableController type that no product in this repository reports, and Logitech ships no Stream-Deck-class console here.",
+  "sources": [
+    "crates/openlogi-device-registry/src/category.rs",
+    "crates/openlogi-device-registry/src/litra.rs",
+    "crates/openlogi-device-registry/src/keypad.rs",
+    "docs/DECISIONS.md"
+  ],
+  "devices": [
+    {
+      "id": "litra-glow",
+      "name": "Litra Glow",
+      "category": "light",
+      "evidence": "confirmed-registry",
+      "identity": {
+        "vendor_id": 1133,
+        "product_id": 51456,
+        "usage_page": 65347,
+        "usage_id": 514
+      },
+      "note": "Registry LITRA_DEVICES entry (046d:c900, writable vendor collection ff43:0202). The live node additionally carries usage_page/usage_id; the category skeleton names the family from the bare VID/PID."
+    },
+    {
+      "id": "litra-beam",
+      "name": "Litra Beam",
+      "category": "light",
+      "evidence": "confirmed-registry",
+      "identity": {
+        "vendor_id": 1133,
+        "product_id": 51457,
+        "usage_page": 65347,
+        "usage_id": 514
+      },
+      "note": "Registry LITRA_DEVICES entry (046d:c901, same writable vendor collection as the Glow)."
+    },
+    {
+      "id": "mx-creative-keypad",
+      "name": "MX Creative Keypad",
+      "category": "keypad",
+      "evidence": "confirmed-registry",
+      "identity": {
+        "vendor_id": 1133,
+        "product_id": 50004
+      },
+      "note": "Registry KEYPADS entry (046d:c354). Its 0x0005 DeviceType reads None, so the direct path's identity registry (openlogi-device's direct_identity_kind) claims DeviceKind::Numpad; the keypad's kind decision is owned there, not here."
+    },
+    {
+      "id": "programmable-controller-console",
+      "name": "Stream-Deck-class console",
+      "category": null,
+      "evidence": "no-data",
+      "identity": null,
+      "note": "[hypothesis] the HID++ 0x0005 vocabulary names a ProgrammableController (17) type the skeleton must not interpret: no product in this repository reports it, Logitech ships no Stream-Deck-class family here, and the mapping stays Unknown until a capture proves an identity. No category, no name, no write path."
+    }
+  ]
+}

@@ -81,6 +81,11 @@ pub(crate) fn map_device_type(ty: HidppDeviceType) -> DeviceKind {
         HidppDeviceType::Headset => DeviceKind::Headset,
         HidppDeviceType::Joystick => DeviceKind::Joystick,
         HidppDeviceType::Gamepad => DeviceKind::Gamepad,
+        // The vocabulary's own name for a light; the standalone path already
+        // classifies Litra as `Light`. `ProgrammableController` stays
+        // `Unknown`: no product in this repository reports it as a modeled
+        // kind, and guessing one would reclassify live devices on a guess.
+        HidppDeviceType::IlluminationLight => DeviceKind::Light,
         _ => DeviceKind::Unknown,
     }
 }
@@ -386,12 +391,12 @@ pub(crate) fn coarse_legacy_battery_level(discharge_level: u8) -> BatteryLevel {
 #[cfg(test)]
 mod tests {
     use super::{
-        BatteryInfo, BatteryLevel, BatteryStatus, ChargeReading, DeviceKind,
+        BatteryInfo, BatteryLevel, BatteryStatus, ChargeReading, DeviceKind, HidppDeviceType,
         HidppLegacyBatteryStatus, HidppVoltageChargingStatus, StatusReading, UnifyingDeviceKind,
         charge_register_battery_info, coarse_legacy_battery_level, direct_identity_kind,
-        legacy_battery_info, legacy_battery_level_from_percentage, map_unifying_kind,
-        map_voltage_battery_status, resolve_device_kind, status_register_battery_info,
-        voltage_battery_percentage,
+        legacy_battery_info, legacy_battery_level_from_percentage, map_device_type,
+        map_unifying_kind, map_voltage_battery_status, resolve_device_kind,
+        status_register_battery_info, voltage_battery_percentage,
     };
 
     #[test]
@@ -718,6 +723,24 @@ mod tests {
         );
         assert_eq!(direct_identity_kind(0x046d, 0xb034), DeviceKind::Unknown);
         assert_eq!(direct_identity_kind(0x1234, 0xc354), DeviceKind::Unknown);
+    }
+
+    #[test]
+    fn an_illumination_light_is_the_light_kind() {
+        // 0x0005's IlluminationLight (16) is the HID++ vocabulary's own name
+        // for a light; it must not fall through to Unknown while the
+        // standalone path already classifies Litra as Light.
+        assert_eq!(
+            map_device_type(HidppDeviceType::IlluminationLight),
+            DeviceKind::Light
+        );
+        // The unclaimed programmable-controller type stays Unknown: no model
+        // in this repository reports it, and a guess would reclassify live
+        // devices.
+        assert_eq!(
+            map_device_type(HidppDeviceType::ProgrammableController),
+            DeviceKind::Unknown
+        );
     }
 
     #[test]

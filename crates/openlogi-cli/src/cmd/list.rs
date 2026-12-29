@@ -495,6 +495,7 @@ mod format_tests {
         let product = HidOnlyProduct {
             product_id: 0xc08b,
             name: "G502 HERO Gaming Mouse".into(),
+            kind: None,
         };
         assert_eq!(
             HidOnlyDisplay(&product).to_string(),
