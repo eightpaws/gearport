@@ -45,8 +45,20 @@ pub struct DetectArgs {
 /// A bare USB id as the identity tables record it: hexadecimal (`c900`),
 /// with an optional `0x` prefix, or plain decimal.
 fn parse_hex_u16(text: &str) -> Result<u16, String> {
-    u16::from_str_radix(text.trim(), 16)
-        .map_err(|error| format!("'{text}' is not a valid hexadecimal USB id: {error}"))
+    let trimmed = text.trim();
+    let stripped = trimmed
+        .strip_prefix("0x")
+        .or_else(|| trimmed.strip_prefix("0X"));
+    let result = match stripped {
+        Some(hex) => u16::from_str_radix(hex, 16),
+        None if !trimmed.is_empty() && trimmed.bytes().all(|b| b.is_ascii_digit()) => {
+            trimmed.parse::<u16>()
+        }
+        None => u16::from_str_radix(trimmed, 16),
+    };
+    result.map_err(|error| {
+        format!("'{text}' is not a valid USB id (hex `c900`, `0xc900` or decimal 51456): {error}")
+    })
 }
 
 #[derive(Debug, Args)]
@@ -576,5 +588,18 @@ mod tests {
         parse_light(&["brightness", "--percent", "50", "--lumens", "200"])
             .expect_err("the two scales conflict");
         parse_light(&["brightness", "--percent", "101"]).expect_err("percent above 100 fails");
+    }
+
+    #[test]
+    fn usb_ids_accept_hex_prefix_and_decimal() {
+        assert_eq!(super::parse_hex_u16("c900").unwrap(), 0xc900);
+        assert_eq!(super::parse_hex_u16("0xc900").unwrap(), 0xc900);
+        assert_eq!(super::parse_hex_u16("0X046D").unwrap(), 0x046d);
+        assert_eq!(super::parse_hex_u16("046d").unwrap(), 0x046d);
+        assert_eq!(super::parse_hex_u16("51456").unwrap(), 51456);
+        assert_eq!(super::parse_hex_u16("65535").unwrap(), 65535);
+        assert!(super::parse_hex_u16("0x10000").is_err());
+        assert!(super::parse_hex_u16("70000").is_err());
+        assert!(super::parse_hex_u16("zzzz").is_err());
     }
 }
