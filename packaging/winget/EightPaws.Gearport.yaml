@@ -1,0 +1,39 @@
+# Winget installer manifest - Gearport 0.2.
+# Gearport is a native, local-first Logitech Options+ alternative
+# (fork eightpaws/gearport of AprilNEA/OpenLogi, Rust).
+#
+# Schema: https://aka.ms/winget-manifest.installer.1.6.0.schema.json
+# Companion locale manifest: EightPaws.Gearport.locale.en-US.yaml
+# (submitted together to microsoft/winget-pkgs).
+#
+# Placeholders to fill on the first public upload - see
+# docs/reports/0.2-package.md:
+#   - InstallerSha256: 64 zeros is a placeholder; replace with the real
+#     SHA-256 of the uploaded artifact (dist SHA256SUMS.txt or the
+#     .sha256 sidecars of scripts\package-release / package-release-0.2).
+#   - InstallerUrl: naming follows this repo's release workflow
+#     (OpenLogi-<tag>-windows-<arch>.msi under tag v0.2.0, which exists).
+#     If the fork publishes under other names, adjust the URLs while
+#     keeping the identifier.
+#
+# The installer is the MSI built from packaging/windows/OpenLogi.wxs:
+# per-user scope, no elevation required, built with WixToolset.UI.wixext +
+# WixToolset.Util.wixext (pinned to the wix version, see build.yml).
+PackageIdentifier: EightPaws.Gearport
+PackageVersion: 0.2.0
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0
+InstallerType: msi
+Scope: user
+UpgradeBehavior: install
+ElevationRequirement: elevationProhibited
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/eightpaws/gearport/releases/download/v0.2.0/OpenLogi-v0.2.0-windows-x64.msi
+    InstallerSha256: "0000000000000000000000000000000000000000000000000000000000000000"
+  - Architecture: arm64
+    InstallerUrl: https://github.com/eightpaws/gearport/releases/download/v0.2.0/OpenLogi-v0.2.0-windows-arm64.msi
+    InstallerSha256: "0000000000000000000000000000000000000000000000000000000000000000"
+InstallerSwitches:
+  Silent: /passive
+  SilentWithProgress: /passive
