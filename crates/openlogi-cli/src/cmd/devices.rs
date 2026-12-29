@@ -1701,7 +1701,7 @@ mod tests {
             backlight_report: Some(0x00),
             game_mode: None,
             frames: vec![],
-            notes: vec!["feature 5: expected 7 bytes, got 8".to_string()],
+            notes: vec!["feature 5: read-back did not decode".to_string()],
         }
     }
 
@@ -1721,7 +1721,8 @@ mod tests {
         assert_eq!(g710.leds.as_deref(), Some("0x02"));
         assert_eq!(g710.m_keys_lit, Some(1));
         assert_eq!(g710.backlight_report, Some(0));
-        // The 8-byte game-mode frame did not decode; the row must not claim
+        // The game mode is only claimed when the frame decoded; here
+        // the probe note says it did not, so the row must not invent
         // a state the device never answered with.
         assert_eq!(g710.game_mode, None);
     }

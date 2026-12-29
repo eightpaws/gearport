@@ -68,8 +68,8 @@ const DOCUMENTED_RECORDS: [(u8, &[u8]); 9] = [
     (FEATURE_ID_GKEY_MAPPING, &[0x3a, 0x00, 0x3b, 0x00]), // two mappings
     (
         REPORT_ID_GAME_MODE,
-        &[0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff],
-    ), // game mode
+        &[0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff, 0xff],
+    ), // game mode, the live 8-byte frame
 ];
 
 /// Deterministic xorshift64 PRNG. Pure integer arithmetic: same seed,

@@ -288,13 +288,23 @@ const CORRUPT_REPORTS: &[(u8, &[u8], LegacyError)] = &[
         5,
         &[0x05, 0x01, 0x19, 0x49, 0x51, 0xff],
         LegacyError::BadLength {
-            expected: 7,
+            expected: 8,
             got: 6,
         },
     ),
     (
         5,
-        &[0x06, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff],
+        // The 7-byte layout the decoder used to hold: the length is
+        // rejected before any byte check (hw-g710-live.md).
+        &[0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff],
+        LegacyError::BadLength {
+            expected: 8,
+            got: 7,
+        },
+    ),
+    (
+        5,
+        &[0x06, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff, 0xff],
         LegacyError::UnknownCode {
             context: "game mode prefix",
             code: 0x19,
@@ -302,7 +312,7 @@ const CORRUPT_REPORTS: &[(u8, &[u8], LegacyError)] = &[
     ),
     (
         5,
-        &[0x05, 0x01, 0x19, 0x48, 0x51, 0xff, 0xff],
+        &[0x05, 0x01, 0x19, 0x48, 0x51, 0xff, 0xff, 0xff],
         LegacyError::UnknownCode {
             context: "game mode frame",
             code: 0x48,

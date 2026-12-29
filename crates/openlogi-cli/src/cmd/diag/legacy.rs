@@ -552,8 +552,8 @@ mod tests {
             (8, "02", "backlight 2"),
             (9, "3a003b003c003d003e003f00", "G-key mapping (6 entries)"),
             (9, "00000000000000000000000000", "G-key mirroring disabled"),
-            (5, "0501194951ffff", "game mode on"),
-            (5, "0500194951ffff", "game mode off"),
+            (5, "0501194951ffffff", "game mode on"),
+            (5, "0500194951ffffff", "game mode off"),
         ];
         for (report, payload, expected) in expectations {
             let summary = summary_with_step(report, payload, "null");

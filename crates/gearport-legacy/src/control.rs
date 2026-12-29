@@ -20,9 +20,10 @@
 //!   so the step verifies only through the host-side [`BacklightCache`] -
 //!   `NotTrusted`, never `Failed`;
 //! - the `0x0305` game-mode frame: the live keyboard answers the GET with
-//!   8 bytes where the decoder holds 7 (`docs/reports/hw-g710-live.md`),
-//!   so a read-back that does not decode is a note, not a failure - the
-//!   write already went out and the layout is capture-pending.
+//!   the 8-byte frame `05 .. 19 49 51 ff ff ff`, which the decoder now
+//!   decodes, so a read-back that matches the written state is
+//!   `Verified`; a read-back that does not decode stays a note, not a
+//!   failure - the write already went out.
 //!
 //! Rollback restores the pre-state of every feature the session wrote:
 //! feature 9 falls back to the documented G1..G6 -> F1..F6 default when
@@ -372,9 +373,10 @@ fn read_game_mode(id: u8, payload: &[u8]) -> Result<GameModeState, LegacyError> 
 /// Validate the read-back of one step against the payload written.
 /// Feature 6 and 9 trust the GET, so the read-back IS the latched
 /// payload. Feature 8's GET never verifies. The game-mode frame decodes
-/// through [`read_game_mode`]; a read-back that does not decode - the
-/// live keyboard's 8-byte answer, `hw-g710-live.md` - is a note, never a
-/// failure: the write already went out.
+/// through [`read_game_mode`]: the live keyboard's 8-byte answer
+/// (`hw-g710-live.md`) decodes and matches, so a read-back that
+/// equals the written state is `Verified`; a read-back that does not
+/// decode is a note, never a failure - the write already went out.
 fn verify_readback(
     id: u8,
     payload: &[u8],
@@ -398,9 +400,8 @@ fn verify_readback(
             }
             Err(e) => {
                 notes.push(format!(
-                    "feature {id}: game-mode read-back did not decode ({e}); the live \
-                     keyboard answers 8 bytes where the decoder holds 7 \
-                     (hw-g710-live.md)"
+                    "feature {id}: game-mode read-back did not decode ({e}); the \
+                     write already went out, the read-back is recorded as a note"
                 ));
                 StepVerdict::NotTrusted
             }
@@ -763,18 +764,19 @@ mod tests {
     fn the_game_frame_read_back_decodes_the_written_state() {
         let mut notes = Vec::new();
         let frame = encode_game_mode(GameModeState::On).to_vec();
-        // A 7-byte answer decodes and matches the written state.
+        // The live keyboard's 8-byte answer decodes and matches the
+        // written state - Verified (hw-g710-live.md).
         assert_eq!(
             verify_readback(REPORT_ID_GAME_MODE, &frame, &frame, &mut notes),
             StepVerdict::Verified
         );
-        // The live keyboard's 8-byte answer does not decode: a note,
-        // never a failure - the write already went out
-        // (hw-g710-live.md).
-        let mut long = frame.clone();
-        long.push(0xff);
+        assert!(notes.is_empty());
+        // A read-back that does not decode is a note, never a
+        // failure - the write already went out.
+        let mut wrong = frame.clone();
+        wrong[4] = 0x00;
         assert_eq!(
-            verify_readback(REPORT_ID_GAME_MODE, &frame, &long, &mut notes),
+            verify_readback(REPORT_ID_GAME_MODE, &frame, &wrong, &mut notes),
             StepVerdict::NotTrusted
         );
         assert!(!notes.is_empty());
