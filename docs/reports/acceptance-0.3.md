@@ -5,6 +5,18 @@ HEAD `b9da9769` (merge wave40: wave40/w8) — то же, что на `develop`.
 Сборка и тесты только через `D:\work\gearport\cargo-msvc.cmd`
 (`stable-x86_64-pc-windows-msvc`). Код не менялся.
 
+> Обновлено 29.12.2026 (волна 43, `wave43/w6`, хед `821c60fa`):
+> 1. **Фикс H-1** (`light detect` принимает `0x`/`0X`-префикс и
+>    десятичные USB-ids; `14b500ac`, `crates/openlogi-cli/src/
+>    cmd/light.rs::parse_hex_u16`) вошёл в состав артефактов и
+>    проверен в релизной сборке - `0.3-release.md` §3,
+>    `0.3-release-verify.md` §5, `0.3-light-detect-verify.md` §3.
+> 2. **Пересборка 0.3-alpha**: `dist\gearport-0.3.0-alpha.zip`
+>    (35 254 656 байт, `1D9BC0D3...3DA091`) пересобран после H-1
+>    (14:20) и пересверен на `821c60fa` (14:41, `Get-FileHash` +
+>    `hashlib`/`ZipFile`) - без расхождений. Тег `0.3-alpha`
+>    создан локально на `821c60fa`.
+
 ## 1. Что вошло в 0.3-alpha
 
 | Область | Что вошло | Отчёты |

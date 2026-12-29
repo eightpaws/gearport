@@ -59,6 +59,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(cli)* `light detect` принимает `0x`-префикс и десятичные USB-ids
   (`--vid 0x046d` / `--vid 461`), а не только чистый hex (волна 40,
   H-1; `14b500ac`).
+- *(cli)* тест `usb_ids_accept_hex_prefix_and_decimal` переведён на
+  `expect_err` - `cargo clippy -p openlogi-cli` чист (волна 43,
+  `821c60fa`).
 
 ### Notes
 
@@ -66,6 +69,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   бинаря с SHA-256) - полная таблица и проверки в
   `docs/reports/0.3-release.md`; критерии готовности -
   `docs/reports/acceptance-0.3.md`.
+- Тег `0.3-alpha` создан локально на финальном хеде `821c60fa`
+  (`wave43/w6`); артефакты `dist\` пересверены 29.12.2026, хеши
+  без расхождений (`docs/reports/0.3-release-verify.md`).
 - Честные границы: Litra - вердикт по скриптовому свету (живого
   захвата в репозитории нет); Keypad - только detect/категория/
   инспектор, новых write-путей нет; MSI не собран (WiX отсутствует);
