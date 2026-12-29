@@ -396,11 +396,23 @@ impl JournalFile {
         Ok(file)
     }
 
-    /// Проверка журнала перед откатом (§12): каждая запись - пара
+    /// Проверка журнала перед откатом (§12): версия формата -
+    /// EXACT `JOURNAL_VERSION` (M1: журнал иной версии/семантики
+    /// отклоняется, а не принимается молча), каждая запись - пара
     /// `(key, name)` из [`build_policy`] для `deny_ids` самого
     /// журнала; чужой `HKLM\…`-путь отклоняется, а не уходит
     /// бэкенду. `previous` - `u32` по типу, что и есть DWORD.
     fn validate(&self) -> Result<()> {
+        // M1 (wave34 M1 / wave35 M1): будущий v2 с иной семантикой
+        // полей не должен тихо пройти как v1 - отказ до всякого
+        // отката.
+        if self.version != JOURNAL_VERSION {
+            return Err(anyhow!(
+                "версия журнала {} не поддерживается: ожидается версия {}",
+                self.version,
+                JOURNAL_VERSION
+            ));
+        }
         let allowed = build_policy(&self.deny_ids)?;
         for entry in &self.entries {
             let known = allowed
@@ -603,6 +615,35 @@ mod tests {
         assert!(
             message.contains("Run"),
             "отказ называет чужой ключ: {message}"
+        );
+    }
+
+    /// Журнал чужой версии отклоняется при `load` (M1): будущий v2
+    /// с иной семантикой полей не уходит в откат как v1.
+    #[test]
+    fn journal_load_rejects_a_foreign_version() {
+        let dir = tempfile::tempdir().expect("временный каталог");
+        let path = dir.path().join("journal.json");
+        let file = JournalFile {
+            version: JOURNAL_VERSION + 1,
+            created_unix: 0,
+            deny_ids: vec![r"USB\VID_1037&PID_5000".to_string()],
+            entries: vec![JournalEntry {
+                key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate".into(),
+                name: "ExcludeWUDriversInQualityUpdate".into(),
+                previous: Some(0),
+            }],
+        };
+        file.save(&path).expect("запись журнала");
+        let error = JournalFile::load(&path).expect_err("чужая версия");
+        let message = error.to_string();
+        assert!(
+            message.contains("версия журнала 2"),
+            "отказ называет найденную версию: {message}"
+        );
+        assert!(
+            message.contains("ожидается версия 1"),
+            "отказ называет ожидаемую версию: {message}"
         );
     }
 
