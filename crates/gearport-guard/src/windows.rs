@@ -15,7 +15,7 @@ use winreg::{
 
 use crate::{
     backend::{RegValue, RegistryBackend, SetValueError},
-    policy::{BlockedHwId, default_policy},
+    policy::{BlockedHwId, default_policy, legacy_retroactive_pair},
 };
 
 /// Префикс `HKLM\`: пути allowlist-а живут только под `HKLM\`
@@ -34,13 +34,18 @@ pub struct WindowsRegistryBackend {
 impl WindowsRegistryBackend {
     /// Строит бэкенд из политики: allowlist — ровно те `(key, name)`,
     /// что [`default_policy`] решила для данного `deny_device_ids`.
+    /// w6/LOW-2: для пустого `--deny` добавлена легаси-пара
+    /// `DenyDeviceIDsRetroactive` - старая политика писала её без
+    /// условия, и откат легаси-журнала обязан её уметь убирать.
     pub fn new(deny_device_ids: &[String]) -> Result<Self, BlockedHwId> {
-        Ok(Self {
-            allow: default_policy(deny_device_ids)?
-                .into_iter()
-                .map(|v| (v.key, v.name))
-                .collect(),
-        })
+        let mut allow: HashSet<(String, String)> = default_policy(deny_device_ids)?
+            .into_iter()
+            .map(|v| (v.key, v.name))
+            .collect();
+        if deny_device_ids.is_empty() {
+            allow.insert(legacy_retroactive_pair());
+        }
+        Ok(Self { allow })
     }
 
     /// Сверяет `(key, name)` с allowlist. Отказ — до обращения к
@@ -77,10 +82,12 @@ fn os_error(key: &str, name: &str, err: &io::Error) -> SetValueError {
 
 /// Отращивает префикс `HKLM\` у пути политики; всё остальное —
 /// отказ, потому что политика решает только `HKLM\…` пути.
-fn policy_subpath(key: &str) -> Result<&str, SetValueError> {
+/// w6/LOW-6: `name` входит в ошибку - `Display` не печатает
+/// «ключ\» с пустым именем.
+fn policy_subpath<'a>(key: &'a str, name: &'a str) -> Result<&'a str, SetValueError> {
     key.strip_prefix(HKLM_PREFIX).ok_or_else(|| SetValueError {
         key: key.to_owned(),
-        name: String::new(),
+        name: name.to_owned(),
         reason: "политика решает только HKLM\\-пути".to_owned(),
     })
 }
@@ -99,7 +106,7 @@ fn remove_result(result: io::Result<()>) -> io::Result<()> {
 impl RegistryBackend for WindowsRegistryBackend {
     fn get(&mut self, key: &str, name: &str) -> Result<Option<RegValue>, SetValueError> {
         self.check(key, name)?;
-        let subpath = policy_subpath(key)?;
+        let subpath = policy_subpath(key, name)?;
         let sub = RegKey::predef(HKEY_LOCAL_MACHINE)
             .open_subkey_with_flags(subpath, KEY_READ | KEY_WOW64_64KEY);
         let sub = match sub {
@@ -117,7 +124,7 @@ impl RegistryBackend for WindowsRegistryBackend {
 
     fn set(&mut self, key: &str, name: &str, value: RegValue) -> Result<(), SetValueError> {
         self.check(key, name)?;
-        let subpath = policy_subpath(key)?;
+        let subpath = policy_subpath(key, name)?;
         // `create_subkey` создаёт и промежуточные подразделы
         // (семантика `RegCreateKeyEx`), открывая на запись.
         let (sub, _) = RegKey::predef(HKEY_LOCAL_MACHINE)
@@ -129,7 +136,7 @@ impl RegistryBackend for WindowsRegistryBackend {
 
     fn remove(&mut self, key: &str, name: &str) -> Result<(), SetValueError> {
         self.check(key, name)?;
-        let subpath = policy_subpath(key)?;
+        let subpath = policy_subpath(key, name)?;
         // Не было - уже «нет»: идемпотентный откат §9; классовый
         // маршрут - в `remove_result` (тестируется без реестра).
         let opened = RegKey::predef(HKEY_LOCAL_MACHINE)
@@ -245,5 +252,14 @@ mod tests {
             .expect_err("путь не в allowlist");
         assert!(err.key.contains("Run"));
         assert!(err.reason.contains("allowlist"));
+    }
+
+    /// w6/LOW-6: ошибка `policy_subpath` несёт имя значения -
+    /// `Display` не печатает «ключ\» с пустым именем.
+    #[test]
+    fn policy_subpath_error_carries_name() {
+        let err = policy_subpath(r"HKCU\Software\Gearport", "x").expect_err("чужой корень");
+        assert_eq!(err.name, "x");
+        assert!(err.key.contains("HKCU"));
     }
 }

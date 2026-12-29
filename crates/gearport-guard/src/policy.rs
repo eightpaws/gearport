@@ -20,14 +20,27 @@ pub struct PolicyValue {
     pub dword: u32,
 }
 
+/// w6/LOW-2 (миграция): путь+имя легаси-ретроактивности. Старый
+/// `apply` писал `DenyDeviceIDsRetroactive=1` даже при пустом
+/// `--deny`; такие журналы должны оставаться загружаемыми и
+/// откатываемыми, поэтому пара живёт отдельным решением.
+#[must_use]
+pub fn legacy_retroactive_pair() -> (String, String) {
+    (
+        r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions".into(),
+        "DenyDeviceIDsRetroactive".into(),
+    )
+}
+
 /// Целевая политика (§3-§5 спеки): закрытие трёх каналов автоустановки
 /// софта производителя в машинном контексте (`HKLM`, под админ-
-/// учёткой MSI). Значения — данные, не решение потребителя.
+/// учёткой MSI). Значения - данные, не решение потребителя.
 pub fn default_policy(deny_device_ids: &[String]) -> Result<Vec<PolicyValue>, BlockedHwId> {
     // §5 п.1-2: HWID Logitech (железо, не софт) в `DenyDeviceIDs`
-    // запрещены — иначе ломается инбоксовый драйвер.
+    // запрещены - иначе ломается инбоксовый драйвер.
     blocked_ids(deny_device_ids)?;
 
+    let (restrictions, retroactive) = legacy_retroactive_pair();
     let mut values = vec![
         // §3: WU не тянет драйверы; поиск драйверов без WU.
         PolicyValue {
@@ -41,25 +54,27 @@ pub fn default_policy(deny_device_ids: &[String]) -> Result<Vec<PolicyValue>, Bl
             name: "PreventDeviceMetadataFromNetwork".into(),
             dword: 1,
         },
-        // §5: точечный стоп-кран установки по HWID + ретроактивность.
-        PolicyValue {
-            key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions".into(),
-            name: "DenyDeviceIDsRetroactive".into(),
-            dword: 1,
-        },
     ];
-    // §5: `DenyDeviceIDs = 1` включает механизм, а каждый запрещённый HWID
-    // кладётся отдельным значением в подраздел `DenyDeviceIDs`.
+    // §5: ретроактивность и точечный стоп-кран по HWID - только
+    // вместе с `DenyDeviceIDs` (w6/LOW-2): пустой `--deny` не
+    // пишет ретроактивность.
     if !deny_device_ids.is_empty() {
         values.push(PolicyValue {
-            key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions".into(),
+            key: restrictions.clone(),
+            name: retroactive,
+            dword: 1,
+        });
+        // §5: `DenyDeviceIDs = 1` включает механизм, а каждый
+        // запрещённый HWID кладётся отдельным значением в
+        // подраздел `DenyDeviceIDs`.
+        values.push(PolicyValue {
+            key: restrictions.clone(),
             name: "DenyDeviceIDs".into(),
             dword: 1,
         });
         for id in deny_device_ids {
             values.push(PolicyValue {
-                key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions\DenyDeviceIDs"
-                    .into(),
+                key: format!("{restrictions}\\DenyDeviceIDs"),
                 name: id.clone(),
                 dword: 1,
             });
@@ -78,12 +93,20 @@ pub struct BlockedHwId {
 
 /// Проверяет список `DenyDeviceIDs`: ни один ID не принадлежит
 /// `LOGITECH_VENDOR_ID` (единый источник `device-registry`, §8; дубль
-/// `0x046d` в крейте не создаётся).
+/// `0x046d` в крейте не создаётся) и ни один не пуст (w6-1).
 pub fn blocked_ids(ids: &[String]) -> Result<(), BlockedHwId> {
     for id in ids {
+        // w6-1: пустой HWID (в том числе из одних пробелов) - отказ:
+        // в `DenyDeviceIDs` не может быть значения с пустым именем.
+        if id.trim().is_empty() {
+            return Err(BlockedHwId { hwid: id.clone() });
+        }
         let upper = id.to_ascii_uppercase();
-        // Ищем `VID_046D` в любом контексте (USB\, HDA\\, …).
-        if upper.contains(&format!("VID_{LOGITECH_VENDOR_ID:04X}")) {
+        // Ищем токен вендора Logitech в любом контексте: и USB-форму
+        // `VID_046D`, и HDAUDIO-форму `VEN_046D` (w6/LOW-3).
+        if upper.contains(&format!("VID_{LOGITECH_VENDOR_ID:04X}"))
+            || upper.contains(&format!("VEN_{LOGITECH_VENDOR_ID:04X}"))
+        {
             return Err(BlockedHwId { hwid: id.clone() });
         }
     }
@@ -175,5 +198,33 @@ mod tests {
     fn default_policy_rejects_logitech_hwid() {
         let deny = vec!["USB\\VID_046D&PID_C53B".to_string()];
         let _ = default_policy(&deny).expect_err("Logitech HWID rejected");
+    }
+
+    /// w6-1: пустой и состоящий из пробелов HWID — отказ: иначе
+    /// в `DenyDeviceIDs` попадает значение с пустым именем.
+    #[test]
+    fn empty_and_blank_hwids_are_rejected() {
+        assert!(blocked_ids(&[String::new()]).is_err(), "пустой HWID");
+        assert!(blocked_ids(&[" ".to_string()]).is_err(), "пробелы");
+        let _ = default_policy(&[String::new()]).expect_err("пустой HWID");
+    }
+
+    /// LOW-3: `VEN_046D` (HDAUDIO) - тот же вендор, что `VID_046D`:
+    /// обе формы отклоняются.
+    #[test]
+    fn hdaudio_ven_046d_is_rejected() {
+        let ids = vec!["HDAUDIO\\FUNC_01&VEN_046D&DEV_10ED".to_string()];
+        assert!(blocked_ids(&ids).is_err(), "HDAUDIO/VEN-форма");
+    }
+
+    /// LOW-2: с пустым `--deny` `DenyDeviceIDsRetroactive` не
+    /// пишется - гейт как у `DenyDeviceIDs`.
+    #[test]
+    fn retroactive_written_only_with_deny() {
+        let policy = default_policy(&[]).expect("пустой `--deny`");
+        assert!(
+            !policy.iter().any(|v| v.name == "DenyDeviceIDsRetroactive"),
+            "пустой `--deny` - без ретроактивности"
+        );
     }
 }
