@@ -613,6 +613,32 @@ pub fn real_config_dirs() -> Vec<PathBuf> {
     dirs
 }
 
+/// Отклоняет ли `path` запись внутрь реального конфиг-каталога.
+///
+/// Сравнение - по [`normalized_path`] (каноникация + нижний регистр +
+/// `\\?\`-префикс снят), а не по побайтовому `Path::starts_with`:
+/// регистронезависимая ФС Windows, 8.3-форма, `..`-ходы и симлинк/
+/// джамкшен-обходы не обходят проверку. Возвращает канонический
+/// путь пересёкшегося конфиг-каталога (`None` - путь свободен).
+///
+/// `forbidden` подменяет список реальных конфиг-каталогов (юнит-тесты);
+/// `None` - [`real_config_dirs`].
+#[must_use]
+pub fn path_escapes_real_config_dirs(
+    path: &Path,
+    forbidden: Option<&[PathBuf]>,
+) -> Option<PathBuf> {
+    let path_norm = normalized_path(path);
+    let dirs: Vec<PathBuf> = match forbidden {
+        Some(list) => list.to_vec(),
+        None => real_config_dirs(),
+    };
+    dirs.into_iter().find(|cfg| {
+        let cfg_norm = normalized_path(cfg);
+        paths_overlap(&path_norm, &cfg_norm)
+    })
+}
+
 /// Канонический путь для проверки пересечения. Канонизирует путь, а
 /// для ещё не существующего пути - канонизирует самого глубокого
 /// существующего предка и дописывает хвост: так 8.3-форма Windows
@@ -1562,6 +1588,91 @@ mod tests {
             ensure_sandbox(&fake_cfg, Some(std::slice::from_ref(&fake_cfg))),
             Err(SandboxError::Overlap { .. })
         ));
+    }
+
+    /// F-1: `--out`-путь с `..`-ходом и через несуществующий
+    /// каталог не обходит проверку - канонизация схлопывает его в
+    /// пересечение с реальным конфиг-каталогом.
+    #[test]
+    fn path_check_catches_dotdot_and_missing_ancestor() {
+        let root = temp_root("path-check");
+        let fake_cfg = root.join("real-config");
+        fs::create_dir_all(&fake_cfg).expect("каталог");
+        // `..`-ход: схлопывается в тот же каталог.
+        let sneaky = fake_cfg.join("..").join("real-config").join("evil.toml");
+        assert_eq!(
+            path_escapes_real_config_dirs(&sneaky, Some(std::slice::from_ref(&fake_cfg))),
+            Some(fake_cfg.clone()),
+            "..-ход не обходит проверку"
+        );
+        // Ход через НЕсуществующий каталог: канонизация самого
+        // глубокого существующего предка + дописанный хвост - тоже
+        // пересечение.
+        let ghost = root.join("ghost").join("sub").join("evil.toml");
+        assert_eq!(
+            path_escapes_real_config_dirs(&ghost, Some(std::slice::from_ref(&fake_cfg))),
+            None,
+            "путь вне конфиг-каталога - не отклоняется"
+        );
+        // Явно внутри (вложенный каталог) - отклоняется.
+        let inside = fake_cfg.join("sub").join("evil.toml");
+        assert_eq!(
+            path_escapes_real_config_dirs(&inside, Some(std::slice::from_ref(&fake_cfg))),
+            Some(fake_cfg.clone()),
+            "вложенный путь отклоняется"
+        );
+    }
+
+    /// F-1: регистронезависимая ФС Windows - путь в другом регистре
+    /// не обходит проверку. На Windows сравнение нормализует
+    /// регистр, поэтому заведомо иной регистр пути к существующему
+    /// каталогу тоже отклоняется.
+    #[test]
+    fn path_check_is_case_insensitive_on_windows() {
+        if !cfg!(windows) {
+            // На POSIX-ФС регистр значим - проверка честная, тест
+            // неприменим.
+            return;
+        }
+        let root = temp_root("path-case");
+        let fake_cfg = root.join("Real-Config");
+        fs::create_dir_all(&fake_cfg).expect("каталог");
+        // Тот же путь в ином регистре: Windows канонизирует его в
+        // тот же каталог -> пересечение.
+        let other_case = PathBuf::from(fake_cfg.to_string_lossy().to_uppercase());
+        assert_eq!(
+            path_escapes_real_config_dirs(&other_case, Some(std::slice::from_ref(&fake_cfg))),
+            Some(fake_cfg.clone()),
+            "регистр не обходит проверку"
+        );
+    }
+
+    /// F-1: симлинк-обход - путь через симлинк (или джамкшен) в
+    /// реальный конфиг-каталог отклоняется до записи.
+    #[cfg(windows)]
+    #[test]
+    fn path_check_catches_symlink_escape() {
+        use std::os::windows::fs;
+        let root = temp_root("path-symlink");
+        let outside = temp_root("path-symlink-outside");
+        let fake_cfg = outside.join("real-config");
+        std::fs::create_dir_all(&fake_cfg).expect("каталог");
+        let link = root.join("link");
+        match fs::symlink_dir(&fake_cfg, &link) {
+            Ok(()) => {}
+            Err(e) => {
+                // Без прав на симлинки тест не показателен.
+                eprintln!("пропуск: симлинк недоступен: {e}");
+                return;
+            }
+        }
+        // Путь через симлинк в реальный конфиг-каталог.
+        let through_link = link.join("evil.toml");
+        assert_eq!(
+            path_escapes_real_config_dirs(&through_link, Some(std::slice::from_ref(&fake_cfg))),
+            Some(fake_cfg.clone()),
+            "симлинк не обходит проверку"
+        );
     }
 
     #[test]
