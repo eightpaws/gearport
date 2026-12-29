@@ -62,15 +62,19 @@ pub fn decode_gkey_mapping(payload: &[u8]) -> Result<Vec<GKeyMapping>, LegacyErr
         .chunks(MAPPING_ENTRY_LEN)
         .enumerate()
         .map(|(index, chunk)| {
-            let key = u8::try_from(index).map_err(|_| LegacyError::BadLength {
-                expected: GKEY_COUNT * MAPPING_ENTRY_LEN,
-                got: payload.len(),
-            })?;
+            // `index + 1` must stay within `u8`: at index 255 the key
+            // would wrap to 0 (release) or panic (debug). An entry that
+            // cannot be numbered is a malformed payload, so report
+            // `BadLength` rather than silently wrapping.
+            let key = u8::try_from(index)
+                .ok()
+                .and_then(|k| k.checked_add(1))
+                .ok_or(LegacyError::BadLength {
+                    expected: GKEY_COUNT * MAPPING_ENTRY_LEN,
+                    got: payload.len(),
+                })?;
             let usage = u16::from_le_bytes([chunk[0], chunk[1]]);
-            Ok(GKeyMapping {
-                key: key + 1,
-                usage,
-            })
+            Ok(GKeyMapping { key, usage })
         })
         .collect()
 }
@@ -213,6 +217,52 @@ mod tests {
         for (entry, usage) in table.iter().zip(&usages) {
             assert_eq!(entry.usage(), *usage);
         }
+    }
+
+    #[test]
+    fn rejects_at_index_255_instead_of_overflowing_the_key() {
+        // 256 two-byte entries: the last one would need key = 255 + 1 =
+        // 256, which does not fit in u8. The decoder must report
+        // BadLength, never panic (debug) or wrap to key = 0 (release).
+        // 256 entries: 512 bytes of a valid-looking payload.
+        let payload = [0x3a, 0x00].repeat(256);
+        assert_eq!(payload.len(), 256 * MAPPING_ENTRY_LEN);
+        let err = decode_gkey_mapping(&payload).expect_err("256 entries must fail");
+        assert_eq!(
+            err,
+            LegacyError::BadLength {
+                expected: GKEY_COUNT * MAPPING_ENTRY_LEN,
+                got: 512
+            }
+        );
+    }
+
+    #[test]
+    fn accepts_index_254_with_key_255() {
+        // Boundary: the largest index whose key still fits u8 is 254
+        // (key 255). The decoder accepts it; the writer rejects tables
+        // larger than GKEY_COUNT.
+        let mut payload = vec![0x3a, 0x00];
+        payload.resize(255 * MAPPING_ENTRY_LEN, 0);
+        let mapping = decode_gkey_mapping(&payload).expect("255 entries decode");
+        assert_eq!(mapping.len(), 255);
+        assert_eq!(mapping[254].key(), 255);
+        assert_eq!(mapping[254].usage(), 0x0000);
+    }
+
+    #[test]
+    fn remap_table_from_usages_rejects_more_than_255_usages() {
+        // 256 usages build a 512-byte payload whose last entry would
+        // overflow the key; the error must surface, not panic.
+        let usages = [0x003au16; 256];
+        let err = remap_table_from_usages(&usages).expect_err("256 usages must fail");
+        assert_eq!(
+            err,
+            LegacyError::BadLength {
+                expected: GKEY_COUNT * MAPPING_ENTRY_LEN,
+                got: 512
+            }
+        );
     }
 
     #[test]
