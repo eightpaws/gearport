@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "specimen": "litra-keypad-0.3",
-  "note": "Skeleton fixture for the 0.3 Litra/Keypad detect sweep. Identity, category, and name come from openlogi-device-registry (litra.rs, keypad.rs): the category skeleton (openlogi-device-registry::category) is a lookup into those tables, never a parallel table. No frame or payload facts are recorded here: the Litra 0x1990 read/write path and the keypad's LCD vendor channel are owned, hardware-verified elsewhere (docs/DECISIONS.md 2026-10; crates/openlogi-device/src/keypad_vendor.rs). The skeleton adds a category and a name only; it never adds a write path, and an unconfirmed identity must never grow one. The console entry is an explicit no-data stub: the HID++ 0x0005 vocabulary names a ProgrammableController type that no product in this repository reports, and Logitech ships no Stream-Deck-class console here.",
+  "note": "Skeleton fixture for the 0.3 Litra/Keypad detect sweep. Identity, category, and name come from openlogi-device-registry (litra.rs, keypad.rs): the category skeleton (openlogi-device-registry::category) is a lookup into those tables, never a parallel table. The control field records the read/control verdict the confirmed protocol gives (openlogi-device-registry::category::Control): \"illumination\" is Litra's confirmed HID++ 0x1990 read+write, \"dry-run\" is a confirmed identity with no HID++ read/write path - the keypad's grid and LCD live on the vendor report channel (input 0x13, output 0x14), not on a HID++ feature. No frame or payload facts are recorded here: the Litra 0x1990 read/write path and the keypad's LCD vendor channel are owned, hardware-verified elsewhere (docs/DECISIONS.md 2026-10; crates/openlogi-device/src/keypad_vendor.rs). The skeleton adds a category, a name, and a verdict only; it never adds a write path, and an unconfirmed identity must never grow one. The console entry is an explicit no-data stub: the HID++ 0x0005 vocabulary names a ProgrammableController type that no product in this repository reports, and Logitech ships no Stream-Deck-class console here.",
   "sources": [
     "crates/openlogi-device-registry/src/category.rs",
     "crates/openlogi-device-registry/src/litra.rs",
@@ -13,6 +13,7 @@
       "id": "litra-glow",
       "name": "Litra Glow",
       "category": "light",
+      "control": "illumination",
       "evidence": "confirmed-registry",
       "identity": {
         "vendor_id": 1133,
@@ -26,6 +27,7 @@
       "id": "litra-beam",
       "name": "Litra Beam",
       "category": "light",
+      "control": "illumination",
       "evidence": "confirmed-registry",
       "identity": {
         "vendor_id": 1133,
@@ -39,6 +41,7 @@
       "id": "mx-creative-keypad",
       "name": "MX Creative Keypad",
       "category": "keypad",
+      "control": "dry-run",
       "evidence": "confirmed-registry",
       "identity": {
         "vendor_id": 1133,
@@ -50,9 +53,10 @@
       "id": "programmable-controller-console",
       "name": "Stream-Deck-class console",
       "category": null,
+      "control": null,
       "evidence": "no-data",
       "identity": null,
-      "note": "[hypothesis] the HID++ 0x0005 vocabulary names a ProgrammableController (17) type the skeleton must not interpret: no product in this repository reports it, Logitech ships no Stream-Deck-class family here, and the mapping stays Unknown until a capture proves an identity. No category, no name, no write path."
+      "note": "[hypothesis] the HID++ 0x0005 vocabulary names a ProgrammableController (17) type the skeleton must not interpret: no product in this repository reports it, Logitech ships no Stream-Deck-class family here, and the mapping stays Unknown until a capture proves an identity. No category, no name, no control verdict, no write path."
     }
   ]
 }
