@@ -527,14 +527,16 @@ async fn run(args: SlotsArgs) -> Result<()> {
 
     if args.json {
         let mut stdout = std::io::stdout().lock();
-        serde_json::to_writer_pretty(
-            &mut stdout,
-            &slots_json(&receivers, &problems, policy)?,
-        )?;
+        serde_json::to_writer_pretty(&mut stdout, &slots_json(&receivers, &problems, policy)?)?;
         writeln!(stdout)?;
     } else {
         for problem in &problems {
-            eprintln!("{} ({}): {}", problem.name, hex_id(problem.product_id), problem.hint());
+            eprintln!(
+                "{} ({}): {}",
+                problem.name,
+                hex_id(problem.product_id),
+                problem.hint()
+            );
         }
         if receivers.is_empty() {
             if problems.is_empty() {
@@ -1251,8 +1253,14 @@ mod tests {
         assert_eq!(problems[0].product_id, 0xc548);
         assert_eq!(problems[0].kind, ProblemKind::Busy);
         assert!(problems[0].hint().contains("Logi G HUB"));
-        assert_eq!(skip_open_failure::<u32>(&node, Ok(None), &mut problems), None);
-        assert_eq!(skip_open_failure(&node, Ok(Some(7)), &mut problems), Some(7));
+        assert_eq!(
+            skip_open_failure::<u32>(&node, Ok(None), &mut problems),
+            None
+        );
+        assert_eq!(
+            skip_open_failure(&node, Ok(Some(7)), &mut problems),
+            Some(7)
+        );
     }
 
     /// The document-wide hint: empty for no problems, each distinct kind's
@@ -1303,10 +1311,12 @@ mod tests {
         assert_eq!(document["count"], 0);
         assert_eq!(document["problems"].as_array().unwrap().len(), 1);
         assert_eq!(document["problems"][0]["kind"], "busy");
-        assert!(document["problems"][0]["hint"]
-            .as_str()
-            .unwrap()
-            .contains("Logi G HUB"));
+        assert!(
+            document["problems"][0]["hint"]
+                .as_str()
+                .unwrap()
+                .contains("Logi G HUB")
+        );
         assert!(document["hint"].as_str().unwrap().contains("Logi G HUB"));
         // The readable-receiver path keeps its worked document: one
         // receiver, an empty problems list, and no document hint.
