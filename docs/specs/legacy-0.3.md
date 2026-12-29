@@ -5,7 +5,11 @@
 `hypothesis`-строки в фикстуре, сверка фикстура-код в QA-стенде;
 волна 39: `detect()` - запрос к `LegacyDevice::ALL`/`identity()` вместо
 жёсткого G600-ветвления, матричные тесты detect/decode/refuse в
-`gearport-legacy` и QA-стенде `legacy_matrix.rs`)**, дата
+`gearport-legacy` и QA-стенде `legacy_matrix.rs`;
+волна 40: типизированное досье доказательств
+`LegacyDevice::evidence()` - `facts`/`hypothesis`/`requires` на каждый
+из пяти устройств, `evidence_facts` в фикстуре и кросс-стенд
+`fixture_evidence.rs`)**, дата
 29.12.2026. Каркас создан в ветке `wave36/w7`, worktree
 `D:\work\gearport-wt\w7`; парсеры добавлены в ветке `wave37/w5`,
 worktree `D:\work\gearport-wt\w5` (отчёт:
@@ -14,7 +18,8 @@ worktree `D:\work\gearport-wt\w5` (отчёт:
 `fixtures/raw-hid/legacy-0.3/records.json`; тесты:
 `crates/gearport-qa/tests/legacy_skeleton.rs`,
 `crates/gearport-qa/tests/legacy_matrix.rs`,
-`crates/gearport-legacy/tests/fixture_parsers.rs` + `#[cfg(test)]` в
+`crates/gearport-legacy/tests/fixture_parsers.rs`,
+`crates/gearport-legacy/tests/fixture_evidence.rs` + `#[cfg(test)]` в
 `legacy/`.
 
 Правило волны: **данных протокола нет - не выдумываем байты**. Всё,
@@ -26,8 +31,8 @@ worktree `D:\work\gearport-wt\w5` (отчёт:
 | Устройство | Идентичность | Репорты | источник |
 |---|---|---|---|
 | G600 (046d:c24a) | `matches_g600(vendor, pid=0xc24a, usage_page=0xff80, usage_id=0x0080)` | `0xf0` (активный профиль + слот DPI), `0xf3`–`0xf5` (три onboard-профиля по 154 байта) | `openlogi-device-registry/src/g600.rs` (перевод libratbag `driver-logitech-g600.c`) |
-| G602 (комплект) | только ресивер `046d:c537` (Nano, Unifying) | нет | `openlogi-device-registry/src/receiver.rs` |
-| G700/G700n | нет записи | нет | `docs/specs/legacy-devices.md` §2.1: «[гипотеза] требовал бы отдельный зонд» |
+| G602 (комплект) | только ресивер `046d:c537` (Nano, Unifying) + wpid `0x402c`, отказывающий на `getSensorDpiList` (`InvalidArgument`) - наблюдение, не идентичность коллекции | нет | `openlogi-device-registry/src/receiver.rs`, `openlogi-device/src/write/dpi.rs` |
+| G700/G700n | нет записи | нет | `docs/specs/legacy-devices.md` §2.1: «[гипотеза] требовал бы отдельный зонд»; наблюдение: G700-серия отвечает на HID++ 2.0 protocol ping (sub id `0x00`) ошибкой HID++ 1.0 `invalid-sub-id` - `openlogi-device/src/inventory/tests/cache.rs` |
 | G110, G500 | нет записи | нет | не упоминаются нигде, кроме этого каркаса |
 
 Единственный источник ID в репозитории - `openlogi-device-registry`
@@ -105,3 +110,30 @@ worktree `D:\work\gearport-wt\w5` (отчёт:
   `g710_replay`/`fixture_manifests` не меняются.
 - G600-реестровые константы не дублируются: `legacy.rs` импортирует их
   из `openlogi-device-registry`.
+
+## 6. Досье доказательств (волна 40)
+
+`LegacyDevice::evidence()` возвращает `DeviceEvidence` - типизированное
+досье на каждое из пяти устройств:
+
+- `facts` - наблюдения с указанием файла-источника (`EvidenceFact {
+  statement, source }`). Факт - описание наблюдения, а не подтверждение:
+  он ничего не декодирует. `G110`/`G500` - пустой список (в репозитории
+  нечего наблюдать); `G602` - ресивер `046d:c537` + wpid `0x402c`,
+  отказывающий на `getSensorDpiList`; `G700` - наблюдение HID++ 1.0
+  (ответ на protocol ping); `G600` - реестровая идентичность и
+  документированные report id.
+- `hypothesis` - та же `[hypothesis]`-строка, что и раньше
+  (`LegacyDevice::hypothesis()`), дублируется в досье для полноты.
+- `requires` - что нужно, чтобы устройство переехало из «нет данных» в
+  «подтверждено» (захват/зонд/запись в реестр).
+- `confirmed` - **только** зеркало `LegacyDevice::confirmed()` (единственный
+  G600). Досье никогда не повышает статус: `parse_frame` по-прежнему
+  отказывает `UnconfirmedDevice` всем не-G600.
+
+Досье закреплено тестами: `fixture_evidence.rs` (кросс-сверка фикстура ↔
+`evidence()` по каждому устройству, проверка существования источников и
+отсутствие повышения статуса), `#[cfg(test)]` в `legacy/mod.rs` (соответствие
+вердикта, пустота G110/G500, источники G602/G700). Фикстура
+`records.json` обзавелась полем `evidence_facts` - наблюдения с путями
+источников, но ни одного нового байта протокола.
