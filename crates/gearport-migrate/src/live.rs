@@ -4,7 +4,7 @@
 //! файл перед перезаписью копируется в `.gearport/backups/` с меткой
 //! времени в имени (`<n>-<файл>.<YYYYMMDDTHHMMSS>.bak`).
 //!
-//!奶奶 - флаг `--confirm`: без него [`apply_live`] отказывает
+//! Отказ по умолчанию - флаг `--confirm`: без него [`apply_live`] отказывает
 //! ([`LiveError::Refused`]) и не создаёт ни каталога, ни файлов. Под
 //! `--confirm` каждый целевой файл:
 //!
@@ -20,8 +20,14 @@
 //! rollback`] по `.gearport/manifest.json`, поэтому живой путь не
 //! дублирует правило отката.
 //!
+//! Идемпотентность (§0.4): повторный вызов с тем же планом
+//! (`status == "applied"`, тот же `plan_sha256`) рапортует
+//! «уже применён» по состоянию `.gearport/apply-state.json` и НЕ
+//! сверяет содержимое на диске; для сверки - `verify`.
+//!
 //! Коды выхода - контракт `docs/specs/migrate-contract.md` §7: 2 -
-//! отказ (нет `--confirm`), 4 - план истёк, 5 - частичная запись, 6 -
+//! отказ (нет `--confirm`, пересечение с реальными конфиг-
+//! каталогами), 4 - план истёк, 5 - частичная запись, 6 -
 //! откат по несовпавшему бэкапу.
 
 use std::{
@@ -109,12 +115,30 @@ impl Default for LiveOptions {
 /// (форма - [`crate::rollback_manifest`], откат -
 /// [`crate::rollback_manifest::rollback`]).
 ///
+/// Каталог применения не должен пересекаться с реальными
+/// конфиг-каталогами (G HUB/LGS, `.config/gearport`): пересечение -
+/// [`SandboxError::Overlap`] до записи (тот же контроль, что у
+/// [`sandbox::ensure_sandbox`]).
+///
 /// Источники не читает. Идемпотентен: повторный вызов с тем же планом
-/// (тот же `plan_sha256`, `status == "applied"`) не трогает файлы.
+/// (тот же `plan_sha256`, `status == "applied"`) не трогает файлы и
+/// НЕ перепроверяет их содержимое на диске; для Сверки - `verify`.
 pub fn apply_live(
     plan_file: &Path,
     dir: &Path,
     options: &LiveOptions,
+) -> Result<ApplyReport, LiveError> {
+    apply_live_inner(plan_file, dir, options, None)
+}
+
+/// Тело [`apply_live`]; `forbidden` подменяет список реальных
+/// конфиг-каталогов для [`sandbox::ensure_sandbox`] (юнит-тесты),
+/// `None` - [`sandbox::real_config_dirs`].
+fn apply_live_inner(
+    plan_file: &Path,
+    dir: &Path,
+    options: &LiveOptions,
+    forbidden: Option<&[PathBuf]>,
 ) -> Result<ApplyReport, LiveError> {
     if !options.confirm {
         return Err(LiveError::Refused);
@@ -136,11 +160,13 @@ pub fn apply_live(
         sandbox::check_plan_age(built_at, options.max_age_hours)?;
     }
 
-    // Каталог применения: создаётся только ПОСЛЕ отказа без `--confirm`
-    // и валидации плана - отказ обязан быть без побочных эффектов.
-    if !dir.is_dir() {
-        fs::create_dir_all(dir)?;
-    }
+    // Каталог применения: пересечение с реальными конфиг-каталогами
+    // (G HUB/LGS, `.config/gearport`) отклоняется до записи
+    // ([`SandboxError::Overlap`], код 2) - тот же контроль, что у
+    // [`sandbox::ensure_sandbox`]; каталог создаётся только ПОСЛЕ
+    // отказа без `--confirm` и валидации плана - отказ обязан быть
+    // без побочных эффектов.
+    sandbox::ensure_sandbox(dir, forbidden)?;
 
     // Идемпотентность (§0.4): повторное применение того же плана не
     // меняет файлы и состояние; переписывание затирало бы базовый
@@ -277,9 +303,18 @@ fn write_live_items(
     let mut state_items: BTreeMap<String, sandbox::StateItem> = BTreeMap::new();
     for (n, item) in items.iter().enumerate() {
         let index = n + 1;
+        // Бэкап и `was_absent` живут вне замыкания записи: если
+        // запись прошла, а верификация упала после неё,
+        // состояние и журнал обязаны нести путь бэкапа,
+        // иначе откат не восстановит прежний файл
+        // (находка wave33 HIGH-2).
+        let mut backup: Option<PathBuf> = None;
+        let mut was_absent: Option<bool> = None;
         let result = (|| -> Result<(), sandbox::SandboxError> {
             let target = sandbox::resolve_target(dir, &item.target_path)?;
-            let (backup, was_absent) = backup_live_target(&target, bdir, index, stamp)?;
+            let (b, wa) = backup_live_target(&target, bdir, index, stamp)?;
+            backup = b;
+            was_absent = Some(wa);
             let content = sandbox::item_content(item, plan_sha);
             let content_sha = sandbox::sha256_bytes(&content);
             if target.is_file() && sandbox::sha256_file(&target)? == content_sha {
@@ -293,7 +328,7 @@ fn write_live_items(
                         status: "skipped".to_owned(),
                         target: item.target_path.clone(),
                         sha256: content_sha,
-                        was_absent: Some(was_absent),
+                        was_absent,
                         backup: None,
                         backup_sha256: None,
                     },
@@ -338,8 +373,8 @@ fn write_live_items(
                     status: "written".to_owned(),
                     target: item.target_path.clone(),
                     sha256: content_sha,
-                    was_absent: Some(was_absent),
-                    backup,
+                    was_absent,
+                    backup: backup.clone(),
                     backup_sha256: backup_sha,
                 },
             );
@@ -350,15 +385,20 @@ fn write_live_items(
                 id: item.id.clone(),
                 reason: e.to_string(),
             });
+            // HIGH-2 (wave33): цель могла быть записана, а упавшая
+            // верификация не должна скрывать бэкап - откат
+            // восстанавливает `failed`-цели с бэкапом.
+            let backup_sha256 =
+                backup.as_ref().and_then(|b| sandbox::sha256_file(b).ok());
             state_items.insert(
                 item.id.clone(),
                 sandbox::StateItem {
                     status: "failed".to_owned(),
                     target: item.target_path.clone(),
                     sha256: item.sha256.clone(),
-                    was_absent: None,
-                    backup: None,
-                    backup_sha256: None,
+                    was_absent,
+                    backup,
+                    backup_sha256,
                 },
             );
         }
@@ -388,13 +428,35 @@ fn backup_live_target(
             |s| s.to_string_lossy().into_owned(),
         );
     fs::create_dir_all(bdir)?;
+    // MEDIUM-1 (wave33): метка - секунды; два применения в одну
+    // секунду не обязаны затирать первый бэкап: при коллизии
+    // имени добавляется счётчик.
+    let base = format!("{n}-{name}.{stamp}");
     if target.is_file() {
-        let dst = bdir.join(format!("{n}-{name}.{stamp}.bak"));
+        let dst = unique_backup_path(bdir, &base, "bak");
         fs::copy(target, &dst)?;
         Ok((Some(dst), false))
     } else {
-        fs::write(bdir.join(format!("{n}-{name}.{stamp}.absent")), [])?;
+        let dst = unique_backup_path(bdir, &base, "absent");
+        fs::write(dst, [])?;
         Ok((None, true))
+    }
+}
+
+/// Свободный путь `<base>.<ext>` в `bdir`: при коллизии -
+/// `<base>-2.<ext>`, `<base>-3.<ext>` и так далее.
+fn unique_backup_path(bdir: &Path, base: &str, ext: &str) -> PathBuf {
+    let first = bdir.join(format!("{base}.{ext}"));
+    if !first.exists() {
+        return first;
+    }
+    let mut counter = 2usize;
+    loop {
+        let candidate = bdir.join(format!("{base}-{counter}.{ext}"));
+        if !candidate.exists() {
+            return candidate;
+        }
+        counter += 1;
     }
 }
 
@@ -558,5 +620,45 @@ mod tests {
             msg.contains("состояние") || msg.contains("журнал") || !msg.is_empty(),
             "отказ обязан прозвучать: {msg}"
         );
+    }
+
+    /// HIGH-1 (wave33): `--dir` внутри реального конфиг-каталога -
+    /// `SandboxError::Overlap` до записи; каталог не создаётся.
+    #[test]
+    fn live_rejects_real_config_dir_before_writes() {
+        let (plan_file, root, _r) = demo_paths("overlap");
+        write_demo_plan(&plan_file);
+        let fake_config = root.join("real-config");
+        let inner = fake_config.join("gearport");
+        let err = apply_live_inner(
+            &plan_file,
+            &inner,
+            &confirmed(),
+            Some(std::slice::from_ref(&fake_config)),
+        )
+        .expect_err("пересечение - отказ");
+        assert!(
+            matches!(err, LiveError::Sandbox(SandboxError::Overlap { .. })),
+            "ожидался Overlap: {err:?}"
+        );
+        assert_eq!(err.exit_code(), 2);
+        assert!(!inner.exists(), "отказ обязан быть до создания каталога");
+    }
+
+    /// MEDIUM-1 (wave33): метка бэкапа - секунды; два бэкапа в одну
+    /// «секунду» обязаны получить разные имена, а не затереться.
+    #[test]
+    fn live_backup_name_collisions_get_counter_suffix() {
+        let root = temp_root("stamp-collision");
+        let file = root.join("target.json");
+        fs::write(&file, b"v1").expect("цель");
+        // Фиксированная метка: два бэкапа одного и того же файла.
+        let stamp = "20261229T000000Z";
+        let (first, _) = backup_live_target(&file, &root, 1, stamp).expect("бэкап 1");
+        fs::write(&file, b"v2").expect("цель 2");
+        let (second, _) = backup_live_target(&file, &root, 1, stamp).expect("бэкап 2");
+        assert_ne!(first, second, "имена обязаны различаться");
+        assert_eq!(fs::read(first.expect("путь")).unwrap(), b"v1");
+        assert_eq!(fs::read(second.expect("путь")).unwrap(), b"v2");
     }
 }

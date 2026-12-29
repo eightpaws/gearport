@@ -1357,8 +1357,6 @@ pub fn demo_plan() -> Value {
     })
 }
 
-/// Форматирует секунды epoch как `YYYY-MM-DDTHH:MM:SSZ` (минимальный
-/// двойник `strftime("%Y-%m-%dT%H:%M:%SZ")`).
 /// Форматирует секунды epoch как `YYYY-MM-DDTHH:MM:SSZ`. Владелец
 /// формата - [`crate::sandbox`]; живой путь печатает те же метки.
 pub(crate) fn epoch_to_iso8601(epoch: i64) -> String {
