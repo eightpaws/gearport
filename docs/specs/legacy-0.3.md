@@ -1,10 +1,15 @@
 # 0.3: каркас поддержки LGS-устройств помимо G710+ (G110, G500, G600, G602, G700)
 
-Статус: **спецификация-заглушка (skeleton)**, дата 29.12.2026. Ветка
-`wave36/w7`, worktree `D:\work\gearport-wt\w7`. Код каркаса:
-`crates/gearport-legacy/src/legacy.rs`; фикстура:
-`fixtures/raw-hid/legacy-0.3/records.json`; тесты каркаса:
-`crates/gearport-qa/tests/legacy_skeleton.rs` + `#[cfg(test)]` в `legacy.rs`.
+Статус: **спецификация 0.3 (расширена волной 37: парсеры)**, дата
+29.12.2026. Каркас создан в ветке `wave36/w7`, worktree
+`D:\work\gearport-wt\w7`; парсеры добавлены в ветке `wave37/w5`,
+worktree `D:\work\gearport-wt\w5` (отчёт:
+`docs/reports/0.3-legacy-parsers.md`). Код каркаса:
+`crates/gearport-legacy/src/legacy/` (модуль + `g600.rs`); фикстура:
+`fixtures/raw-hid/legacy-0.3/records.json`; тесты:
+`crates/gearport-qa/tests/legacy_skeleton.rs`,
+`crates/gearport-legacy/tests/fixture_parsers.rs` + `#[cfg(test)]` в
+`legacy/`.
 
 Правило волны: **данных протокола нет - не выдумываем байты**. Всё,
 чего нет в репозитории, помечено `[hypothesis]` или `no-data`; фикстура
@@ -24,19 +29,24 @@
 Каркас `gearport-legacy::legacy::detect` делегирует G600 в
 `g600::matches_g600` и не дублирует список.
 
-## 2. Каркас `legacy.rs` (что делает и чего не делает)
+## 2. Модуль `legacy/` (что делает и чего не делает)
 
-- `LegacyDevice` - исчерпывающий enum пяти устройств с `id()`/`name()`.
+- `LegacyDevice` - исчерпывающий enum пяти устройств с `id()`/`name()`
+  и `confirmed()` (подтверждённый протокол есть только у G600);
 - `detect(vendor, pid, usage_page, usage_id) -> Option<LegacyDevice>`:
   подтверждает **только G600** (через реестр). Для G110/G500/G602/G700
-  всегда `None`: неопознанное устройство не выдаётся за известное.
-- `G600_FRAME_RULES` - документированные id репортов G600 (`0xf0`,
-  `0xf3`-`0xf5`, длина `0xf3`-`0xf5` = 154). **Содержимое байтов не
-  декодируется**: в репозитории нет ни одного записанного G600-репорта.
-- `parse_g600_frame` - валидация id и длины, возврат `G600Frame` либо
-  `LegacyError::BadLength`/`UnknownCode`. Это каркас, не декодер.
-- `g602_receiver_registered()` - проверка, что `0xc537` есть в таблице
-  ресиверов (единственное «подтверждённое» про G602).
+  всегда `None`: неопознанное устройство не выдаётся за известное;
+- `parse_frame(device, report_id, payload) -> DecodedFrame` - парсер
+  первого уровня: G600 декодирует, все неподтверждённые устройства
+  **отказывают** с `LegacyError::UnconfirmedDevice` (отказ вместо
+  выдуманного декодирования);
+- `legacy::g600` - типизированный декодер G600: `G600ReportId`
+  (`0xf0`, `0xf3`-`0xf5`, отказ на неизвестный id), `G600Frame`
+  (профиль ровно 154 байта, иначе `BadLength`), `G600_FRAME_RULES`
+  (построены из `G600ReportId`, без дублирования);
+- `g602_receiver_registered()` / `g602_receiver()` - проверка, что
+  `0xc537` есть в таблице ресиверов (единственное «подтверждённое»
+  про G602).
 
 Чего каркас **не** делает намеренно: не читает и не пишет устройства
 (живого канала нет, как и для G710+), не хранит состояния, не выводит
