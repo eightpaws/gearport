@@ -33,6 +33,16 @@ members = [
 # member, dragging GPUI's Metal shader toolchain into the simplest build there is.
 default-members = ["crates/openlogi"]
 
+# Stopgap for AprilNEA/OpenLogi#2863 until a mio release carries tokio-rs/mio#2058:
+# on some Windows builds the first named-pipe ReadFile completes late with
+# ERROR_PIPE_LISTENING (536). mio 1.2.0 panics on it (`unreachable!`,
+# named_pipe.rs:963); 1.2.6 returns the error and fails the connection instead.
+# GlenDC's fork at the #2058 head (mio 1.2.5 + the fix) completes the late read
+# as idle, which keeps agent <-> GUI/CLI IPC alive on those builds. Drop this
+# patch once a mio release ships the fix.
+[patch.crates-io]
+mio = { git = "https://github.com/GlenDC/mio", rev = "aa2fb046e5a1f09d7537d7e83acda8ed9a67827c" }
+
 [workspace.package]
 version = "0.9.0"
 edition = "2024"

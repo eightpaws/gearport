@@ -186,7 +186,12 @@ Common device fields are:
   it) or the mouse reconnects, which drops the diversion. The desktop's
   Scrolling card offers it as **Smooth wheel** when the current connection has
   `0x2121`; a smooth wheel turned on over another connection can still be turned
-  off there. Absent or `false` leaves the wheel native
+  off there. Absent or `false` leaves the wheel native. On Windows the agent
+  posts the eased wheel with `SendInput`, which UIPI blocks from reaching
+  elevated windows: with a smooth wheel on, the wheel does not scroll in
+  windows running as administrator (Task Manager, an elevated console), while
+  other apps scroll normally. Turning the smooth wheel off restores native
+  scrolling there (#2777)
 - `momentum_scrolling`: this mouse's own momentum scrolling, the same keys as
   `[app_settings.momentum_scrolling]`. Absent, the mouse follows the app-wide
   table. The desktop's Pointer tab writes it, and removes it when the mouse is
