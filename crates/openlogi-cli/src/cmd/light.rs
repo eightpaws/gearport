@@ -10,10 +10,12 @@ use openlogi_core::device::{LightCapabilities, LightState, StandaloneDevice};
 use openlogi_device_registry::category;
 use openlogi_hid::{LightCommand, LitraModel, find_litra};
 
+use crate::cmd::devices::SerialPolicy;
+
 #[derive(Debug, Subcommand)]
 pub enum LightCmd {
     /// List recognized standalone lights and their advertised controls.
-    List,
+    List(ListArgs),
     /// Read-only: resolve a bare USB identity against the family tables, or
     /// every recognized light the host lists, and print the confirmed
     /// read/control verdict for each.
@@ -74,6 +76,37 @@ pub struct DeviceArgs {
     device: Option<String>,
 }
 
+/// `light list` privacy flags: the light's identity (serial when the
+/// backend exposes one, otherwise an ephemeral OS-node identity) is private
+/// by default (`devinfo-contract.md` §4). Same choices as `receiver slots`
+/// and `devices`.
+#[derive(Debug, Args)]
+pub struct ListArgs {
+    /// Print the light identity as reported, instead of hiding it.
+    /// Diagnostics only; off by default.
+    #[arg(long, conflicts_with = "redact_serial")]
+    pub include_private: bool,
+    /// Mask the identity with `<redacted>` instead of hiding it, so a
+    /// reader can tell "withheld" from "empty".
+    #[arg(long, conflicts_with = "include_private")]
+    pub redact_serial: bool,
+}
+
+impl ListArgs {
+    /// How this command masks the identity. Mirrors [`SerialPolicy`]: the
+    /// default suppresses, the two flags are opposite explicit choices.
+    #[must_use]
+    pub(crate) fn serial_policy(&self) -> SerialPolicy {
+        if self.include_private {
+            SerialPolicy::Include
+        } else if self.redact_serial {
+            SerialPolicy::Redact
+        } else {
+            SerialPolicy::Suppress
+        }
+    }
+}
+
 /// A light selection together with the explicit `--confirm` gate. The write
 /// commands carry this so that, without `--confirm`, they print the dry-run
 /// plan and touch no light; only `--confirm` sends bytes.
@@ -131,7 +164,7 @@ pub struct TemperatureArgs {
 impl LightCmd {
     pub async fn run(self) -> Result<()> {
         match self {
-            Self::List => list().await,
+            Self::List(args) => list(args).await,
             Self::Detect(args) => detect(args).await,
             Self::Status(args) => status(args.device.as_deref()).await,
             Self::On(args) => set_power(args, true).await,
@@ -212,18 +245,31 @@ fn print_detection(vendor_id: u16, product_id: u16) {
     println!("{}", detect_line(vendor_id, product_id));
 }
 
-async fn list() -> Result<()> {
+/// The `light list` identity column under a [`SerialPolicy`]: the serial
+/// (or transient node identity) is private by default — same marker set as
+/// `receiver slots` (`(private)` / `<redacted>`); `--include-private`
+/// prints it as reported for diagnostics.
+fn list_identity(identity: &str, policy: SerialPolicy) -> String {
+    match policy {
+        SerialPolicy::Include => identity.to_string(),
+        SerialPolicy::Redact => "<redacted>".to_string(),
+        SerialPolicy::Suppress => "(private)".to_string(),
+    }
+}
+
+async fn list(args: ListArgs) -> Result<()> {
     let devices = standalone().await?;
     if devices.is_empty() {
         println!("No supported standalone lights found.");
         return Ok(());
     }
+    let policy = args.serial_policy();
     for device in devices {
         let address = &device.address;
         println!(
             "{} — {} ({:04x}:{:04x} usage {:04x}:{:04x})",
             device.display_name,
-            address.identity,
+            list_identity(&address.identity, policy),
             address.vendor_id,
             address.product_id,
             address.usage_page,
@@ -525,7 +571,8 @@ fn select<'a>(
 mod tests {
     use super::{
         BrightnessArgs, ConfirmDeviceArgs, DetectArgs, DeviceArgs, LightCmd, LightCommand,
-        PlanControl, TemperatureArgs, brightness_command, describe_state, detect_line, select,
+        ListArgs, PlanControl, TemperatureArgs, brightness_command, describe_state, detect_line,
+        select,
     };
     use crate::cmd::Command;
     use openlogi_core::device::{
@@ -692,7 +739,29 @@ mod tests {
     fn light_control_surface_parses_into_commands() {
         use Command::Light;
 
-        assert!(matches!(parse_light(&["list"]), Ok(Light(LightCmd::List))));
+        assert!(matches!(
+            parse_light(&["list"]),
+            Ok(Light(LightCmd::List(ListArgs {
+                include_private: false,
+                redact_serial: false,
+            })))
+        ));
+        assert!(matches!(
+            parse_light(&["list", "--include-private"]),
+            Ok(Light(LightCmd::List(ListArgs {
+                include_private: true,
+                redact_serial: false,
+            })))
+        ));
+        assert!(matches!(
+            parse_light(&["list", "--redact-serial"]),
+            Ok(Light(LightCmd::List(ListArgs {
+                include_private: false,
+                redact_serial: true,
+            })))
+        ));
+        parse_light(&["list", "--include-private", "--redact-serial"])
+            .expect_err("the two privacy flags conflict");
         assert!(matches!(
             parse_light(&["on"]),
             Ok(Light(LightCmd::On(ConfirmDeviceArgs {
@@ -917,6 +986,58 @@ mod tests {
         parse_light(&["brightness", "--percent", "50", "--lumens", "200"])
             .expect_err("the two scales conflict");
         parse_light(&["brightness", "--percent", "101"]).expect_err("percent above 100 fails");
+    }
+
+    /// The `light list` identity column is private by default: the serial
+    /// (or transient identity) never prints without an explicit flag;
+    /// `--include-private` shows it, `--redact-serial` marks presence
+    /// (wave46 F-3). Same policy shape as `receiver slots`.
+    #[test]
+    fn list_identity_is_masked_by_default_and_honors_the_flags() {
+        use crate::cmd::devices::SerialPolicy;
+        assert_eq!(
+            super::list_identity("ABC123", SerialPolicy::Suppress),
+            "(private)"
+        );
+        assert_eq!(
+            super::list_identity("ABC123", SerialPolicy::Redact),
+            "<redacted>"
+        );
+        assert_eq!(
+            super::list_identity("ABC123", SerialPolicy::Include),
+            "ABC123"
+        );
+    }
+
+    /// The `light list` flags map one-to-one onto the shared
+    /// [`SerialPolicy`]: default suppresses, each flag selects its own.
+    #[test]
+    fn list_args_map_the_privacy_flags_to_a_serial_policy() {
+        use crate::cmd::devices::SerialPolicy;
+        assert_eq!(
+            ListArgs {
+                include_private: false,
+                redact_serial: false
+            }
+            .serial_policy(),
+            SerialPolicy::Suppress
+        );
+        assert_eq!(
+            ListArgs {
+                include_private: true,
+                redact_serial: false
+            }
+            .serial_policy(),
+            SerialPolicy::Include
+        );
+        assert_eq!(
+            ListArgs {
+                include_private: false,
+                redact_serial: true
+            }
+            .serial_policy(),
+            SerialPolicy::Redact
+        );
     }
 
     #[test]
