@@ -7,8 +7,8 @@
   "items": [
     {
       "topic": "Receiver pairing",
-      "q": "Как спарить устройством c красным приемником C547?",
-      "a": "C547 - ресивер Logitech (UNIFYING/FROCE). Спаривание - через `openlogi receiver pair <family>`; `--dry-run` печатает пакеты без записи, живой прогон - с `--confirm`.",
+      "q": "Как спарить устройство с ресивером C547?",
+      "a": "C547 - USB-ресивер Logitech: бренд `lightspeed`, протокол `unifying` (реестр). Спаривание - через `openlogi receiver pair <family>`; `--dry-run` печатает пакеты без записи, запись - `--confirm`.",
       "steps": [
         "Поставьте устройство в режим сопряжения.",
         "Запустите `openlogi receiver pair <unifying|bolt>` (для C547 - `unifying`).",

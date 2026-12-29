@@ -30,7 +30,7 @@
     {
       "topic": "Backlight",
       "q": "Как настроить подсветку клавиатуры?",
-      "a": "`openlogi backlight status` читает, `openlogi backlight` в приложении - пишет; на Windows G-серии подсветка тоже доступна.",
+      "a": "`openlogi backlight status` читает, `openlogi backlight` в приложении - пишет; поддержка G-серии на Windows - проверить (в USAGE.md описан белый Backlight2 0x1982).",
       "steps": [
         "Запустите `openlogi backlight status`.",
         "Измените пресет в приложении."
@@ -52,7 +52,7 @@
     {
       "topic": "Config",
       "q": "Где лежат профили?",
-      "a": "Томл-конфиг: `~/.config/openlogi/config.toml` (или `%APPDATA%`); документация - `docs/CONFIGURATION.md`.",
+      "a": "Томл-конфиг: `~/.config/openlogi/config.toml` (Windows: `%USERPROFILE%\\.config\\openlogi\\config.toml`); документация - `docs/CONFIGURATION.md`.",
       "steps": [
         "Откройте `docs/CONFIGURATION.md`.",
         "Правьте `config.toml` и перезапустите."
