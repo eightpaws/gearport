@@ -9,12 +9,14 @@ use std::sync::OnceLock;
 
 use gearport_advice::validate::Advice;
 use gpui::{
-    InteractiveElement as _, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder as _,
-    px,
+    Entity, InteractiveElement as _, IntoElement, ParentElement, Styled, div,
+    prelude::FluentBuilder as _, px,
 };
-use gpui_kit::component::v_flex;
+use gpui_kit::base::Button as BaseButton;
+use gpui_kit::component::{h_flex, input::InputState, v_flex};
 
 use crate::state::DeviceRecord;
+use crate::ui::components::control_input;
 use crate::ui::theme::{Palette, Typography as _};
 
 /// One advice entry as the inspector shows it.
@@ -128,12 +130,60 @@ fn cards_for(base: &[Advice], queries: &[String]) -> Vec<AdviceCard> {
     cards
 }
 
-/// The advice page body inside the inspector.
-pub(crate) fn advice_panel(view: &AdviceView, pal: Palette) -> impl IntoElement {
+/// The subset of `cards` a search query keeps: an empty or whitespace-only
+/// query passes everything through, otherwise a card stays when the query
+/// occurs - case-insensitively - in its topic, question, answer, steps,
+/// device slug, or source.
+#[must_use]
+pub(crate) fn filter_cards(cards: &[AdviceCard], query: &str) -> Vec<AdviceCard> {
+    let query = query.trim().to_lowercase();
+    if query.is_empty() {
+        return cards.to_vec();
+    }
+    cards
+        .iter()
+        .filter(|card| matches_card(card, &query))
+        .cloned()
+        .collect()
+}
+
+/// Whether the lowercased `query` occurs anywhere on the card.
+fn matches_card(card: &AdviceCard, query: &str) -> bool {
+    card.topic.to_lowercase().contains(query)
+        || card.question.to_lowercase().contains(query)
+        || card.answer.to_lowercase().contains(query)
+        || card.device.to_lowercase().contains(query)
+        || card.source.to_lowercase().contains(query)
+        || card
+            .steps
+            .iter()
+            .any(|step| step.to_lowercase().contains(query))
+}
+
+/// The advice page body inside the inspector: the search field, then the
+/// cards the query keeps. The field is the single source of the query text;
+/// `query` is the value the owning view read from it for this frame.
+pub(crate) fn advice_panel(
+    search: &Entity<InputState>,
+    query: &str,
+    view: &AdviceView,
+    pal: Palette,
+) -> impl IntoElement {
+    let cards = filter_cards(&view.cards, query);
+    let searching = !query.trim().is_empty();
     v_flex()
         .debug_selector(|| "inspector-advice".into())
         .w_full()
         .gap_3()
+        .when(view.error.is_none(), |column| {
+            column.child(
+                h_flex()
+                    .debug_selector(|| "inspector-advice-search".into())
+                    .w_full()
+                    .items_center()
+                    .child(control_input(search).cleanable(true)),
+            )
+        })
         .when_some(view.error.as_deref(), |column, error| {
             column
                 .child(
@@ -157,8 +207,35 @@ pub(crate) fn advice_panel(view: &AdviceView, pal: Palette) -> impl IntoElement 
                     .child(tr!("inspector.advice_empty")),
             )
         })
+        .when(
+            view.error.is_none() && searching && !view.cards.is_empty() && cards.is_empty(),
+            |column| {
+                column
+                    .child(
+                        div()
+                            .text_body()
+                            .text_color(pal.text_muted)
+                            .child(tr!("inspector.advice_none_found")),
+                    )
+                    .child(
+                        BaseButton::new("advice-search-reset")
+                            .debug_selector(|| "advice-search-reset".into())
+                            .accessibility_label(tr!("inspector.advice_search_reset"))
+                            .text_caption()
+                            .child(tr!("inspector.advice_search_reset"))
+                            .on_click({
+                                let search = search.clone();
+                                move |_, window, cx| {
+                                    search.update(cx, |search, cx| {
+                                        search.set_value("", window, cx);
+                                    });
+                                }
+                            }),
+                    )
+            },
+        )
         .children(
-            view.cards
+            cards
                 .iter()
                 .enumerate()
                 .map(|(index, card)| advice_card(index, card, pal)),
@@ -225,7 +302,7 @@ fn advice_card(index: usize, card: &AdviceCard, pal: Palette) -> impl IntoElemen
 mod tests {
     use gearport_advice::validate::{Advice, AdviceItem};
 
-    use super::{AdviceView, cards_for};
+    use super::{AdviceView, cards_for, filter_cards};
 
     fn item(topic: &str, q: &str, a: &str) -> AdviceItem {
         AdviceItem {
@@ -298,5 +375,70 @@ mod tests {
         let view = AdviceView::for_base(&base(), &[]);
         assert!(view.cards.is_empty());
         assert_eq!(view.error, None);
+    }
+
+    #[test]
+    fn an_empty_or_whitespace_query_passes_every_card_through() {
+        let cards = cards_for(&base(), &["g502x".into()]);
+        assert_eq!(cards.len(), 2);
+        assert_eq!(filter_cards(&cards, ""), cards);
+        assert_eq!(filter_cards(&cards, "   "), cards);
+    }
+
+    #[test]
+    fn a_substring_matches_question_answer_topic_and_steps_case_insensitively() {
+        let cards = cards_for(&base(), &["g502x".into()]);
+        assert_eq!(
+            filter_cards(&cards, "dpi").len(),
+            1,
+            "the question carries DPI"
+        );
+        assert_eq!(
+            filter_cards(&cards, "DPI").len(),
+            1,
+            "matching is case-insensitive"
+        );
+        assert_eq!(
+            filter_cards(&cards, "кабель").len(),
+            1,
+            "the answer carries the cable hint"
+        );
+        assert_eq!(
+            filter_cards(&cards, "батарея").len(),
+            1,
+            "the topic matches too"
+        );
+        assert_eq!(
+            filter_cards(&cards, "шаг").len(),
+            2,
+            "both cards carry the step"
+        );
+        assert_eq!(
+            filter_cards(&cards, "0x2202").len(),
+            1,
+            "the answer's hex code"
+        );
+    }
+
+    #[test]
+    fn a_device_slug_and_source_also_match() {
+        let cards = cards_for(&base(), &["g502x".into(), "g710".into()]);
+        assert_eq!(cards.len(), 3);
+        assert_eq!(
+            filter_cards(&cards, "g710").len(),
+            1,
+            "only the other device's card carries the slug"
+        );
+        assert_eq!(
+            filter_cards(&cards, "docs").len(),
+            3,
+            "every card shares the source"
+        );
+    }
+
+    #[test]
+    fn a_query_matching_nothing_keeps_no_cards() {
+        let cards = cards_for(&base(), &["g502x".into(), "g710".into()]);
+        assert!(filter_cards(&cards, "0x1234").is_empty());
     }
 }

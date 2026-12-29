@@ -7,11 +7,11 @@
 //! inventory; this module never touches HID and never writes configuration.
 
 use gpui::{
-    Context, InteractiveElement as _, IntoElement, ParentElement, SharedString, Styled, div,
-    prelude::FluentBuilder as _, px,
+    Context, Entity, InteractiveElement as _, IntoElement, ParentElement, SharedString, Styled,
+    Window, div, prelude::FluentBuilder as _, px,
 };
 use gpui_kit::base::Button as BaseButton;
-use gpui_kit::component::{h_flex, scroll::ScrollableElement as _, v_flex};
+use gpui_kit::component::{h_flex, input::InputState, scroll::ScrollableElement as _, v_flex};
 use openlogi_core::battery_health::BatteryHealth;
 use openlogi_core::device::{BatteryInfo, Capabilities, DeviceKind};
 use openlogi_core::hid::{DeviceRoute, LOGITECH_VENDOR_ID, ReceiverBrand};
@@ -19,7 +19,7 @@ use openlogi_core::hid::{DeviceRoute, LOGITECH_VENDOR_ID, ReceiverBrand};
 use crate::app::AppView;
 use crate::features::{advice, battery_health};
 use crate::state::{AppState, DeviceRecord, InspectorTab, ReceiverSlots, SlotOccupant};
-use crate::ui::components::{segment, segment_track};
+use crate::ui::components::{localize_placeholder, segment, segment_track};
 use crate::ui::theme::{self, Palette, Typography as _};
 
 /// Width of the inspector sidebar, matching the binding inspector column.
@@ -342,7 +342,11 @@ fn headset_names(state: &AppState) -> Vec<String> {
 }
 
 /// The inspector sidebar for the main window's right edge.
-pub(crate) fn inspector_panel(cx: &mut Context<AppView>) -> impl IntoElement {
+pub(crate) fn inspector_panel(
+    window: &mut Window,
+    search: &Entity<InputState>,
+    cx: &mut Context<AppView>,
+) -> impl IntoElement {
     let pal = theme::palette(cx);
     let (data, tab) = AppState::try_read(cx).map_or_else(
         || (InspectorData::default(), InspectorTab::Overview),
@@ -430,7 +434,14 @@ pub(crate) fn inspector_panel(cx: &mut Context<AppView>) -> impl IntoElement {
                         .child(raw_hint(pal))
                 })
                 .when(tab == InspectorTab::Advice, |column| {
-                    column.child(advice::advice_panel(&data.advice, pal))
+                    // A per-render `tr!` string keeps the placeholder current
+                    // across a live language switch; the helper guards
+                    // redundant re-renders.
+                    localize_placeholder(search, tr!("inspector.advice_search"), window, cx);
+                    // The field is the single source of the query text for
+                    // this frame; the cards project the device identity.
+                    let query = search.read(cx).value().to_string();
+                    column.child(advice::advice_panel(search, &query, &data.advice, pal))
                 }),
         )
 }
@@ -644,6 +655,7 @@ mod tests {
     use openlogi_core::device::Capabilities;
 
     use super::{InspectorData, capability_names, mask_serial};
+    use crate::features::advice;
     use crate::services::assets::AssetResolver;
     use crate::state::tests::direct_inventory;
     use crate::state::{AppState, Sources};
@@ -742,6 +754,18 @@ mod tests {
                 .any(|card| card.topic == "DPI" && !card.steps.is_empty()),
             "cards carry the topic, answer and steps"
         );
+        // The advice page's search filters this same projection: a query
+        // keeps the matching cards, a meaningless one keeps none.
+        let filtered = advice::filter_cards(&data.advice.cards, "dpi");
+        assert!(!filtered.is_empty(), "the g502x base answers a DPI query");
+        assert!(
+            filtered
+                .iter()
+                .all(|card| card.answer.to_lowercase().contains("0x2202")
+                    || card.question.to_lowercase().contains("dpi")),
+            "only the DPI answer survives the query"
+        );
+        assert!(advice::filter_cards(&data.advice.cards, "zzz-no-such-advice").is_empty());
         // The reading yields a verdict; the inventory carries no voltage, so
         // the core module honestly says `Unknown`.
         let health = data.battery_health.expect("a reading yields a verdict");
