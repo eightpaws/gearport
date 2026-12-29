@@ -284,7 +284,15 @@ fn keyboard_native_failed_save_keeps_assignment_and_does_not_reload() {
         assert!(selected_key_action(&state, &target).is_some());
         assert_eq!(state.editing_app(), app);
         assert_eq!(state.config_issue(), Some("read-only"));
-        assert_eq!(events, [StateEvent::BindingsChanged(DeviceKey::from(KEY))]);
+        assert_eq!(
+            events,
+            [
+                StateEvent::BindingsChanged(DeviceKey::from(KEY)),
+                // The failed save must reach the root view's fail-closed
+                // config-error screen now, not at the next unrelated event.
+                StateEvent::SettingsChanged
+            ]
+        );
         assert!(
             receiver.try_recv().is_err(),
             "failed saves must not reload the agent"

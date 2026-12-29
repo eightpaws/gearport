@@ -355,11 +355,15 @@ fn battery_label(battery: &BatteryInfo) -> String {
     let level = match (battery.percentage, battery.level) {
         (Some(pct), _) => format!("{pct}%"),
         (None, level) => match level {
-            openlogi_core::device::BatteryLevel::Critical => "Critical".to_string(),
-            openlogi_core::device::BatteryLevel::Low => "Low".to_string(),
-            openlogi_core::device::BatteryLevel::Good => "Good".to_string(),
-            openlogi_core::device::BatteryLevel::Full => "Full".to_string(),
-            openlogi_core::device::BatteryLevel::Unknown => "Unknown".to_string(),
+            openlogi_core::device::BatteryLevel::Critical => {
+                tr!("inspector.battery_level_critical").to_string()
+            }
+            openlogi_core::device::BatteryLevel::Low => tr!("inspector.battery_level_low").to_string(),
+            openlogi_core::device::BatteryLevel::Good => tr!("inspector.battery_level_good").to_string(),
+            openlogi_core::device::BatteryLevel::Full => tr!("inspector.battery_level_full").to_string(),
+            openlogi_core::device::BatteryLevel::Unknown => {
+                tr!("inspector.battery_level_unknown").to_string()
+            }
         },
     };
     match battery.status {
@@ -742,16 +746,17 @@ fn raw_hint(pal: Palette) -> impl IntoElement {
 #[cfg(test)]
 mod tests {
     use openlogi_core::config::Config;
-    use openlogi_core::device::Capabilities;
+    use openlogi_core::device::{BatteryInfo, BatteryLevel, BatteryStatus, Capabilities};
 
     use openlogi_device_registry::category::{Category, Control};
 
     use super::{
-        InspectorData, InspectorFamily, capability_names, category_key, confirmation_key,
-        family_rows, mask_serial,
+        InspectorData, InspectorFamily, battery_label, capability_names, category_key,
+        confirmation_key, family_rows, mask_serial,
     };
     use crate::features::advice;
     use crate::services::assets::AssetResolver;
+    use crate::services::i18n::LOCALE_LOCK;
     use crate::state::tests::direct_inventory;
     use crate::state::{AppState, Sources};
 
@@ -1122,5 +1127,30 @@ mod tests {
         assert_eq!(family.control, Control::DryRun);
         assert!(data.source.is_some());
         assert!(data.slots.is_empty(), "a direct pad has no receiver slots");
+    }
+
+    /// A battery level reads in the current locale, so a Russian UI never
+    /// mixes an English rank into «Батарея: …».
+    #[test]
+    fn the_battery_level_reads_in_the_current_locale() {
+        let _locale = LOCALE_LOCK.lock().unwrap();
+        let low = BatteryInfo {
+            percentage: None,
+            level: BatteryLevel::Low,
+            status: BatteryStatus::Discharging,
+        };
+        rust_i18n::set_locale("en");
+        assert_eq!(battery_label(&low), "Low");
+        rust_i18n::set_locale("ru");
+        assert_eq!(battery_label(&low), "Низкий");
+
+        // A percentage reading wins over the level and needs no translation.
+        rust_i18n::set_locale("ru");
+        let charging = BatteryInfo {
+            percentage: Some(64),
+            level: BatteryLevel::Low,
+            status: BatteryStatus::Charging,
+        };
+        assert_eq!(battery_label(&charging), "64% · заряжается");
     }
 }

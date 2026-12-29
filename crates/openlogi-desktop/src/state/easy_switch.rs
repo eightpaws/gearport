@@ -71,47 +71,56 @@ impl AppState {
     /// `key` through the agent. The card shows the name at once; the
     /// device's read-back arrives as [`Self::apply_easy_switch_host_renamed`].
     ///
+    /// `Err(HostRenameRefusal)` says nothing reached the device: it reports
+    /// no Easy-Switch hosts, is not the selected device, is offline, has not
+    /// been read, or its last reading does not take `name` (see
+    /// [`EasySwitchHosts::name_for`]). A name the slot already shows writes
+    /// nothing and reports success.
+    ///
     /// No-op unless `key` is the active device, it reports Easy-Switch hosts
     /// and is reachable (see [`Self::current_easy_switch_reachable`]), its
-    /// last reading accepts `name` for `slot` (see
-    /// [`EasySwitchHosts::name_for`]) and `name` differs from the name the
-    /// slot shows, and that reading is on the device's current connection.
-    /// The rename dialog checks the name first, so those are renames from
-    /// before the reading moved on.
+    /// last reading accepts `name` for `slot` and that reading is on the
+    /// device's current connection. The rename dialog checks the name first,
+    /// so these are renames from before the reading moved on.
     pub fn rename_easy_switch_host(
         &mut self,
         key: &DeviceKey,
         slot: u8,
         name: &str,
-    ) -> StateEvents {
+    ) -> Result<StateEvents, HostRenameRefusal> {
+        let refusal = |error| HostRenameRefusal { slot, error };
         let events = self.for_current_device(StateEvent::EasySwitchChanged);
         if !self.current_easy_switch_supported() {
-            return events;
+            return Err(refusal(WriteError::HostRenameUnsupported));
         }
         if !self.is_current_device(key) {
             debug!(key = %key, "host rename for a device that is no longer selected — ignoring it");
-            return events;
+            return Err(refusal(WriteError::DeviceNotFound));
         }
         if !self.current_easy_switch_reachable() {
             debug!(key = %key, "host rename for a device that is offline — ignoring it");
-            return events;
+            return Err(refusal(WriteError::DeviceNotFound));
         }
         let Some(route) = self
             .current_record()
             .and_then(|record| record.route.clone())
         else {
-            return events;
+            return Err(refusal(WriteError::DeviceNotFound));
         };
         let EasySwitchLoad::Ready(hosts) = self.current_easy_switch_load() else {
-            return events;
+            return Err(refusal(WriteError::Hid(
+                "the device's host names have not been read yet".to_string(),
+            )));
         };
-        let Some(name) = rename_target(&hosts, slot, name) else {
-            debug!(
-                slot,
-                "the device's last reading does not take this name — ignoring it"
-            );
-            return events;
+        let name = match hosts.name_for(slot, name) {
+            Ok(name) => name,
+            Err(error) => return Err(refusal(error)),
         };
+        if hosts.slot(slot).and_then(|entry| entry.name.as_deref()) == Some(name) {
+            // The slot already shows this name: there is nothing to write.
+            debug!(slot, "the slot already shows this name — nothing to write");
+            return Ok(events);
+        }
         let Some(write) = self
             .pointer
             .reads
@@ -121,16 +130,25 @@ impl AppState {
                 slot,
                 "the Easy-Switch reading is not on the device's connection yet — ignoring the rename"
             );
-            return events;
+            return Err(refusal(WriteError::Hid(
+                "the Easy-Switch reading is not on the device's connection yet".to_string(),
+            )));
         };
-        self.send_ipc(crate::services::ipc::RenameEasySwitchHost {
-            route,
+        if !self.send_ipc(crate::services::ipc::RenameEasySwitchHost {
+            route: route.clone(),
             slot,
             name: name.to_owned(),
             key: key.clone(),
             write,
-        });
-        events
+        }) {
+            // The rename never left, so the card cannot show a name nobody
+            // sent: settle it as unanswered and let the refusal explain.
+            self.pointer
+                .reads
+                .finish_host_rename(key, &route, write, Err(WriteError::AgentUnavailable));
+            return Err(refusal(WriteError::AgentUnavailable));
+        }
+        Ok(events)
     }
 
     /// The device's answer to the [`Self::rename_easy_switch_host`] rename

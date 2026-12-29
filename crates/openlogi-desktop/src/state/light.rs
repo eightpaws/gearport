@@ -1,6 +1,5 @@
 //! Optimistic standalone-light state and IPC result handling.
 
-use std::collections::BTreeMap;
 use std::iter;
 use std::num::NonZeroUsize;
 
@@ -11,9 +10,13 @@ use openlogi_ipc::{ChosenLight, ObservedLight};
 use tracing::debug;
 
 use super::device_key::DeviceKey;
-use super::device_session::DeviceSession;
 use super::events::StateEvents;
 use super::{AppState, StateEvent};
+
+/// The refusal an online light without probed controls receives: nothing
+/// could be written, and the panel must not claim a save the device never
+/// took.
+const LIGHT_CONTROLS_UNPROBED: &str = "this light has not reported the controls it supports";
 
 const fn camera_policy_applies(light: LightSettings) -> bool {
     cfg!(target_os = "macos") && light.auto_camera
@@ -35,6 +38,10 @@ pub enum LightCommandStatus {
 pub(super) struct LightSession {
     camera_active: bool,
     next_request_id: u64,
+    /// Counts real camera transitions. A write that captured a manual
+    /// override before a transition must not restore it: a transition
+    /// clears the override, and the panel follows `camera_active` after it.
+    camera_generation: u64,
 }
 
 /// Runtime state scoped to one standalone light.
@@ -128,9 +135,13 @@ enum LightAnswer {
     Settled(SettledLightWrite),
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct ManualOverrideRollback {
     previous: Option<bool>,
+    /// The camera generation at capture. A write whose capture predates a
+    /// camera transition rolls nothing back: the override it captured is
+    /// dead.
+    generation: u64,
 }
 
 impl LightWrite {
@@ -326,6 +337,7 @@ impl AppState {
             for entry in self.devices.sessions.values_mut() {
                 entry.light.manual_override = None;
             }
+            self.lights.camera_generation = self.lights.camera_generation.wrapping_add(1);
         }
         self.lights.camera_active = active;
         changed.then_some(StateEvent::CameraChanged).into()
@@ -484,11 +496,7 @@ impl AppState {
                 .or_default()
                 .light
                 .volatile_settings = setup.previous_volatile;
-            restore_manual_override(
-                &mut self.devices.sessions,
-                key,
-                setup.manual_override_rollback,
-            );
+            self.restore_manual_override(key, setup.manual_override_rollback);
             return;
         }
         let mut accepted = setup.rollback_settings;
@@ -514,12 +522,31 @@ impl AppState {
             .iter()
             .any(|command| matches!(command, LightCommand::Power(_)))
         {
-            restore_manual_override(
-                &mut self.devices.sessions,
-                key,
-                setup.manual_override_rollback,
-            );
+            self.restore_manual_override(key, setup.manual_override_rollback);
         }
+    }
+
+    /// Roll a failed write's captured manual override back — but only while
+    /// the camera stayed on the generation the capture was taken at. A
+    /// camera transition clears the override, and writing a pre-transition
+    /// value back would resurrect it; the panel follows `camera_active`
+    /// from then on.
+    fn restore_manual_override(
+        &mut self,
+        key: &DeviceKey,
+        rollback: Option<ManualOverrideRollback>,
+    ) {
+        let Some(rollback) =
+            rollback.filter(|rollback| rollback.generation == self.lights.camera_generation)
+        else {
+            return;
+        };
+        self.devices
+            .sessions
+            .entry(key.clone())
+            .or_default()
+            .light
+            .manual_override = rollback.previous;
     }
 
     /// The standalone-light settings for the active device, or defaults when
@@ -664,6 +691,7 @@ impl AppState {
                         .sessions
                         .get(key)
                         .and_then(|entry| entry.light.manual_override),
+                    generation: self.lights.camera_generation,
                 })
             })
     }
@@ -716,6 +744,21 @@ impl AppState {
             .or_default()
             .light
             .volatile_settings = Some(light);
+        // The light is online but its controls were never probed, so there is
+        // nothing to write to it: saving to config alone would leave the
+        // panel claiming a state the light never took.
+        if route.is_some() && commands.is_empty() {
+            self.devices
+                .sessions
+                .entry(runtime_key.clone())
+                .or_default()
+                .light
+                .write = LightWrite::Failed(LIGHT_CONTROLS_UNPROBED.to_string());
+            if let Some(entry) = self.devices.sessions.get_mut(&runtime_key) {
+                entry.light.volatile_settings = previous_volatile;
+            }
+            return events;
+        }
         if let Some(sent) = NonZeroUsize::new(commands.len()) {
             if let Some(route) = route {
                 let request_id = self.begin_light_write(
@@ -860,20 +903,6 @@ fn read_back_light(state: &LightState) -> LightSettings {
     }
 }
 
-fn restore_manual_override(
-    sessions: &mut BTreeMap<DeviceKey, DeviceSession>,
-    key: &DeviceKey,
-    rollback: Option<ManualOverrideRollback>,
-) {
-    if let Some(rollback) = rollback {
-        sessions
-            .entry(key.clone())
-            .or_default()
-            .light
-            .manual_override = rollback.previous;
-    }
-}
-
 /// The controls of the light saved under `key` that a save made without a
 /// write to the light changes, from its settings `before` and `after`.
 fn chosen_light(key: &str, before: LightSettings, after: LightSettings) -> Vec<ChosenLight> {
@@ -894,10 +923,15 @@ fn chosen_light(key: &str, before: LightSettings, after: LightSettings) -> Vec<C
 mod tests {
     use std::num::NonZeroUsize;
 
-    use openlogi_core::config::LightSettings;
+    use crate::services::assets::AssetResolver;
+    use crate::state::{AppState, DeviceKey, StateEvent, Sources};
+    use openlogi_core::config::{Config, LightSettings};
     use openlogi_core::hid::{LightCommand, WriteError};
 
-    use super::{LightAnswer, LightCommandStatus, LightWrite, LightWriteSetup, SettledLightWrite};
+    use super::{
+        LightAnswer, LightCommandStatus, LightWrite, LightWriteSetup, ManualOverrideRollback,
+        SettledLightWrite,
+    };
 
     const POWER: LightCommand = LightCommand::Power(true);
     const BRIGHTNESS: LightCommand = LightCommand::BrightnessPercent(40);
@@ -1078,5 +1112,81 @@ mod tests {
             assert!(settled.is_none());
             assert_eq!(write.status(), status);
         }
+    }
+
+    /// A camera transition retires the manual override a write captured
+    /// before it. A write that fails after the transition must not restore
+    /// the dead override: the panel would keep showing the pre-camera state
+    /// and the switch would take two presses.
+    #[test]
+    fn a_failed_write_after_a_camera_transition_does_not_resurrect_the_override() {
+        let mut state = camera_state();
+        let key = DeviceKey::from("unit:a393cae0");
+        state
+            .devices
+            .sessions
+            .entry(key.clone())
+            .or_default()
+            .light
+            .manual_override = Some(true);
+        let request_id = state.begin_light_write(
+            &key,
+            sent(1),
+            LightWriteSetup {
+                manual_override_rollback: Some(ManualOverrideRollback {
+                    previous: Some(true),
+                    generation: state.lights.camera_generation,
+                }),
+                ..setup()
+            },
+        );
+        assert_eq!(state.set_camera_active(true), [StateEvent::CameraChanged]);
+        let _ = state.apply_light_command_result(key.clone(), request_id, POWER, ambiguous());
+        assert_eq!(
+            state.devices.sessions[&key].light.manual_override,
+            None,
+            "the transition retired the override; a failed write does not restore it"
+        );
+    }
+
+    /// A write that fails without a camera transition rolls its captured
+    /// override back, as before.
+    #[test]
+    fn a_failed_write_without_a_camera_transition_restores_the_override() {
+        let mut state = camera_state();
+        let key = DeviceKey::from("unit:a393cae0");
+        state
+            .devices
+            .sessions
+            .entry(key.clone())
+            .or_default()
+            .light
+            .manual_override = Some(true);
+        let request_id = state.begin_light_write(
+            &key,
+            sent(1),
+            LightWriteSetup {
+                manual_override_rollback: Some(ManualOverrideRollback {
+                    previous: Some(true),
+                    generation: state.lights.camera_generation,
+                }),
+                ..setup()
+            },
+        );
+        let _ = state.apply_light_command_result(key.clone(), request_id, POWER, ambiguous());
+        assert_eq!(
+            state.devices.sessions[&key].light.manual_override,
+            Some(true)
+        );
+    }
+
+    /// A state with no devices: a write fence needs a session, not a record.
+    fn camera_state() -> AppState {
+        let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+        AppState::new(Sources::in_memory(
+            Config::ephemeral(),
+            &AssetResolver::new(),
+            commands,
+        ))
     }
 }

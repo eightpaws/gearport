@@ -169,7 +169,12 @@ fn installed_and_read(
     (key, route)
 }
 
-fn rename(cx: &mut gpui::TestAppContext, key: &DeviceKey, slot: u8, name: &str) -> StateEvents {
+fn rename(
+    cx: &mut gpui::TestAppContext,
+    key: &DeviceKey,
+    slot: u8,
+    name: &str,
+) -> Result<StateEvents, HostRenameRefusal> {
     cx.update(|cx| {
         AppState::update(cx, |state, _| {
             state.rename_easy_switch_host(key, slot, name)
@@ -239,10 +244,13 @@ fn a_device_without_easy_switch_is_never_asked_for_its_hosts(cx: &mut gpui::Test
     install(state, cx);
     assert_eq!(hosts_reads(&drain(&mut receiver)), 0);
 
-    assert_eq!(
+    assert!(matches!(
         rename(cx, &key, 0, "Desk"),
-        [StateEvent::EasySwitchChanged(key)]
-    );
+        Err(HostRenameRefusal {
+            slot: 0,
+            error: WriteError::HostRenameUnsupported
+        })
+    ));
     assert!(sent(&mut receiver).is_empty());
 }
 
@@ -250,7 +258,10 @@ fn a_device_without_easy_switch_is_never_asked_for_its_hosts(cx: &mut gpui::Test
 fn a_rename_before_the_device_was_read_writes_nothing() {
     let (mut state, mut receiver) = keyboard_state(true);
     let key = state.current_record().expect("keyboard").device_key();
-    let _ = state.rename_easy_switch_host(&key, 0, "Desk");
+    let refusal = state
+        .rename_easy_switch_host(&key, 0, "Desk")
+        .expect_err("a device nothing was read on takes no rename");
+    assert_eq!(refusal.slot, 0);
     assert!(writes(drain(&mut receiver)).is_empty());
 }
 
@@ -262,7 +273,8 @@ fn a_rename_shows_at_once_and_writes_the_device_without_touching_the_config(
     let (key, route) = installed_and_read(cx, &mut receiver, state, hosts());
 
     assert_eq!(
-        rename(cx, &key, 0, "  Desk "),
+        rename(cx, &key, 0, "  Desk ")
+            .expect("the device's reading takes the name"),
         [StateEvent::EasySwitchChanged(key.clone())]
     );
     let commands = writes(drain(&mut receiver));
@@ -294,7 +306,14 @@ fn a_rename_the_reading_does_not_take_writes_nothing(cx: &mut gpui::TestAppConte
         (0, "x".repeat(17)),
         (2, "Desk".to_owned()),
     ] {
-        let _ = rename(cx, &key, slot, &name);
+        let outcome = rename(cx, &key, slot, &name);
+        if slot == 0 && name == "Studio" {
+            // The slot already shows this name: nothing to write, but no
+            // refusal either.
+            assert!(outcome.is_ok(), "{slot} {name:?}");
+        } else {
+            assert!(outcome.is_err(), "{slot} {name:?}");
+        }
         assert!(sent(&mut receiver).is_empty(), "{slot} {name:?}");
     }
     assert_eq!(current_load(cx), Load::Ready(Arc::new(hosts())));
@@ -305,11 +324,11 @@ fn a_rename_the_reading_does_not_take_writes_nothing(cx: &mut gpui::TestAppConte
         ..hosts()
     };
     let (key, _route) = installed_and_read(cx, &mut receiver, state, fixed);
-    let _ = rename(cx, &key, 0, "Desk");
     assert!(
-        sent(&mut receiver).is_empty(),
+        rename(cx, &key, 0, "Desk").is_err(),
         "a device that cannot rename"
     );
+    assert!(sent(&mut receiver).is_empty());
 }
 
 /// A receiver keyboard that falls asleep, leaves range or is switched to
@@ -341,7 +360,10 @@ fn an_offline_receiver_device_keeps_its_channels_and_takes_no_rename(
     assert!(!reachable(cx));
     assert_eq!(current_load(cx), Load::Ready(Arc::new(hosts())));
 
-    let _ = rename(cx, &key, 0, "Desk");
+    assert!(matches!(
+        rename(cx, &key, 0, "Desk"),
+        Err(HostRenameRefusal { error: WriteError::DeviceNotFound, .. })
+    ));
     assert!(sent(&mut receiver).is_empty());
     assert_eq!(current_load(cx), Load::Ready(Arc::new(hosts())));
 }

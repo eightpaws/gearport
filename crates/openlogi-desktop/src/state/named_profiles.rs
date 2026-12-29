@@ -76,8 +76,7 @@ impl AppState {
         let events = self.for_current_device(StateEvent::DeviceConfigChanged);
         self.config
             .edit(|config| config.set_named_profile(&key, name, NamedProfile::default()))?;
-        self.persist_and_reload("named profile");
-        Ok(events)
+        Ok(self.persist_and_report("named profile", events))
     }
 
     /// Rename `old` to `new` on the active device, keeping its button
@@ -130,8 +129,7 @@ impl AppState {
             }
             Ok::<(), ProfileError>(())
         })?;
-        self.persist_and_reload("named profile rename");
-        Ok(events)
+        Ok(self.persist_and_report("named profile rename", events))
     }
 
     /// Delete the named profile `name` from the active device and persist it.
@@ -150,8 +148,7 @@ impl AppState {
         if !removed {
             return StateEvents::none();
         }
-        self.persist_and_reload("named profile removal");
-        events
+        self.persist_and_report("named profile removal", events)
     }
 
     /// Assign the application key `app` to the named profile `name` on the
@@ -174,8 +171,7 @@ impl AppState {
         let events = self.for_current_device(StateEvent::DeviceConfigChanged);
         self.config
             .edit(|config| config.assign_app_profile(&key, app, name))?;
-        self.persist_and_reload("named profile assignment");
-        Ok(events)
+        Ok(self.persist_and_report("named profile assignment", events))
     }
 
     /// Unassign the application key `app` from whichever named profile it runs
@@ -192,7 +188,6 @@ impl AppState {
         if !removed {
             return StateEvents::none();
         }
-        self.persist_and_reload("named profile unassignment");
-        events
+        self.persist_and_report("named profile unassignment", events)
     }
 }

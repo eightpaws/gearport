@@ -109,6 +109,19 @@ pub(crate) fn offers_actions_ring(record: &DeviceRecord) -> bool {
     DetailTab::tabs_for(record).contains(&DetailTab::ActionsRing)
 }
 
+/// The tab `record`'s screen shows: the stored one while the device offers it,
+/// else its first. `render_content` falls back to it and `repaints_for`
+/// gates on it, so a stored tab a device stopped offering cannot freeze
+/// repaints of the content already on screen.
+fn screen_tab(record: Option<&DeviceRecord>, stored: DetailTab) -> DetailTab {
+    let tabs = record.map_or_else(|| vec![DetailTab::Device], DetailTab::tabs_for);
+    if tabs.contains(&stored) {
+        stored
+    } else {
+        tabs.first().copied().unwrap_or(DetailTab::Device)
+    }
+}
+
 impl DetailTab {
     /// The detail sections shown for `record`, in tab order. Always non-empty:
     /// every device gets at least the info tab.
@@ -416,6 +429,12 @@ impl AppView {
         let is_current =
             |key| AppState::try_read(cx).is_some_and(|state| state.is_current_device(key));
         let on_home = matches!(self.route, Route::Home);
+        // The tab the screen actually shows: a stored tab the device stopped
+        // offering must not gate repaints of the fallback's own content.
+        let active = screen_tab(
+            AppState::try_read(cx).and_then(AppState::current_record),
+            self.active_tab,
+        );
         // The Secure Input bar shows only while a key binding exists, and the
         // Keys tab's own view repaints only itself.
         let footer_tracks_bindings = || {
@@ -435,7 +454,7 @@ impl AppView {
                 footer_tracks_bindings()
                     || (!on_home
                         && matches!(
-                            self.active_tab,
+                            active,
                             DetailTab::Buttons | DetailTab::ActionsRing | DetailTab::Device
                         )
                         && is_current(key))
@@ -444,26 +463,26 @@ impl AppView {
             | StateEvent::FnLockChanged(key)
             | StateEvent::BacklightChanged(key)
             | StateEvent::EasySwitchChanged(key) => {
-                !on_home && self.active_tab == DetailTab::Device && is_current(key)
+                !on_home && active == DetailTab::Device && is_current(key)
             }
             StateEvent::LightingChanged(key) => {
-                on_home || (self.active_tab == DetailTab::Light && is_current(key))
+                on_home || (active == DetailTab::Light && is_current(key))
             }
             StateEvent::DeviceConfigChanged(key) => {
-                on_home
-                    || (matches!(self.active_tab, DetailTab::Pointer | DetailTab::Device)
-                        && is_current(key))
+                on_home || (matches!(active, DetailTab::Pointer | DetailTab::Device) && is_current(key))
             }
             StateEvent::OnboardChanged(key) => {
-                !on_home && self.active_tab == DetailTab::Pointer && is_current(key)
+                !on_home && active == DetailTab::Pointer && is_current(key)
             }
             StateEvent::CameraChanged => {
                 on_home
-                    || self.active_tab == DetailTab::Light
+                    || active == DetailTab::Light
                     || AppState::try_read(cx).is_some_and(AppState::show_inspector)
             }
             // The Home header's Flow button shows Flow's status.
             StateEvent::FlowChanged => on_home,
+            // A `[flow]` refusal is explained by the Flow window alone.
+            StateEvent::FlowEditRefused(_) => false,
             // Child entities own these surfaces and subscribe directly. A
             // language switch already refreshes every window, and the root
             // caches no localized text. A refused removal is a dialog,
@@ -806,19 +825,16 @@ impl AppView {
         let (header_el, content_el) = if show_device {
             // Resolve the active section once for both the navigation rail and
             // its workspace. The stored tab may not belong to this device — it
-            // can linger across a hot-plug onto a different kind — so fall back
-            // to the device's first tab without mutating `active_tab`.
+            // can linger across a hot-plug onto a different kind — so the
+            // screen falls back to the device's first tab without mutating
+            // `active_tab`; `repaints_for` gates on the same fallback.
             let record = AppState::try_read(cx)
                 .and_then(AppState::current_record)
                 .cloned();
             let tabs = record
                 .as_ref()
                 .map_or_else(|| vec![DetailTab::Device], DetailTab::tabs_for);
-            let active = if tabs.contains(&self.active_tab) {
-                self.active_tab
-            } else {
-                tabs.first().copied().unwrap_or(DetailTab::Device)
-            };
+            let active = screen_tab(record.as_ref(), self.active_tab);
             // Run the camera only while its live-preview tab is the one on screen;
             // any other tab, device, or Home tears the session down (LED off).
             // Use capture_id (OS open id), not config_key — the latter prefers

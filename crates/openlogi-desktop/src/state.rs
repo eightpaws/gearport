@@ -404,6 +404,19 @@ impl AppState {
         self.persist_and_reload_choosing(what, Vec::new())
     }
 
+    /// [`Self::persist_and_reload`] for a mutator that already has the events
+    /// its change causes: a write that did not land also emits
+    /// [`StateEvent::SettingsChanged`], so the root view opens its
+    /// configuration-error screen now instead of waiting for the next
+    /// unrelated event to repaint.
+    fn persist_and_report(&mut self, what: &str, events: StateEvents) -> StateEvents {
+        if self.persist_and_reload(what) {
+            events
+        } else {
+            events.and(StateEvent::SettingsChanged)
+        }
+    }
+
     /// [`Self::persist_and_reload`] for a save in which the user set controls
     /// of lights without a write to the light. `chosen` names them, so the
     /// agent drops the changes made on the lights for those controls

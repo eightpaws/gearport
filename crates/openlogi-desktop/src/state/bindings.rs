@@ -37,7 +37,7 @@ pub(super) struct BindingState {
     /// The hotspot the user most recently armed by clicking.
     active_button: Option<ButtonId>,
     /// Effective bindings for the selected device and open profile.
-    button_bindings: BTreeMap<ButtonId, Action>,
+    pub(crate) button_bindings: BTreeMap<ButtonId, Action>,
     /// Device-global per-direction gesture bindings.
     gesture_bindings: BTreeMap<ButtonId, BTreeMap<GestureDirection, Action>>,
     /// Buttons whose hold turns the main wheel into a virtual thumb wheel.
@@ -164,12 +164,14 @@ pub(super) fn apply_thumbwheel_pair(
     app: Option<&str>,
     pair: ThumbwheelPair,
 ) -> bool {
+    let Some(key) = persistent_key else {
+        // Nothing is stored, so the projection must not move either: the UI
+        // would show a binding the config and agent never learn.
+        return false;
+    };
     button_bindings.insert(ButtonId::ThumbwheelScrollDown, pair.backward.clone());
     button_bindings.insert(ButtonId::ThumbwheelScrollUp, pair.forward.clone());
 
-    let Some(key) = persistent_key else {
-        return false;
-    };
     for (button, action) in [
         (ButtonId::ThumbwheelScrollDown, pair.backward),
         (ButtonId::ThumbwheelScrollUp, pair.forward),
@@ -348,8 +350,7 @@ impl AppState {
         self.config
             .edit(|config| config.set_keypad_pages(&key, last));
         self.refresh_binding_projections();
-        self.persist_and_reload("keypad pages");
-        events
+        self.persist_and_report("keypad pages", events)
     }
 
     pub(super) fn refresh_binding_projections(&mut self) {
@@ -383,19 +384,24 @@ impl AppState {
     /// error instead of crashing the UI thread.
     pub fn commit_binding(&mut self, button: ButtonId, action: Action) -> StateEvents {
         let events = self.for_current_device(StateEvent::BindingsChanged);
-        self.bindings.button_bindings.insert(button, action.clone());
-
+        let has_record = self.current_record().is_some();
         let Some(key) = self
             .current_record()
             .and_then(DeviceRecord::persistent_config_key)
             .map(str::to_string)
         else {
-            debug!(
-                ?button,
-                "no persistent device key — binding kept in memory only"
-            );
+            // A record without a persistent key stores nothing: moving the
+            // projection alone would show the binding on screen while config
+            // and agent never learn it. With no record at all there is
+            // nothing the UI reads either, so the projection still moves.
+            if !has_record {
+                self.bindings.button_bindings.insert(button, action.clone());
+            } else {
+                debug!(?button, "no persistent device key — binding not stored");
+            }
             return events;
         };
+        self.bindings.button_bindings.insert(button, action.clone());
         let app = self.editing_app().map(str::to_string);
         let gshift = self.binding_layer() == BindingLayer::GShift;
         self.config.edit(|config| {
@@ -420,8 +426,7 @@ impl AppState {
             }
         });
         // The agent owns the hook; have it rebuild its live map from config.
-        self.persist_and_reload("binding");
-        events
+        self.persist_and_report("binding", events)
     }
 
     /// Remove the whole assignment in the open scope. The default scope
@@ -433,22 +438,31 @@ impl AppState {
             return self.clear_app_binding(button);
         }
         let events = self.for_current_device(StateEvent::BindingsChanged);
-        self.bindings.button_bindings.remove(&button);
+        let has_record = self.current_record().is_some();
         let Some(key) = self
             .current_record()
             .and_then(DeviceRecord::persistent_config_key)
             .map(str::to_string)
         else {
+            // Nothing was stored, so there is nothing to remove: moving the
+            // projection alone would show the button cleared on screen while
+            // config and agent keep the binding. With no record at all there
+            // is nothing the UI reads either, so the projection still moves.
+            if !has_record {
+                self.bindings.button_bindings.remove(&button);
+            } else {
+                debug!(?button, "no persistent device key — binding not cleared");
+            }
             return events;
         };
+        self.bindings.button_bindings.remove(&button);
         self.config.edit(|config| {
             if let Some(device) = config.devices.get_mut(&key) {
                 device.bindings.remove(&button);
             }
         });
         self.refresh_binding_projections();
-        self.persist_and_reload("binding");
-        events
+        self.persist_and_report("binding", events)
     }
 
     /// Drop `button`'s override in the open per-app profile, so it inherits the
@@ -485,8 +499,7 @@ impl AppState {
             }
         });
         self.refresh_binding_projections();
-        self.persist_and_reload("per-app binding");
-        events
+        self.persist_and_report("per-app binding", events)
     }
 
     /// Restore live default inheritance without leaving the application's editor.
@@ -507,7 +520,11 @@ impl AppState {
             buttons || ring
         });
         if changed && !self.persist_and_reload("all application profiles") {
-            return StateEvent::BindingsChanged(key.clone()).into();
+            // The write did not land; the root view's fail-closed
+            // configuration-error screen opens now, not at the next
+            // unrelated event.
+            return StateEvents::from(StateEvent::BindingsChanged(key.clone()))
+                .and(StateEvent::SettingsChanged);
         }
 
         // Both saved sections are gone, so the scoped removals only close their
@@ -520,7 +537,8 @@ impl AppState {
     /// Remove the named profile, not whichever profile is selected when a
     /// confirmation completes. Only leave its editor after a successful save.
     pub fn remove_app_profile(&mut self, key: &DeviceKey, app: &str) -> StateEvents {
-        if self.clear_app_profile(key.as_str(), app)
+        let saved = self.clear_app_profile(key.as_str(), app);
+        if saved
             && self.bindings.editing_scope.as_ref().is_some_and(|scope| {
                 scope.persistent_key == key.as_str() && scope.layer == Layer::App(app.into())
             })
@@ -528,7 +546,14 @@ impl AppState {
             self.bindings.editing_scope = None;
             self.refresh_binding_projections();
         }
-        StateEvent::BindingsChanged(key.clone()).into()
+        let events: StateEvents = StateEvent::BindingsChanged(key.clone()).into();
+        if saved {
+            events
+        } else {
+            // The write did not land; the root view's fail-closed
+            // configuration-error screen opens now.
+            events.and(StateEvent::SettingsChanged)
+        }
     }
 
     fn clear_app_profile(&mut self, key: &str, app: &str) -> bool {
@@ -582,11 +607,10 @@ impl AppState {
             )
         });
         if !changed {
-            debug!("no persistent device key — thumb-wheel pair kept in memory only");
+            debug!("no persistent device key — thumb-wheel pair not stored");
             return events;
         }
-        self.persist_and_reload("thumb-wheel binding");
-        events
+        self.persist_and_report("thumb-wheel binding", events)
     }
     /// Records (or, with `action = None`, clears) the F-key `trigger` binding
     /// in the global `[keyboard]` map. Mirrors [`Self::commit_binding`] minus
@@ -612,8 +636,8 @@ impl AppState {
         }
         self.config
             .edit(|config| config.set_keyboard_binding(trigger, action));
-        self.persist_and_reload("keyboard binding");
-        self.for_current_device(StateEvent::BindingsChanged)
+        let events = self.for_current_device(StateEvent::BindingsChanged);
+        self.persist_and_report("keyboard binding", events)
     }
     /// Per-direction maps for every gesture-mode button of the current device,
     /// keyed by button — what the runtime dispatches for it. HID++ sources come
@@ -707,8 +731,7 @@ impl AppState {
             .edit(|config| config.set_gesture_mode(&key, button, enabled));
         // The mode change shuffles bindings between the single + gesture maps.
         self.refresh_binding_projections();
-        self.persist_and_reload("gesture-mode change");
-        events
+        self.persist_and_report("gesture-mode change", events)
     }
 
     /// Turn wheel-hold on or off for one button of the current device:
@@ -753,8 +776,7 @@ impl AppState {
             .edit(|config| config.set_wheel_hold(&key, button, enabled));
         // Leaving gesture mode moves the button between the projected maps.
         self.refresh_binding_projections();
-        self.persist_and_reload("wheel-hold change");
-        events
+        self.persist_and_report("wheel-hold change", events)
     }
 
     /// Update one direction of `button`'s gesture binding in memory, on disk,
@@ -814,7 +836,6 @@ impl AppState {
         self.config
             .edit(|config| config.set_gesture_direction(&key, button, direction, action));
         // The agent owns the gesture watcher; have it rebuild from config.
-        self.persist_and_reload("gesture binding");
-        events
+        self.persist_and_report("gesture binding", events)
     }
 }

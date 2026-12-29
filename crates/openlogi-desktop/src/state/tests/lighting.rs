@@ -279,3 +279,55 @@ fn transient_light_state_is_kept_in_memory_and_only_supported_commands_are_sent(
     ));
     assert!(receiver.try_recv().is_err());
 }
+
+/// An online light the agent never probed has no controls to write: the save
+/// must fail instead of leaving the config and the panel claiming a state
+/// the light never took.
+#[test]
+fn an_online_light_without_probed_controls_fails_instead_of_a_silent_save() {
+    let light = StandaloneDevice {
+        address: RawDeviceAddress {
+            vendor_id: 0x046d,
+            product_id: 0xc900,
+            usage_page: 0xff43,
+            usage_id: 0x0202,
+            identity: "serial:glow-2".into(),
+        },
+        display_name: "Litra Glow".into(),
+        manufacturer: Some("Logi".into()),
+        serial_number: Some("glow-2".into()),
+        unit_id: [0; 4],
+        kind: DeviceKind::Light,
+        online: true,
+        capabilities: None,
+        light_capabilities: None,
+        driver_id: "litra".into(),
+        registry_model_id: Some("8c900".into()),
+    };
+    let (commands, mut receiver) = tokio::sync::mpsc::unbounded_channel();
+    let mut state = AppState::new(Sources {
+        standalone: &[light],
+        ..Sources::in_memory(Config::default(), &AssetResolver::new(), commands)
+    });
+    let key = state.current_record().expect("light record").device_key();
+    let events = state.commit_light(LightSettings::new(true, 50, None));
+    assert!(
+        matches!(
+            receiver.try_recv(),
+            Err(tokio::sync::mpsc::error::TryRecvError::Empty)
+        ),
+        "nothing can be written to a light whose controls were never probed"
+    );
+    assert!(
+        matches!(
+            state.light_command_status(),
+            Some(LightCommandStatus::Failed(message)) if message.contains("controls")
+        ),
+        "the panel must show the refusal: {:?}",
+        state.light_command_status()
+    );
+    assert!(
+        events.contains(&StateEvent::LightingChanged(key)),
+        "the panel repaints to show the refusal: {events:?}"
+    );
+}

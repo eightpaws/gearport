@@ -509,7 +509,10 @@ impl AppState {
             Ok(flow) => flow,
             Err(error) => {
                 warn!(%error, what, "refused a Flow edit that breaks [flow]");
-                return events;
+                // A refused edit changes nothing. Announcing `FlowChanged`
+                // would put it on the same footing as a landed edit, so the
+                // window hears the refusal itself and explains it.
+                return StateEvents::from(StateEvent::FlowEditRefused(error));
             }
         };
         if flow == self.config.flow {

@@ -175,7 +175,7 @@ fn thumbwheel_pair_updates_both_memory_and_config_entries() {
 }
 
 #[test]
-fn transient_thumbwheel_pair_stays_in_memory_without_persistence() {
+fn transient_thumbwheel_pair_moves_nothing_without_a_persistent_key() {
     let mut bindings = std::collections::BTreeMap::new();
     let mut config = Config::ephemeral();
 
@@ -186,7 +186,11 @@ fn transient_thumbwheel_pair_stays_in_memory_without_persistence() {
         None,
         ThumbwheelPreset::CycleDpi.pair(),
     ));
-    assert_eq!(bindings.len(), 2);
+    assert_eq!(
+        bindings.len(),
+        0,
+        "a pair without a persistent key moves no projection"
+    );
     assert!(config.stored_bindings("missing").is_empty());
 }
 
@@ -598,5 +602,45 @@ fn gesture_maps_cover_every_gesture_mode_button() {
     assert!(
         maps.contains_key(&ButtonId::Back),
         "a promoted OS-hook button gets its own menu simultaneously"
+    );
+}
+
+/// A device the probe never answered keeps no config key: a binding edit must
+/// not move the projection the UI reads from, or the setting would show as
+/// set while config and agent never learn it.
+#[test]
+fn a_binding_edit_on_a_keyless_device_touches_no_projection() {
+    let mut state = state_with_a_known_mouse();
+    state.devices.records[0].persistent = false;
+    let before = state.bindings.button_bindings.clone();
+    let _ = state.commit_binding(ButtonId::Back, Action::Copy);
+    assert_eq!(
+        state.bindings.button_bindings,
+        before,
+        "a keyless device stores nothing, so the projection must stay put"
+    );
+    let _ = state.clear_binding(ButtonId::Back);
+    assert_eq!(
+        state.bindings.button_bindings,
+        before,
+        "clearing a keyless device's binding changes nothing either"
+    );
+}
+
+/// A binding save that cannot land must reach the root view's error screen
+/// right away, not at the next unrelated event.
+#[test]
+fn a_binding_save_that_cannot_land_flags_the_settings_error() {
+    let resolver = AssetResolver::new();
+    let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+    let mut state = AppState::new(Sources {
+        inventories: &[direct_inventory([0xa3, 0x93, 0xca, 0xe0])],
+        persistence: ConfigPersistence::ReadOnly("read-only".into()),
+        ..Sources::in_memory(Config::ephemeral(), &resolver, commands)
+    });
+    let events = state.commit_binding(ButtonId::Back, Action::Copy);
+    assert!(
+        events.contains(&StateEvent::SettingsChanged),
+        "the failed save must reach the root view now: {events:?}"
     );
 }

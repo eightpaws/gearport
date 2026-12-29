@@ -1339,3 +1339,48 @@ fn removing_one_leftover_slot_unpairs_only_that_slot() {
     );
     assert_eq!(state.devices().len(), 1);
 }
+
+/// The M2 re-key: a selected record whose `config_key` a route adoption
+/// re-keys must stay selected under the canonical key, not fall to the
+/// gallery's first card.
+#[test]
+fn a_selected_device_survives_a_mid_refresh_key_rekey() {
+    use openlogi_core::config::DeviceConfig;
+    use openlogi_core::hid::Dpi;
+
+    let mut config = Config::ephemeral();
+    let mut legacy = DeviceConfig::default();
+    legacy.dpi = Some(Dpi::new(3200));
+    config.devices.insert("receiver:82839805:slot:2".to_string(), legacy);
+    let inventory = receiver_inventory();
+    let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+    let resolver = AssetResolver::new();
+    let mut state = AppState::new(Sources {
+        inventories: std::slice::from_ref(&inventory),
+        config,
+        ..Sources::in_memory(Config::ephemeral(), &resolver, commands)
+    });
+    // The legacy entry resolves the mouse to its slot key; the first
+    // adoption folds it onto the canonical key, and the selection must
+    // follow the same mouse there instead of dropping to the gallery's
+    // first card.
+    let selected = state.current_record().expect("the mouse is selected");
+    assert_eq!(selected.unit_id, [0x6b, 0xe9, 0xd3, 0x00]);
+    assert_eq!(selected.config_key, "unit:6be9d300");
+    assert!(selected.persistent);
+
+    // Further refreshes of the same slate keep the selection on the mouse.
+    for _ in 0..3 {
+        let _ = state.refresh_inventories(&[inventory.clone()], &[], &resolver, &[]);
+    }
+    let record = state.current_record().expect("the selection survives");
+    assert_eq!(
+        record.unit_id,
+        [0x6b, 0xe9, 0xd3, 0x00],
+        "the selection stays on the same device"
+    );
+    assert_eq!(
+        record.config_key, "unit:6be9d300",
+        "the selection stays on the canonical key"
+    );
+}
