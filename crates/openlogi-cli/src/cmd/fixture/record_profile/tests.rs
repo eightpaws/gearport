@@ -467,6 +467,14 @@ impl Agent for TestAgent {
         unreachable!("profile capture must not run migration")
     }
 
+    async fn run_g710(
+        self,
+        _: TarpcContext,
+        _request: openlogi_ipc::G710Request,
+    ) -> openlogi_ipc::G710Response {
+        unreachable!("profile capture must not touch a G710+")
+    }
+
     async fn reload_saved_config(
         self,
         _: TarpcContext,

@@ -6100,6 +6100,7 @@ dependencies = [
  "axwatch",
  "backon",
  "futures-lite",
+ "gearport-legacy",
  "gearport-migrate",
  "gethostname",
  "image",

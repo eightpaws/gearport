@@ -32,10 +32,10 @@ use openlogi_ipc::transport;
 use openlogi_ipc::{
     ActionRingCommandError, ActionRingInvocation, Agent, AgentSnapshot, AgentStatus,
     BacklightObservation, ClientKind, ConfigReloadError, FlowIdentity, FlowPairTarget,
-    FlowPairingCommandError, Generation, Identity, LockKeyObservation, MigrateRequest,
-    MigrateResponse, MonitorEvent, NoticeObservation, Observation, PROTOCOL_VERSION,
-    PairingCommandError, PairingFailure, PairingUpdate, RingObservation, SavedConfig,
-    SavedConfigVerdict,
+    FlowPairingCommandError, G710CommandError, G710Request, G710Response, Generation, Identity,
+    LockKeyObservation, MigrateRequest, MigrateResponse, MonitorEvent, NoticeObservation,
+    Observation, PROTOCOL_VERSION, PairingCommandError, PairingFailure, PairingUpdate,
+    RingObservation, SavedConfig, SavedConfigVerdict,
 };
 use succession::Compat;
 
@@ -611,6 +611,20 @@ impl Agent for AgentServer {
                 exit_code: 2,
                 json: String::new(),
                 error: Some(format!("migration task failed: {error}")),
+            },
+        }
+    }
+
+    async fn run_g710(self, _: Context, request: G710Request) -> G710Response {
+        match tokio::task::spawn_blocking(move || openlogi_agent_core::g710::execute(request)).await
+        {
+            Ok(response) => response,
+            Err(error) => G710Response {
+                ok: false,
+                json: String::new(),
+                error: Some(G710CommandError::Device {
+                    message: format!("G710+ task failed: {error}"),
+                }),
             },
         }
     }

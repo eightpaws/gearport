@@ -201,7 +201,12 @@ pub use succession::Identity;
 ///      wizard's detect/plan/apply/verify/rollback/status operations run in
 ///      the agent over the existing `gearport-migrate` library (never in the
 ///      renderer, never touching HID).
-pub const PROTOCOL_VERSION: u32 = 48;
+/// v49: `Agent::run_g710` appended together with [`G710Request`],
+///      [`G710Response`] and [`G710CommandError`] - the G710+ keyboard's
+///      vendor raw-HID status and control run in the agent over the
+///      `gearport-legacy` control/live channel (never in the GUI; a write
+///      carries the request's confirmation).
+pub const PROTOCOL_VERSION: u32 = 49;
 
 /// Environment variable through which the agent hands a supervised helper the
 /// run token it will serve, so the helper knows which agent it belongs to
@@ -1294,6 +1299,14 @@ pub trait Agent {
     /// `gearport-migrate` library inside the agent (read-only detection and
     /// planning, sandboxed apply/verify/rollback, rollback manifest status).
     async fn run_migrate(request: MigrateRequest) -> MigrateResponse;
+    /// Run one G710+ request inside the agent over the `gearport-legacy`
+    /// control/live channel - the vendor raw-HID interface the G710+ answers
+    /// (it speaks no HID++ request). `Status` and `Backup` read the live
+    /// device without writing; `Leds`, `Backlight`, `GameMode`, `Profile`
+    /// and `Remap` write to it, and the agent refuses any of them whose
+    /// `confirm` is `false` before a device is opened. The GUI never opens
+    /// the device itself; the agent owns the only handle.
+    async fn run_g710(request: G710Request) -> G710Response;
 }
 
 /// Which legacy Logitech source a migration step reads. Mirrors the
@@ -1362,4 +1375,106 @@ pub struct MigrateResponse {
     pub json: String,
     /// Human-readable error when the step failed before producing a report.
     pub error: Option<String>,
+}
+
+/// One G710+ request the GUI sends the agent as [`Agent::run_g710`]. The
+/// G710+ answers no HID++ request: its configuration lives in vendor
+/// reports on its second USB interface, which only the agent opens
+/// (`gearport-legacy`).
+///
+/// Variants are append-only (they cross the bincode IPC), and the mutating
+/// variants carry the request's confirmation: the agent refuses any write
+/// whose `confirm` is `false` before a device is opened.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum G710Request {
+    /// Read the live device without writing: the LED nibble (feature 6),
+    /// the backlight report (feature 8, the GET always answers the
+    /// firmware default) and the game-mode state (report `0x0305`).
+    Status,
+    /// Read the pre-state a write session would restore: the backup
+    /// `apply_live` takes before its first frame goes out. Read-only.
+    Backup,
+    /// Write feature 6: the LED nibble for M1-M3 and M-R (`bits` is the
+    /// unshifted `0x0f`-or-less nibble; the wire carries `bits << 4`).
+    Leds {
+        /// The LED nibble to latch.
+        bits: u8,
+        /// The user's confirmation of this write.
+        confirm: bool,
+    },
+    /// Write feature 8: the backlight brightness byte. The GET never
+    /// confirms it, so the agent's brightness cache is the authority.
+    Backlight {
+        /// The brightness byte to latch.
+        brightness: u8,
+        /// The user's confirmation of this write.
+        confirm: bool,
+    },
+    /// Write the game-mode frame (report `0x0305`, Windows path).
+    GameMode {
+        /// The state to latch.
+        on: bool,
+        /// The user's confirmation of this write.
+        confirm: bool,
+    },
+    /// Write the profile-layer LED nibble: the M-layer button switches the
+    /// layer itself; the LED half is this write.
+    Profile {
+        /// The M-layer to light, `1..=3` (M1..M3).
+        layer: u8,
+        /// The user's confirmation of this write.
+        confirm: bool,
+    },
+    /// Write feature 9: the G-key mapping table. `usages` are per-key USB
+    /// usage codes, at most six (the documented G-key count); the 13-zero
+    /// all-zero payload disables the number-row mirroring.
+    Remap {
+        /// Per-key usage codes, in G1.. order.
+        usages: Vec<u16>,
+        /// The user's confirmation of this write.
+        confirm: bool,
+    },
+}
+
+/// Why an [`Agent::run_g710`] request failed. Variants are append-only
+/// (they cross the bincode IPC).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum G710CommandError {
+    /// A write was requested without its confirmation.
+    ConfirmationRequired,
+    /// The G710+ is not connected, or its interface could not be opened.
+    Device {
+        /// The transport's reason.
+        message: String,
+    },
+    /// The live G710+ control transport is Windows-only for now
+    /// (`docs/specs/g710-protocol.md` section 7).
+    Unsupported,
+    /// The request's payload could not be encoded into a feature frame: a
+    /// layer outside M1..M3, an out-of-range LED nibble, or a remap table
+    /// the encoder refuses.
+    Encoding {
+        /// The encoder's or plan's reason.
+        message: String,
+    },
+    /// The device refused or failed a write the plan accepted.
+    Write {
+        /// The transport's reason.
+        message: String,
+    },
+}
+
+/// Outcome of one [`G710Request`]: whether it was served, plus the
+/// versioned JSON report the step leaves (`kind` and `schema_version` in
+/// every report), empty on refusal.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct G710Response {
+    /// Whether the request was fully served.
+    pub ok: bool,
+    /// Versioned JSON report of the step: `kind` + `schema_version` plus
+    /// the payload the step read or wrote (frames, verdicts, notes),
+    /// empty when the step failed before a report.
+    pub json: String,
+    /// Why the request was refused, `None` when `ok`.
+    pub error: Option<G710CommandError>,
 }
