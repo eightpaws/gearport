@@ -11,6 +11,7 @@ use clap::{Parser, Subcommand};
 use gearport_migrate::{
     backup::{self, BackupReport},
     detect::{DetectionReport, Source},
+    options_plus,
     plan::{self, MigrationPlan},
 };
 
@@ -18,7 +19,7 @@ use gearport_migrate::{
 #[command(
     name = "gearport-migrate",
     version,
-    about = "Read-only G HUB / LGS 9.04 detection and settings.db backup (WP7)"
+    about = "Read-only G HUB / LGS 9.04 / Options+ detection and settings.db backup (WP7, wave 0.2)"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -56,6 +57,30 @@ enum Command {
         #[arg(long)]
         db: Option<PathBuf>,
         /// Emit the MigrationPlan as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Logi Options+ read-only detection and plan (wave 0.2).
+    OptionsPlus {
+        #[command(subcommand)]
+        action: OptionsPlusCommand,
+    },
+}
+
+#[derive(Subcommand)]
+enum OptionsPlusCommand {
+    /// Detect Options+ footprints (read-only); NotInstalled when absent.
+    Detect {
+        /// Emit the detection result as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Build a read-only plan from the Options+ data directory.
+    Plan {
+        /// Data directory (default: %LOCALAPPDATA%\Logitech\OptionsPlus).
+        #[arg(long)]
+        dir: Option<PathBuf>,
+        /// Emit the OptionsPlusPlan as JSON.
         #[arg(long)]
         json: bool,
     },
@@ -130,6 +155,64 @@ fn run(cli: &Cli) -> anyhow::Result<ExitCode> {
                 Ok(ExitCode::from(2))
             }
         }
+        Command::OptionsPlus { action } => run_options_plus(action),
+    }
+}
+
+/// The wave 0.2 Options+ branch: read-only `detect` / `plan`.
+fn run_options_plus(action: &OptionsPlusCommand) -> anyhow::Result<ExitCode> {
+    match action {
+        OptionsPlusCommand::Detect { json } => {
+            let detection = options_plus::detect();
+            if *json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&detection)
+                        .context("serialize OptionsPlus detection")?
+                );
+            } else if matches!(detection, options_plus::OptionsPlus::Installed(_)) {
+                println!("Options+: Installed");
+                if let options_plus::OptionsPlus::Installed(install) = &detection {
+                    if let Some(version) = &install.version {
+                        println!("  version: {version}");
+                    }
+                    if let Some(dir) = &install.data_dir {
+                        println!("  data:    {dir}");
+                    }
+                    if let Some(config) = &install.config_file {
+                        println!("  config:  {config}");
+                    }
+                    println!("  profiles: {}", install.profile_files);
+                }
+            } else {
+                println!("Options+: NotInstalled");
+            }
+            if matches!(detection, options_plus::OptionsPlus::Installed(_)) {
+                Ok(ExitCode::SUCCESS)
+            } else {
+                Ok(ExitCode::from(2))
+            }
+        }
+        OptionsPlusCommand::Plan { dir, json } => {
+            let dir = if let Some(path) = dir {
+                path.clone()
+            } else {
+                let local = std::env::var_os("LOCALAPPDATA")
+                    .context("LOCALAPPDATA is not set; Options+ exists only on Windows")?;
+                PathBuf::from(local).join("Logitech").join("OptionsPlus")
+            };
+            let plan = options_plus::plan(&dir);
+            if *json {
+                println!("{}", plan.to_json().context("serialize OptionsPlusPlan")?);
+            } else {
+                print_options_plus_plan_human(&plan);
+            }
+            if plan.ok {
+                Ok(ExitCode::SUCCESS)
+            } else {
+                Ok(ExitCode::from(2))
+            }
+        }
     }
 }
 
@@ -197,6 +280,18 @@ fn print_detect_human(report: &DetectionReport) {
             "  CONFLICT: G HUB and LGS are both present; pick one with --source before planning"
         );
     }
+}
+
+fn print_options_plus_plan_human(plan: &options_plus::OptionsPlusPlan) {
+    println!("gearport-migrate options-plus plan");
+    println!("  data: {}", plan.data_dir);
+    for error in &plan.errors {
+        println!("  ERROR: {error}");
+    }
+    println!("  devices: {}", plan.devices.len());
+    println!("  profiles: {}", plan.profiles.len());
+    println!("  assignments: {}", plan.assignments.len());
+    println!("  unmapped: {}", plan.unmapped_assignments.len());
 }
 
 fn print_backup_human(report: &BackupReport) {
