@@ -2554,6 +2554,7 @@ version = "0.9.0"
 dependencies = [
  "gearport-legacy",
  "openlogi-core",
+ "openlogi-device-registry",
  "openlogi-fixture",
  "proptest",
  "serde_json",

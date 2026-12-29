@@ -10,9 +10,12 @@
 use std::collections::HashSet;
 
 use super::InventoryError;
+use super::mappings::direct_identity_kind;
 use super::standalone::standalone_device;
 use crate::LOGITECH_VENDOR_ID;
 use crate::backend::{HidBackend, NodeInfo};
+use openlogi_core::device::DeviceKind;
+use openlogi_device_registry::category;
 
 /// A Logitech HID product the host lists while it offers no HID++ node.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -21,6 +24,10 @@ pub struct HidOnlyProduct {
     pub product_id: u16,
     /// Name the host reports for the product's first listed node.
     pub name: String,
+    /// The kind a standalone family table gives this product's bare USB
+    /// identity, or `None` when no table claims it (the host's own listing
+    /// carries it as unknown).
+    pub kind: Option<DeviceKind>,
 }
 
 /// Enumerate the Logitech products the host lists while it exposes no HID++
@@ -68,12 +75,32 @@ fn hid_only_products(all: &[NodeInfo], hidpp: &[NodeInfo]) -> Vec<HidOnlyProduct
         .map(|node| HidOnlyProduct {
             product_id: node.product_id,
             name: node.name.clone(),
+            kind: hid_only_kind(node.vendor_id, node.product_id),
         })
         .collect()
 }
 
+/// The kind the standalone family tables give a bare Logitech USB identity,
+/// or `None` when no table claims it.
+///
+/// A light is [`DeviceKind::Light`] - the same kind the standalone path
+/// carries on a live node. The keypad's kind stays owned by the direct
+/// path's `direct_identity_kind`; a keypad is wired and answers HID++, so it
+/// never reaches this walk, but the arm keeps the two claims identical
+/// instead of forking the decision.
+fn hid_only_kind(vendor_id: u16, product_id: u16) -> Option<DeviceKind> {
+    use openlogi_device_registry::category::Category;
+    match category::detect(vendor_id, product_id) {
+        Some(detected) if detected.category == Category::Light => Some(DeviceKind::Light),
+        Some(_) => Some(direct_identity_kind(vendor_id, product_id)),
+        None => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use openlogi_core::device::DeviceKind;
+
     use super::{HidOnlyProduct, hid_only_products};
     use crate::backend::{NodeId, NodeInfo};
 
@@ -113,8 +140,20 @@ mod tests {
             vec![HidOnlyProduct {
                 product_id: 0xc08b,
                 name: "G502 HERO Gaming Mouse".into(),
+                kind: None,
             }]
         );
+    }
+
+    #[test]
+    fn a_listed_litra_carries_the_light_kind() {
+        // The #2188 shape for a light: the host lists the product, the
+        // standalone path claims nothing because the vendor collection is
+        // absent, but the family table still names the kind.
+        let all = vec![node(0x046d, 0xc900, (0x0001, 0x0002), "Litra Glow")];
+        let products = hid_only_products(&all, &[]);
+        assert_eq!(products.len(), 1);
+        assert_eq!(products[0].kind, Some(DeviceKind::Light));
     }
 
     #[test]

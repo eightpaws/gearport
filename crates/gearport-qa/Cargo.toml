@@ -23,6 +23,9 @@ proptest = "1.12"
 # The G710+ raw-HID replay consumes the production decoders through the
 # `tests/g710_replay.rs` stand; the QA crate holds no decode logic of its own.
 gearport-legacy = { path = "../gearport-legacy" }
+# The 0.3 skeleton stand checks the fixture against the identity tables the
+# category skeleton looks up - the tables are the single source.
+openlogi-device-registry = { path = "../openlogi-device-registry" }
 serde_json.workspace = true
 # The config-parser fuzz property drives the application TOML parser, which
 # lives in `openlogi-core`. Only the pure (no-`fs`) core is needed: the fuzz

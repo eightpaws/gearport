@@ -22,6 +22,17 @@ pub enum LitraModel {
     Beam,
 }
 
+impl LitraModel {
+    /// The marketed product name, as an inventory line carries it.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Glow => "Litra Glow",
+            Self::Beam => "Litra Beam",
+        }
+    }
+}
+
 /// A known Litra raw-HID identity and its static product metadata.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LitraDescriptor {

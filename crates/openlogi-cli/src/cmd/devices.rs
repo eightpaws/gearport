@@ -596,7 +596,9 @@ fn camera_row(camera: &Camera) -> DeviceRow {
 fn hid_only_row(product: &HidOnlyProduct) -> DeviceRow {
     DeviceRow {
         category: "hid-only",
-        kind: DeviceKind::Unknown,
+        // The family tables name the kind for the products they claim;
+        // everything else stays what the host's listing says: unknown.
+        kind: product.kind.unwrap_or(DeviceKind::Unknown),
         vid: id(openlogi_hid::LOGITECH_VENDOR_ID),
         pid: id(product.product_id),
         product: product.name.clone(),
@@ -1215,6 +1217,7 @@ mod tests {
             &[HidOnlyProduct {
                 product_id: 0xc24d,
                 name: "G710".to_string(),
+                kind: None,
             }],
         );
         assert_eq!(rows[0].category, "hid-only");
@@ -1224,6 +1227,25 @@ mod tests {
         assert_eq!(rows[0].transport, "no-hidpp");
         assert_eq!(rows[0].features_count, 0);
         assert_eq!(rows[0].serial, None);
+        assert_eq!(rows[0].kind, DeviceKind::Unknown);
+    }
+
+    #[test]
+    fn a_listed_litra_row_carries_the_light_kind() {
+        // The family tables claim the light's kind even when the host lists
+        // the product without its vendor collection.
+        let rows = device_rows(
+            &[],
+            &[],
+            &[],
+            &[HidOnlyProduct {
+                product_id: 0xc900,
+                name: "Litra Glow".to_string(),
+                kind: Some(DeviceKind::Light),
+            }],
+        );
+        assert_eq!(rows[0].category, "hid-only");
+        assert_eq!(rows[0].kind, DeviceKind::Light);
     }
 
     #[test]
@@ -1242,6 +1264,7 @@ mod tests {
             &[HidOnlyProduct {
                 product_id: 0xc24d,
                 name: "G710".to_string(),
+                kind: None,
             }],
         );
         let categories: Vec<&str> = rows.iter().map(|row| row.category).collect();
@@ -1320,6 +1343,7 @@ mod tests {
             &[HidOnlyProduct {
                 product_id: 0xc24d,
                 name: "G710".to_string(),
+                kind: None,
             }],
         );
         let json: Vec<serde_json::Value> = rows
@@ -1771,6 +1795,7 @@ mod tests {
             &[HidOnlyProduct {
                 product_id: 0xc24d,
                 name: "G710".to_string(),
+                kind: None,
             }],
         );
         assert!(already_listed(&rows, &g710_row(&probed_snapshot())));
