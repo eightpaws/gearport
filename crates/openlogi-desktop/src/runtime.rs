@@ -29,8 +29,10 @@ use crate::{app, windows};
 
 /// How often the UI re-enumerates USB cameras. They are UVC devices the agent
 /// never opens, so nothing tells the GUI when one is plugged in — this is the
-/// one thing here that still has to be asked on a timer.
-const CAMERA_SCAN_PERIOD: Duration = Duration::from_secs(2);
+/// one thing here that still has to be asked on a timer. Chosen so the scan
+/// stays out of the way: at two seconds the MMDevice enumeration was the only
+/// per-second cost while idling, which the 72-hour perf review flagged.
+const CAMERA_SCAN_PERIOD: Duration = Duration::from_secs(10);
 
 /// Deliver a saved-reload verdict only to the transaction that requested it.
 fn apply_saved_config_reload(
@@ -108,6 +110,13 @@ fn initialize_window_and_state(
         });
     }
     windows::main_window::open(cx);
+    // Mark the first painted frame: `on_next_frame` fires when the window
+    // draws, which is the milestone the perf budget is written against.
+    if let Some(handle) = cx.default_global::<windows::WindowRegistry>().main {
+        let _ = handle.update(cx, |_, window, _| {
+            window.on_next_frame(|_, _| openlogi_core::perf::mark("first_frame"));
+        });
+    }
     // First launch only: offer to opt in to the update check, since it
     // defaults to off. Marked seen either way so it shows just once.
     if AppState::try_global(cx).is_some_and(|state| {
@@ -282,6 +291,11 @@ struct Runtime {
     /// The agent's last reported state, so a camera hotplug can re-run the
     /// merge without waiting for the agent to change something of its own.
     snapshot: Option<AgentSnapshot>,
+    /// Perf instrumentation helper: the first update from the client thread
+    /// marks the IPC link as live; one mark, ever.
+    ipc_first_update_marked: bool,
+    /// Same idea for the first agent snapshot: one mark, ever.
+    snapshot_marked: bool,
     /// The asset resolver stats the cache roots and parses the (possibly
     /// hundreds-of-KB) index.json, and remembers every asset it has read from
     /// disk, so it is built once and reused across snapshots: each one
@@ -330,6 +344,8 @@ impl Runtime {
             cams,
             camera_misses: 0,
             snapshot: None,
+            ipc_first_update_marked: false,
+            snapshot_marked: false,
             resolver,
             swr,
             // Held off until the background `AssetResolver::new()` finishes and
@@ -349,6 +365,14 @@ impl Runtime {
         reason = "one arm per agent update, each handing it to its AppState owner"
     )]
     fn on_agent_update(&mut self, update: ipc::GuiUpdate, cx: &AsyncApp) {
+        if !self.ipc_first_update_marked {
+            self.ipc_first_update_marked = true;
+            openlogi_core::perf::mark("ipc_connected");
+        }
+        if !self.snapshot_marked && matches!(update, ipc::GuiUpdate::Snapshot(_)) {
+            self.snapshot_marked = true;
+            openlogi_core::perf::mark("first_snapshot");
+        }
         match update {
             ipc::GuiUpdate::Snapshot(snapshot) => {
                 self.apply_snapshot(&snapshot, cx);

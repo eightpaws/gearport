@@ -54,6 +54,8 @@ use openlogi_core::config::Config;
 use tracing::{info, warn};
 
 fn main() {
+    openlogi_core::perf::init("agent");
+    openlogi_core::perf::mark("agent_start");
     // A probe instance answers and leaves before any agent machinery — log,
     // singleton lock, devices — starts.
     #[cfg(target_os = "macos")]
@@ -89,6 +91,7 @@ fn main() {
             return;
         }
     };
+    openlogi_core::perf::mark("singleton_acquired");
 
     // Every non-signal process transition reports to the lifecycle owner. In
     // particular, the binary watcher must not exec or exit from its own thread:
@@ -103,6 +106,7 @@ fn main() {
         warn!(error = %e, "could not load config.toml; using defaults");
         Config::default()
     });
+    openlogi_core::perf::mark("config_loaded");
     // The tray renders localized strings; resolve the stored preference (or
     // the system locale) before any menu is built. A live language switch
     // reaches the running agent through `reload_config`.
@@ -170,6 +174,7 @@ fn main() {
         resume_linux::register(device_io_signal.clone());
         #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         drop(device_io_signal);
+        openlogi_core::perf::mark("lifecycle_start");
         runtime.block_on(lifecycle::run(config, shutdown_requests));
     }
 }
