@@ -2,6 +2,8 @@
 
 use super::*;
 
+use std::collections::BTreeMap;
+
 #[test]
 fn per_app_overlay_takes_precedence() {
     let mut cfg = Config::default();
@@ -346,6 +348,241 @@ PLATFORM = ["com.example.editor", "com.example.editorbeta"]
     );
 }
 
+/// A profile's whole shape — bindings, DPI, assignments — plus the device's
+/// other state survives a save and reload.
+#[test]
+fn named_profiles_round_trip_through_a_file() {
+    let mut config = Config::default();
+    config
+        .set_named_profile(
+            "2b042",
+            "Browsing",
+            NamedProfile {
+                bindings: BTreeMap::from([
+                    (ButtonId::Back, Action::BrowserBack),
+                    (ButtonId::Forward, Action::BrowserForward),
+                ]),
+                dpi: Some(Dpi::new(1600)),
+            },
+        )
+        .expect("a plain name stores");
+    config
+        .set_named_profile(
+            "2b042",
+            "Gaming",
+            NamedProfile {
+                bindings: BTreeMap::from([(ButtonId::Back, Action::Undo)]),
+                dpi: None,
+            },
+        )
+        .expect("a plain name stores");
+    config
+        .assign_app_profile("2b042", "exe:sharex.exe", "Browsing")
+        .expect("the assignment stores");
+    config
+        .assign_app_profile("2b042", "com.example.Editor", "Gaming")
+        .expect("the assignment stores");
+
+    let reloaded = write_and_read(&config);
+    assert_eq!(reloaded.devices["2b042"], config.devices["2b042"]);
+    assert_eq!(
+        reloaded.devices["2b042"]
+            .profiles
+            .keys()
+            .collect::<Vec<_>>(),
+        ["Browsing", "Gaming"],
+        "key order survives the file"
+    );
+
+    let text = toml::to_string(&config).expect("serialize");
+    assert!(text.contains("Browsing"), "{text}");
+    assert!(text.contains("app_profiles"), "{text}");
+    let plain = toml::to_string(&Config::default()).expect("serialize empty");
+    assert!(!plain.contains("Browsing"), "{plain}");
+    assert!(!plain.contains("app_profiles"), "{plain}");
+}
+
+#[test]
+fn set_named_profile_validates_and_trims_the_name() {
+    let mut config = Config::default();
+    let profile = NamedProfile::default();
+
+    assert_eq!(
+        config.set_named_profile("2b042", "   ", profile.clone()),
+        Err(ProfileError::EmptyName)
+    );
+    assert_eq!(
+        config.set_named_profile("2b042", "no\u{7}control", profile.clone()),
+        Err(ProfileError::ControlCharacters)
+    );
+    let long = "x".repeat(65);
+    assert_eq!(
+        config.set_named_profile("2b042", &long, profile),
+        Err(ProfileError::NameTooLong(65))
+    );
+    assert!(
+        !config.devices.contains_key("2b042"),
+        "a rejected name leaves no device entry"
+    );
+
+    config
+        .set_named_profile("2b042", "  Browsing  ", NamedProfile::default())
+        .expect("a trimmable name stores");
+    assert_eq!(
+        config.devices["2b042"].profiles.keys().collect::<Vec<_>>(),
+        ["Browsing"],
+        "the stored key is the trimmed name"
+    );
+    config
+        .set_named_profile("2b042", "Browsing", NamedProfile::default())
+        .expect("the same trimmed name replaces");
+    assert_eq!(config.devices["2b042"].profiles.len(), 1);
+}
+
+#[test]
+fn remove_named_profile_drops_every_assignment_pointing_at_it() {
+    let mut config = Config::default();
+    config
+        .set_named_profile("2b042", "Work", NamedProfile::default())
+        .expect("the name stores");
+    config
+        .assign_app_profile("2b042", "com.example.Editor", "Work")
+        .expect("the assignment stores");
+    assert_eq!(
+        config.assigned_profile_name("2b042", "com.example.Editor"),
+        Some("Work")
+    );
+
+    assert!(config.remove_named_profile("2b042", "Work"));
+    assert!(!config.remove_named_profile("2b042", "Work"));
+    assert!(
+        config.devices["2b042"].app_profiles.is_empty(),
+        "an assignment to a removed profile is dropped"
+    );
+    assert_eq!(config.assigned_profile("2b042", "com.example.Editor"), None);
+
+    assert_eq!(
+        config.assign_app_profile("2b042", "com.example.Editor", "Work"),
+        Err(ProfileError::UnknownProfile {
+            device: "2b042".to_string(),
+            name: "Work".to_string(),
+        })
+    );
+}
+
+#[test]
+fn assigned_profile_resolves_like_the_per_app_overlays() {
+    let mut config = Config::default();
+    config
+        .set_named_profile(
+            "2b042",
+            "Native",
+            NamedProfile {
+                bindings: BTreeMap::from([(ButtonId::Back, Action::Undo)]),
+                dpi: Some(Dpi::new(800)),
+            },
+        )
+        .expect("the name stores");
+    config
+        .assign_app_profile("2b042", "com.example.Editor", "Native")
+        .expect("the assignment stores");
+
+    assert_eq!(
+        config
+            .assigned_profile("2b042", "com.example.Editor")
+            .map(|p| p.dpi),
+        Some(Some(Dpi::new(800)))
+    );
+    assert_eq!(config.assigned_profile("2b042", "com.other"), None);
+    assert_eq!(
+        config.assigned_profile("absent-device", "com.example.Editor"),
+        None
+    );
+
+    // A bare executable path resolves through the same `exe:` fallback the
+    // binding overlays use: the key stays stable across install versions.
+    config
+        .assign_app_profile("2b042", "exe:tool.exe", "Native")
+        .expect("the assignment stores");
+    assert_eq!(
+        config.assigned_profile("2b042", r"c:\tools\tool.exe"),
+        config.assigned_profile("2b042", "com.example.Editor")
+    );
+}
+
+#[test]
+fn device_profiles_deserialize_straight_from_toml() -> Result<(), Box<dyn std::error::Error>> {
+    let device: DeviceConfig = toml::from_str(
+        r#"
+[profiles.Work]
+dpi = 800
+
+[profiles.Work.bindings]
+Back = "Undo"
+
+[app_profiles]
+"com.example.Editor" = "Work"
+"#,
+    )?;
+    assert_eq!(device.profiles["Work"].bindings.len(), 1);
+    assert_eq!(device.profiles["Work"].dpi, Some(Dpi::new(800)));
+    assert_eq!(device.app_profiles["com.example.Editor"], "Work");
+
+    let round_trip: DeviceConfig = toml::from_str(&toml::to_string(&device)?)?;
+    assert_eq!(round_trip, device);
+    Ok(())
+}
+
+/// A file saved before named profiles existed — the current schema or an
+/// older one — loads both tables empty and keeps everything else it does
+/// carry.
+#[test]
+fn old_format_files_load_empty_named_profiles() -> Result<(), Box<dyn std::error::Error>> {
+    let config = load(&on_this_platform(
+        r#"schema_version = 11
+[devices.mouse.bindings]
+Back = "BrowserBack"
+[devices.mouse.per_app_bindings."com.example.editor"]
+Forward = "Undo"
+[apps.editor]
+PLATFORM = "com.example.editor"
+"#,
+    ))?;
+    assert!(config.devices["mouse"].profiles.is_empty());
+    assert!(config.devices["mouse"].app_profiles.is_empty());
+    assert!(config.named_profiles("mouse").is_empty());
+    // The legacy overlays keep resolving through their own matcher.
+    assert_eq!(
+        config.app_profile_for("mouse", "com.example.editor"),
+        Some("com.example.editor")
+    );
+
+    // A v1 file with the legacy split bindings still loads through the shim.
+    let v1 = load("schema_version = 1\n[devices.mouse.button_bindings]\nBack = \"BrowserBack\"\n")?;
+    assert!(v1.devices["mouse"].profiles.is_empty());
+    assert_eq!(
+        v1.devices["mouse"].bindings[&ButtonId::Back],
+        Binding::Single(Action::BrowserBack)
+    );
+    Ok(())
+}
+
+#[test]
+fn an_invalid_hand_authored_profile_name_fails_to_load() {
+    // Each key is valid TOML — the plain-parse stage cannot see it — but
+    // none satisfies the profile-name check a load applies.
+    let long_name = "x".repeat(65);
+    for name in ["", "   ", &long_name[..]] {
+        let source = format!(
+            "schema_version = 11\n[devices.mouse.profiles.{name:?}.bindings]\nBack = \"Undo\"\n"
+        );
+        assert_matches!(
+            load(&source).expect_err("an invalid hand-authored name must not load"),
+            ConfigError::Parse { .. },
+            "{name:?}"
+        );
+    }
+}
 /// The desktop app never edits `[apps]`, so a save it makes for another
 /// setting leaves the hand-written table, and its comments, in place.
 #[test]
