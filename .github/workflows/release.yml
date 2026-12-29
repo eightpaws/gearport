@@ -1,8 +1,10 @@
 name: Release
 
 on:
+  # Gearport fork: upstream release pipeline must not run on our v* tags.
+  # Gearport releases are published by scripts\publish-release.cmd.
   push:
-    tags:
+    tags-ignore:
       - "v*"
   # Manual, publish-free full build: the same installers as a tag run, but
   # UNSIGNED. The `release` environment that holds the signing secrets admits

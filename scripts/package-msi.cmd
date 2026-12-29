@@ -1,0 +1,60 @@
+@echo off
+setlocal enabledelayedexpansion
+
+rem ============================================================================
+rem  package-msi.cmd - build Gearport's per-user Windows MSI installer.
+rem
+rem  Uses the workspace version from Cargo.toml (e.g. 0.9.1) and the
+rem  release binaries staged in dist\ (run scripts\package-release-0.4-alpha.cmd
+rem  or scripts\build-release.cmd first). Outputs:
+rem    dist\gearport-<version>-windows-x86_64.msi
+rem    dist\SHA256SUMS   (one "<hash>  <file>" line per release asset)
+rem
+rem  Requires WiX v6 (`wix` on PATH) with WixToolset.UI.wixext and
+rem  WixToolset.Util.wixext 6.x, or WIX_EXE set to wix.exe. Never downloads
+rem  anything.
+rem ============================================================================
+
+cd /d "%~dp0.."
+
+for /f "usebackq delims=" %%v in (`powershell -NoProfile -Command "$m = Select-String -Path Cargo.toml -Pattern '^version = \"([^\"]+)\"' | Select-Object -First 1; if ($m) { $m.Matches[0].Groups[1].Value }"`) do set VERSION=%%v
+if "%VERSION%"=="" (
+    echo failed to read version from Cargo.toml
+    exit /b 1
+)
+
+set DIST=dist
+set MSI=%DIST%\gearport-%VERSION%-windows-x86_64.msi
+set WIX=%WIX_EXE%
+if "%WIX%"=="" if exist "D:\work\tools\wix\wix.exe" set WIX=D:\work\tools\wix\wix.exe
+if "%WIX%"=="" set WIX=wix
+
+for %%f in (gearport.exe openlogi-desktop.exe openlogi-agent.exe openlogi-overlay.exe) do (
+    if not exist "%DIST%\%%f" (
+        echo MISSING: %DIST%\%%f - run release packaging first
+        exit /b 1
+    )
+)
+
+echo [1/3] building %MSI%
+"%WIX%" build packaging\windows\OpenLogi.wxs -arch x64 ^
+    -d Version=%VERSION% ^
+    -d ExeFile=%CD%\%DIST%\openlogi-desktop.exe ^
+    -d AgentExeFile=%CD%\%DIST%\openlogi-agent.exe ^
+    -d OverlayExeFile=%CD%\%DIST%\openlogi-overlay.exe ^
+    -d CliExeFile=%CD%\%DIST%\gearport.exe ^
+    -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext ^
+    -o "%CD%\%MSI%"
+if errorlevel 1 (
+    echo wix build failed
+    exit /b 1
+)
+
+echo [2/3] hashing
+powershell -NoProfile -Command "$h=(Get-FileHash -Algorithm SHA256 'dist\gearport-%VERSION%-windows-x86_64.msi').Hash.ToLower(); Set-Content -Encoding ascii 'dist\SHA256SUMS' ($h + '  gearport-%VERSION%-windows-x86_64.msi')"
+if errorlevel 1 exit /b 1
+
+echo [3/3] done
+dir "%MSI%"
+type "%DIST%\SHA256SUMS"
+exit /b 0

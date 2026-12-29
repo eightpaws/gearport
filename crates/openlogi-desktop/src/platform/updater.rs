@@ -40,7 +40,7 @@
 
 use gpui::{App, AppContext as _, Context, Entity, Global, Subscription};
 use gpui_updater::{
-    EngineConfig, StaticManifestSource, UpdateStatus, Updater, Verification, Version,
+    EngineConfig, GitHubSource, UpdateStatus, Updater, Verification, Version,
 };
 use gpui_updater_sparkle::{SparkleDriver, SparkleOptions, StagedUpdatePolicy};
 use openlogi_core::config::AppSettings;
@@ -53,8 +53,22 @@ use crate::state::AppState;
 /// which is what an unsigned CI build gets.
 const UPDATE_BASE_URL: &str = match option_env!("OPENLOGI_UPDATE_BASE_URL") {
     Some(url) if !url.is_empty() => url,
-    _ => "https://updates.openlogi.org",
+    _ => "https://github.com",
 };
+
+/// GitHub `owner/repo` whose Releases drive Gearport updates. A build without
+/// a value follows the fork's repository. Only published GitHub Releases count:
+/// an ordinary commit (or a pushed branch) never appears there, so the app
+/// waits for the next release.
+const UPDATE_REPO: &str = match option_env!("GEARPORT_UPDATE_REPO") {
+    Some(repo) if !repo.is_empty() => repo,
+    _ => "eightpaws/gearport",
+};
+
+/// `(owner, repo)` split of [`UPDATE_REPO`].
+fn update_repo() -> (&'static str, &'static str) {
+    UPDATE_REPO.split_once('/').unwrap_or(("eightpaws", "gearport"))
+}
 
 /// The channel the shared updater follows this launch, as [`install`]
 /// decided it.
@@ -132,16 +146,17 @@ pub fn new_entity(cx: &mut App) -> Entity<Updater> {
 }
 
 fn engine_updater(channel: UpdateChannel, cx: &mut Context<Updater>) -> Updater {
-    let source = StaticManifestSource::new(channel.manifest_url(UPDATE_BASE_URL))
-        .os(std::env::consts::OS)
-        .arch(release_arch())
-        .format(release_format());
+    let (owner, repo) = update_repo();
+    let source = GitHubSource::new(owner, repo)
+        .asset_patterns(update_asset_patterns())
+        .with_checksums("SHA256SUMS");
     #[expect(
         clippy::expect_used,
         reason = "CARGO_PKG_VERSION is cargo-provided and always valid semver"
     )]
     let version = Version::parse(env!("CARGO_PKG_VERSION")).expect("valid embedded version");
-    let mut config = EngineConfig::new(version).verification(Verification::Strict);
+    let mut config = EngineConfig::new(version).verification(Verification::Checksum);
+    let _ = channel;
     if let Some(key) = minisign_public_key() {
         config = config.minisign_public_key(key);
     }
@@ -154,6 +169,17 @@ fn minisign_public_key() -> Option<&'static str> {
     MINISIGN_PUBLIC_KEY
         .map(str::trim)
         .filter(|key| !key.is_empty())
+}
+
+/// Asset-name substrings the GitHub release asset must contain: the MSI built
+/// by `scripts/package-msi.cmd`, e.g. `gearport-0.9.1-windows-x86_64.msi`.
+fn update_asset_patterns() -> Vec<String> {
+    vec![
+        "gearport".to_string(),
+        "windows".to_string(),
+        release_arch().to_string(),
+        format!(".{}", release_format()),
+    ]
 }
 
 fn release_arch() -> &'static str {
@@ -389,6 +415,18 @@ mod tests {
                 url::ParseError::EmptyHost
             );
         }
+    }
+
+    #[test]
+    fn update_repo_defaults_to_the_fork_and_assets_match_the_release_msi() {
+        let (owner, repo) = update_repo();
+        assert_eq!((owner, repo), ("eightpaws", "gearport"));
+        let patterns = update_asset_patterns();
+        let asset = "gearport-0.9.1-windows-x86_64.msi".to_ascii_lowercase();
+        for pattern in &patterns {
+            assert!(asset.contains(pattern.as_str()), "missing {pattern} in {asset}");
+        }
+        assert!(!asset.contains(".zip"));
     }
 
     /// A test binary is no `.app` bundle, so it exercises the path every
