@@ -248,9 +248,11 @@ mod tests {
             theme::register_builtin_themes(cx);
             crate::app::menu::install(cx);
             let (commands, _) = tokio::sync::mpsc::unbounded_channel();
+            let mut config = Config::ephemeral();
+            config.app_settings.check_for_updates = false;
             let state = cx.new(|_| {
                 AppState::new(Sources::in_memory(
-                    Config::ephemeral(),
+                    config,
                     &AssetResolver::new(),
                     commands,
                 ))

@@ -38,6 +38,9 @@
 //! checkbox for the same preference, so a change made there is adopted back
 //! into the config instead of being overwritten at the next launch.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
 use gpui::{App, AppContext as _, Context, Entity, Global, Subscription};
 use gpui_updater::{
     EngineConfig, GitHubSource, UpdateStatus, Updater, Verification, Version,
@@ -119,6 +122,11 @@ const MINISIGN_PUBLIC_KEY: Option<&str> = option_env!("OPENLOGI_UPDATE_MINISIGN_
 pub struct SharedUpdater(pub Entity<Updater>);
 
 impl Global for SharedUpdater {}
+
+/// One automatic restart per process: while the staged installer runs the app
+/// stays alive for a moment, and every status notification must not arm a
+/// second restart.
+static AUTO_RESTART_ARMED: AtomicBool = AtomicBool::new(false);
 
 /// Holds the shared updater's observer alive for the app's lifetime. Dropping
 /// the [`Subscription`] would stop both the engine's background download of a
@@ -245,11 +253,28 @@ pub fn install(cx: &mut App, settings: &AppSettings) {
         };
         if updater.read(cx).is_driver_backed() {
             adopt_sparkle_auto_install(&updater, auto_install, cx);
-        } else if auto_install && matches!(updater.read(cx).status(), UpdateStatus::Available(_)) {
-            // The engine found a newer version and the user opted into
-            // automatic install: download and stage it (applied on the next
-            // restart, never mid-session). Sparkle does this on its own.
-            updater.update(cx, Updater::download_and_install);
+        } else if auto_install {
+            match updater.read(cx).status() {
+                UpdateStatus::Available(_) => {
+                    // The engine found a newer published release and automatic
+                    // install is on: download, verify, stage the MSI.
+                    updater.update(cx, Updater::download_and_install);
+                }
+                UpdateStatus::Staged(_) => {
+                    // The MSI is staged and the restart path runs the installer
+                    // after this process exits. Restart once, automatically, so
+                    // a published release installs without the user clicking.
+                    if !AUTO_RESTART_ARMED.swap(true, Ordering::SeqCst) {
+                        let updater = updater.clone();
+                        cx.spawn(async move |cx| {
+                            cx.background_executor().timer(Duration::from_millis(1500)).await;
+                            updater.update(cx, |updater, cx| updater.restart(cx));
+                        })
+                        .detach();
+                    }
+                }
+                _ => {}
+            }
         }
     });
     cx.set_global(UpdaterObserver(observer));
@@ -446,7 +471,8 @@ mod tests {
                 ))
             });
             AppState::set_global(state, cx);
-            let settings = AppState::try_read(cx).unwrap().app_settings().clone();
+            let mut settings = AppState::try_read(cx).unwrap().app_settings().clone();
+            settings.check_for_updates = false;
             assert!(!settings.check_for_updates, "no check may run in this test");
             install(cx, &settings);
 
@@ -481,7 +507,8 @@ mod tests {
                 ))
             });
             AppState::set_global(state, cx);
-            let settings = AppState::try_read(cx).unwrap().app_settings().clone();
+            let mut settings = AppState::try_read(cx).unwrap().app_settings().clone();
+            settings.check_for_updates = false;
             assert!(!settings.check_for_updates, "no check may run in this test");
             assert_eq!(settings.update_channel, None);
             let launched = followed_channel(None);
@@ -519,7 +546,8 @@ mod tests {
                 })
             });
             AppState::set_global(state, cx);
-            let settings = AppState::try_read(cx).unwrap().app_settings().clone();
+            let mut settings = AppState::try_read(cx).unwrap().app_settings().clone();
+            settings.check_for_updates = false;
             assert!(!settings.check_for_updates, "no check may run in this test");
             install(cx, &settings);
 

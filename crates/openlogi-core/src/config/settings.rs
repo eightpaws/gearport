@@ -173,20 +173,17 @@ pub struct AppSettings {
     /// keeps the value it saved.
     #[serde(default = "default_true")]
     pub launch_at_login: bool,
-    /// Opt-in update check (P2.8). **Off by default** to honour the
-    /// README's "no telemetry, no auto-update poller" promise. When true,
-    /// the app makes exactly one `HEAD /repos/AprilNEA/OpenLogi/releases/
-    /// latest` request per launch and logs whether a newer version is
-    /// available — no automatic download.
-    #[serde(default)]
+    /// Update check on launch. On by default for Gearport: exactly one check
+    /// of the latest published GitHub release per launch. A plain commit or
+    /// pushed branch creates no release, so fixes wait for a release.
+    #[serde(default = "default_true")]
     pub check_for_updates: bool,
-    /// Opt-in automatic install. When true *and* [`Self::check_for_updates`]
-    /// surfaces a newer version, the GUI downloads and stages it in the
-    /// background; the update is applied on the next restart (never mid-session,
-    /// and never auto-relaunched). **Off by default** — it only acts after a
-    /// check the user already opted into, and stays inert in unsigned dev builds
-    /// where verification fails closed.
-    #[serde(default)]
+    /// Automatic install. When true and check_for_updates finds a newer
+    /// published release, the GUI downloads it, verifies SHA-256 from the
+    /// SHA256SUMS asset and stages the MSI; once staged the app restarts into
+    /// the installer and returns on the new version. On by default for
+    /// Gearport; inert in unsigned dev builds where verification fails.
+    #[serde(default = "default_true")]
     pub auto_install_updates: bool,
     /// True once the first-run "check for updates?" prompt has been answered
     /// (either way), so it is never shown again. The prompt is how a
@@ -499,8 +496,8 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             launch_at_login: true,
-            check_for_updates: false,
-            auto_install_updates: false,
+            check_for_updates: true,
+            auto_install_updates: true,
             update_prompt_seen: false,
             update_channel: None,
             show_in_menu_bar: true,

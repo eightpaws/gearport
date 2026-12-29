@@ -110,9 +110,10 @@ fn initialize_window_and_state(
     windows::main_window::open(cx);
     // First launch only: offer to opt in to the update check, since it
     // defaults to off. Marked seen either way so it shows just once.
-    if AppState::try_global(cx)
-        .is_some_and(|state| !state.read(cx).app_settings().update_prompt_seen)
-    {
+    if AppState::try_global(cx).is_some_and(|state| {
+        let settings = state.read(cx).app_settings().clone();
+        !settings.update_prompt_seen && !settings.check_for_updates
+    }) {
         windows::update_consent::open(cx);
     }
     swr
