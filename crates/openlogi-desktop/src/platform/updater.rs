@@ -29,8 +29,9 @@
 //! button.
 //!
 //! Both backends follow one [`UpdateChannel`], which [`install`] decides once
-//! per launch with [`UpdateChannel::followed`]: the engine reads that
-//! channel's manifest, and Sparkle also offers the appcast items tagged with
+//! per launch with [`UpdateChannel::followed`]: the engine's GitHub source
+//! answers that channel's releases (Stable sees full releases only, Beta
+//! pre-releases too), and Sparkle also offers the appcast items tagged with
 //! it. A channel picked in Settings → Updates applies after a restart.
 //!
 //! [`AppSettings::auto_install_updates`] is owned by the config; Sparkle's
@@ -154,21 +155,35 @@ pub fn new_entity(cx: &mut App) -> Entity<Updater> {
 }
 
 fn engine_updater(channel: UpdateChannel, cx: &mut Context<Updater>) -> Updater {
-    let (owner, repo) = update_repo();
-    let source = GitHubSource::new(owner, repo)
-        .asset_patterns(update_asset_patterns())
-        .with_checksums("SHA256SUMS");
     #[expect(
         clippy::expect_used,
         reason = "CARGO_PKG_VERSION is cargo-provided and always valid semver"
     )]
     let version = Version::parse(env!("CARGO_PKG_VERSION")).expect("valid embedded version");
     let mut config = EngineConfig::new(version).verification(Verification::Checksum);
-    let _ = channel;
     if let Some(key) = minisign_public_key() {
         config = config.minisign_public_key(key);
     }
-    Updater::new(source, config, cx)
+    Updater::new(engine_source(channel), config, cx)
+}
+
+/// The GitHub source the built-in engine checks for `channel`.
+///
+/// The channel decides what "latest" means: Stable reads the full-release
+/// endpoint only, Beta reads the release list so pre-releases count too.
+/// Without it a channel picked in Settings → Updates offers the same stable
+/// release to every channel.
+fn engine_source(channel: UpdateChannel) -> GitHubSource {
+    let (owner, repo) = update_repo();
+    GitHubSource::new(owner, repo)
+        .asset_patterns(update_asset_patterns())
+        .with_checksums("SHA256SUMS")
+        .include_prereleases(channel_includes_prereleases(channel))
+}
+
+/// Whether `channel`'s feed counts pre-releases: only Beta.
+fn channel_includes_prereleases(channel: UpdateChannel) -> bool {
+    matches!(channel, UpdateChannel::Beta)
 }
 
 /// The embedded minisign public key, trimmed, or `None` when the build did not
@@ -560,6 +575,32 @@ mod tests {
                     .auto_install_updates,
                 configured
             );
+        });
+    }
+
+    /// The selected channel reaches the engine's source: Beta counts
+    /// pre-releases too, Stable reads full releases only (w8-1).
+    /// `GitHubSource` keeps its flags private, so the test asserts the
+    /// decision the source is built with, and that the build itself works
+    /// for both channels without any network.
+    #[test]
+    fn the_engine_source_carries_the_channel() {
+        assert!(channel_includes_prereleases(UpdateChannel::Beta));
+        assert!(!channel_includes_prereleases(UpdateChannel::Stable));
+        // Build for both channels; nothing here touches the network.
+        let _ = engine_source(UpdateChannel::Beta);
+        let _ = engine_source(UpdateChannel::Stable);
+    }
+
+    /// The engine builds a non-driver-backed updater for both channels,
+    /// with no check running at construction time (w8-1).
+    #[gpui::test]
+    fn the_engine_updater_builds_for_both_channels(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            for channel in UpdateChannel::ALL {
+                let updater: Entity<Updater> = cx.new(|cx| engine_updater(channel, cx));
+                assert!(!updater.read(cx).is_driver_backed());
+            }
         });
     }
 }
