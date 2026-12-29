@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 use super::button_map::{deserialize_button_map, deserialize_button_maps_by_app};
 use super::settings::{
@@ -191,6 +192,116 @@ impl LinkOverrides {
     }
 }
 
+/// One named profile of a device: the button assignments and the sensor DPI
+/// the device carries while the profile runs, grouped under the name the
+/// user gave them.
+///
+/// A device stores its profiles keyed by that name in
+/// [`DeviceConfig::profiles`], and an application runs one of them through
+/// [`DeviceConfig::app_profiles`]. The buttons replace whole buttons with a
+/// single action — the same shape [`DeviceConfig::per_app_bindings`] carries;
+/// the DPI is the value the user committed for this profile, re-applied
+/// when the application comes to front.
+///
+/// Old files omit the tables, and they load empty.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NamedProfile {
+    /// Button assignments. Each entry replaces a whole button with one
+    /// action, exactly like a [`DeviceConfig::per_app_bindings`] entry:
+    /// never a per-direction gesture overlay.
+    #[serde(default, deserialize_with = "deserialize_button_map")]
+    pub bindings: BTreeMap<ButtonId, Action>,
+    /// The sensor DPI this profile commits, or `None` to leave the device's
+    /// current resolution alone. `None` stays out of `config.toml`.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_optional_dpi"
+    )]
+    pub dpi: Option<Dpi>,
+}
+
+/// Why a per-device profile could not be created or assigned.
+#[derive(Clone, Debug, PartialEq, Eq, Error)]
+pub enum ProfileError {
+    /// The name was empty once trimmed.
+    #[error("a profile name cannot be empty")]
+    EmptyName,
+    /// The name exceeded [`MAX_PROFILE_NAME`].
+    #[error("a profile name cannot exceed {0} characters")]
+    NameTooLong(usize),
+    /// The name carried control characters.
+    #[error("a profile name cannot contain control characters")]
+    ControlCharacters,
+    /// An assignment names a profile the device does not carry.
+    #[error("device {device:?} has no profile named {name:?}")]
+    UnknownProfile {
+        /// The device whose profile table lacked the name.
+        device: String,
+        /// The name the assignment referred to.
+        name: String,
+    },
+}
+
+/// Longest a profile name may be.
+const MAX_PROFILE_NAME: usize = 64;
+
+/// The trimmed name `raw` must satisfy to be stored: not empty, at most
+/// [`MAX_PROFILE_NAME`] characters, no control characters. Returns the
+/// name trimmed, which is what gets stored.
+pub(super) fn checked_profile_name(raw: &str) -> Result<String, ProfileError> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(ProfileError::EmptyName);
+    }
+    if trimmed.chars().count() > MAX_PROFILE_NAME {
+        return Err(ProfileError::NameTooLong(trimmed.chars().count()));
+    }
+    if trimmed.chars().any(char::is_control) {
+        return Err(ProfileError::ControlCharacters);
+    }
+    Ok(trimmed.to_owned())
+}
+
+/// Deserialize `[devices.<key>.profiles]`: each key must satisfy
+/// [`checked_profile_name`], so a hand-authored name that is empty or
+/// control-laden fails the load instead of landing in the table.
+fn deserialize_profiles<'de, D>(deserializer: D) -> Result<BTreeMap<String, NamedProfile>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    struct ProfilesVisitor;
+
+    impl<'de> serde::de::Visitor<'de> for ProfilesVisitor {
+        type Value = BTreeMap<String, NamedProfile>;
+
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("a table of named profiles keyed by profile name")
+        }
+
+        fn visit_map<A: serde::de::MapAccess<'de>>(
+            self,
+            mut access: A,
+        ) -> Result<Self::Value, A::Error> {
+            let mut profiles = BTreeMap::new();
+            while let Some(raw) = access.next_key::<String>()? {
+                let name = checked_profile_name(&raw).map_err(serde::de::Error::custom)?;
+                if profiles
+                    .insert(name, access.next_value::<NamedProfile>()?)
+                    .is_some()
+                {
+                    return Err(serde::de::Error::custom(
+                        "a profile name is listed twice under different spelling",
+                    ));
+                }
+            }
+            Ok(profiles)
+        }
+    }
+
+    deserializer.deserialize_map(ProfilesVisitor)
+}
+
 /// Settings scoped to a single physical device.
 ///
 /// Deserialization goes through `RawDeviceConfig` (`#[serde(from)]`) so
@@ -258,6 +369,26 @@ pub struct DeviceConfig {
     /// action, never a per-direction gesture overlay.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub per_app_bindings: BTreeMap<String, BTreeMap<ButtonId, Action>>,
+    /// Named profiles this device carries, keyed by the user-given name —
+    /// the "profiles" a device owns, each a set of button assignments plus
+    /// the DPI it commits. [`Self::app_profiles`] picks the one an
+    /// application runs under; this table never replaces `per_app_bindings`,
+    /// which the matcher still resolves on its own keys. Old files omit both
+    /// tables and load them empty.
+    #[serde(
+        default,
+        skip_serializing_if = "BTreeMap::is_empty",
+        deserialize_with = "deserialize_profiles"
+    )]
+    pub profiles: BTreeMap<String, NamedProfile>,
+    /// Which named profile runs under which application key: the same
+    /// application identifiers a `per_app_bindings` entry is keyed by — a raw
+    /// identifier, an `exe:<filename>` fallback, or an `app:<alias>` — mapped
+    /// to a name in [`Self::profiles`]. Like the `per_app_bindings` entry, it
+    /// is resolved through the same matchers; the name must exist for the
+    /// assignment to answer.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub app_profiles: BTreeMap<String, String>,
     /// Host-rendered Actions Ring settings and complete per-application layouts.
     #[serde(default, skip_serializing_if = "ActionRingConfig::is_default")]
     pub action_ring: ActionRingConfig,
@@ -499,6 +630,8 @@ impl Default for DeviceConfig {
             bindings: BTreeMap::new(),
             disabled_gestures: BTreeMap::new(),
             per_app_bindings: BTreeMap::new(),
+            profiles: BTreeMap::new(),
+            app_profiles: BTreeMap::new(),
             action_ring: ActionRingConfig::default(),
             dpi_presets: Vec::new(),
             dpi: None,
@@ -649,6 +782,12 @@ struct RawDeviceConfig {
     gesture_bindings: BTreeMap<GestureDirection, Action>,
     #[serde(default, deserialize_with = "deserialize_button_maps_by_app")]
     per_app_bindings: BTreeMap<String, BTreeMap<ButtonId, Action>>,
+    /// See [`DeviceConfig::profiles`].
+    #[serde(default, deserialize_with = "deserialize_profiles")]
+    profiles: BTreeMap<String, NamedProfile>,
+    /// See [`DeviceConfig::app_profiles`].
+    #[serde(default)]
+    app_profiles: BTreeMap<String, String>,
     #[serde(default)]
     action_ring: ActionRingConfig,
     #[serde(default, deserialize_with = "deserialize_dpi_presets")]
@@ -749,6 +888,8 @@ impl From<RawDeviceConfig> for DeviceConfig {
             bindings,
             disabled_gestures: raw.disabled_gestures,
             per_app_bindings: raw.per_app_bindings,
+            profiles: raw.profiles,
+            app_profiles: raw.app_profiles,
             action_ring: raw.action_ring,
             dpi_presets: raw.dpi_presets,
             dpi: raw.dpi,

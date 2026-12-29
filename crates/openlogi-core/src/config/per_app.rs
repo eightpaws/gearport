@@ -9,7 +9,8 @@
 
 use std::collections::BTreeMap;
 
-use super::Config;
+use super::device::checked_profile_name;
+use super::{Config, NamedProfile, ProfileError};
 use crate::app::{overlay_for, profile_key_for};
 use crate::binding::{Action, Binding, ButtonId};
 
@@ -147,5 +148,108 @@ impl Config {
                 .find(|key| self.apps.is_undefined_reference(key))
                 .map(|key| (device_key.as_str(), key.as_str()))
         })
+    }
+
+    /// The named profiles `device_key` carries, in key order.
+    #[must_use]
+    pub fn named_profiles(&self, device_key: &str) -> BTreeMap<String, NamedProfile> {
+        self.devices
+            .get(device_key)
+            .map_or_else(Default::default, |d| d.profiles.clone())
+    }
+
+    /// Store `profile` on `device_key` under `name`, replacing any profile
+    /// already stored under it. The name is trimmed before it is stored;
+    /// empty, control-laden, or over-long names are rejected and leave the
+    /// config untouched.
+    pub fn set_named_profile(
+        &mut self,
+        device_key: &str,
+        name: &str,
+        profile: NamedProfile,
+    ) -> Result<(), ProfileError> {
+        let name = checked_profile_name(name)?;
+        self.devices
+            .entry(device_key.to_string())
+            .or_default()
+            .profiles
+            .insert(name, profile);
+        Ok(())
+    }
+
+    /// Drop the profile `name` from `device_key`, and every assignment that
+    /// pointed at it: an assignment to a name this device no longer carries
+    /// is dead weight, and re-creating the name must not silently re-arm the
+    /// old pointer. Returns whether the profile existed.
+    pub fn remove_named_profile(&mut self, device_key: &str, name: &str) -> bool {
+        let Some(device) = self.devices.get_mut(device_key) else {
+            return false;
+        };
+        if device.profiles.remove(name).is_none() {
+            return false;
+        }
+        device.app_profiles.retain(|_, assigned| assigned != name);
+        true
+    }
+
+    /// Run `device_key`'s profile `name` under `app` — the app key takes the
+    /// same identifiers `per_app_bindings` is keyed by (raw, `exe:`, or
+    /// `app:`), and switching a profile over is just assigning another name
+    /// to the same key. Fails [`ProfileError::UnknownProfile`] when the
+    /// device does not carry the name; to assign one that ought to exist,
+    /// store it with [`Self::set_named_profile`] first.
+    pub fn assign_app_profile(
+        &mut self,
+        device_key: &str,
+        app: &str,
+        name: &str,
+    ) -> Result<(), ProfileError> {
+        if !self
+            .devices
+            .get(device_key)
+            .is_some_and(|device| device.profiles.contains_key(name))
+        {
+            return Err(ProfileError::UnknownProfile {
+                device: device_key.to_string(),
+                name: name.to_string(),
+            });
+        }
+        self.devices
+            .entry(device_key.to_string())
+            .or_default()
+            .app_profiles
+            .insert(app.to_string(), name.to_string());
+        Ok(())
+    }
+
+    /// Drop `device_key`'s assignment running a profile under `app`. Returns
+    /// whether an assignment existed.
+    pub fn unassign_app_profile(&mut self, device_key: &str, app: &str) -> bool {
+        self.devices
+            .get_mut(device_key)
+            .is_some_and(|device| device.app_profiles.remove(app).is_some())
+    }
+
+    /// The name of the profile `device_key` runs `app` under, resolved the
+    /// same way [`Self::app_profile_for`] resolves a per-app override — the
+    /// exact key, an `exe:<filename>` fallback, or an `app:<alias>` key —
+    /// and only while the named profile exists. An assignment hand-written
+    /// against a name the device does not carry answers `None`, exactly like
+    /// no assignment.
+    #[must_use]
+    pub fn assigned_profile_name(&self, device_key: &str, app: &str) -> Option<&str> {
+        let device = self.devices.get(device_key)?;
+        profile_key_for(&device.app_profiles, &self.apps, app)
+            .and_then(|key| device.app_profiles.get(key))
+            .map(String::as_str)
+            .filter(|name| device.profiles.contains_key(*name))
+    }
+
+    /// The named profile `device_key` runs `app` under, resolved through
+    /// [`Self::assigned_profile_name`].
+    #[must_use]
+    pub fn assigned_profile(&self, device_key: &str, app: &str) -> Option<&NamedProfile> {
+        self.assigned_profile_name(device_key, app)
+            .and_then(|name| self.devices.get(device_key)?.profiles.get(name))
     }
 }
