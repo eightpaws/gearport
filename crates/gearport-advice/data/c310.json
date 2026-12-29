@@ -8,9 +8,9 @@
     {
       "topic": "UVC controls",
       "q": "Какие контролы у веб-камеры?",
-      "a": "UVC-контролы читаются и пишутся `openlogi camera <control> <value>`; `--help` - справочник имён (zoom, pan, tilt, focus, exposure, sharpness, …), `openlogi camera --help` покажет все имена.",
+      "a": "UVC-контролы читаются и пишутся `openlogi camera set <control> <value>`; справочник имён - `openlogi camera set --help` (zoom, pan, tilt, focus, exposure, sharpness, …), текущие значения - `openlogi camera get`.",
       "steps": [
-        "Запустите `openlogi camera zoom 50`.",
+        "Запустите `openlogi camera set zoom 50`.",
         "Проверьте результат в приложении."
       ],
       "source": "crates/openlogi-cli/src/cmd/camera.rs",
@@ -33,7 +33,7 @@
       "a": "Камера определяется по usb vid:pid; `openlogi devices` печатает список с маскировкой, `--include-private` покажет серийники (диагностика).",
       "steps": [
         "Запустите `openlogi devices`.",
-        "Для полного вывода добавьте `--include-serial`."
+        "Для полного вывода добавьте `--include-private`."
       ],
       "source": "crates/openlogi-cli/src/cmd/devices.rs",
       "updated": "2026-12-29"
@@ -78,9 +78,9 @@
     {
       "topic": "Buttons",
       "q": "Есть у C310 кнопки?",
-      "a": "На корпусе - нет; управление - UVC-контролы (переменные через `openlogi camera <control>`, см. 'UVC controls').",
+      "a": "На корпусе - нет; управление - UVC-контролы (переменные через `openlogi camera set <control> <value>`, см. 'UVC controls').",
       "steps": [
-        "`openlogi camera --help` - имена контролов."
+        "`openlogi camera set --help` - имена контролов."
       ],
       "source": "проверить (кнопок на корпусе в спецификации нет)",
       "updated": "2026-12-29"
@@ -106,7 +106,7 @@
       "q": "Нужен ли драйвер?",
       "a": "Нет: UVC - стандартный класс, работает без драйвера в UVC-совместимых приложениях; в этом проекте - `openlogi camera`/`openlogi snapshot` поверх системного стека.",
       "steps": [
-        "`openlogi camera zoom 50` - проверка контрола."
+        "`openlogi camera set zoom 50` - проверка контрола."
       ],
       "source": "https://logitech.com/en-us/product/hd-webcam-c310 (USB/UVC); детали UVC-стека - проверить",
       "updated": "2026-12-29"
@@ -144,7 +144,7 @@
     {
       "topic": "Troubleshooting",
       "q": "Камера не определяется - что делать?",
-      "a": "Проверьте USB-кабель/порт; `openlogi list`/`openlogi devices` - 'Logi C310 HD WebCam' (046d:081b); для проверки кадра - `openlogi snapshot`; имена UVC-контролов - `openlogi camera --help`.",
+      "a": "Проверьте USB-кабель/порт; `openlogi list`/`openlogi devices` - 'Logi C310 HD WebCam' (046d:081b); для проверки кадра - `openlogi snapshot`; имена UVC-контролов - `openlogi camera set --help`.",
       "steps": [
         "Смените USB-порт/кабель.",
         "`openlogi devices` - 046d:081b.",
@@ -167,7 +167,7 @@
     {
       "topic": "Connection",
       "q": "Как выбрать нужную камеру, если их несколько?",
-      "a": "`openlogi snapshot --camera <uid>` - кадр с выбранной камеры; список камер - `openlogi devices` (по умолчанию серийники скрыты; для диагностики - `--include-serial`/`--include-private`).",
+      "a": "`openlogi snapshot --camera <uid>` - кадр с выбранной камеры; список камер - `openlogi devices` (по умолчанию серийники скрыты; для диагностики - `--include-private`/`--redact-serial`).",
       "steps": [
         "`openlogi devices` - список камер.",
         "`openlogi snapshot --camera <uid>`."
@@ -178,10 +178,10 @@
     {
       "topic": "Lighting",
       "q": "Как настроить экспозицию/яркость?",
-      "a": "Через UVC-контролы: `openlogi camera <control> <value>` (exposure, sharpness, ... - справочник `openlogi camera --help`); какие контролы поддерживает C310 - проверить (зависит от UVC-контролов камеры).",
+      "a": "Через UVC-контролы: `openlogi camera set <control> <value>` (exposure, sharpness, ... - справочник `openlogi camera set --help`); какие контролы поддерживает C310 - проверить (зависит от UVC-контролов камеры).",
       "steps": [
-        "`openlogi camera --help` - имена контролов.",
-        "`openlogi camera exposure <value>`."
+        "`openlogi camera set --help` - имена контролов.",
+        "`openlogi camera set exposure <value>`."
       ],
       "source": "crates/openlogi-cli/src/cmd/camera.rs; проверить (набор контролов C310)",
       "updated": "2026-12-29"

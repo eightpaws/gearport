@@ -1,8 +1,7 @@
 {
   "device": "common",
   "matches": [
-    "common",
-    "046d"
+    "common"
   ],
   "items": [
     {

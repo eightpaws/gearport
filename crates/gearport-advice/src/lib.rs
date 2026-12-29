@@ -33,7 +33,8 @@ pub fn load_all() -> Result<Vec<validate::Advice>> {
         .collect()
 }
 
-/// Общий вход CLI: поиск по устройству (`vid:pid`, имя) и подстроке.
+/// Общий вход CLI: поиск по устройству (`vid:pid`, имя) и словам
+/// запроса (с подстрокой как завершающим фильтром).
 ///
 /// # Errors
 ///
@@ -104,6 +105,123 @@ mod tests {
                     entry.device,
                     item.q,
                     index
+                );
+            }
+        }
+    }
+
+    /// Регрессия M2: `046d:081a` - неподтверждённый ID; сам `mic-c310`
+    /// объявляет его гипотезой, поэтому он не ключ `matches`. Слово-
+    /// поиск по тексту FAQ файл находит.
+    #[test]
+    fn unconfirmed_vid_pid_is_not_a_match_key() {
+        let advice = load_all().expect("база валидна");
+        assert!(search::by_device(&advice, "046d:081a").is_empty());
+        let m = search::by_words(&advice, "046d:081a");
+        assert!(m.iter().any(|m| m.device == "mic-c310"));
+    }
+
+    /// Регрессия M4: `g710` регистрирует свой USB-ID `046d:c24d`.
+    #[test]
+    fn g710_registers_its_own_vid_pid() {
+        let advice = load_all().expect("база валидна");
+        let g710 = advice.iter().find(|a| a.device == "g710").unwrap();
+        assert!(
+            g710.matches.iter().any(|k| k == "046d:c24d"),
+            "`046d:c24d` нет в `matches` g710"
+        );
+        assert_eq!(search::by_device(&advice, "046d:c24d")[0].device, "g710");
+    }
+
+    /// Регрессия M5: голый вендорный VID (`046d` = Logitech) не ключ
+    /// `matches` и не матчит ничего - поиск по «любое Logitech» не
+    /// должен уверенно вести к одному файлу; `vid:pid` - только с `:`.
+    #[test]
+    fn matches_have_no_bare_vendor_id() {
+        let advice = load_all().expect("база валидна");
+        for file in &advice {
+            for key in &file.matches {
+                assert_ne!(key, "046d", "`{}`: голый VID в `matches`", file.device);
+                // Ключ вида `xxxx:yyyy` - настоящий `vid:pid`.
+                if key.contains(':') {
+                    let (vid, pid) = key.split_once(':').unwrap();
+                    assert!(
+                        vid.len() == 4
+                            && pid.len() == 4
+                            && vid.chars().all(|c| c.is_ascii_hexdigit())
+                            && pid.chars().all(|c| c.is_ascii_hexdigit()),
+                        "`{}`: `{}` - не `vid:pid`",
+                        file.device,
+                        key
+                    );
+                }
+            }
+        }
+        // Голый вендорный VID не ведёт ни к одному файлу.
+        assert!(search::by_device(&advice, "046d").is_empty());
+    }
+
+    /// Регрессия M3: советы по аккумулятору не советуют "полный цикл
+    /// заряд/разряд" - глубокий разряд Li-Po прямо вреден.
+    #[test]
+    fn battery_advice_avoids_deep_discharge() {
+        let advice = load_all().expect("база валидна");
+        for file in &advice {
+            let blob = file
+                .items
+                .iter()
+                .map(|i| format!("{} {} {} {}", i.topic, i.q, i.a, i.steps.join(" ")))
+                .collect::<Vec<String>>()
+                .join(" ")
+                .to_lowercase();
+            assert!(
+                !blob.contains("полный цикл"),
+                "`{}`: «полный цикл заряд/разряд» опасен для Li-Po",
+                file.device
+            );
+            if file.device == "g502x" {
+                assert!(
+                    blob.contains("глубокий разряд") && blob.contains("вреден"),
+                    "`g502x`: обязан предупреждать о глубоком разряде"
+                );
+            }
+        }
+    }
+
+    /// Регрессия M7: `046d:409f` - беспроводной wpid (модельный ID), а
+    /// не USB `vid:pid`; данные это помечают.
+    #[test]
+    fn g502x_marks_409f_as_wireless_wpid() {
+        let advice = load_all().expect("база валидна");
+        let g502x = advice.iter().find(|a| a.device == "g502x").unwrap();
+        // Ключ-алиас работает (контракт поиска), ...
+        assert!(g502x.matches.iter().any(|k| k == "046d:409f"));
+        // ... но данные помечают его как wpid, а не USB-идентификатор.
+        let blob = g502x
+            .items
+            .iter()
+            .map(|i| format!("{} {} {}", i.topic, i.q, i.a))
+            .collect::<Vec<String>>()
+            .join(" ")
+            .to_lowercase();
+        assert!(
+            blob.contains("046d:409f") && blob.contains("wpid"),
+            "g502x: `046d:409f` обязан быть помечен как wpid"
+        );
+    }
+
+    /// Регрессия M10 (данные): падеж в шаге C547 - "кабелем", не
+    /// "кабелю".
+    #[test]
+    fn c547_battery_step_wording_is_correct() {
+        let advice = load_all().expect("база валидна");
+        let c547 = advice.iter().find(|a| a.device == "c547").unwrap();
+        for item in &c547.items {
+            for step in &item.steps {
+                assert!(
+                    !step.contains("кабелю"),
+                    "`{}`: шаблон «кабелю» - ошибка падежа: `{step}`",
+                    c547.device,
                 );
             }
         }

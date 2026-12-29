@@ -110,7 +110,7 @@ pub fn validate(advice: &Advice) -> Result<(), AdviceError> {
         if key != &key.to_lowercase() || !is_key(key) {
             return Err(AdviceError::new(
                 &device,
-                format!("ключ совпадения `{key}`: нижний регистр, допустимы `[a-z0-9:-]`"),
+                format!("ключ совпадения `{key}`: нижний регистр, допустимы `[a-z0-9:/_-]`"),
             )
             .at(format!("matches[{index}]")));
         }
@@ -171,7 +171,8 @@ fn is_slug(value: &str) -> bool {
             .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '-')
 }
 
-/// Ключ `matches`: `[a-z0-9:-]` (разрешён `:` для `vid:pid`).
+/// Ключ `matches`: `[a-z0-9:/_-]` (`:` для `vid:pid`, `_` и `/` -
+/// допустимые символы алиасов).
 fn is_key(value: &str) -> bool {
     !value.is_empty()
         && value.chars().all(|ch| {
@@ -313,6 +314,30 @@ mod tests {
         let mut a = advice();
         a.matches.push("046D:C547".into());
         assert!(validate(&a).is_err(), "`matches` - нижний регистр");
+    }
+
+    /// Регрессия M6: реализация `is_key` и текст ошибки согласованы -
+    /// допустимы `[a-z0-9:/_-]` (`_` и `/` - символы алиасов).
+    #[test]
+    fn is_key_charset_matches_the_error_message() {
+        for good in ["a_b", "a/b", "046d:c547", "g502-x"] {
+            assert!(is_key(good), "`{good}` - допустимый ключ");
+        }
+        for bad in ["A", "a b", "a+b", "a.b", ""] {
+            assert!(!is_key(bad), "`{bad}` - не ключ");
+        }
+        // Ключ с `_` и `/` проходит валидацию.
+        let mut a = advice();
+        a.matches.push("alias/1_x".into());
+        validate(&a).expect("`alias/1_x` - валидный ключ");
+        // Текст ошибки называет реальный алфавит.
+        let mut a = advice();
+        a.matches.push("Bad".into());
+        let error = validate(&a).expect_err("верхний регистр - ошибка");
+        assert!(
+            error.to_string().contains("[a-z0-9:/_-]"),
+            "в ошибке нет алфавита: {error}"
+        );
     }
 
     #[test]

@@ -1,8 +1,7 @@
 {
   "device": "mic-c310",
   "matches": [
-    "mic-c310",
-    "046d:081a"
+    "mic-c310"
   ],
   "items": [
     {
