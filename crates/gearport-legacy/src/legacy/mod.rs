@@ -20,9 +20,7 @@
 //! specimens.
 
 use crate::LegacyError;
-use openlogi_device_registry::{
-    LOGITECH_VENDOR_ID, g600 as g600_registry, receiver::find_receiver,
-};
+use openlogi_device_registry::{LOGITECH_VENDOR_ID, receiver::find_receiver};
 
 pub mod g600;
 
@@ -196,12 +194,14 @@ pub fn g602_receiver() -> Option<&'static openlogi_device_registry::receiver::Re
 
 /// Detect a legacy device by its four-part USB identity.
 ///
-/// Only the G600 is confirmed in this repository; every other answer is
-/// `None` by design - a detected-but-undocumented device would be a
-/// fabricated identity. Expand this once a capture or the registry
-/// confirms more (see `docs/specs/legacy-0.3.md`).
-///
-/// [`openlogi_device_registry::g600::matches_g600`]
+/// The query runs over every [`LegacyDevice::ALL`] entry's own
+/// [`LegacyDevice::identity`]: a device detects only when this repository
+/// confirms the identity ([`g600::G600_COLLECTION`], from the device
+/// registry). Every other device reports `None` - a detected-but-
+/// undocumented device would be a fabricated identity, and this function
+/// re-lists no id of its own: the registry-backed identities stay the
+/// single source (`legacy-devices.md` section 5). Expand [`LegacyDevice`]
+/// once a capture or the registry confirms more (`docs/specs/legacy-0.3.md`).
 #[must_use]
 pub fn detect(
     vendor_id: u16,
@@ -209,10 +209,14 @@ pub fn detect(
     usage_page: u16,
     usage_id: u16,
 ) -> Option<LegacyDevice> {
-    if g600_registry::matches_g600(vendor_id, product_id, usage_page, usage_id) {
-        return Some(LegacyDevice::G600);
-    }
-    None
+    LegacyDevice::ALL.into_iter().find(|device| {
+        device.identity().is_some_and(|identity| {
+            identity.vendor_id == vendor_id
+                && identity.product_id == product_id
+                && identity.usage_page == usage_page
+                && identity.usage_id == usage_id
+        })
+    })
 }
 
 /// Parse a raw report frame for a legacy device.
@@ -430,5 +434,150 @@ mod tests {
             );
         }
         assert_eq!(LegacyDevice::G600.hypothesis(), None);
+    }
+
+    #[test]
+    fn detect_agrees_with_each_devices_own_identity() {
+        // Detection is a query over the same identity table the devices
+        // publish: every identity a device carries must detect as itself,
+        // and nothing else may.
+        for device in LegacyDevice::ALL {
+            match device.identity() {
+                Some(identity) => {
+                    assert!(
+                        device.confirmed(),
+                        "{} publishes an identity but is not confirmed",
+                        device.id()
+                    );
+                    assert_eq!(
+                        detect(
+                            identity.vendor_id,
+                            identity.product_id,
+                            identity.usage_page,
+                            identity.usage_id
+                        ),
+                        Some(device),
+                        "{}'s own identity must detect as {}",
+                        device.id(),
+                        device.id()
+                    );
+                }
+                None => {
+                    assert!(
+                        !device.confirmed(),
+                        "{} is confirmed but carries no identity",
+                        device.id()
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn detect_refuses_every_identity_the_repository_does_not_list() {
+        // Bounded sweep of the identities this repository documents
+        // anywhere (Logitech and foreign vendors, mouse and keyboard
+        // collections, vendor and generic usage pages): only the registry's
+        // G600 collection may detect. The sibling collections of the G710+
+        // and the G602 receiver are explicit negatives.
+        const VENDORS: [u16; 3] = [0x046d, 0x0461, 0xffff];
+        const PRODUCTS: [u16; 7] = [0xc24a, 0xc24d, 0xc537, 0xc52b, 0xc539, 0xc548, 0x0a12];
+        const USAGES: [(u16, u16); 6] = [
+            (0x0001, 0x0001),
+            (0x0001, 0x0002),
+            (0x0001, 0x0006),
+            (0xff00, 0x0001),
+            (0xff80, 0x0001),
+            (0xff80, 0x0080),
+        ];
+        for &vendor in &VENDORS {
+            for &product in &PRODUCTS {
+                for &(usage_page, usage_id) in &USAGES {
+                    let detected = detect(vendor, product, usage_page, usage_id);
+                    if (vendor, product, usage_page, usage_id) == (0x046d, 0xc24a, 0xff80, 0x0080) {
+                        assert_eq!(detected, Some(LegacyDevice::G600));
+                    } else {
+                        assert_eq!(
+                            detected, None,
+                            "{vendor:04x}:{product:04x} {usage_page:04x}/{usage_id:04x} \
+                             must not detect"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn unconfirmed_devices_refuse_every_report_id() {
+        // A frame from an unconfirmed device is refused whatever it looks
+        // like: no payload shape, no report id may sneak past the gate.
+        let shapes: [&[u8]; 4] = [&[], &[0x00; 4], &[0xa5; G600_PROFILE_LEN], &[0x5a; 308]];
+        for device in [
+            LegacyDevice::G110,
+            LegacyDevice::G500,
+            LegacyDevice::G602,
+            LegacyDevice::G700,
+        ] {
+            for code in 0u8..=0xff {
+                for payload in shapes {
+                    assert_eq!(
+                        parse_frame(device, code, payload),
+                        Err(LegacyError::UnconfirmedDevice {
+                            device: device.id(),
+                            code
+                        }),
+                        "{} must refuse report {code:#04x} with {} bytes",
+                        device.id(),
+                        payload.len()
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_g600_report_id_space_is_decided_exactly() {
+        // Sweep the whole 8-bit report id space: the documented ids decode
+        // against the documented payload, every other id is refused with
+        // UnknownCode - no silent defaults.
+        let profile = vec![0x00u8; G600_PROFILE_LEN];
+        for code in 0u8..=0xff {
+            let decoded = parse_g600_frame(code, &profile);
+            let expected = match code {
+                0xf0 => Ok(G600Frame::ActiveProfileAndDpiSlot),
+                0xf3 => Ok(G600Frame::OnboardProfile { index: 1 }),
+                0xf4 => Ok(G600Frame::OnboardProfile { index: 2 }),
+                0xf5 => Ok(G600Frame::OnboardProfile { index: 3 }),
+                other => Err(LegacyError::UnknownCode {
+                    context: "G600 frame report id",
+                    code: other,
+                }),
+            };
+            assert_eq!(decoded, expected, "profile payload, {code:#04x}");
+            if code == 0xf0 {
+                // The id-only frame accepts any payload, empty included.
+                assert_eq!(
+                    parse_g600_frame(0xf0, &[]),
+                    Ok(G600Frame::ActiveProfileAndDpiSlot)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn profile_frames_are_length_exact() {
+        for &code in &[0xf3u8, 0xf4, 0xf5] {
+            for len in [0usize, 1, 153, G600_PROFILE_LEN + 1, 2 * G600_PROFILE_LEN] {
+                assert_eq!(
+                    parse_g600_frame(code, &vec![0u8; len]),
+                    Err(LegacyError::BadLength {
+                        expected: G600_PROFILE_LEN,
+                        got: len
+                    }),
+                    "{code:#04x} must reject {len} bytes"
+                );
+            }
+        }
     }
 }

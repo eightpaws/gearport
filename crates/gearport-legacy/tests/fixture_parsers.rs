@@ -16,7 +16,9 @@ use std::fs;
 use std::path::PathBuf;
 
 use gearport_legacy::LegacyError;
-use gearport_legacy::legacy::{G600Frame, LegacyDevice, parse_frame, parse_g600_frame};
+use gearport_legacy::legacy::{
+    G600_PROFILE_LEN, G600Frame, LegacyDevice, parse_frame, parse_g600_frame,
+};
 use serde_json::Value;
 
 const FIXTURE: &str = "fixtures/raw-hid/legacy-0.3/records.json";
@@ -108,4 +110,77 @@ fn confirmed_g600_decodes_and_others_do_not() {
         parse_g600_frame(0xf3, &[0x01; 10]),
         Err(LegacyError::BadLength { .. })
     ));
+}
+
+#[test]
+fn documented_g600_frames_decode_with_nonempty_payloads() {
+    // The same frames with non-trivial payloads must decode identically:
+    // the parser verifies id and length, contents stay opaque.
+    for index in 1u8..=3 {
+        let report = 0xf2 + index;
+        for payload in [
+            vec![0x01u8; G600_PROFILE_LEN],
+            vec![0x5au8; G600_PROFILE_LEN],
+            vec![0xa5u8; G600_PROFILE_LEN],
+        ] {
+            assert_eq!(
+                parse_g600_frame(report, &payload),
+                Ok(G600Frame::OnboardProfile { index })
+            );
+        }
+    }
+    // The id-only frame accepts any payload shape.
+    let shapes: [&[u8]; 3] = [&[], &[0x3fu8], &[0xc9u8; 7]];
+    for payload in shapes {
+        assert_eq!(
+            parse_g600_frame(0xf0, payload),
+            Ok(G600Frame::ActiveProfileAndDpiSlot)
+        );
+    }
+}
+
+#[test]
+fn unknown_report_ids_are_refused_on_every_boundary() {
+    // Every byte of the report id space that is not 0xf0/0xf3/0xf4/0xf5
+    // must be refused with UnknownCode; the neighbours of the documented
+    // ids are the most likely mistakes.
+    for report in [0x00u8, 0x02, 0x7f, 0x80, 0xf1, 0xf2, 0xf6, 0xfe, 0xff] {
+        assert!(
+            matches!(
+                parse_g600_frame(report, &[0x01; 4]),
+                Err(LegacyError::UnknownCode { .. })
+            ),
+            "report {report:#04x} must be refused"
+        );
+    }
+    // Empty payloads are never accepted for a length-documented id.
+    for report in [0xf3u8, 0xf4, 0xf5] {
+        assert!(matches!(
+            parse_g600_frame(report, &[]),
+            Err(LegacyError::BadLength { .. })
+        ));
+    }
+}
+
+#[test]
+fn unconfirmed_devices_refuse_the_documented_g600_frames() {
+    // Whatever a frame looks like, an unconfirmed device refuses it: the
+    // documented G600 rules must not decode under the other ids.
+    let shapes: [&[u8]; 3] = [&[], &[0x00; 4], &[0xa5; G600_PROFILE_LEN]];
+    for device in [
+        LegacyDevice::G110,
+        LegacyDevice::G500,
+        LegacyDevice::G602,
+        LegacyDevice::G700,
+    ] {
+        for report in [0xf0u8, 0xf3, 0xf4, 0xf5] {
+            for payload in shapes {
+                assert!(matches!(
+                    parse_frame(device, report, payload),
+                    Err(LegacyError::UnconfirmedDevice { device: id, code })
+                        if id == device.id() && code == report
+                ));
+            }
+        }
+    }
 }

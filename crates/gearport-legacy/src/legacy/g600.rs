@@ -104,11 +104,23 @@ pub enum G600Frame {
 
 impl G600Frame {
     /// The wire report id of this frame.
+    ///
+    /// # Panics
+    ///
+    /// Panics in debug builds when an `OnboardProfile` carries an index
+    /// outside `1..=3`: only [`parse`] produces such frames, and any
+    /// another index would claim a wire id this table does not document.
     #[must_use]
     pub const fn report_id(&self) -> u8 {
         match self {
             Self::ActiveProfileAndDpiSlot => 0xf0,
-            Self::OnboardProfile { index } => 0xf2 + *index,
+            Self::OnboardProfile { index } => {
+                debug_assert!(
+                    *index >= 1 && *index <= 3,
+                    "profile indexes run 1..=3 (report ids 0xf3..=0xf5)"
+                );
+                0xf2 + *index
+            }
         }
     }
 }
@@ -227,6 +239,32 @@ mod tests {
     fn frame_report_id_matches_the_wire() {
         assert_eq!(G600Frame::ActiveProfileAndDpiSlot.report_id(), 0xf0);
         assert_eq!(G600Frame::OnboardProfile { index: 2 }.report_id(), 0xf4);
+    }
+
+    #[test]
+    fn a_profile_frame_never_reports_an_undocumented_id() {
+        // Every documented id round-trips: parse(id) then frame.report_id().
+        for id in G600ReportId::ALL {
+            let payload = match id {
+                G600ReportId::ActiveProfile => vec![0x00],
+                _ => vec![0x00; G600_PROFILE_LEN],
+            };
+            let frame = parse(id.report_id(), &payload).expect("documented id");
+            assert_eq!(frame.report_id(), id.report_id());
+        }
+        // Indexes outside 1..=3 claim a wire id the table does not document
+        // (0xf2 and 0xf6), so they must be refused at their source.
+        #[cfg(debug_assertions)]
+        {
+            for index in [0u8, 4, 255] {
+                let frame = G600Frame::OnboardProfile { index };
+                let result = std::panic::catch_unwind(|| frame.report_id());
+                assert!(
+                    result.is_err(),
+                    "index {index} must not claim an undocumented wire id"
+                );
+            }
+        }
     }
 
     #[test]
