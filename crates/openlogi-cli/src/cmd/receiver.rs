@@ -1,13 +1,17 @@
-//! `openlogi receiver` — a read-only view of receiver pairing.
+//! `openlogi receiver` — a view of receiver pairing: read-only slots,
+//! dry-run previews, and — with an explicit `--confirm` — live pairing
+//! sessions through the `openlogi-device` pairing layer.
 //!
 //! `slots` is a live read of the receiver's own `0xB5` registers through
 //! [`openlogi_device::list_receiver_slots`]: every slot the receiver
 //! answers, paired or empty, with the device name it stores for it.
-//! `pair` and `unpair` are dry-run previews: they print the exact
-//! register packets the `openlogi-device` encoders
+//! `pair` and `unpair` without `--confirm` are dry-run previews: they
+//! print the exact register packets the `openlogi-device` encoders
 //! ([`openlogi_device::pairing::requests::ReceiverRequest`]) produce for
 //! a pairing flow, and send nothing — no device is opened, no radio
-//! state changes. The real pairing sessions live in the agent.
+//! state changes. `pair`/`unpair --confirm` drive a real session through
+//! [`openlogi_device::pairing::run_pairing`] /
+//! [`openlogi_device::pairing::unpair`].
 //!
 //! A `slots` node counts as a receiver only when the device registry names
 //! its vendor/product pair; a paired device's own node is skipped. Register
@@ -20,13 +24,20 @@
 //! `--include-private` / `--redact-serial` are the explicit choices, matching
 //! what `devices` does for the same fields.
 
-use std::io::Write as _;
+use std::{io::Write as _, process::ExitCode};
 
 use anyhow::{Result, bail};
 use clap::{Args, Subcommand};
 use serde::Serialize;
 use serde_json::json;
+use tokio::sync::mpsc;
 
+use openlogi_device::DeviceRoute;
+use openlogi_device::pairing::unpair as pairing_unpair;
+use openlogi_device::pairing::{
+    DiscoveredDevice, PairingCommand, PairingError, PairingEvent, PairingReceiver, PasskeyMethod,
+    ReceiverSelector, list_pairing_receivers, run_pairing,
+};
 use openlogi_hid::{
     BackendError, NodeInfo, ReceiverBrand, ReceiverDescriptor, ReceiverFamily, ReceiverSlot,
     find_receiver,
@@ -54,29 +65,42 @@ pub enum ReceiverCmd {
     /// written and no pairing state changes.
     Slots(SlotsArgs),
     /// Print the packets a Bolt or Unifying pairing flow would write —
-    /// discovery, pairing, cancellation — without opening any receiver.
-    /// The bytes are exactly the `openlogi-device` encoders' output;
-    /// nothing reaches the device, so no radio state changes.
+    /// discovery, pairing, cancellation — without opening any receiver
+    /// (`--dry-run`), or drive a live pairing session (`--confirm`). The
+    /// bytes are exactly the `openlogi-device` encoders' output.
     Pair(PairArgs),
-    /// Print the single packet that removes one device from a receiver's
-    /// slot, without opening any receiver. The bytes are exactly the
-    /// `openlogi-device` encoders' output; nothing reaches the device.
+    /// Remove one device from a receiver's slot: preview the packet
+    /// (`--dry-run`) or free the slot for real (`--confirm`).
     Unpair(UnpairArgs),
 }
 
 impl ReceiverCmd {
     /// The slot listing opens the receiver directly, like `diag` does, so
     /// macOS needs its Input Monitoring decision before the first register
-    /// read. The dry runs open nothing, so they need no permission.
-    pub async fn run(self) -> Result<()> {
+    /// read. The dry runs open nothing, so they need no permission; the live
+    /// sessions open a receiver, so they ask it for permission too.
+    pub async fn run(self) -> Result<ExitCode> {
         match self {
             Self::Slots(args) => {
                 #[cfg(target_os = "macos")]
                 super::input_monitoring::request().await?;
-                run(args).await
+                run(args).await?;
+                Ok(ExitCode::SUCCESS)
             }
-            Self::Pair(args) => pair(&args),
-            Self::Unpair(args) => unpair(&args),
+            Self::Pair(args) => {
+                if args.confirm {
+                    #[cfg(target_os = "macos")]
+                    super::input_monitoring::request().await?;
+                }
+                pair(&args).await
+            }
+            Self::Unpair(args) => {
+                if args.confirm {
+                    #[cfg(target_os = "macos")]
+                    super::input_monitoring::request().await?;
+                }
+                unpair(&args).await
+            }
         }
     }
 }
@@ -131,14 +155,20 @@ impl FamilyArg {
     }
 }
 
-/// Pairing dry-run arguments shared by `pair` and `unpair`: the family
-/// value, the `--dry-run` opt-in, and `--json` output.
+/// Pairing arguments shared by `pair` and `unpair`: the family value, the
+/// output mode (`--dry-run` preview or `--confirm` live session), and
+/// `--json` output.
 #[derive(Debug, Args)]
 pub struct PairArgs {
-    /// Print the packets without sending them. Required: the live pairing
-    /// path belongs to the agent, and this command never touches a device.
+    /// Preview: print the packets without sending them. Nothing reaches the
+    /// device.
     #[arg(long)]
     pub dry_run: bool,
+    /// Live: run a real pairing session against the receiver. The receiver's
+    /// registers are written; the radio state changes. Exclusive with
+    /// `--dry-run`.
+    #[arg(long, conflicts_with = "dry_run")]
+    pub confirm: bool,
     /// The receiver family to pair.
     #[arg(value_enum)]
     pub family: FamilyArg,
@@ -146,25 +176,31 @@ pub struct PairArgs {
     /// `aabb...`). Required for `bolt`.
     #[arg(long)]
     pub address: Option<String>,
-    /// Emit the packets as one JSON document on stdout.
+    /// Emit the result as one JSON document on stdout.
     #[arg(long)]
     pub json: bool,
 }
 
-/// Unpair dry-run arguments: family, slot, and output shape.
+/// Unpair arguments: family, slot, and output mode (`--dry-run` preview or
+/// `--confirm` live session).
 #[derive(Debug, Args)]
 pub struct UnpairArgs {
-    /// Print the packet without sending it. Required: the live unpair path
-    /// belongs to the agent, and this command never touches a device.
+    /// Preview: print the packet without sending it. Nothing reaches the
+    /// device.
     #[arg(long)]
     pub dry_run: bool,
-    /// The receiver family to unpair.
+    /// Live: remove the device from the receiver's slot for real. The
+    /// receiver's registers are written; the slot is freed. Exclusive with
+    /// `--dry-run`.
+    #[arg(long, conflicts_with = "dry_run")]
+    pub confirm: bool,
+    /// The receiver family to unpair from.
     #[arg(value_enum)]
     pub family: FamilyArg,
     /// The slot to remove, `1..=MAX_SLOTS`.
     #[arg(long)]
     pub slot: u8,
-    /// Emit the packet as one JSON document on stdout.
+    /// Emit the result as one JSON document on stdout.
     #[arg(long)]
     pub json: bool,
 }
@@ -545,11 +581,259 @@ fn print_packets(
     Ok(())
 }
 
-fn pair(args: &PairArgs) -> Result<()> {
-    if !args.dry_run {
-        bail!(
-            "`receiver pair` is a dry run: pass --dry-run (the live pairing session is the agent's)"
+/// The JSON document a live `pair`/`unpair` session ends with: `paired`
+/// and the slot on success, a named `error` on failure. `action` says which
+/// command produced it, so one consumer reads both sessions.
+#[derive(Debug, Serialize)]
+struct LiveResultJson {
+    /// `pair` or `unpair`.
+    action: &'static str,
+    /// `true` when a device was paired into `slot`.
+    paired: bool,
+    /// The slot the device landed in, `null` when nothing paired.
+    slot: Option<u8>,
+    /// The failure message, `null` on success.
+    error: Option<String>,
+}
+
+/// Prints one live result as JSON and returns the exit status: a failure is
+/// a nonzero status with a named error, never a silent success.
+fn print_live_result(result: &LiveResultJson) -> ExitCode {
+    match serde_json::to_string_pretty(result) {
+        Ok(document) => println!("{document}"),
+        Err(error) => eprintln!("не удалось напечатать результат: {error}"),
+    }
+    if result.error.is_some() {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+/// The friendly failure message for a pairing error. A receiver held by
+/// another process (Logi G HUB / lghub, a second agent) surfaces as a
+/// register or transport failure — name the holder instead of a raw string.
+#[must_use]
+fn pairing_error_message(error: &PairingError) -> String {
+    match error {
+        PairingError::Hid(_) | PairingError::Register(_) => format!(
+            "ресивер занят или заблокирован: {error}; \
+             освободи его от Logi G HUB (lghub) и других держателей и повтори"
+        ),
+        PairingError::ReceiverNotFound => {
+            "ресивер не найден: проверь, что поддерживаемый ресивер подключён и распознаётся"
+                .to_string()
+        }
+        PairingError::Timeout => "ресивер не ответил за отведённое время сессии".to_string(),
+        other => other.to_string(),
+    }
+}
+
+fn live_failure(json: bool, action: &'static str, error: &PairingError) -> ExitCode {
+    let message = pairing_error_message(error);
+    if json {
+        print_live_result(&LiveResultJson {
+            action,
+            paired: false,
+            slot: None,
+            error: Some(message),
+        })
+    } else {
+        eprintln!("{message}");
+        ExitCode::FAILURE
+    }
+}
+
+/// The receiver a live session runs against: connected, matching `family`,
+/// with a readable unique ID. `None` means the register phase is held.
+async fn find_pairing_receiver(
+    family: ReceiverFamily,
+) -> std::result::Result<PairingReceiver, PairingError> {
+    let receivers = list_pairing_receivers(&*backend()).await?;
+    receivers
+        .into_iter()
+        .find(|receiver| receiver.family == family)
+        .ok_or(PairingError::ReceiverNotFound)
+}
+
+/// A parse error, not a run-time one: 12 hex digits, optionally colon-
+/// or space-separated.
+fn bolt_address(text: &str) -> Result<[u8; 6]> {
+    let clean = text.replace([':', ' '], "");
+    if clean.len() != 12 {
+        bail!("--address должен быть 12 hex-символов, получено: {text:?}");
+    }
+    let mut bytes = [0u8; 6];
+    for (index, byte) in bytes.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&clean[index * 2..index * 2 + 2], 16)
+            .map_err(|_| anyhow::anyhow!("--address не является корректным hex: {text:?}"))?;
+    }
+    Ok(bytes)
+}
+
+/// Prints a Bolt discovery event: the device name and its 6-byte address.
+fn report_bolt_progress(device: &DiscoveredDevice) {
+    println!(
+        "найдено устройство {:?} ({})",
+        device.name,
+        device
+            .address
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<Vec<_>>()
+            .join(":")
+    );
+}
+
+/// A live pairing session: drives the `openlogi-device` flow, forwards the
+/// user's Bolt device pick, and reports the slot or a named failure.
+async fn live_pair(args: &PairArgs) -> Result<ExitCode> {
+    let family = args.family.receiver_family();
+    let address = match family {
+        ReceiverFamily::Bolt => {
+            let Some(text) = args.address.as_deref() else {
+                bail!("bolt pairing needs --address with 12 hex digits");
+            };
+            bolt_address(text)?
+        }
+        ReceiverFamily::Unifying => [0u8; 6],
+    };
+    let receiver = match find_pairing_receiver(family).await {
+        Ok(receiver) => receiver,
+        Err(error) => return Ok(live_failure(args.json, "pair", &error)),
+    };
+    let Some(uid) = receiver.uid.as_deref() else {
+        // The uid read failed: the register phase is held elsewhere.
+        let error = PairingError::Register(
+            "ресивер: не удаётся прочитать ID — регистры держит другой процесс".to_string(),
         );
+        return Ok(live_failure(args.json, "pair", &error));
+    };
+    let selector = ReceiverSelector::ReceiverUid {
+        product_id: receiver.product_id,
+        uid: uid.to_string(),
+    };
+
+    let (command_tx, command_rx) = mpsc::unbounded_channel();
+    let (event_tx, mut event_rx) = mpsc::unbounded_channel();
+    let handle =
+        tokio::spawn(async move { run_pairing(&*backend(), selector, command_rx, event_tx).await });
+
+    let mut slot = None;
+    let mut failure = None;
+    // The session drops the event sender when it ends, so the channel
+    // closing terminates the loop.
+    while let Some(event) = event_rx.recv().await {
+        match event {
+            PairingEvent::Searching => {
+                if !args.json {
+                    println!("открываю окно поиска Pairing...");
+                }
+            }
+            PairingEvent::DeviceFound(device) => {
+                if !args.json && (family == ReceiverFamily::Unifying || device.address == address) {
+                    report_bolt_progress(&device);
+                }
+                if family == ReceiverFamily::Bolt && device.address == address {
+                    let _ = command_tx.send(PairingCommand::Pair(device));
+                }
+            }
+            PairingEvent::Passkey(method) => {
+                if !args.json {
+                    match &method {
+                        PasskeyMethod::Keyboard(digits) => {
+                            println!("введи код {digits} на клавиатуре устройства");
+                        }
+                        PasskeyMethod::Pointer { passkey, .. } => {
+                            println!("код устройства: {passkey} — выполни клики");
+                        }
+                    }
+                }
+            }
+            PairingEvent::Paired { slot: paired_slot } => slot = Some(paired_slot),
+            PairingEvent::Failed(error) => failure = Some(error),
+        }
+    }
+    // The event channel closes when the session ends; resolve its result.
+    if let Ok(Err(error)) = handle.await {
+        failure = Some(error);
+    }
+    if let Some(slot) = slot {
+        let exit_code = if args.json {
+            print_live_result(&LiveResultJson {
+                action: "pair",
+                paired: true,
+                slot: Some(slot),
+                error: None,
+            })
+        } else {
+            println!("устройство сопряжено, слот {slot}");
+            ExitCode::SUCCESS
+        };
+        Ok(exit_code)
+    } else {
+        let error = failure.unwrap_or(PairingError::Timeout);
+        Ok(live_failure(args.json, "pair", &error))
+    }
+}
+
+/// A live unpair session: frees one slot of a connected receiver.
+async fn live_unpair(args: &UnpairArgs) -> Result<ExitCode> {
+    if args.slot == 0 || args.slot > MAX_SLOTS {
+        bail!("--slot должен быть между 1 и {MAX_SLOTS}");
+    }
+    let family = args.family.receiver_family();
+    let receiver = match find_pairing_receiver(family).await {
+        Ok(receiver) => receiver,
+        Err(error) => return Ok(live_failure(args.json, "unpair", &error)),
+    };
+    let Some(uid) = receiver.uid.clone() else {
+        let error = PairingError::Register(
+            "ресивер: не удаётся прочитать ID — регистры держит другой процесс".to_string(),
+        );
+        return Ok(live_failure(args.json, "unpair", &error));
+    };
+    let route = match family {
+        ReceiverFamily::Bolt => DeviceRoute::Bolt {
+            receiver_uid: uid,
+            slot: args.slot,
+        },
+        ReceiverFamily::Unifying => DeviceRoute::Unifying {
+            receiver_uid: uid,
+            slot: args.slot,
+        },
+    };
+    match pairing_unpair(&*backend(), &route).await {
+        Ok(()) => {
+            let exit_code = if args.json {
+                print_live_result(&LiveResultJson {
+                    action: "unpair",
+                    paired: false,
+                    slot: Some(args.slot),
+                    error: None,
+                })
+            } else {
+                println!("слот {} освобождён", args.slot);
+                ExitCode::SUCCESS
+            };
+            Ok(exit_code)
+        }
+        Err(error) => Ok(live_failure(args.json, "unpair", &error)),
+    }
+}
+
+/// `receiver pair`: a dry-run preview (`--dry-run`) or a live session
+/// (`--confirm`); without a named mode the command refuses with a nonzero
+/// status.
+async fn pair(args: &PairArgs) -> Result<ExitCode> {
+    if !args.dry_run && !args.confirm {
+        bail!(
+            "`receiver pair` пишет в ресивер: передай --dry-run (предпросмотр) \
+             или --confirm (живая сессия)"
+        );
+    }
+    if args.confirm {
+        return live_pair(args).await;
     }
     let family = args.family.receiver_family();
     let address = match family {
@@ -557,17 +841,7 @@ fn pair(args: &PairArgs) -> Result<()> {
             let Some(text) = args.address.as_deref() else {
                 bail!("bolt pairing needs --address with 12 hex digits");
             };
-            let clean = text.replace([':', ' '], "");
-            if clean.len() != 12 {
-                bail!("--address must be 12 hex digits, got {:?}", args.address);
-            }
-            let mut bytes = [0u8; 6];
-            for (index, byte) in bytes.iter_mut().enumerate() {
-                *byte = u8::from_str_radix(&clean[index * 2..index * 2 + 2], 16).map_err(|_| {
-                    anyhow::anyhow!("--address is not valid hex: {:?}", args.address)
-                })?;
-            }
-            bytes
+            bolt_address(text)?
         }
         ReceiverFamily::Unifying => [0u8; 6],
     };
@@ -576,22 +850,29 @@ fn pair(args: &PairArgs) -> Result<()> {
         ReceiverFamily::Unifying => unifying_pair_packets(DEFAULT_WINDOW_SECONDS),
     };
     print_packets("pair", family, &packets, args.json)?;
-    Ok(())
+    Ok(ExitCode::SUCCESS)
 }
 
-fn unpair(args: &UnpairArgs) -> Result<()> {
-    if !args.dry_run {
+/// `receiver unpair`: a dry-run preview (`--dry-run`) or a live session
+/// (`--confirm`); without a named mode the command refuses with a nonzero
+/// status.
+async fn unpair(args: &UnpairArgs) -> Result<ExitCode> {
+    if !args.dry_run && !args.confirm {
         bail!(
-            "`receiver unpair` is a dry run: pass --dry-run (the live unpair session is the agent's)"
+            "`receiver unpair` пишет в ресивер: передай --dry-run (предпросмотр) \
+             или --confirm (живая сессия)"
         );
+    }
+    if args.confirm {
+        return live_unpair(args).await;
     }
     let family = args.family.receiver_family();
     if args.slot == 0 || args.slot > MAX_SLOTS {
-        bail!("--slot must be between 1 and {MAX_SLOTS}");
+        bail!("--slot должен быть между 1 и {MAX_SLOTS}");
     }
     let packets = unpair_packets(family, args.slot);
     print_packets("unpair", family, &packets, args.json)?;
-    Ok(())
+    Ok(ExitCode::SUCCESS)
 }
 
 #[cfg(test)]
@@ -921,24 +1202,102 @@ mod tests {
         }
     }
 
-    /// `pair` refuses without `--dry-run`: the live session belongs to the
-    /// agent, and the CLI never touches a device.
-    #[test]
-    fn pair_refuses_without_dry_run() {
+    /// `pair` and `unpair` without a named mode refuse at run time: the exit
+    /// status names the two legal modes and never touches a device.
+    #[tokio::test]
+    async fn pair_and_unpair_refuse_without_confirm_or_dry_run() {
         let args = PairArgs {
             dry_run: false,
+            confirm: false,
             family: FamilyArg::Bolt,
             address: Some("aabbccddeeff".to_string()),
             json: false,
         };
-        assert!(pair(&args).is_err());
+        let error = pair(&args).await.unwrap_err();
+        assert!(error.to_string().contains("--confirm"));
+        assert!(error.to_string().contains("--dry-run"));
         let args = UnpairArgs {
             dry_run: false,
+            confirm: false,
             family: FamilyArg::Bolt,
             slot: 2,
             json: false,
         };
-        assert!(unpair(&args).is_err());
+        let error = unpair(&args).await.unwrap_err();
+        assert!(error.to_string().contains("--confirm"));
+    }
+
+    /// `--confirm` and `--dry-run` parse; the pairing subcommands require a
+    /// family value and the slot for `unpair`.
+    #[test]
+    fn pair_and_unpair_parse_with_confirm() {
+        for args in [
+            vec!["receiver", "pair", "unifying", "--confirm", "--json"],
+            vec!["receiver", "unpair", "bolt", "--confirm", "--slot", "3"],
+        ] {
+            receiver_command()
+                .try_get_matches_from(args)
+                .expect("--confirm parses for both subcommands");
+        }
+        receiver_command()
+            .try_get_matches_from(["receiver", "pair", "bolt", "--confirm", "--address"])
+            .unwrap_err();
+        // Same for `--confirm` + `--dry-run`: clap refuses the conflict.
+        receiver_command()
+            .try_get_matches_from(["receiver", "pair", "bolt", "--confirm", "--dry-run"])
+            .unwrap_err();
+    }
+
+    /// The exit status is nonzero when the receiver is held by another
+    /// process (lghub, a second agent) and named in the failure message; the
+    /// JSON document carries the same error.
+    #[test]
+    fn busy_receiver_failure_message_is_named_not_raw() {
+        let error = PairingError::Register(
+            "the receiver's registers are held by another OpenLogi process".to_string(),
+        );
+        let message = pairing_error_message(&error);
+        assert!(message.contains("ресивер занят"), "{message}");
+        assert!(message.contains("lghub"), "{message}");
+        let result = LiveResultJson {
+            action: "pair",
+            paired: false,
+            slot: None,
+            error: Some(message),
+        };
+        assert!(result.error.is_some());
+        assert!(!result.paired);
+        assert_eq!(result.slot, None);
+        // A receiver failure is never a silent success.
+        assert_ne!(print_live_result(&result), ExitCode::SUCCESS);
+    }
+
+    /// The live-result JSON shape: a successful session reports `paired` with
+    /// its slot; a failure names the error and no slot.
+    #[test]
+    fn live_result_json_shape() {
+        let success = serde_json::to_value(LiveResultJson {
+            action: "unpair",
+            paired: true,
+            slot: Some(3),
+            error: None,
+        })
+        .expect("live result serializes");
+        assert_eq!(success["action"], "unpair");
+        assert_eq!(success["paired"], true);
+        assert_eq!(success["slot"], 3);
+        assert_eq!(success["error"], serde_json::Value::Null);
+
+        let failure = serde_json::to_value(LiveResultJson {
+            action: "pair",
+            paired: false,
+            slot: None,
+            error: Some("ресивер занят".to_string()),
+        })
+        .expect("live result serializes");
+        assert_eq!(failure["paired"], false);
+        assert_eq!(failure["slot"], serde_json::Value::Null);
+        assert_eq!(failure["error"], "ресивер занят");
     }
 
     /// The Bolt dry run emits the discovery start, the pair, the cancel, and
@@ -994,16 +1353,17 @@ mod tests {
 
     /// `unpair` refuses a slot outside the registry capacity: the device
     /// layer's `MAX_SLOTS` bounds every slot write.
-    #[test]
-    fn unpair_refuses_slots_outside_the_registry_capacity() {
+    #[tokio::test]
+    async fn unpair_refuses_slots_outside_the_registry_capacity() {
         for slot in [0, MAX_SLOTS + 1] {
             let args = UnpairArgs {
                 dry_run: true,
+                confirm: false,
                 family: FamilyArg::Bolt,
                 slot,
                 json: false,
             };
-            assert!(unpair(&args).is_err());
+            unpair(&args).await.unwrap_err();
         }
     }
 

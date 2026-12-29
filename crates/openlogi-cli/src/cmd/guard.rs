@@ -698,7 +698,9 @@ mod tests {
     /// Разбор аргументов через `GuardCommand`-дерево (первый элемент -
     /// имя бинарника, как в живой команде).
     fn parse_guard(parts: &[&str]) -> GuardCommand {
-        let argv: Vec<&str> = std::iter::once("guard").chain(parts.iter().copied()).collect();
+        let argv: Vec<&str> = std::iter::once("guard")
+            .chain(parts.iter().copied())
+            .collect();
         let matches = GuardCommand::augment_subcommands(clap::Command::new("guard"))
             .try_get_matches_from(&argv)
             .unwrap_or_else(|error| panic!("разбор аргументов: {error}"));
