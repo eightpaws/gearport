@@ -31,6 +31,7 @@ use clap::{Args, Subcommand};
 use serde::Serialize;
 use serde_json::json;
 use tokio::sync::mpsc;
+use tokio::task::JoinError;
 
 use openlogi_device::DeviceRoute;
 use openlogi_device::pairing::unpair as pairing_unpair;
@@ -119,8 +120,9 @@ pub struct SlotsArgs {
     /// masking them. Diagnostics only; off by default.
     #[arg(long, conflicts_with = "redact_serial")]
     pub include_private: bool,
-    /// Mask slot unit ids and stored names with "RED" instead of hiding
-    /// them, so a reader can tell "withheld" from "empty".
+    /// Mask slot unit ids and stored names with the `<redacted>` marker
+    /// instead of hiding them, so a reader can tell "withheld" from
+    /// "empty" - the same marker `devices` prints.
     #[arg(long, conflicts_with = "include_private")]
     pub redact_serial: bool,
 }
@@ -776,6 +778,52 @@ fn live_failure(json: bool, action: &'static str, error: &PairingError) -> ExitC
     live_failure_message(json, action, &pairing_error_message(error))
 }
 
+/// What a finished pairing session task means (w7-2): the failure to
+/// report. A `JoinError` — a task that panicked or was cancelled — is a
+/// named session failure, never the silent `Timeout` a swallowed join
+/// error used to become.
+#[derive(Debug)]
+enum SessionEnd {
+    /// The session task ended with a `PairingError`.
+    Pairing(PairingError),
+    /// The session task panicked or was cancelled; the failure names the
+    /// crash.
+    Crash(String),
+    /// Nothing failed; the caller reports the `Timeout` fallback.
+    Clean,
+}
+
+/// Resolve a finished session task into [`SessionEnd`] (w7-2). The
+/// task's own `PairingError` is reported as-is; a task that panicked or
+/// was cancelled becomes a named [`SessionEnd::Crash`], never the
+/// silent `Timeout` a dropped `JoinError` used to become.
+#[must_use]
+fn resolve_session_end(
+    joined: std::result::Result<std::result::Result<(), PairingError>, JoinError>,
+    event_failure: Option<PairingError>,
+) -> SessionEnd {
+    match joined {
+        Ok(Ok(())) => match event_failure {
+            Some(error) => SessionEnd::Pairing(error),
+            None => SessionEnd::Clean,
+        },
+        Ok(Err(error)) => SessionEnd::Pairing(error),
+        Err(join_error) => SessionEnd::Crash(join_error_message(&join_error)),
+    }
+}
+
+/// The named failure for a session task that ended without a result
+/// (finding w7-2): the task panicked or was cancelled - a crash, never
+/// the silent `Timeout` a dropped `JoinError` used to become.
+#[must_use]
+fn join_error_message(join_error: &JoinError) -> String {
+    if join_error.is_panic() {
+        format!("сессия Pairing прервана паникой: {join_error}")
+    } else {
+        format!("сессия Pairing прервана: {join_error}")
+    }
+}
+
 /// The receiver a live session runs against: connected, matching `family`,
 /// with a readable unique ID. `None` means the register phase is held.
 async fn find_pairing_receiver(
@@ -913,9 +961,9 @@ async fn live_pair(args: &PairArgs) -> Result<ExitCode> {
         }
     }
     // The event channel closes when the session ends; resolve its result.
-    if let Ok(Err(error)) = handle.await {
-        failure = Some(error);
-    }
+    // A task that panicked or was cancelled is a named session failure,
+    // never a silent Timeout (w7-2).
+    let end = resolve_session_end(handle.await, failure);
     if let Some(slot) = slot {
         let exit_code = if args.json {
             print_live_result(&LiveResultJson {
@@ -930,8 +978,12 @@ async fn live_pair(args: &PairArgs) -> Result<ExitCode> {
         };
         Ok(exit_code)
     } else {
-        let error = failure.unwrap_or(PairingError::Timeout);
-        Ok(live_failure(args.json, "pair", &error))
+        let message = match end {
+            SessionEnd::Pairing(error) => pairing_error_message(&error),
+            SessionEnd::Crash(cause) => cause,
+            SessionEnd::Clean => pairing_error_message(&PairingError::Timeout),
+        };
+        Ok(live_failure_message(args.json, "pair", &message))
     }
 }
 
@@ -1036,6 +1088,7 @@ async fn unpair(args: &UnpairArgs) -> Result<ExitCode> {
 #[cfg(test)]
 mod tests {
     use clap::Subcommand;
+    use tokio::task::JoinHandle;
 
     use super::*;
 
@@ -1711,6 +1764,64 @@ mod tests {
         assert_eq!(document["dry_run"], true);
         assert_eq!(document["family"], "bolt");
         assert_eq!(document["packets"][0]["register"], "0xc1");
+    }
+
+    /// w7-1: the `--redact-serial` help must name the marker the code
+    /// actually prints. The masking contract is `<redacted>`
+    /// (`devinfo-contract.md` §4, `devices.rs` `REDACTED`), so the help
+    /// must quote the same token instead of a different one.
+    #[test]
+    fn the_redact_serial_help_names_the_actual_marker() {
+        let mut command = slots_command();
+        let help = command
+            .find_subcommand_mut("slots")
+            .expect("slots subcommand")
+            .render_help()
+            .to_string();
+        assert!(
+            help.contains(REDACTED),
+            "the help must name the printed marker {REDACTED:?}: {help}"
+        );
+    }
+
+    /// w7-2: a session task that panics is a named session crash, never
+    /// the silent `Timeout` the old branch produced.
+    #[tokio::test]
+    async fn a_panicking_session_task_is_a_named_crash_not_a_timeout() {
+        let handle: JoinHandle<std::result::Result<(), PairingError>> =
+            tokio::spawn(async { panic!("сессия тесте") });
+        let end = resolve_session_end(handle.await, None);
+        assert!(
+            matches!(end, SessionEnd::Crash(ref cause) if cause.contains("panicked")),
+            "паника сессии обязана быть названа крахом: {end:?}"
+        );
+    }
+
+    /// w7-2: a cancelled session task is likewise a named crash.
+    #[tokio::test]
+    async fn a_cancelled_session_task_is_a_named_crash_not_a_timeout() {
+        let handle: JoinHandle<std::result::Result<(), PairingError>> =
+            tokio::spawn(std::future::pending());
+        handle.abort();
+        let end = resolve_session_end(handle.await, None);
+        assert!(
+            matches!(end, SessionEnd::Crash(_)),
+            "отмена сессии обязана быть названа крахом: {end:?}"
+        );
+    }
+
+    /// w7-2: a task error and an event failure are reported verbatim; a
+    /// task that ends cleanly with neither keeps the `Timeout` fallback.
+    #[test]
+    fn session_errors_keep_their_names_and_a_clean_end_stays_a_timeout() {
+        let end = resolve_session_end(Ok(Err(PairingError::ReceiverFull)), None);
+        assert!(matches!(end, SessionEnd::Pairing(PairingError::ReceiverFull)));
+        let end = resolve_session_end(Ok(Ok(())), Some(PairingError::Timeout));
+        assert!(matches!(end, SessionEnd::Pairing(PairingError::Timeout)));
+        let end = resolve_session_end(Ok(Ok(())), None);
+        assert!(matches!(end, SessionEnd::Clean));
+        let msg = pairing_error_message(&PairingError::Timeout);
+        assert_eq!(msg, "ресивер не ответил за отведённое время сессии");
     }
 
     /// finding cli-F5 (`docs/reports/bugs-summary.md`): a `Pair` the
