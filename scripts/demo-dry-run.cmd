@@ -1,57 +1,49 @@
 @echo off
 setlocal enabledelayedexpansion
 rem ============================================================================
-rem  demo-dry-run.cmd - demo dry-run for this worktree's branch (0.2 surface).
+rem  demo-dry-run.cmd - demo dry-run for this worktree's branch (0.3 surface).
 rem
 rem  Builds the openlogi CLI from THIS checkout (never the main tree) through
 rem  D:\work\gearport\cargo-msvc.cmd (VsDevCmd + RUSTUP_TOOLCHAIN=stable-x86_64-
-rem  pc-windows-msvc), then runs the read-only demo surface:
+rem  pc-windows-msvc), then runs the read-only 0.3 demo surface:
 rem
-rem    openlogi devices --json          (devinfo-contract: serials suppressed)
-rem    openlogi receiver slots --json   (receiver pairing slots, read-only;
-rem                                      0.2.1: problems[] + hint per skipped
-rem                                      receiver and a document-wide hint)
-rem    openlogi migrate detect --json   (read-only probe, no secret values)
-rem    openlogi migrate plan --json     (read-only plan, G HUB settings.db)
-rem    openlogi migrate plan --source lgs --json (read-only plan, LGS dir)
-rem    openlogi migrate live --plan ... --dir ... --json
-rem                                     (0.2: refusal without --confirm,
-rem                                      exit 2, no directory or file created)
-rem    openlogi guard status --json     (0.2: read-only policy status; status
-rem                                      has no --dry-run flag - it never writes)
-rem    openlogi guard apply --json      (0.2: dry-run by default, writes only
-rem                                      with --confirm, which is never passed)
-rem    openlogi battery health --json   (0.2: health read, honest Unknown)
-rem    openlogi help g502x              (0.2: device advice lookup, offline)
-rem    openlogi mic list --json        (0.2.1: capture endpoints JSON,
+rem    openlogi light list                 (0.3: standalone-light discovery -
+rem                                      the light "detect" surface; a light
+rem                                      must be plugged in to be found,
+rem                                      otherwise: "No supported standalone
+rem                                      lights found.", exit 0)
+rem    openlogi diag legacy --fixture ...  (0.3: read-only decode of the
+rem                                      reviewed G710+ records.json corpus;
+rem                                      never touches a device. "legacy
+rem                                      detect" itself exists as this
+rem                                      fixture replay path.)
+rem    openlogi guard status --json        (read-only policy status; no
+rem                                      --confirm anywhere, nothing written)
+rem    openlogi mic list --json            (capture endpoints JSON,
 rem                                      schema_version/count/private_suppressed;
 rem                                      private names/ids suppressed by default)
-rem    openlogi list                    (finders: the device-discovery surface)
-rem
-rem  The "finders" step is the discovery surface: openlogi list reads the
-rem  running agent's inventory when one responds, otherwise enumerates the
-rem  host directly; read-only, exit codes 0 (found) / 2 (nothing found).
+rem    openlogi battery health             (honest Unknown when no reading)
+rem    openlogi help g502x                 (advice lookup, offline, JSON base)
 rem
 rem  Everything lands in docs\reports\demo-dry-run.log: the command line, its
 rem  exit code, and stdout/stderr. Only read paths run: apply/write paths are
-rem  deliberately absent (guard apply / migrate live run WITHOUT --confirm).
-rem  The commands themselves are secret-free by design (migrate-contract).
+rem  deliberately absent (guard status never writes; light list only reads).
+rem  The commands themselves are secret-free by design.
 rem
 rem  Each step has its own allowed exit codes; the script fails if any step
 rem  returns an unexpected code (a clap usage error is exit 2 and must not be
-rem  mistaken for "nothing installed" on a 0/2 step).
+rem  mistaken for "nothing installed" on a read step here).
 rem
 rem  Masking: before a command's output reaches the log it passes through a
 rem  PowerShell filter (:step below) that redacts private host data:
 rem    - Windows user paths  C:\Users\<name>\...  -> C:\Users\[MASKED]\...
-rem    - receiver serials    (SN, vid=...) in list -> [MASKED]
 rem    - camera USB paths    id=USB\...           -> id=[MASKED]
-rem  The mask is deterministic: a re-run of this script overwrites the log
-rem  with masked output, never with the private values.
+rem  A post-run check fails the script if any unmasked user path survived the
+rem  redaction, so the log can never leak the host account name.
 rem
-rem  Exit codes follow the migrate-contract: 0 = found/built, 2 = nothing
-rem  installed / settings.db missing / refused without --confirm. Both are
-rem  successful dry-runs; anything else fails the script.
+rem  Exit codes: 0 = success for every step here (all read-only, inventoried
+rem  hardware present or absent is reported honestly); anything else fails
+rem  the script.
 rem ============================================================================
 
 cd /d "%~dp0.."
@@ -59,7 +51,7 @@ cd /d "%~dp0.."
 set MSVC=D:\work\gearport\cargo-msvc.cmd
 set EXE=target\debug\openlogi.exe
 set LOG=docs\reports\demo-dry-run.log
-set TOTAL=13
+set TOTAL=7
 
 echo [1/%TOTAL%] building openlogi (this worktree, MSVC toolchain)
 call "%MSVC%" build -p openlogi --bin openlogi
@@ -70,37 +62,24 @@ if errorlevel 1 (
 
 > "%LOG%" echo ===== demo-dry-run %date% %time% =====
 >> "%LOG%" echo worktree: %CD%
->> "%LOG%" echo read-only dry-run; no write path invoked.
+>> "%LOG%" echo 0.3 read-only dry-run; no write path invoked.
 for /f %%i in ('git rev-parse --short HEAD') do >> "%LOG%" echo commit: %%i
 >> "%LOG%" echo.
 
 set FAIL=0
 set n=2
-call :step "0 2"  "devices --json"                          || set FAIL=1
-call :step "0 2"  "receiver slots --json"                   || set FAIL=1
-call :step "0 2"  "migrate detect --json"                   || set FAIL=1
-call :step "0 2"  "migrate plan --json"                     || set FAIL=1
-call :step "0 2"  "migrate plan --source lgs --json"        || set FAIL=1
-call :step "2"    "migrate live --plan docs\reports\demo-plan.json --dir docs\reports\demo-live-dry-run --json" || set FAIL=1
-call :step "0"    "guard status --json"                     || set FAIL=1
-call :step "0"    "guard apply --json"                      || set FAIL=1
-call :step "0"    "battery health --json"                   || set FAIL=1
-call :step "0"    "help g502x"                              || set FAIL=1
-call :step "0"    "mic list --json"                          || set FAIL=1
-call :step "0 2"  "list"                                    || set FAIL=1
+call :step "0"    "light list"                                               || set FAIL=1
+call :step "0"    "diag legacy --fixture fixtures\raw-hid\g710-001\records.json" || set FAIL=1
+call :step "0"    "guard status --json"                                      || set FAIL=1
+call :step "0"    "mic list --json"                                          || set FAIL=1
+call :step "0"    "battery health"                                           || set FAIL=1
+call :step "0"    "help g502x"                                               || set FAIL=1
 
-rem  0.2.1 contract checks: receiver slots JSON must carry the hint field
-rem  (null when no problems) and mic list --json must mask private fields.
-powershell -NoProfile -Command "$t=[IO.File]::ReadAllText('%LOG%'); if ($t -notmatch '\"hint\"\s*:') { Write-Host 'receiver slots: hint field missing'; exit 1 }; if ($t -notmatch '\"private_suppressed\"\s*:\s*true') { Write-Host 'mic list --json: private_suppressed missing'; exit 1 }"
+rem  0.3 contract checks: mic list --json must mask private fields, and no
+rem  unmasked user path may survive in the log.
+powershell -NoProfile -Command "$t=[IO.File]::ReadAllText('%LOG%'); if ($t -notmatch '\"private_suppressed\"\s*:\s*true') { Write-Host 'mic list --json: private_suppressed missing'; exit 1 }; if ($t -match 'Users\\[^\\\x5B\x22\x0d\x0a]') { Write-Host 'LEAK: unmasked Windows user path in log'; exit 1 }"
 if errorlevel 1 (
-    >> "%LOG%" echo ERROR: 0.2.1 JSON contract check failed - receiver slots hint / mic private_suppressed
-    set FAIL=1
-)
-
-rem  The live dry-run refusal must leave no directory behind.
-if exist "docs\reports\demo-live-dry-run" (
-    >> "%LOG%" echo ERROR: migrate live created docs\reports\demo-live-dry-run without --confirm
-    echo demo-dry-run FAILED: migrate live created a directory without --confirm.
+    >> "%LOG%" echo ERROR: 0.3 contract check failed - mic private_suppressed / log leak scan
     set FAIL=1
 )
 
