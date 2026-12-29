@@ -81,12 +81,14 @@ pub struct RollbackOptions {
 }
 
 /// Строка для отображения: путь, имя, целевое значение, старое
-/// значение (`None` - значения в реестре не было).
+/// значение (`None` - значения в реестре не было). `target` -
+/// `None` - «удалить» (w6/LOW-5: в `rollback` цель это
+/// `previous` журнала).
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 struct EntryView {
     key: String,
     name: String,
-    target: u32,
+    target: Option<u32>,
     previous: Option<u32>,
 }
 
@@ -248,25 +250,51 @@ fn backend_for_writes(deny: &[String]) -> Result<Box<dyn RegistryBackend>> {
     }
 }
 
-/// Запрет «живой» записи на ОС без реестра: `--confirm` должен
-/// честно отказывать, а не притворяться.
+/// w6-2: чистая точка отказа - единая для всех ОС. `false`
+/// (хост без живого реестра Windows) - отказ; `true` (Windows) -
+/// проход. Поведение на Windows не меняется.
+fn live_registry_refusal(live: bool) -> Result<()> {
+    if live {
+        Ok(())
+    } else {
+        Err(anyhow!(
+            "реестр Windows доступен только на Windows; на этой ОС политика не пишется"
+        ))
+    }
+}
+
+/// Запрет «живой» записи/чтения на ОС без реестра: `--confirm`,
+/// `status` и `--dry-run` должны честно отказывать, а не
+/// притворяться, что прочитали реестр (w6-2).
 #[cfg(not(windows))]
 fn require_live_registry() -> Result<()> {
-    Err(anyhow!(
-        "реестр Windows доступен только на Windows; на этой ОС политика не пишется"
-    ))
+    live_registry_refusal(false)
 }
 
 // На Windows проверка всегда проходит; `Result` здесь - ради
 // единого вызова на всех ОС.
 #[cfg(windows)]
-#[expect(clippy::unnecessary_wraps, reason = "единый вызов для всех ОС")]
 fn require_live_registry() -> Result<()> {
-    Ok(())
+    live_registry_refusal(true)
+}
+
+/// w6/LOW-5: строка вида для `rollback` - цель отката это
+/// `previous` журнала (`None` - «удалить»), а не константа `1`;
+/// «текущее» - значение, возвращённое к снимку.
+fn rollback_entry_view(entry: &JournalEntry) -> EntryView {
+    EntryView {
+        key: entry.key.clone(),
+        name: entry.name.clone(),
+        target: entry.previous,
+        previous: entry.previous,
+    }
 }
 
 /// `Status`: политика + текущие значения (чтение).
 fn status(opts: &GuardOptions) -> Result<()> {
+    // w6-2: на хосте без живого реестра `status` отказывается -
+    // пустой `MemoryBackend` не должен молча рисовать «нет».
+    require_live_registry()?;
     let deny = opts.deny.clone();
     let policy = build_policy(&deny)?;
     let mut backend = backend_for_writes(&deny)?;
@@ -303,7 +331,7 @@ fn current_entries(
             Ok(EntryView {
                 key: value.key.clone(),
                 name: value.name.clone(),
-                target: value.dword,
+                target: Some(value.dword),
                 previous,
             })
         })
@@ -349,6 +377,9 @@ fn apply_confirmed(
 
 /// `Apply`: план всегда; запись - только с `--confirm`.
 fn apply(opts: &ApplyOptions) -> Result<()> {
+    // w6-2: без живого реестра Windows даже `--dry-run` отказывает -
+    // «текущее: нет» из `MemoryBackend` недопустимо.
+    require_live_registry()?;
     let deny = opts.opts.deny.clone();
     let policy = build_policy(&deny)?;
     let mut backend = backend_for_writes(&deny)?;
@@ -405,16 +436,7 @@ fn rollback(opts: RollbackOptions) -> Result<()> {
             mode: "dry-run".into(),
             deny_ids: file.deny_ids.clone(),
             journal: Some(path.display().to_string()),
-            entries: file
-                .entries
-                .iter()
-                .map(|entry| EntryView {
-                    key: entry.key.clone(),
-                    name: entry.name.clone(),
-                    target: 1,
-                    previous: entry.previous,
-                })
-                .collect(),
+            entries: file.entries.iter().map(rollback_entry_view).collect(),
         };
         println!("{}", render(&view, opts.json)?);
         println!("откат не выполнен: повторите с `--confirm`");
@@ -429,16 +451,7 @@ fn rollback(opts: RollbackOptions) -> Result<()> {
         .map_err(|error| anyhow!("откат не удался: {error:?}"))?;
 
     // После отката значения возвращены к снимку.
-    let entries = journal
-        .entries
-        .iter()
-        .map(|entry| EntryView {
-            key: entry.key.clone(),
-            name: entry.name.clone(),
-            target: 1,
-            previous: None,
-        })
-        .collect();
+    let entries = journal.entries.iter().map(rollback_entry_view).collect();
     let view = StatusView {
         mode: "rollback".into(),
         deny_ids: file.deny_ids,
@@ -460,12 +473,17 @@ fn render(view: &StatusView, json: bool) -> Result<String> {
         view.mode
     )];
     for entry in &view.entries {
+        // w6/LOW-5: «удалить» - честная цель отката, когда
+        // значения в снапшоте не было.
+        let target = entry
+            .target
+            .map_or_else(|| "удалить".to_string(), |value| value.to_string());
         let previous = entry
             .previous
             .map_or_else(|| "нет".to_string(), |value| value.to_string());
         lines.push(format!(
             "  {}\\{} = {} (текущее: {})",
-            entry.key, entry.name, entry.target, previous
+            entry.key, entry.name, target, previous
         ));
     }
     if let Some(journal) = &view.journal {
@@ -523,10 +541,20 @@ impl JournalFile {
             ));
         }
         let allowed = build_policy(&self.deny_ids)?;
+        // w6/LOW-2 (миграция): старый `apply` при пустом `--deny`
+        // писал `DenyDeviceIDsRetroactive`; такие журналы
+        // загружаются - пара легаси признана.
+        let legacy = self
+            .deny_ids
+            .is_empty()
+            .then(gearport_guard::policy::legacy_retroactive_pair);
         for entry in &self.entries {
             let known = allowed
                 .iter()
-                .any(|value| value.key == entry.key && value.name == entry.name);
+                .any(|value| value.key == entry.key && value.name == entry.name)
+                || legacy.as_ref().is_some_and(|(key, name)| {
+                    &entry.key == key && &entry.name == name
+                });
             if !known {
                 return Err(anyhow!(
                     "журнал содержит запись вне политики: {}\\{}",
@@ -631,13 +659,13 @@ mod tests {
                 EntryView {
                     key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate".into(),
                     name: "ExcludeWUDriversInQualityUpdate".into(),
-                    target: 1,
+                    target: Some(1),
                     previous: Some(0),
                 },
                 EntryView {
                     key: r"HKLM\SOFTWARE\Policy\None".into(),
                     name: "NotSeen".into(),
-                    target: 1,
+                    target: Some(1),
                     previous: None,
                 },
             ],
@@ -662,7 +690,7 @@ mod tests {
             entries: vec![EntryView {
                 key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions".into(),
                 name: "DenyDeviceIDs".into(),
-                target: 1,
+                target: Some(1),
                 previous: None,
             }],
         };
@@ -837,6 +865,63 @@ mod tests {
                 )
                 .is_none()
         );
+    }
+
+    /// w6-1: пустой и пробельный `--deny` отклоняется политикой.
+    #[test]
+    fn build_policy_rejects_blank_hwid() {
+        assert!(build_policy(&[String::new()]).is_err(), "пустой HWID");
+        assert!(build_policy(&[" ".to_string()]).is_err(), "пробелы");
+    }
+
+    /// LOW-2 (миграция): старый журнал (пустой `--deny` +
+    /// `DenyDeviceIDsRetroactive`) загружается и откатывается
+    /// после гейта ретроактивности.
+    #[test]
+    fn legacy_journal_with_retroactive_loads() {
+        let dir = tempfile::tempdir().expect("временный каталог");
+        let path = dir.path().join("journal.json");
+        let file = JournalFile {
+            version: JOURNAL_VERSION,
+            created_unix: 0,
+            deny_ids: vec![],
+            entries: vec![JournalEntry {
+                key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions"
+                    .into(),
+                name: "DenyDeviceIDsRetroactive".into(),
+                previous: None,
+            }],
+        };
+        file.save(&path).expect("запись журнала");
+        let loaded = JournalFile::load(&path).expect("легаси-журнал загружается");
+        assert_eq!(loaded, file);
+    }
+
+    /// w6-2: чистая точка отказа - хост без живого реестра
+    /// отказывается, а не рисует «текущее: нет».
+    #[test]
+    fn live_registry_refusal_is_explicit() {
+        assert!(live_registry_refusal(true).is_ok(), "Windows - реестр есть");
+        assert!(live_registry_refusal(false).is_err(), "чужой хост - отказ");
+    }
+
+    /// LOW-5: цель отката - `previous` журнала, а не константа
+    /// `1`; `None` - «удалить».
+    #[test]
+    fn rollback_entry_view_target_comes_from_journal() {
+        let entry = JournalEntry {
+            key: r"HKLM\X".into(),
+            name: "N".into(),
+            previous: Some(2),
+        };
+        let view = rollback_entry_view(&entry);
+        assert_eq!(view.target, Some(2), "цель - `previous` журнала");
+        let removed = JournalEntry {
+            key: r"HKLM\X".into(),
+            name: "N2".into(),
+            previous: None,
+        };
+        assert_eq!(rollback_entry_view(&removed).target, None, "`None` - удалить");
     }
 
     /// Разбор аргументов через `GuardCommand`-дерево (первый элемент -
