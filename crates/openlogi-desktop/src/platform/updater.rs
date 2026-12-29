@@ -157,10 +157,9 @@ fn minisign_public_key() -> Option<&'static str> {
 }
 
 fn release_arch() -> &'static str {
-    match std::env::consts::ARCH {
-        "aarch64" => "arm64",
-        arch => arch,
-    }
+    // OpenLogi#2915: an x64 process under emulation on an ARM64 host must
+    // not pin the machine to the x64 release - see platform::os::host_arch.
+    crate::platform::os::host_arch()
 }
 
 fn release_format() -> &'static str {
