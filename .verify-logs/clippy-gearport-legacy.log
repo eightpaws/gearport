@@ -1,0 +1,21 @@
+    Checking fastrand v2.4.1
+   Compiling serde_core v1.0.228
+    Checking futures-core v0.3.34
+    Checking memchr v2.8.0
+   Compiling proc-macro2 v1.0.107
+    Checking futures-lite v2.6.1
+   Compiling quote v1.0.47
+   Compiling syn v2.0.117
+    Checking serde_json v1.0.157
+   Compiling windows-implement v0.60.2
+   Compiling windows-interface v0.59.3
+   Compiling thiserror-impl v2.0.18
+    Checking windows-core v0.61.2
+    Checking thiserror v2.0.18
+    Checking windows-collections v0.2.0
+    Checking windows-future v0.2.1
+    Checking windows-numerics v0.2.0
+    Checking windows v0.61.3
+    Checking openlogi-async-hid v0.5.3-openlogi.1
+    Checking gearport-legacy v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-legacy)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.41s

@@ -1,0 +1,203 @@
+{
+ "gearport-advice": {
+  "n": 1,
+  "p": 17,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "gearport-guard": {
+  "n": 1,
+  "p": 17,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "gearport-legacy": {
+  "n": 7,
+  "p": 143,
+  "f": 0,
+  "i": 2,
+  "failed": []
+ },
+ "gearport-migrate": {
+  "n": 2,
+  "p": 125,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "gearport-qa": {
+  "n": 7,
+  "p": 58,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "openlogi": {
+  "n": 1,
+  "p": 0,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "openlogi-agent": {
+  "n": 2,
+  "p": 137,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "openlogi-agent-core": {
+  "n": 1,
+  "p": 969,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "openlogi-assets": {
+  "n": 1,
+  "p": 32,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "openlogi-camera": {
+  "n": 1,
+  "p": 85,
+  "f": 0,
+  "i": 1,
+  "failed": []
+ },
+ "openlogi-cli": {
+  "n": 2,
+  "p": 433,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "openlogi-core": {
+  "n": 1,
+  "p": 566,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "openlogi-desktop": {
+  "n": 1,
+  "p": 1020,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "openlogi-device": {
+  "n": 1,
+  "p": 909,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "openlogi-device-registry": {
+  "n": 1,
+  "p": 38,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "openlogi-fixture": {
+  "n": 1,
+  "p": 42,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "openlogi-flow": {
+  "n": 3,
+  "p": 86,
+  "f": 0,
+  "i": 1,
+  "failed": []
+ },
+ "openlogi-hid": {
+  "n": 1,
+  "p": 70,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "openlogi-hidpp": {
+  "n": 1,
+  "p": 414,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "openlogi-hidpp-derive": {
+  "n": 1,
+  "p": 10,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "openlogi-hook": {
+  "n": 1,
+  "p": 37,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "openlogi-inject": {
+  "n": 1,
+  "p": 64,
+  "f": 0,
+  "i": 1,
+  "failed": []
+ },
+ "openlogi-ipc": {
+  "n": 2,
+  "p": 52,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "openlogi-overlay": {
+  "n": 1,
+  "p": 72,
+  "f": 4,
+  "i": 0,
+  "failed": [
+   [
+    "unittests src\\main.rs",
+    72,
+    4
+   ]
+  ]
+ },
+ "openlogi-permissions": {
+  "n": 1,
+  "p": 0,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "openlogi-ui": {
+  "n": 2,
+  "p": 8,
+  "f": 0,
+  "i": 0,
+  "failed": []
+ },
+ "xtask": {
+  "n": 23,
+  "p": 201,
+  "f": 3,
+  "i": 2,
+  "failed": [
+   [
+    "unittests src\\main.rs",
+    200,
+    3
+   ]
+  ]
+ }
+}
