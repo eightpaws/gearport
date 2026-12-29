@@ -704,6 +704,63 @@ mod tests {
         std::fs::remove_dir_all(&dir).ok();
     }
 
+    /// 0.3: только `profiles\*.json` без `cfg.json` - всё равно открытая
+    /// инсталляция (данные есть, парсить нечего): `Installed` без
+    /// `config_file`.
+    #[test]
+    fn detect_in_profile_files_only_is_installed_without_config() {
+        let dir = temp_dir("profiles-only");
+        std::fs::create_dir_all(dir.join("profiles")).expect("dirs");
+        std::fs::write(dir.join("profiles").join("prof-1.json"), "{}").expect("profile");
+        let probe = super::detect_in(&dir);
+        match probe {
+            OptionsPlus::Installed(install) => {
+                assert!(install.config_file.is_none(), "нет cfg.json");
+                assert_eq!(install.profile_files, 1);
+                assert!(install.data_dir.is_some());
+            }
+            OptionsPlus::NotInstalled => panic!("ожидалась Installed"),
+        }
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// 0.3: счётчик профилей берёт только файлы `.json` (без учёта
+    /// регистра) и не считает вложенные каталоги и не-JSON файлы.
+    #[test]
+    fn detect_in_counts_only_json_files() {
+        let dir = temp_dir("mixed-profiles");
+        write_cfg(&dir, r#"{"version": "1.0"}"#);
+        let profiles = dir.join("profiles");
+        std::fs::create_dir_all(&profiles).expect("dirs");
+        std::fs::write(profiles.join("a.JSON"), "{}").expect("json (регистр не важен)");
+        std::fs::write(profiles.join("b.txt"), "не json").expect("не-файл JSON");
+        std::fs::create_dir_all(profiles.join("subdir")).expect("подкаталог");
+        let probe = super::detect_in(&dir);
+        match probe {
+            OptionsPlus::Installed(install) => {
+                assert_eq!(install.profile_files, 1, "только .json, регистр не важен");
+                assert!(install.config_file.is_some(), "cfg.json засчитан");
+            }
+            OptionsPlus::NotInstalled => panic!("ожидалась Installed"),
+        }
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// 0.3: валидный `cfg.json` с пустым `devices` - успешный пустой план
+    /// (`ok = true`), а не ошибка.
+    #[test]
+    fn plan_empty_devices_list_is_ok() {
+        let dir = temp_dir("empty-devices");
+        write_cfg(&dir, r#"{"version": "1.0", "devices": []}"#);
+        let result = plan(&dir);
+        assert!(result.ok, "ошибки: {:?}", result.errors);
+        assert!(result.devices.is_empty());
+        assert!(result.profiles.is_empty());
+        assert!(result.assignments.is_empty());
+        assert!(result.errors.is_empty());
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
     #[test]
     fn map_action_covers_the_documented_table() {
         assert_eq!(map_action("dpi").target, "DPI (кандидат)");
