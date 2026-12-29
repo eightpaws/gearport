@@ -2,7 +2,10 @@
 
 Статус: **спецификация 0.3 (расширена волной 37: парсеры; волна 38:
 `LegacyDevice::from_id`/`documented_frame_rules`/`hypothesis` +
-`hypothesis`-строки в фикстуре, сверка фикстура-код в QA-стенде)**, дата
+`hypothesis`-строки в фикстуре, сверка фикстура-код в QA-стенде;
+волна 39: `detect()` - запрос к `LegacyDevice::ALL`/`identity()` вместо
+жёсткого G600-ветвления, матричные тесты detect/decode/refuse в
+`gearport-legacy` и QA-стенде `legacy_matrix.rs`)**, дата
 29.12.2026. Каркас создан в ветке `wave36/w7`, worktree
 `D:\work\gearport-wt\w7`; парсеры добавлены в ветке `wave37/w5`,
 worktree `D:\work\gearport-wt\w5` (отчёт:
@@ -10,6 +13,7 @@ worktree `D:\work\gearport-wt\w5` (отчёт:
 `crates/gearport-legacy/src/legacy/` (модуль + `g600.rs`); фикстура:
 `fixtures/raw-hid/legacy-0.3/records.json`; тесты:
 `crates/gearport-qa/tests/legacy_skeleton.rs`,
+`crates/gearport-qa/tests/legacy_matrix.rs`,
 `crates/gearport-legacy/tests/fixture_parsers.rs` + `#[cfg(test)]` в
 `legacy/`.
 
@@ -36,12 +40,19 @@ worktree `D:\work\gearport-wt\w5` (отчёт:
 - `LegacyDevice` - исчерпывающий enum пяти устройств с `id()`/`name()`
   и `confirmed()` (подтверждённый протокол есть только у G600);
 - `detect(vendor, pid, usage_page, usage_id) -> Option<LegacyDevice>`:
-  подтверждает **только G600** (через реестр). Для G110/G500/G602/G700
-  всегда `None`: неопознанное устройство не выдаётся за известное;
+  запрос к `LegacyDevice::ALL`/`identity()` - подтверждает **только G600**
+  (реестровая коллекция), G110/G500/G602/G700 - всегда `None`:
+  неопознанное устройство не выдаётся за известное. Тесты
+  `detect_refuses_every_identity_the_repository_does_not_list`
+  и `legacy_matrix::each_fixture_identity_detects_as_its_own_device`
+  проверяют это на матрице документированных USB-идентичностей;
 - `parse_frame(device, report_id, payload) -> DecodedFrame` - парсер
   первого уровня: G600 декодирует, все неподтверждённые устройства
   **отказывают** с `LegacyError::UnconfirmedDevice` (отказ вместо
-  выдуманного декодирования);
+  выдуманного декодирования). Полнота решения по всему 8-битному
+  пространству report id и точность длины профиля проверены тестами
+  `the_g600_report_id_space_is_decided_exactly` и
+  `profile_frames_are_length_exact`;
 - `legacy::g600` - типизированный декодер G600: `G600ReportId`
   (`0xf0`, `0xf3`-`0xf5`, отказ на неизвестный id), `G600Frame`
   (профиль ровно 154 байта, иначе `BadLength`), `G600_FRAME_RULES`
