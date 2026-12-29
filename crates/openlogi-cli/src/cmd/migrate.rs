@@ -473,17 +473,29 @@ fn convert_cmd(args: &ConvertArgs) -> Result<ExitCode> {
 /// `0` - успех, `2` - план не построен или путь внутри реального
 /// конфиг-каталога.
 fn run_convert(pl: &MigrationPlan, out: &Path, force: bool, json: bool) -> Result<ExitCode> {
+    run_convert_with_forbidden(pl, out, force, json, None)
+}
+
+/// Тело [`run_convert`]; `forbidden` подменяет список реальных
+/// конфиг-каталогов (юнит-тесты), `None` - [`sandbox::real_config_dirs`].
+fn run_convert_with_forbidden(
+    pl: &MigrationPlan,
+    out: &Path,
+    force: bool,
+    json: bool,
+    forbidden: Option<&[PathBuf]>,
+) -> Result<ExitCode> {
     // Единственная запись команды - файл из `--out`; реальные конфиг-
-    // каталоги отклоняются до записи (как песочница `apply`).
-    for dir in sandbox::real_config_dirs() {
-        if out.starts_with(&dir) {
-            eprintln!(
-                "convert: путь {} внутри реального конфиг-каталога {} - запись отклонена",
-                out.display(),
-                dir.display()
-            );
-            return Ok(ExitCode::from(2));
-        }
+    // каталоги отклоняются до записи (как песочница `apply`). Сравнение
+    // - по канонизированным путям: регистр, 8.3-форма и `..`-ходы не
+    // обходят проверку (находка F-1, `docs/reports/bugs-wave46-1-cli.md`).
+    if let Some(dir) = sandbox::path_escapes_real_config_dirs(out, forbidden) {
+        eprintln!(
+            "convert: путь {} внутри реального конфиг-каталога {} - запись отклонена",
+            out.display(),
+            dir.display()
+        );
+        return Ok(ExitCode::from(2));
     }
     let config = match convert::convert(pl) {
         Ok(c) => c,
@@ -1660,6 +1672,76 @@ mod tests {
         .expect("run");
         assert_eq!(code, ExitCode::from(2), "§7: нет источника - код 2");
         assert!(!out.exists(), "отказ до записи файла");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// F-1 (`bugs-wave46-1-cli.md`): проверка `--out` против реальных
+    /// конфиг-каталогов должна схлопывать `..`-ходы, регистр и
+    /// канонические формы; раньше `Path::starts_with` сравнивал
+    /// побайтово, и обход был тривиален.
+    #[test]
+    fn convert_run_rejects_out_path_names_real_config_dir() {
+        let root = temp_sandbox("convert-reject");
+        let fake_cfg = root.join("real-config");
+        std::fs::create_dir_all(&fake_cfg).expect("каталог");
+        let forbidden = [fake_cfg.clone()];
+
+        // Обычный путь внутри - отклоняется, файл не создан.
+        let inside = fake_cfg.join("gearport-config.toml");
+        let code = run_convert_with_forbidden(
+            &sample_convert_plan(),
+            &inside,
+            false,
+            false,
+            Some(&forbidden),
+        )
+        .expect("run");
+        assert_eq!(code, ExitCode::from(2), "внутри конфиг-каталога - код 2");
+        assert!(!inside.exists(), "отказ до записи");
+
+        // `..`-ход: канонически тот же каталог - отклоняется.
+        let dotdot = fake_cfg.join("..").join("real-config").join("evil.toml");
+        let code = run_convert_with_forbidden(
+            &sample_convert_plan(),
+            &dotdot,
+            false,
+            false,
+            Some(&forbidden),
+        )
+        .expect("run");
+        assert_eq!(code, ExitCode::from(2), "..-ход не обходит проверку");
+        assert!(!dotdot.exists(), "отказ до записи");
+
+        // Иной регистр пути: на Windows канонизируется в тот же
+        // каталог - отклоняется.
+        #[cfg(windows)]
+        {
+            let odd_case = PathBuf::from(fake_cfg.to_string_lossy().to_uppercase())
+                .join("gearport-config.toml");
+            let code = run_convert_with_forbidden(
+                &sample_convert_plan(),
+                &odd_case,
+                false,
+                false,
+                Some(&forbidden),
+            )
+            .expect("run");
+            assert_eq!(code, ExitCode::from(2), "регистр не обходит проверку");
+            assert!(!odd_case.exists(), "отказ до записи");
+        }
+
+        // Путь вне конфиг-каталога - проходит проверка и код 0.
+        let outside = root.join("outside").join("gearport-config.toml");
+        let code = run_convert_with_forbidden(
+            &sample_convert_plan(),
+            &outside,
+            false,
+            false,
+            Some(&forbidden),
+        )
+        .expect("run");
+        assert_eq!(code, ExitCode::SUCCESS, "путь вне конфиг-каталога - код 0");
+        assert!(outside.exists(), "запись вне конфиг-каталога допустима");
         let _ = std::fs::remove_dir_all(&root);
     }
 
