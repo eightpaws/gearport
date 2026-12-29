@@ -355,16 +355,18 @@ pub(crate) struct StateItem {
 }
 
 #[derive(Debug, Clone)]
-struct PlanItem<'a> {
-    value: &'a Value,
-    id: String,
-    target_path: String,
-    sha256: String,
+pub struct PlanItem<'a> {
+    pub value: &'a Value,
+    pub id: String,
+    pub target_path: String,
+    pub sha256: String,
 }
 
 /// Пункт плана, извлечённый из валидированного JSON (ошибка - только
-/// если [`validate_plan`] пропустил структурный брак).
-fn extracted_items(plan: &Value) -> Result<Vec<PlanItem<'_>>, SandboxError> {
+/// если [`validate_plan`] пропустил структурный брак). SPI
+/// [`crate::live`]: живой путь применения переиспользует ту же
+/// выборку, чтобы форма пунктов не рассинхронизировалась.
+pub(crate) fn extracted_items(plan: &Value) -> Result<Vec<PlanItem<'_>>, SandboxError> {
     let arr = plan.get("items").and_then(Value::as_array).ok_or_else(|| {
         SandboxError::InvalidPlan(vec!["нет items[] (внутренняя ошибка)".to_owned()])
     })?;
@@ -765,7 +767,8 @@ fn is_sha256(s: &str) -> bool {
 
 /// Детерминированное содержимое целевого файла из данных плана
 /// (JSON-документ с `item_id`, `source_ref`, `target_kind`, хэшами).
-fn item_content(item: &PlanItem<'_>, plan_sha: &str) -> Vec<u8> {
+/// SPI [`crate::live`]: живой путь пишет тот же формат.
+pub(crate) fn item_content(item: &PlanItem<'_>, plan_sha: &str) -> Vec<u8> {
     let mut target = serde_json::Map::new();
     target.insert("item_id".to_owned(), Value::String(item.id.clone()));
     target.insert(
@@ -880,17 +883,7 @@ pub fn apply_sandbox(
 
     if !options.force {
         let built_at = plan["built_at"].as_str().unwrap_or_default();
-        let built = parse_iso8601_epoch(built_at)
-            .ok_or_else(|| SandboxError::NotJson("built_at не ISO-8601".to_owned()))?;
-        let now = now_epoch();
-        let max_age = options.max_age_hours * 3600.0;
-        let age = now - built;
-        if age > 0 && f64::from(u32::try_from(age).unwrap_or(u32::MAX)) > max_age {
-            return Err(SandboxError::Expired {
-                built_at: built_at.to_owned(),
-                max_age_hours: options.max_age_hours,
-            });
-        }
+        check_plan_age(built_at, options.max_age_hours)?;
     }
 
     let sandbox = ensure_sandbox(dir, None)?;
@@ -1224,6 +1217,25 @@ fn backup_sha(item: &StateItem) -> Option<&str> {
     item.backup_sha256.as_deref()
 }
 
+/// Владелец политики возраста плана (§1.3): `Err(Expired)`, если
+/// `built_at` старше `max_age_hours` часов. Переиспользуется живым
+/// путём (`crate::live`), чтобы правило «план истёк» имело одну
+/// реализацию на оба пути применения.
+pub(crate) fn check_plan_age(built_at: &str, max_age_hours: f64) -> Result<(), SandboxError> {
+    let built =
+        parse_iso8601_epoch(built_at).ok_or_else(|| SandboxError::NotJson("built_at не ISO-8601".to_owned()))?;
+    let now = now_epoch();
+    let max_age = max_age_hours * 3600.0;
+    let age = now - built;
+    if age > 0 && f64::from(u32::try_from(age).unwrap_or(u32::MAX)) > max_age {
+        return Err(SandboxError::Expired {
+            built_at: built_at.to_owned(),
+            max_age_hours,
+        });
+    }
+    Ok(())
+}
+
 /// Секунды epoch для сравнения возраста плана.
 pub(crate) fn now_epoch() -> i64 {
     SystemTime::now()
@@ -1347,7 +1359,9 @@ pub fn demo_plan() -> Value {
 
 /// Форматирует секунды epoch как `YYYY-MM-DDTHH:MM:SSZ` (минимальный
 /// двойник `strftime("%Y-%m-%dT%H:%M:%SZ")`).
-fn epoch_to_iso8601(epoch: i64) -> String {
+/// Форматирует секунды epoch как `YYYY-MM-DDTHH:MM:SSZ`. Владелец
+/// формата - [`crate::sandbox`]; живой путь печатает те же метки.
+pub(crate) fn epoch_to_iso8601(epoch: i64) -> String {
     let days = epoch.div_euclid(86_400);
     let secs = epoch.rem_euclid(86_400);
     let (y, m, d) = civil_from_days(days);

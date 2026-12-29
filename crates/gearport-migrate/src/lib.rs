@@ -15,6 +15,7 @@ pub mod files;
 pub mod ghub;
 pub mod lgs;
 pub mod lgs_plan;
+pub mod live;
 pub mod plan;
 pub mod rollback_manifest;
 pub mod sandbox;
