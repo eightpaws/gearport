@@ -150,7 +150,9 @@ cargo-msvc.cmd run -p openlogi-desktop
 ### `gearport devices`
 
 Read-only инспектор железа: приёмники, спаренные устройства, автономные устройства и
-UVC-камеры одной строкой на устройство.
+UVC-камеры одной строкой на устройство (категория, имя, `vid:pid`,
+онлайн, батарея, заявленные возможности; строки `standalone` - без
+приёмника, `hid-only` - из таблиц вендора).
 
 ```bat
 gearport devices
@@ -287,6 +289,61 @@ gearport g710 remap       0x003a 0x003b ... --yes
 Подробный отчёт живого прогона: `docs/reports/0.1-g710-cli.md`,
 `docs/reports/hw-g710-verify.md`.
 
+### `gearport light` (0.3)
+
+Standalone-свет (Litra) и обнаружение Keypad: тот же драйвер, что у
+агента (HID++ `0x1990` + raw-фолбэк), но без агента - CLI открывает
+устройство сам.
+
+```bat
+gearport light list
+gearport light detect --vid <VID> --pid <PID>
+gearport light status [--device ИМЯ]
+gearport light on|off [--device ИМЯ]
+gearport light brightness --percent 0..100 | --lumens N [--device ИМЯ]
+gearport light temperature --kelvin N [--device ИМЯ]
+```
+
+- `list` - опознанные standalone-светы и их заявленные контроли
+  (яркость, температура, питание).
+- `detect` - лёгкий детект, только чтение и без открытия устройства:
+  с `--vid`/`--pid` (взаимно обязательны) - lookup в таблицах
+  `openlogi-device-registry`, строка вида `046d:c900 - Litra Glow
+  (light) [illumination]`; без аргументов - обход standalone-инвентаря.
+  Вердикт единый и из одного владельца (`category::detect`):
+  `illumination` для Litra, `dry-run` - для MX Creative Keypad
+  (`046d:c354`: идентичность подтверждена, ни чтения, ни записи по
+  HID++ - только план). Неизвестная пара - строка «вердикта нет»,
+  без угадывания.
+- `status|on|off|brightness|temperature` - чтение и запись света;
+  `--device ИМЯ` - подстрока имени или идентичности (при нескольких
+  светах угадывание невозможно: ошибка до записи).
+- **Ограничение записи:** путь записи реализован (драйвер `0x1990` +
+  raw-фолбэк), но на живом железе не подтверждён: в репозитории нет
+  USB-захвата Litra, поведение проверено только на скриптованных
+  фонарях (`docs/DECISIONS.md`, 2026-10). Выход `--lumens` за
+  диапазон, который свет заявил, или заявленный моделью, - ошибка
+  драйвера.
+
+Подробности: `docs/specs/litra-keypad-0.3.md` (§6, вердикт `Control`),
+отчёты `docs/reports/0.3-litra-control.md`,
+`0.3-litra-keypad-2.md`, `0.3-litra-keypad-3.md`.
+
+### Legacy-устройства (0.3, каркас)
+
+G110/G500/G600/G602/G700 - каркас `gearport-legacy` (`detect`/`parse`),
+заведён в `docs/specs/legacy-0.3.md`. Честный статус: подтверждена
+**только** G600 (`046d:c24a`, usage `0xff80:0x0080`, длина профилей
+154 байта); содержимое байтов не записано. G602 существует только
+через ресивер `046d:c537`; у G110/G500 нет ни одной подтверждённой
+сущности, G700 - `[hypothesis]`. CLI-поверхности для них пока нет -
+это следующий шаг, не документация этой волны.
+
+Подробности: `docs/specs/legacy-0.3.md`,
+`docs/reports/0.3-legacy-start.md`, `0.3-legacy-more.md`,
+`0.3-legacy-more-2.md`, `0.3-legacy-parsers.md`,
+`0.3-legacy-spec-advance.md`.
+
 ### `gearport guard` (0.2)
 
 Блокировка автоустановки софта производителя (Logitech G HUB, LGS,
@@ -404,8 +461,8 @@ gearport help ЗАПРОС [--json]
 
 | Экран | Статус |
 |---|---|
-| Единый сгруппированный список устройств (`app/home/unified.rs`) | готов |
-| Read-only инспектор (`features/inspector.rs`) | готов (0.2: вкладка «Советы», здоровье батареи) |
+| Единый сгруппированный список устройств (`app/home/unified.rs`) | готов (0.3: собственные секции «Light» и «Keypad» вместо фолбэков) |
+| Read-only инспектор (`features/inspector.rs`) | готов (0.2: вкладка «Советы», здоровье батареи; 0.3: тесты для Litra и MX Creative Keypad) |
 | Мастер импорта (`windows/import_wizard.rs`) | готов (0.2: правка плана до `apply`) |
 | Настройки G502 X Lightspeed (0.2) | готов (`0.2-g502-ui.md`) |
 | Панель G710+ (LED/игровой режим) | нет (0.2: только модели и IPC) |
@@ -451,6 +508,17 @@ gearport help ЗАПРОС [--json]
   `acceptance-0.2.md` §6).
 - Второй вендор (`gearport-vendor-*`) не реализован, спека есть
   (`docs/specs/vendor-modularity.md`).
+- Litra (0.3): путь записи в драйвере реализован, но на живом железе
+  не подтверждён - в репозитории нет USB-захвата Litra, поведение
+  проверено только на скриптованных фонарях (`DECISIONS.md` 2026-10);
+  живой прогон - следующий шаг.
+- MX Creative Keypad (0.3): `dry-run` - идентичность подтверждена, но
+  ни чтения, ни записи по HID++ (грид и LCD - vendor-канал `0x13`/`0x14`,
+  не фича); панели управления в GUI нет.
+- Legacy-устройства (0.3): каркас `gearport-legacy` подтверждает
+  только G600 (id и длина профилей, содержимое не записано);
+  G110/G500 не подтверждены, G602 - только ресивер, G700 -
+  `[hypothesis]`; CLI-поверхности нет (`docs/specs/legacy-0.3.md`).
 
 ## Ссылки
 
@@ -485,6 +553,8 @@ gearport help ЗАПРОС [--json]
   и живой чек-лист
 - `legacy-devices.md`, `legacy-import-map.md` - legacy-устройства и
   маппинг импорта
+- `litra-keypad-0.3.md` - каркас Litra/Keypad и вердикт `Control`
+  (`illumination`/`dry-run`)
 - `ui-inspector-plan.md` - план UI-инспектора
 
 Отчёты и логи (`docs/reports/`):
@@ -498,6 +568,9 @@ gearport help ЗАПРОС [--json]
 - `0.2-g710-*.md`, `0.2-receiver-pair.md`, `0.2-migrate-live.md`,
   `0.2-optionsplus.md` - G710+, паринг, живой путь миграции,
   Logi Options+
+- `0.3-litra-control.md`, `0.3-litra-keypad-2.md`, `0.3-litra-keypad-3.md`,
+  `0.3-ui-light-keypad.md`, `0.3-docs-light-legacy.md` - Litra,
+  Keypad и этот документационный отчёт 0.3
 - `0.1-g710-cli.md`, `hw-g710-verify.md`, `hw-g710-write.md` - G710+
   живой прогон и запись
 - `e2e-migrate.log`, `demo-dry-run.log` - логи живых прогонов
