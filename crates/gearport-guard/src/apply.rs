@@ -286,7 +286,12 @@ mod tests {
                     reason: "denied by test".into(),
                 })
             }
-            fn set(&mut self, _k: &str, _n: &str, _v: u32) -> Result<(), crate::backend::SetValueError> {
+            fn set(
+                &mut self,
+                _k: &str,
+                _n: &str,
+                _v: u32,
+            ) -> Result<(), crate::backend::SetValueError> {
                 Ok(())
             }
             fn remove(&mut self, _k: &str, _n: &str) -> Result<(), crate::backend::SetValueError> {
@@ -296,10 +301,7 @@ mod tests {
         let policy = default_policy(&[]).expect("empty");
         let mut backend = FailingGet;
         let error = plan_policy(&mut backend, &policy).expect_err("get failure must stop plan");
-        assert!(
-            error.reason.contains("denied"),
-            "причина названа: {error}"
-        );
+        assert!(error.reason.contains("denied"), "причина названа: {error}");
     }
 
     /// Фаза `commit_policy`: сбой на середине применения оставляет
@@ -320,7 +322,12 @@ mod tests {
             ) -> Result<Option<u32>, crate::backend::SetValueError> {
                 self.inner.get(k, n)
             }
-            fn set(&mut self, k: &str, n: &str, v: u32) -> Result<(), crate::backend::SetValueError> {
+            fn set(
+                &mut self,
+                k: &str,
+                n: &str,
+                v: u32,
+            ) -> Result<(), crate::backend::SetValueError> {
                 self.sets += 1;
                 if self.sets == 2 {
                     // Отказ ровно на второй `set`: откат проходит.
