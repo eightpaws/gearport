@@ -1,25 +1,30 @@
-//! 0.3 skeleton: identity detection and frame rules for the LGS-era Logitech
-//! devices beyond the G710+ (G110, G500, G600, G602, G700).
+//! 0.3 legacy devices: identity detection and typed frame parsing for the
+//! LGS-era Logitech devices beyond the G710+ (G110, G500, G600, G602, G700).
 //!
 //! Evidence discipline (root AGENTS.md, `.agents/rules/rust.md`):
 //!
 //! - The G600 is the only device in this list with a confirmed identity in
 //!   this repository ([`openlogi_device_registry::g600`], sourced from
-//!   libratbag's `driver-logitech-g600.c`). Its report ids and the 154-byte
-//!   onboard-profile length are documented in that module's docs.
+//!   libratbag's `driver-logitech-g600.c`). Its report ids and the
+//!   154-byte onboard-profile length are documented in that module's docs
+//!   and re-exported here through [`g600`].
 //! - G110, G500, G602, and G700 have **no protocol data** in this
-//!   repository. Identity and frame layouts for them are therefore
-//!   explicitly `[hypothesis]` or missing; this module never invents bytes.
-//!   The G602 is only known through its bundled Nano receiver
-//!   (`046d:c537`, [`openlogi_device_registry::receiver`]); the device
-//!   collection itself is unconfirmed.
+//!   repository. Their identity and frame layouts are therefore explicitly
+//!   `[hypothesis]` or missing; [`parse_frame`] refuses every frame of
+//!   these devices with [`LegacyError::UnconfirmedDevice`] instead of
+//!   inventing a layout. The G602 is only known through its bundled Nano
+//!   receiver (`046d:c537`, [`openlogi_device_registry::receiver`]).
 //!
-//! See `docs/specs/legacy-0.3.md` for the specification stub and
+//! See `docs/specs/legacy-0.3.md` for the specification and
 //! `fixtures/raw-hid/legacy-0.3/records.json` for the recorded no-data
 //! specimens.
 
 use crate::LegacyError;
-use openlogi_device_registry::{LOGITECH_VENDOR_ID, g600, receiver::find_receiver};
+use openlogi_device_registry::{LOGITECH_VENDOR_ID, g600 as g600_registry, receiver::find_receiver};
+
+pub mod g600;
+
+pub use g600::{G600_COLLECTION, G600_FRAME_RULES, G600_PROFILE_LEN, G600Frame, G600ReportId};
 
 /// A legacy Logitech device outside the G710+ scope of the rest of this
 /// crate.
@@ -74,6 +79,13 @@ impl LegacyDevice {
             Self::G110 | Self::G500 | Self::G602 | Self::G700 => None,
         }
     }
+
+    /// Whether this repository confirms a protocol for this device. Only
+    /// the G600 is confirmed; the rest are `[hypothesis]` or no-data.
+    #[must_use]
+    pub const fn confirmed(&self) -> bool {
+        matches!(self, Self::G600)
+    }
 }
 
 /// The evidence level behind an identity.
@@ -102,16 +114,6 @@ pub struct DeviceIdentity {
     pub evidence: Evidence,
 }
 
-/// G600 vendor collection on the second interface, straight from the
-/// registry (the single source of device IDs in this repository).
-pub const G600_COLLECTION: DeviceIdentity = DeviceIdentity {
-    vendor_id: LOGITECH_VENDOR_ID,
-    product_id: g600::G600_PRODUCT_ID,
-    usage_page: g600::G600_USAGE_PAGE,
-    usage_id: g600::G600_USAGE_ID,
-    evidence: Evidence::Registry("openlogi_device_registry::g600"),
-};
-
 /// A documented report frame of a legacy device.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FrameRule {
@@ -123,45 +125,12 @@ pub struct FrameRule {
     pub meaning: &'static str,
 }
 
-/// Frame rules documented for the G600 (libratbag `driver-logitech-g600.c`,
-/// as recorded in `openlogi-device-registry`'s G600 docs). Payload contents
-/// are not decoded here: the bytes live outside this repository.
-pub const G600_FRAME_RULES: &[FrameRule] = &[
-    FrameRule {
-        report_id: 0xf0,
-        length: None,
-        meaning: "active profile and DPI slot",
-    },
-    FrameRule {
-        report_id: 0xf3,
-        length: Some(154),
-        meaning: "onboard profile 1",
-    },
-    FrameRule {
-        report_id: 0xf4,
-        length: Some(154),
-        meaning: "onboard profile 2",
-    },
-    FrameRule {
-        report_id: 0xf5,
-        length: Some(154),
-        meaning: "onboard profile 3",
-    },
-];
-
-/// A G600 report frame that passed the documented id and length checks.
-/// The payload contents are not interpreted: no reviewed byte layout is
-/// committed yet.
+/// A decoded frame of a legacy device this repository can parse.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum G600Frame {
-    /// Report `0xf0`: active profile and DPI slot.
-    ActiveProfileAndDpiSlot,
-    /// Report `0xf3`..=`0xf5`: one 154-byte onboard profile, indexed by
-    /// the last report id byte.
-    OnboardProfile {
-        /// Profile index: `0xf3` -> 1, `0xf4` -> 2, `0xf5` -> 3.
-        index: u8,
-    },
+pub enum DecodedFrame {
+    /// A G600 frame parsed against the documented rules. Payload contents
+    /// are not interpreted: no G600 capture exists in this repository.
+    G600(g600::G600Frame),
 }
 
 /// Whether the receiver `046d:c537` (the G602's bundled Nano receiver) is
@@ -169,6 +138,14 @@ pub enum G600Frame {
 #[must_use]
 pub fn g602_receiver_registered() -> bool {
     find_receiver(LOGITECH_VENDOR_ID, 0xc537).is_some()
+}
+
+/// The registry descriptor of the G602's bundled Nano receiver, if the
+/// repository registers it. `None` means "not registered", never
+/// "guessed".
+#[must_use]
+pub fn g602_receiver() -> Option<&'static openlogi_device_registry::receiver::ReceiverDescriptor> {
+    find_receiver(LOGITECH_VENDOR_ID, 0xc537)
 }
 
 /// Detect a legacy device by its four-part USB identity.
@@ -186,45 +163,52 @@ pub fn detect(
     usage_page: u16,
     usage_id: u16,
 ) -> Option<LegacyDevice> {
-    if g600::matches_g600(vendor_id, product_id, usage_page, usage_id) {
+    if g600_registry::matches_g600(vendor_id, product_id, usage_page, usage_id) {
         return Some(LegacyDevice::G600);
     }
     None
 }
 
+/// Parse a raw report frame for a legacy device.
+///
+/// - The G600 (the only confirmed device) is validated against the
+///   documented report ids and the 154-byte onboard-profile length; see
+///   [`g600::parse`]. Payload contents are not decoded: no capture exists.
+/// - Every other device (G110, G500, G602, G700) is `[hypothesis]` or
+///   no-data in this repository; the frame is **refused** with
+///   [`LegacyError::UnconfirmedDevice`] rather than guessed.
+///
+/// # Errors
+///
+/// [`LegacyError::UnconfirmedDevice`] for any device without a confirmed
+/// protocol; [`LegacyError::UnknownCode`] / [`LegacyError::BadLength`] for
+/// malformed G600 frames.
+pub fn parse_frame(
+    device: LegacyDevice,
+    report_id: u8,
+    payload: &[u8],
+) -> Result<DecodedFrame, LegacyError> {
+    if !device.confirmed() {
+        return Err(LegacyError::UnconfirmedDevice {
+            device: device.id(),
+            code: report_id,
+        });
+    }
+    Ok(DecodedFrame::G600(g600::parse(report_id, payload)?))
+}
+
 /// Check a raw G600 frame against the documented rules.
 ///
-/// The report id must be one of `0xf0`, `0xf3`, `0xf4`, `0xf5`; the three
-/// profile frames must carry exactly 154 bytes (the documented onboard
-/// profile length). Contents are not decoded - that is the next capture's
-/// job (`docs/specs/legacy-0.3.md` section 2).
+/// Kept as a stable entry point for the 0.3 skeleton tests; the body is
+/// [`g600::parse`].
 ///
 /// # Errors
 ///
 /// [`LegacyError::UnknownCode`] for an undocumented report id,
 /// [`LegacyError::BadLength`] for a profile frame of the wrong size.
 pub fn parse_g600_frame(report_id: u8, payload: &[u8]) -> Result<G600Frame, LegacyError> {
-    match report_id {
-        0xf0 => Ok(G600Frame::ActiveProfileAndDpiSlot),
-        0xf3..=0xf5 => {
-            const PROFILE_LEN: usize = 154;
-            if payload.len() != PROFILE_LEN {
-                return Err(LegacyError::BadLength {
-                    expected: PROFILE_LEN,
-                    got: payload.len(),
-                });
-            }
-            Ok(G600Frame::OnboardProfile {
-                index: report_id - 0xf2,
-            })
-        }
-        other => Err(LegacyError::UnknownCode {
-            context: "G600 frame report id",
-            code: other,
-        }),
-    }
+    g600::parse(report_id, payload)
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -256,7 +240,9 @@ mod tests {
                 "{} has no registry identity",
                 device.id()
             );
+            assert!(!device.confirmed(), "{} is not confirmed", device.id());
         }
+        assert!(LegacyDevice::G600.confirmed());
     }
 
     #[test]
@@ -275,6 +261,7 @@ mod tests {
     #[test]
     fn g602_receiver_is_in_the_registry_table() {
         assert!(g602_receiver_registered());
+        assert!(g602_receiver().is_some());
     }
 
     #[test]
@@ -283,7 +270,7 @@ mod tests {
             parse_g600_frame(0xf0, &[0x00]),
             Ok(G600Frame::ActiveProfileAndDpiSlot)
         );
-        let profile = vec![0u8; 154];
+        let profile = vec![0u8; G600_PROFILE_LEN];
         assert_eq!(
             parse_g600_frame(0xf3, &profile),
             Ok(G600Frame::OnboardProfile { index: 1 })
@@ -295,7 +282,7 @@ mod tests {
         assert_eq!(
             parse_g600_frame(0xf4, &[0x00; 100]),
             Err(LegacyError::BadLength {
-                expected: 154,
+                expected: G600_PROFILE_LEN,
                 got: 100
             })
         );
@@ -306,5 +293,40 @@ mod tests {
                 code: 0xf6
             })
         );
+    }
+
+    #[test]
+    fn parse_frame_wraps_g600_and_refuses_unconfirmed_devices() {
+        let decoded = parse_frame(LegacyDevice::G600, 0xf0, &[0x01]);
+        assert_eq!(
+            decoded,
+            Ok(DecodedFrame::G600(G600Frame::ActiveProfileAndDpiSlot))
+        );
+        for device in [
+            LegacyDevice::G110,
+            LegacyDevice::G500,
+            LegacyDevice::G602,
+            LegacyDevice::G700,
+        ] {
+            for code in [0x00u8, 0xf0, 0xf3, 0xf6, 0xff] {
+                assert_eq!(
+                    parse_frame(device, code, &[0x00; 8]),
+                    Err(LegacyError::UnconfirmedDevice {
+                        device: device.id(),
+                        code
+                    }),
+                    "{} must refuse 0x{code:02x}",
+                    device.id()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn report_id_constants_agree_with_the_wire() {
+        assert_eq!(G600ReportId::ActiveProfile.report_id(), 0xf0);
+        assert_eq!(G600ReportId::OnboardProfile1.report_id(), 0xf3);
+        assert_eq!(G600ReportId::OnboardProfile2.report_id(), 0xf4);
+        assert_eq!(G600ReportId::OnboardProfile3.report_id(), 0xf5);
     }
 }

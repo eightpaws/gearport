@@ -27,4 +27,15 @@ pub enum LegacyError {
         /// The offending code as read from the wire.
         code: u8,
     },
+    /// A device whose protocol this repository does not confirm. The
+    /// frame is refused before decoding: an unconfirmed device has no
+    /// documented report ids or payload layout here, and guessing one
+    /// would be fabricated data.
+    #[error("{device} is not a confirmed device; refusing report {code:#04x}")]
+    UnconfirmedDevice {
+        /// Stable device id, e.g. `"g110"`.
+        device: &'static str,
+        /// The report ID that was refused.
+        code: u8,
+    },
 }

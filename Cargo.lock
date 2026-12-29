@@ -2529,6 +2529,7 @@ dependencies = [
  "futures-lite",
  "openlogi-async-hid",
  "openlogi-device-registry",
+ "serde_json",
  "thiserror 2.0.18",
 ]
 
