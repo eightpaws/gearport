@@ -11,6 +11,7 @@ pub mod devices;
 pub mod diag;
 pub mod fixture;
 pub mod g710;
+pub mod guard;
 #[cfg(target_os = "macos")]
 mod input_monitoring;
 pub mod light;
@@ -57,6 +58,10 @@ pub enum Command {
     /// writes with backup and rollback, on the raw-HID vendor channel.
     #[command(subcommand)]
     G710(g710::G710Cmd),
+    /// Block the vendor's auto-install software (WP14/WP20 contract):
+    /// status, apply and rollback of the registry policies, dry-run by
+    /// default.
+    Guard(guard::GuardArgs),
 }
 
 impl Command {
@@ -84,6 +89,7 @@ impl Command {
             // Live G710+ control: synchronous raw-HID transport, no async
             // runtime needed (the session drives its own futures).
             Self::G710(cmd) => cmd.run()?,
+            Self::Guard(args) => guard::run(args)?,
         }
         Ok(ExitCode::SUCCESS)
     }

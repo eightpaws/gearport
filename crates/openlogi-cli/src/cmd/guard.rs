@@ -1,0 +1,707 @@
+//! `gearport guard` - блокировка автоустановки софта производителя
+//! (Logitech G HUB, LGS, Logi Options+) по контракту
+//! `docs/specs/vendor-autoinstall-block.md` (§3-§5, §9).
+//!
+//! CLI - тонкая надстройка над кре"йтом `gearport-guard`: политику
+//! строит `policy::default_policy` (три канала + `DenyDeviceIDs`),
+//! применение и откат идут через абстрактный `RegistryBackend`,
+//! журнал - в JSON. По умолчанию всё работает как dry-run:
+//! политики и текущие значения показаны, запись - только с
+//! `--confirm`.
+
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use anyhow::{Context, Result, anyhow};
+use clap::{Args, Subcommand};
+use gearport_guard::policy::{PolicyValue, default_policy};
+use gearport_guard::{
+    apply::{apply_policy, rollback_journal},
+    backend::RegistryBackend,
+    journal::JournalEntry,
+};
+use serde::{Deserialize, Serialize};
+
+/// Версия формата журнала, записанного в JSON.
+const JOURNAL_VERSION: u32 = 1;
+/// Имя файла журнала внутри каталога программы.
+const JOURNAL_FILE: &str = "guard-journal.json";
+
+#[derive(Debug, Args)]
+pub struct GuardArgs {
+    #[command(subcommand)]
+    pub command: GuardCommand,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum GuardCommand {
+    /// Показать политику и текущие значения (чтение, без записи).
+    Status(GuardOptions),
+    /// Применить политику: по умолчанию только показ; запись
+    /// в реестр - только с `--confirm`.
+    Apply(ApplyOptions),
+    /// Откатить применённую политику по журналу (§9).
+    Rollback(RollbackOptions),
+}
+
+#[derive(Debug, Args)]
+pub struct GuardOptions {
+    /// HWID для `DenyDeviceIDs`; HWID `0x046d` (само Logitech)
+    /// отклоняются.
+    #[arg(long = "deny", value_name = "HWID")]
+    pub deny: Vec<String>,
+    /// JSON-вывод вместо текста.
+    #[arg(long)]
+    pub json: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct ApplyOptions {
+    #[command(flatten)]
+    pub opts: GuardOptions,
+    /// Выполнить запись (иначе - только план, ничего не меняется).
+    #[arg(long)]
+    pub confirm: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct RollbackOptions {
+    /// Путь к журналу; по умолчанию `%PROGRAMDATA%\Gearport\guard-journal.json`
+    /// (или `%LOCALAPPDATA%`, если `PROGRAMDATA` недоступна).
+    #[arg(long, value_name = "PATH")]
+    pub journal: Option<PathBuf>,
+    /// Выполнить откат (иначе - только показ журнала, ничего не меняется).
+    #[arg(long)]
+    pub confirm: bool,
+    /// JSON-вывод вместо текста.
+    #[arg(long)]
+    pub json: bool,
+}
+
+/// Строка для отображения: путь, имя, целевое значение, старое
+/// значение (`None` - значения в реестре не было).
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+struct EntryView {
+    key: String,
+    name: String,
+    target: u32,
+    previous: Option<u32>,
+}
+
+/// Снимок для `--json`: режим, список запрещённых HWID, журнал,
+/// записи политики.
+#[derive(Serialize, Deserialize, Debug)]
+struct StatusView {
+    mode: String,
+    deny_ids: Vec<String>,
+    journal: Option<String>,
+    entries: Vec<EntryView>,
+}
+
+/// Файл журнала на диске: `<path>` -> JSON (спека §9 п.2: читаемый).
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+struct JournalFile {
+    version: u32,
+    /// Время создания, сек от UNIX-эпохи (дата - для человека).
+    created_unix: u64,
+    deny_ids: Vec<String>,
+    entries: Vec<JournalEntry>,
+}
+
+/// Собирает политику; `--deny` с HWID `0x046d` отклоняется (§5 п.1).
+fn build_policy(deny: &[String]) -> Result<Vec<PolicyValue>> {
+    default_policy(deny).map_err(|error| {
+        anyhow!(
+            "HWID `{}` запрещён: HWID `0x046d` - железо Logitech, оно ломает инбоксовый драйвер",
+            error.hwid
+        )
+    })
+}
+
+/// Читаемые кандидаты каталогов журнала: сначала `%PROGRAMDATA%`,
+/// затем `%LOCALAPPDATA%` (спека §9 п.3: `WindowsPortable` без
+/// админ-прав - тот же журнал в `%LOCALAPPDATA%`).
+pub(super) fn journal_candidates_from(
+    programdata: Option<&Path>,
+    localappdata: Option<&Path>,
+) -> Vec<PathBuf> {
+    [programdata, localappdata]
+        .into_iter()
+        .flatten()
+        .map(|base| base.join("Gearport").join(JOURNAL_FILE))
+        .collect()
+}
+
+/// Путь журнала по переменным окружения хоста.
+fn journal_candidates() -> Vec<PathBuf> {
+    journal_candidates_from(
+        std::env::var_os("PROGRAMDATA").as_deref().map(Path::new),
+        std::env::var_os("LOCALAPPDATA").as_deref().map(Path::new),
+    )
+}
+
+/// Писабельный путь журнала: первый, куда можно записать.
+fn write_journal(file: &JournalFile) -> Result<PathBuf> {
+    for candidate in journal_candidates() {
+        if file.save(&candidate).is_ok() {
+            return Ok(candidate);
+        }
+    }
+    Err(anyhow!(
+        "не удалось сохранить журнал ни в один каталог (%PROGRAMDATA%, %LOCALAPPDATA%)"
+    ))
+}
+
+/// Бэкенд реестра для применения: живой (`HKLM`) на Windows,
+/// `MemoryBackend` на остальных ОС (живых записей в тестах нет).
+fn backend_for_writes() -> Box<dyn RegistryBackend> {
+    #[cfg(windows)]
+    {
+        Box::new(live::WindowsBackend)
+    }
+    #[cfg(not(windows))]
+    {
+        Box::new(gearport_guard::backend::MemoryBackend::empty())
+    }
+}
+
+/// Запрет «живой» записи на ОС без реестра: `--confirm` должен
+/// честно отказывать, а не притворяться.
+#[cfg(not(windows))]
+fn require_live_registry() -> Result<()> {
+    Err(anyhow!(
+        "реестр Windows доступен только на Windows; на этой ОС политика не пишется"
+    ))
+}
+
+// На Windows проверка всегда проходит; `Result` здесь - ради
+// единого вызова на всех ОС.
+#[cfg(windows)]
+#[expect(clippy::unnecessary_wraps, reason = "единый вызов для всех ОС")]
+fn require_live_registry() -> Result<()> {
+    Ok(())
+}
+
+/// `Status`: политика + текущие значения (чтение).
+fn status(opts: &GuardOptions) -> Result<()> {
+    let deny = opts.deny.clone();
+    let policy = build_policy(&deny)?;
+    let mut backend = backend_for_writes();
+    let entries = policy
+        .iter()
+        .map(|value| EntryView {
+            key: value.key.clone(),
+            name: value.name.clone(),
+            target: value.dword,
+            previous: backend.get(&value.key, &value.name).ok().flatten(),
+        })
+        .collect();
+    let view = StatusView {
+        mode: "status".into(),
+        deny_ids: deny,
+        journal: None,
+        entries,
+    };
+    println!("{}", render(&view, opts.json)?);
+    Ok(())
+}
+
+/// `Apply`: план всегда; запись - только с `--confirm`.
+fn apply(opts: &ApplyOptions) -> Result<()> {
+    let deny = opts.opts.deny.clone();
+    let policy = build_policy(&deny)?;
+    let mut backend = backend_for_writes();
+
+    // Текущие значения показываем в обоих режимах: это входит в
+    // «показ политики и текущих значений».
+    let before: Vec<EntryView> = policy
+        .iter()
+        .map(|value| EntryView {
+            key: value.key.clone(),
+            name: value.name.clone(),
+            target: value.dword,
+            previous: backend.get(&value.key, &value.name).ok().flatten(),
+        })
+        .collect();
+
+    if !opts.confirm {
+        let view = StatusView {
+            mode: "dry-run".into(),
+            deny_ids: deny,
+            journal: None,
+            entries: before,
+        };
+        println!("{}", render(&view, opts.opts.json)?);
+        println!("запись не выполнена: повторите с `--confirm`, чтобы применить политику");
+        return Ok(());
+    }
+    require_live_registry()?;
+
+    // `&mut *backend` - `dyn RegistryBackend` (не `Box`), а `apply_policy`
+    // принимает `?Sized`.
+    let journal = apply_policy(&mut *backend, &policy)
+        .map_err(|error| anyhow!("применение прервано: {error}"))?;
+    let file = JournalFile {
+        version: JOURNAL_VERSION,
+        created_unix: SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs(),
+        deny_ids: deny.clone(),
+        entries: journal.entries.clone(),
+    };
+    let path = write_journal(&file)?;
+
+    // После применения старый снимок = то, что записал `get` до
+    // записи; целевое значение - из политики.
+    let entries = policy
+        .iter()
+        .zip(&journal.entries)
+        .map(|(value, entry)| EntryView {
+            key: value.key.clone(),
+            name: value.name.clone(),
+            target: value.dword,
+            previous: entry.previous,
+        })
+        .collect();
+    let view = StatusView {
+        mode: "applied".into(),
+        deny_ids: deny,
+        journal: Some(path.display().to_string()),
+        entries,
+    };
+    println!("{}", render(&view, opts.opts.json)?);
+    Ok(())
+}
+
+/// `Rollback`: читает журнал, откатывает EXACT-значения (§9 п.3).
+fn rollback(opts: RollbackOptions) -> Result<()> {
+    let path = match opts.journal {
+        Some(explicit) => explicit,
+        None => journal_candidates()
+            .into_iter()
+            .find(|candidate| candidate.exists())
+            .ok_or_else(|| anyhow!("журнал не найден; укажите `--journal <PATH>`"))?,
+    };
+    let file = JournalFile::load(&path)?;
+    let journal = gearport_guard::journal::RollbackJournal {
+        entries: file.entries.clone(),
+    };
+
+    if !opts.confirm {
+        let view = StatusView {
+            mode: "dry-run".into(),
+            deny_ids: file.deny_ids.clone(),
+            journal: Some(path.display().to_string()),
+            entries: file
+                .entries
+                .iter()
+                .map(|entry| EntryView {
+                    key: entry.key.clone(),
+                    name: entry.name.clone(),
+                    target: 1,
+                    previous: entry.previous,
+                })
+                .collect(),
+        };
+        println!("{}", render(&view, opts.json)?);
+        println!("откат не выполнен: повторите с `--confirm`");
+        return Ok(());
+    }
+    require_live_registry()?;
+    let mut backend = backend_for_writes();
+    // `RollbackError` не несёт `Display`.
+    rollback_journal(&mut *backend, &journal)
+        .map_err(|error| anyhow!("откат не удался: {error:?}"))?;
+
+    // После отката значения возвращены к снимку.
+    let entries = journal
+        .entries
+        .iter()
+        .map(|entry| EntryView {
+            key: entry.key.clone(),
+            name: entry.name.clone(),
+            target: 1,
+            previous: None,
+        })
+        .collect();
+    let view = StatusView {
+        mode: "rollback".into(),
+        deny_ids: file.deny_ids,
+        journal: Some(path.display().to_string()),
+        entries,
+    };
+    println!("{}", render(&view, opts.json)?);
+    Ok(())
+}
+
+/// Печатный вывод: JSON или текст (чистая функция - без терминала
+/// в тестах).
+fn render(view: &StatusView, json: bool) -> Result<String> {
+    if json {
+        return serde_json::to_string_pretty(view).context("не удалось сериализовать отчёт в JSON");
+    }
+    let mut lines = vec![format!(
+        "Политика блокировки автоустановки (режим: {})",
+        view.mode
+    )];
+    for entry in &view.entries {
+        let previous = entry
+            .previous
+            .map_or_else(|| "нет".to_string(), |value| value.to_string());
+        lines.push(format!(
+            "  {}\\{} = {} (текущее: {})",
+            entry.key, entry.name, entry.target, previous
+        ));
+    }
+    if let Some(journal) = &view.journal {
+        lines.push(format!("  журнал: {journal}"));
+    }
+    Ok(lines.join("\n"))
+}
+
+impl JournalFile {
+    fn save(&self, path: &Path) -> Result<()> {
+        if let Some(parent) = path
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+        {
+            std::fs::create_dir_all(parent)
+                .with_context(|| format!("не удалось создать каталог {}", parent.display()))?;
+        }
+        let text = serde_json::to_string_pretty(self).context("не удалось сериализовать журнал")?;
+        std::fs::write(path, text)
+            .with_context(|| format!("не удалось записать журнал {}", path.display()))
+    }
+
+    fn load(path: &Path) -> Result<Self> {
+        let text = std::fs::read_to_string(path)
+            .with_context(|| format!("не удалось прочитать журнал {}", path.display()))?;
+        serde_json::from_str(&text).with_context(|| format!("журнал {} повреждён", path.display()))
+    }
+}
+
+/// Открывает `GuardArgs` и запускает подкоманду.
+pub fn run(args: GuardArgs) -> Result<()> {
+    match args.command {
+        GuardCommand::Status(opts) => status(&opts),
+        GuardCommand::Apply(opts) => apply(&opts),
+        GuardCommand::Rollback(opts) => rollback(opts),
+    }
+}
+
+/// Живой бэкенд `HKLM` для Windows (только `cfg(windows)`).
+#[cfg(windows)]
+mod live {
+    use gearport_guard::backend::{RegValue, RegistryBackend, SetValueError};
+    use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_64KEY, KEY_WRITE};
+    use winreg::{HKEY, RegKey};
+
+    /// Бэкенд реестра: пути политики приходят с префиксом `HKLM\`.
+    #[derive(Default)]
+    pub struct WindowsBackend;
+
+    /// `HKLM\...` -> `(HKEY, относительный путь)`.
+    fn split_root(key: &str) -> Option<(HKEY, &str)> {
+        if let Some(rest) = key.strip_prefix("HKLM\\") {
+            Some((HKEY_LOCAL_MACHINE, rest))
+        } else if let Some(rest) = key.strip_prefix("HKEY_LOCAL_MACHINE\\") {
+            Some((HKEY_LOCAL_MACHINE, rest))
+        } else {
+            None
+        }
+    }
+
+    fn denied(key: &str, name: &str, reason: &str) -> SetValueError {
+        SetValueError {
+            key: key.into(),
+            name: name.into(),
+            reason: reason.into(),
+        }
+    }
+
+    impl RegistryBackend for WindowsBackend {
+        fn get(&mut self, key: &str, name: &str) -> Result<Option<RegValue>, SetValueError> {
+            let (root, rest) = split_root(key)
+                .ok_or_else(|| denied(key, name, "путь политики должен начинаться с `HKLM\\`"))?;
+            // Ключ не найден - значения ещё нет; это не ошибка.
+            let opened =
+                RegKey::predef(root).open_subkey_with_flags(rest, KEY_READ | KEY_WOW64_64KEY);
+            let Ok(key) = opened else {
+                return Ok(None);
+            };
+            Ok(key.get_value::<RegValue, _>(name).ok())
+        }
+
+        fn set(&mut self, key: &str, name: &str, value: RegValue) -> Result<(), SetValueError> {
+            let (root, rest) = split_root(key)
+                .ok_or_else(|| denied(key, name, "путь политики должен начинаться с `HKLM\\`"))?;
+            let opened = RegKey::predef(root)
+                .create_subkey_with_flags(rest, KEY_WRITE | KEY_WOW64_64KEY)
+                .map_err(|error| denied(key, name, &format!("не удалось создать ключ: {error}")))?;
+            opened
+                .0
+                .set_value(name, &value)
+                .map_err(|error| denied(key, name, &format!("не удалось записать: {error}")))?;
+            Ok(())
+        }
+
+        fn remove(&mut self, key: &str, name: &str) -> Result<(), SetValueError> {
+            let (root, rest) = split_root(key)
+                .ok_or_else(|| denied(key, name, "путь политики должен начинаться с `HKLM\\`"))?;
+            let opened = RegKey::predef(root)
+                .open_subkey_with_flags(rest, KEY_WRITE | KEY_WOW64_64KEY)
+                .map_err(|error| denied(key, name, &format!("не удалось открыть ключ: {error}")))?;
+            opened
+                .delete_value(name)
+                .map_err(|error| denied(key, name, &format!("не удалось удалить: {error}")))?;
+            Ok(())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::FromArgMatches;
+    use gearport_guard::backend::MemoryBackend;
+
+    /// Разбор поддерева `guard`: дерево строится и не ломается.
+    #[test]
+    fn the_guard_subtree_is_well_formed() {
+        let command = clap::Command::new("guard");
+        GuardCommand::augment_subcommands(command).build();
+    }
+
+    /// `Status --deny ...` разбирает HWID и флаг `--json`.
+    #[test]
+    fn status_accepts_deny_and_json() {
+        let opts = parse_guard(&["status", "--deny", r"USB\VID_1037&PID_5000", "--json"]);
+        match opts {
+            GuardCommand::Status(options) => {
+                assert_eq!(options.deny, vec![r"USB\VID_1037&PID_5000".to_string()]);
+                assert!(options.json);
+            }
+            other => panic!("ожидался Status, получен {other:?}"),
+        }
+    }
+
+    /// По умолчанию: без `--confirm` запись не выполняется.
+    #[test]
+    fn apply_defaults_to_dry_run_and_confirm_is_opt_in() {
+        match parse_guard(&["apply", "--deny", r"USB\VID_1037&PID_5000"]) {
+            GuardCommand::Apply(options) => assert!(!options.confirm),
+            other => panic!("ожидался Apply, получен {other:?}"),
+        }
+        match parse_guard(&["apply", "--confirm"]) {
+            GuardCommand::Apply(options) => assert!(options.confirm),
+            other => panic!("ожидался Apply, получен {other:?}"),
+        }
+    }
+
+    /// `Rollback` принимает `--journal` и `--confirm`.
+    #[test]
+    fn rollback_accepts_journal_and_confirm() {
+        match parse_guard(&["rollback", "--journal", "journal.json", "--confirm"]) {
+            GuardCommand::Rollback(options) => {
+                assert_eq!(options.journal, Some(PathBuf::from("journal.json")));
+                assert!(options.confirm);
+            }
+            other => panic!("ожидался Rollback, получен {other:?}"),
+        }
+    }
+
+    /// `--deny` с HWID `0x046d` отклоняется до всякой записи (§5 п.1).
+    #[test]
+    fn build_policy_rejects_a_logitech_hwid() {
+        let deny = vec![r"USB\VID_046D&PID_C53B".to_string()];
+        let error = build_policy(&deny).expect_err("Logitech HWID не проходит");
+        let message = error.to_string();
+        assert!(
+            message.contains("0x046d"),
+            "отказ называет причину: {message}"
+        );
+    }
+
+    /// Чужой HWID проходит в `DenyDeviceIDs`.
+    #[test]
+    fn build_policy_accepts_a_foreign_hwid() {
+        let deny = vec![r"USB\VID_1037&PID_5000".to_string()];
+        let policy = build_policy(&deny).expect("чужой HWID разрешён");
+        assert!(policy.iter().any(|value| value.name == "DenyDeviceIDs"));
+    }
+
+    /// Формат JSON для `--json`: ключи, значения, `null` для
+    /// «значения не было».
+    #[test]
+    fn json_status_view_shape() {
+        let view = StatusView {
+            mode: "applied".into(),
+            deny_ids: vec![r"USB\VID_1037&PID_5000".to_string()],
+            journal: Some("C:/ProgramData/Gearport/guard-journal.json".into()),
+            entries: vec![
+                EntryView {
+                    key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate".into(),
+                    name: "ExcludeWUDriversInQualityUpdate".into(),
+                    target: 1,
+                    previous: Some(0),
+                },
+                EntryView {
+                    key: r"HKLM\SOFTWARE\Policy\None".into(),
+                    name: "NotSeen".into(),
+                    target: 1,
+                    previous: None,
+                },
+            ],
+        };
+        let text = render(&view, true).expect("вид сериализуется");
+        let value: serde_json::Value = serde_json::from_str(&text).expect("валидный JSON");
+        assert_eq!(value["mode"], "applied");
+        assert_eq!(value["deny_ids"][0], r"USB\VID_1037&PID_5000");
+        assert_eq!(value["entries"][0]["target"], 1);
+        assert_eq!(value["entries"][0]["previous"], 0);
+        // «Значения не было» - честный `null`, а не пустая строка.
+        assert_eq!(value["entries"][1]["previous"], serde_json::Value::Null);
+    }
+
+    /// Text-формат: ключ, имя, целевое значение, старое значение.
+    #[test]
+    fn text_status_names_key_and_current_value() {
+        let view = StatusView {
+            mode: "status".into(),
+            deny_ids: Vec::new(),
+            journal: None,
+            entries: vec![EntryView {
+                key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions".into(),
+                name: "DenyDeviceIDs".into(),
+                target: 1,
+                previous: None,
+            }],
+        };
+        let text = render(&view, false).expect("вид сериализуется");
+        assert!(text.contains("DenyDeviceIDs"), "имя в тексте: {text}");
+        assert!(text.contains("текущее: нет"), "честное «нет»: {text}");
+    }
+
+    /// Формат журнала: `version`, `created_unix`, `deny_ids`,
+    /// `entries`; `save`/`load` обмен - EXACT.
+    #[test]
+    fn journal_file_round_trips_through_json() {
+        let dir = tempfile::tempdir().expect("временный каталог");
+        let path = dir.path().join("Gearport").join(JOURNAL_FILE);
+        let file = JournalFile {
+            version: JOURNAL_VERSION,
+            created_unix: 1_812_345_678,
+            deny_ids: vec![r"USB\VID_1037&PID_5000".to_string()],
+            entries: vec![JournalEntry {
+                key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate".into(),
+                name: "ExcludeWUDriversInQualityUpdate".into(),
+                previous: Some(0),
+            }],
+        };
+        file.save(&path).expect("запись журнала");
+        let loaded = JournalFile::load(&path).expect("чтение журнала");
+        assert_eq!(loaded, file);
+        // Точечный JSON-формат: слоты на месте.
+        let text = std::fs::read_to_string(&path).expect("текст журнала");
+        let value: serde_json::Value = serde_json::from_str(&text).expect("валидный JSON");
+        assert_eq!(value["version"], 1);
+        assert_eq!(value["created_unix"], 1_812_345_678);
+        assert_eq!(
+            value["entries"][0]["key"],
+            r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate"
+        );
+        assert_eq!(value["entries"][0]["previous"], 0);
+    }
+
+    /// Слоты кандидатов журнала: сначала `%PROGRAMDATA%`, потом
+    /// `%LOCALAPPDATA%`; путь строится из переданных каталогов.
+    #[test]
+    fn journal_candidates_prefer_programdata_then_localappdata() {
+        let programdata = Path::new(r"D:\ProgramData");
+        let localappdata = Path::new(r"D:\Users\test\AppData\Local");
+        assert_eq!(
+            journal_candidates_from(Some(programdata), Some(localappdata)),
+            vec![
+                PathBuf::from(r"D:\ProgramData\Gearport\guard-journal.json"),
+                PathBuf::from(r"D:\Users\test\AppData\Local\Gearport\guard-journal.json"),
+            ]
+        );
+        // Без `PROGRAMDATA` - только `LOCALAPPDATA`.
+        assert_eq!(
+            journal_candidates_from(None, Some(localappdata)),
+            vec![PathBuf::from(
+                r"D:\Users\test\AppData\Local\Gearport\guard-journal.json"
+            )]
+        );
+        // Ни одного - пусто (ошибка на уровне вызывающего).
+        assert!(journal_candidates_from(None, None).is_empty());
+    }
+
+    /// Полный цикл через `MemoryBackend`: применить, записать
+    /// журнал, откатить EXACT. Живых записей в тестах нет.
+    #[test]
+    fn memory_backend_cycle_applies_and_rolls_back() {
+        let mut backend = MemoryBackend::empty();
+        backend
+            .set(
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
+                "ExcludeWUDriversInQualityUpdate",
+                0,
+            )
+            .expect("предыстория");
+        let deny = vec![r"USB\VID_1037&PID_5000".to_string()];
+        let policy = build_policy(&deny).expect("политика");
+        let journal = apply_policy(&mut backend, &policy).expect("применение");
+
+        // Целевое значение записано.
+        assert_eq!(
+            backend.peek(
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
+                "ExcludeWUDriversInQualityUpdate"
+            ),
+            Some(1)
+        );
+        // Журнал сериализуется и читается обратно.
+        let dir = tempfile::tempdir().expect("временный каталог");
+        let path = dir.path().join("journal.json");
+        let file = JournalFile {
+            version: JOURNAL_VERSION,
+            created_unix: 0,
+            deny_ids: deny.clone(),
+            entries: journal.entries.clone(),
+        };
+        file.save(&path).expect("журнал");
+        let loaded = JournalFile::load(&path).expect("чтение");
+        assert_eq!(loaded.deny_ids, deny);
+
+        // Откат: EXACT-возврат к снимку (§9 п.3).
+        rollback_journal(&mut backend, &journal).expect("откат");
+        assert_eq!(
+            backend.peek(
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
+                "ExcludeWUDriversInQualityUpdate"
+            ),
+            Some(0)
+        );
+        // Значения, которых не было, вернулись в «нет».
+        assert!(
+            backend
+                .peek(
+                    r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions",
+                    "DenyDeviceIDs"
+                )
+                .is_none()
+        );
+    }
+
+    /// Разбор аргументов через `GuardCommand`-дерево (первый элемент -
+    /// имя бинарника, как в живой команде).
+    fn parse_guard(parts: &[&str]) -> GuardCommand {
+        let argv: Vec<&str> = std::iter::once("guard").chain(parts.iter().copied()).collect();
+        let matches = GuardCommand::augment_subcommands(clap::Command::new("guard"))
+            .try_get_matches_from(&argv)
+            .unwrap_or_else(|error| panic!("разбор аргументов: {error}"));
+        GuardCommand::from_arg_matches(&matches).expect("дерево остаётся валидным")
+    }
+}
