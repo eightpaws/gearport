@@ -8,7 +8,7 @@
     {
       "topic": "Microphone endpoints",
       "q": "Как найти ваш микрофон?",
-      "a": "`openlogi mic list` печатает все захватывающие endpoinint с громкостью, mute и id; `--uid <substring>` - фильтр по подстроке.",
+      "a": "`openlogi mic list` печатает все захватывающие эндпоинты с громкостью, mute и id; `--uid <substring>` - фильтр по подстроке.",
       "steps": [
         "Запустите `openlogi mic list`.",
         "Найдите нужное имя."
@@ -19,7 +19,7 @@
     {
       "topic": "Volume/mute",
       "q": "Как поставить громкость?",
-      "a": "`openlogi mic volume <0..=100> --confirm` - живая и системная громкость; `openlogi mic mute on --confirm` - выключить звук. Без `--confirm` система мутится только в плейн-текст.",
+      "a": "`openlogi mic volume <0..=100> --confirm` - живая и системная громкость; `openlogi mic mute on --confirm` - выключить звук. Без `--confirm` команда завершается с ошибкой, состояние звука не меняется.",
       "steps": [
         "Запустите `openlogi mic volume 50 --confirm`.",
         "Проверьте уровень."
