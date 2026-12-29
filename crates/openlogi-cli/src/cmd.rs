@@ -71,7 +71,8 @@ pub enum Command {
     /// policies, dry-run by default — writes only with `--confirm`.
     Guard(guard::GuardArgs),
     /// Ответы на частые вопросы по устройствам из базы в репозитории.
-    Help(advice::HelpArgs),
+    #[command(visible_alias = "help")]
+    Advice(advice::AdviceArgs),
 }
 
 impl Command {
@@ -104,7 +105,7 @@ impl Command {
             // runtime needed (the session drives its own futures).
             Self::G710(cmd) => cmd.run()?,
             Self::Guard(args) => guard::run(args)?,
-            Self::Help(args) => advice::run(&args)?,
+            Self::Advice(args) => advice::run(&args)?,
         }
         Ok(ExitCode::SUCCESS)
     }
