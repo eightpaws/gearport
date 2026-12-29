@@ -67,6 +67,41 @@ mod tests {
         assert!(cli.cmd.is_none());
     }
 
+    /// A bare `openlogi battery` must stay valid — the `health` read is the
+    /// only subcommand, and it never writes to the device.
+    #[test]
+    fn battery_health_is_the_only_read_and_parses_device_and_json() {
+        let bare = Cli::try_parse_from(["openlogi", "battery", "health"]).expect("parses");
+        match bare.cmd.expect("subcommand present") {
+            Command::Battery(args) => match args.command {
+                crate::cmd::battery::BatteryCommand::Health(args) => {
+                    assert!(!args.json);
+                    assert!(args.device.is_none());
+                }
+            },
+            other => panic!("expected Battery, got {other:?}"),
+        }
+
+        let cli = Cli::try_parse_from([
+            "openlogi",
+            "battery",
+            "health",
+            "--device",
+            "MX Master",
+            "--json",
+        ])
+        .expect("valid battery invocation parses");
+        match cli.cmd.expect("subcommand present") {
+            Command::Battery(args) => match args.command {
+                crate::cmd::battery::BatteryCommand::Health(args) => {
+                    assert_eq!(args.device.as_deref(), Some("MX Master"));
+                    assert!(args.json);
+                }
+            },
+            other => panic!("expected Battery, got {other:?}"),
+        }
+    }
+
     /// A bare `openlogi backlight` must stay valid — `run` treats a missing
     /// action as `status`, so it can never write to the device by accident.
     #[test]
