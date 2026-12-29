@@ -5,7 +5,9 @@
 //! CLI - тонкая надстройка над кре"йтом `gearport-guard`: политику
 //! строит `policy::default_policy` (три канала + `DenyDeviceIDs`),
 //! применение и откат идут через абстрактный `RegistryBackend`,
-//! журнал - в JSON. `status` - только чтение, без записи. `apply` и
+//! журнал - в JSON, атомарно (temp + rename) и ДО записи в
+//! реестр (§9.4): сбой записи журнала не трогает реестр, сбой
+//! записи реестра оставляет полный журнал для отката. `status` - только чтение, без записи. `apply` и
 //! `rollback` по умолчанию работают как dry-run: политики и текущие
 //! значения показаны, запись - только с `--confirm`.
 
@@ -16,7 +18,7 @@ use anyhow::{Context, Result, anyhow};
 use clap::{Args, Subcommand};
 use gearport_guard::policy::{PolicyValue, default_policy};
 use gearport_guard::{
-    apply::{apply_policy, rollback_journal},
+    apply::{commit_policy, plan_policy, rollback_journal},
     backend::RegistryBackend,
     journal::JournalEntry,
 };
@@ -140,15 +142,15 @@ fn journal_candidates() -> Vec<PathBuf> {
     )
 }
 
-/// Писабельный путь журнала: первый, куда можно записать.
-fn write_journal(file: &JournalFile) -> Result<PathBuf> {
-    for candidate in journal_candidates() {
-        if file.save(&candidate).is_ok() {
-            return Ok(candidate);
+/// Писабельный путь журнала: первый кандидат, куда можно записать.
+fn write_journal(file: &JournalFile, candidates: &[PathBuf]) -> Result<PathBuf> {
+    for candidate in candidates {
+        if file.save(candidate).is_ok() {
+            return Ok(candidate.clone());
         }
     }
     Err(anyhow!(
-        "не удалось сохранить журнал ни в один каталог (%PROGRAMDATA%, %LOCALAPPDATA%)"
+        "не удалось сохранить журнал ни в один каталог; реестр не тронут"
     ))
 }
 
@@ -217,6 +219,43 @@ fn status(opts: &GuardOptions) -> Result<()> {
     Ok(())
 }
 
+/// Подтверждённое применение (§9.4): журнал ПИШЕТСЯ на диск
+/// атомарно (temp + rename) ДО первой записи в реестр. Сбой
+/// записи журнала - реестр не тронут; сбой записи реестра -
+/// журнал уже на диске, `rollback` восстанавливает снимок.
+fn apply_confirmed(
+    backend: &mut dyn RegistryBackend,
+    policy: &[PolicyValue],
+    deny: &[String],
+    candidates: &[PathBuf],
+) -> Result<PathBuf> {
+    // Фаза 1: снимок старых значений - только чтение, реестр не
+    // трогаем; сбой чтения означает, что применять нечего.
+    let journal = plan_policy(backend, policy)
+        .map_err(|error| anyhow!("снимок не удался, изменения не применены: {error}"))?;
+    // Фаза 2: журнал на диск - ДО записи в реестр.
+    let file = JournalFile {
+        version: JOURNAL_VERSION,
+        created_unix: SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs(),
+        deny_ids: deny.to_vec(),
+        entries: journal.entries.clone(),
+    };
+    let path = write_journal(&file, candidates)?;
+    // Фаза 3: запись целевых значений. Сбой на середине - журнал
+    // уже на диске; сообщение ведёт к `rollback`.
+    commit_policy(backend, policy).map_err(|error| {
+        anyhow!(
+            "применение прервано: {error}; реестр изменён частично, \
+             журнал {} - откатите `gearport guard rollback`",
+            path.display()
+        )
+    })?;
+    Ok(path)
+}
+
 /// `Apply`: план всегда; запись - только с `--confirm`.
 fn apply(opts: &ApplyOptions) -> Result<()> {
     let deny = opts.opts.deny.clone();
@@ -248,31 +287,19 @@ fn apply(opts: &ApplyOptions) -> Result<()> {
     }
     require_live_registry()?;
 
-    // `&mut *backend` - `dyn RegistryBackend` (не `Box`), а `apply_policy`
+    // `&mut *backend` - `dyn RegistryBackend` (не `Box`), а `apply`
     // принимает `?Sized`.
-    let journal = apply_policy(&mut *backend, &policy)
-        .map_err(|error| anyhow!("применение прервано: {error}"))?;
-    let file = JournalFile {
-        version: JOURNAL_VERSION,
-        created_unix: SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs(),
-        deny_ids: deny.clone(),
-        entries: journal.entries.clone(),
-    };
-    let path = write_journal(&file)?;
+    let path = apply_confirmed(&mut *backend, &policy, &deny, &journal_candidates())?;
 
     // После применения старый снимок = то, что записал `get` до
     // записи; целевое значение - из политики.
     let entries = policy
         .iter()
-        .zip(&journal.entries)
-        .map(|(value, entry)| EntryView {
+        .map(|value| EntryView {
             key: value.key.clone(),
             name: value.name.clone(),
             target: value.dword,
-            previous: entry.previous,
+            previous: backend.get(&value.key, &value.name).ok().flatten(),
         })
         .collect();
     let view = StatusView {
@@ -374,6 +401,9 @@ fn render(view: &StatusView, json: bool) -> Result<String> {
 }
 
 impl JournalFile {
+    /// Атомарная запись (MED-3): во временный файл в том же
+    /// каталоге, затем `rename` - краш во время записи не
+    /// оставляет обрезанный JSON по финальному пути.
     fn save(&self, path: &Path) -> Result<()> {
         if let Some(parent) = path
             .parent()
@@ -383,8 +413,13 @@ impl JournalFile {
                 .with_context(|| format!("не удалось создать каталог {}", parent.display()))?;
         }
         let text = serde_json::to_string_pretty(self).context("не удалось сериализовать журнал")?;
-        std::fs::write(path, text)
-            .with_context(|| format!("не удалось записать журнал {}", path.display()))
+        let tmp = path.with_extension("json.tmp");
+        std::fs::write(&tmp, &text)
+            .with_context(|| format!("не удалось записать временный журнал {}", tmp.display()))?;
+        std::fs::rename(&tmp, path).with_context(|| {
+            let _ = std::fs::remove_file(&tmp);
+            format!("не удалось заменить журнал {}", path.display())
+        })
     }
 
     fn load(path: &Path) -> Result<Self> {
@@ -685,7 +720,9 @@ mod tests {
             .expect("предыстория");
         let deny = vec![r"USB\VID_1037&PID_5000".to_string()];
         let policy = build_policy(&deny).expect("политика");
-        let journal = apply_policy(&mut backend, &policy).expect("применение");
+        // Двухфазный порядок §9.4: снимок - на диск - запись.
+        let journal = plan_policy(&mut backend, &policy).expect("снимок");
+        commit_policy(&mut backend, &policy).expect("применение");
 
         // Целевое значение записано.
         assert_eq!(
@@ -738,5 +775,176 @@ mod tests {
             .try_get_matches_from(&argv)
             .unwrap_or_else(|error| panic!("разбор аргументов: {error}"));
         GuardCommand::from_arg_matches(&matches).expect("дерево остаётся валидным")
+    }
+
+    /// Бэкенд со счётчиком `set` - для проверки порядка и сбоев.
+    struct CountingBackend {
+        inner: MemoryBackend,
+        sets: u32,
+        fail_after: Option<u32>,
+    }
+
+    impl CountingBackend {
+        fn new(fail_after: Option<u32>) -> Self {
+            Self {
+                inner: MemoryBackend::default(),
+                sets: 0,
+                fail_after,
+            }
+        }
+    }
+
+    impl RegistryBackend for CountingBackend {
+        fn get(&mut self, k: &str, n: &str) -> Result<Option<u32>, gearport_guard::backend::SetValueError> {
+            self.inner.get(k, n)
+        }
+        fn set(&mut self, k: &str, n: &str, v: u32) -> Result<(), gearport_guard::backend::SetValueError> {
+            self.sets += 1;
+            if self.fail_after.is_some_and(|limit| self.sets > limit) {
+                return Err(gearport_guard::backend::SetValueError {
+                    key: k.into(),
+                    name: n.into(),
+                    reason: "denied by test".into(),
+                });
+            }
+            self.inner.set(k, n, v)
+        }
+        fn remove(&mut self, k: &str, n: &str) -> Result<(), gearport_guard::backend::SetValueError> {
+            self.inner.remove(k, n)
+        }
+    }
+
+    /// HIGH-2/F-4: сбой записи журнала - реестр не тронут: `set`
+    /// не вызван ни разу, применённых изменений нет.
+    #[test]
+    fn journal_write_failure_leaves_registry_untouched() {
+        let mut backend = CountingBackend::new(None);
+        let deny: Vec<String> = vec![];
+        let policy = build_policy(&deny).expect("политика");
+        // Пустой список кандидатов = ни один каталог не пишется.
+        let error = apply_confirmed(&mut backend, &policy, &deny, &[])
+            .expect_err("журнал не записан - ошибка");
+        assert!(
+            error.to_string().contains("журнал"),
+            "отказ называет журнал: {error}"
+        );
+        assert_eq!(backend.sets, 0, "реестр не тронут при сбое журнала");
+    }
+
+    /// HIGH-1: сбой записи на середине - ошибка ведёт к `rollback`,
+    /// журнал уже на диске, изменения восстанавливаются EXACT.
+    #[test]
+    fn partial_apply_failure_points_at_written_journal() {
+        let dir = tempfile::tempdir().expect("временный каталог");
+        let paths = journal_candidates_from(Some(dir.path()), None);
+        let mut backend = CountingBackend::new(Some(1)); // падает на второй `set`
+        let deny: Vec<String> = vec![];
+        let policy = build_policy(&deny).expect("политика");
+        let error = apply_confirmed(&mut backend, &policy, &deny, &paths)
+            .expect_err("частичный сбой - ошибка");
+        let message = error.to_string();
+        assert!(
+            message.contains("rollback") && message.contains("журнал"),
+            "отказ ведёт к откату по журналу: {message}"
+        );
+        // Журнал записан полностью, до подхода к сбою.
+        let path = paths[0].clone();
+        let file = JournalFile::load(&path).expect("журнал на диске");
+        assert_eq!(file.entries.len(), policy.len(), "журнал полон на момент сбоя");
+        // Откат по журналу - EXACT-возврат к «нет».
+        let journal = gearport_guard::journal::RollbackJournal {
+            entries: file.entries.clone(),
+        };
+        rollback_journal(&mut backend, &journal).expect("откат");
+        assert_eq!(
+            backend
+                .inner
+                .peek(
+                    r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
+                    "ExcludeWUDriversInQualityUpdate"
+                ),
+            None,
+            "значения вернулись в «нет»"
+        );
+    }
+
+    /// Полный `apply_confirmed` + `rollback`: значения восстановлены
+    /// EXACT, включая исходное «значение было».
+    #[test]
+    fn apply_confirmed_then_rollback_restores_exact_snapshot() {
+        let dir = tempfile::tempdir().expect("временный каталог");
+        let paths = journal_candidates_from(Some(dir.path()), None);
+        let mut backend = CountingBackend::new(None);
+        backend
+            .inner
+            .set(
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
+                "ExcludeWUDriversInQualityUpdate",
+                0,
+            )
+            .expect("предыстория");
+        let deny = vec![r"USB\VID_1037&PID_5000".to_string()];
+        let policy = build_policy(&deny).expect("политика");
+        let path = apply_confirmed(&mut backend, &policy, &deny, &paths).expect("применение");
+        assert!(path.exists(), "журнал на диске: {}", path.display());
+        assert_eq!(
+            backend.inner.peek(
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
+                "ExcludeWUDriversInQualityUpdate"
+            ),
+            Some(1),
+            "целевое значение применено"
+        );
+        // Повторное применение поверх - журнал перезаписан, снимок
+        // теперь фиксирует уже применённое значение.
+        let path2 = apply_confirmed(&mut backend, &policy, &deny, &paths).expect("повтор");
+        assert_eq!(path2, path, "тот же писабельный путь");
+        let file = JournalFile::load(&path).expect("журнал");
+        assert_eq!(
+            file.entries
+                .iter()
+                .find(|e| e.name == "ExcludeWUDriversInQualityUpdate")
+                .map(|e| e.previous),
+            Some(Some(1)),
+            "второй снимок зафиксирует первичное применение"
+        );
+        // Откат - EXACT к состоянию после первого `apply`.
+        let journal = gearport_guard::journal::RollbackJournal {
+            entries: file.entries.clone(),
+        };
+        rollback_journal(&mut backend, &journal).expect("откат");
+        assert_eq!(
+            backend.inner.peek(
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
+                "ExcludeWUDriversInQualityUpdate"
+            ),
+            Some(1),
+            "откат вернул значение, записанное первым прогоном"
+        );
+    }
+
+    /// Атомарная запись журнала: после `save` временный файл
+    /// отсутствует, финальный путь валиден (temp + rename).
+    #[test]
+    fn journal_save_is_atomic_temp_then_rename() {
+        let dir = tempfile::tempdir().expect("временный каталог");
+        let path = dir.path().join("Gearport").join(JOURNAL_FILE);
+        let file = JournalFile {
+            version: JOURNAL_VERSION,
+            created_unix: 42,
+            deny_ids: vec![],
+            entries: vec![],
+        };
+        file.save(&path).expect("запись");
+        assert!(path.exists(), "финальный путь на месте");
+        let siblings = std::fs::read_dir(dir.path().join("Gearport"))
+            .expect("каталог")
+            .map(|entry| entry.expect("запись каталога").file_name())
+            .collect::<Vec<_>>();
+        assert_eq!(siblings, vec![std::ffi::OsString::from(JOURNAL_FILE)], "без временного файла");
+        // Перезапись поверх существующего журнала - в тот же путь.
+        file.save(&path).expect("повторная запись");
+        let loaded = JournalFile::load(&path).expect("чтение");
+        assert_eq!(loaded, file);
     }
 }

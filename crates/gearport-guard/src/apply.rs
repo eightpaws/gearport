@@ -7,7 +7,7 @@
 use std::fmt::{self, Display};
 
 use crate::{
-    backend::RegistryBackend,
+    backend::{RegistryBackend, SetValueError},
     journal::{JournalEntry, RollbackJournal},
     policy::PolicyValue,
 };
@@ -77,6 +77,43 @@ pub fn apply_policy<B: RegistryBackend + ?Sized>(
         }
     }
     Ok(journal)
+}
+
+/// Фаза 1 из двух: снимок старых значений политики в журнал
+/// ([`RollbackJournal`]) БЕЗ записи в бэкенд. Чтения ошибок не
+/// допускают: если `get` упал, снимок не собран и применять
+/// нечего. Вызывающий запись журнала на диск хранит сам
+/// (см. `cmd/guard.rs`): журнал ДО применения - обязательное
+/// условие отката (спека §9.4).
+pub fn plan_policy<B: RegistryBackend + ?Sized>(
+    backend: &mut B,
+    policy: &[PolicyValue],
+) -> Result<RollbackJournal, SetValueError> {
+    let mut journal = RollbackJournal::default();
+    for value in policy {
+        let previous = backend.get(&value.key, &value.name)?;
+        journal.entries.push(JournalEntry {
+            key: value.key.clone(),
+            name: value.name.clone(),
+            previous,
+        });
+    }
+    Ok(journal)
+}
+
+/// Фаза 2: запись целевых значений политики в бэкенд. Вызывается
+/// только после того, как журнал плана сохранён на диск, - сбой
+/// на середине оставляет частичные изменения, но журнал
+/// (и полный план, и запись на диске) уже существует, так что
+/// [`rollback_journal`] всегда восстановит снимок.
+pub fn commit_policy<B: RegistryBackend + ?Sized>(
+    backend: &mut B,
+    policy: &[PolicyValue],
+) -> Result<(), SetValueError> {
+    for value in policy {
+        backend.set(&value.key, &value.name, value.dword)?;
+    }
+    Ok(())
 }
 
 /// Откат по журналу (§9 п.3): EXACT-значения назад, в обратном
@@ -230,5 +267,100 @@ mod tests {
     fn empty_journal_rollback_is_noop() {
         let mut backend = MemoryBackend::empty();
         rollback_journal(&mut backend, &RollbackJournal::default()).expect("noop");
+    }
+
+    /// `plan_policy` только читает: сбой `get` даёт ошибку., а не
+    /// частичный журнал; при успехе бэкенд не меняется.
+    #[test]
+    fn plan_read_failure_produces_no_journal() {
+        struct FailingGet;
+        impl RegistryBackend for FailingGet {
+            fn get(
+                &mut self,
+                _k: &str,
+                _n: &str,
+            ) -> Result<Option<u32>, crate::backend::SetValueError> {
+                Err(crate::backend::SetValueError {
+                    key: "fail".into(),
+                    name: "x".into(),
+                    reason: "denied by test".into(),
+                })
+            }
+            fn set(&mut self, _k: &str, _n: &str, _v: u32) -> Result<(), crate::backend::SetValueError> {
+                Ok(())
+            }
+            fn remove(&mut self, _k: &str, _n: &str) -> Result<(), crate::backend::SetValueError> {
+                Ok(())
+            }
+        }
+        let policy = default_policy(&[]).expect("empty");
+        let mut backend = FailingGet;
+        let error = plan_policy(&mut backend, &policy).expect_err("get failure must stop plan");
+        assert!(
+            error.reason.contains("denied"),
+            "причина названа: {error}"
+        );
+    }
+
+    /// Фаза `commit_policy`: сбой на середине применения оставляет
+    /// частичные изменения, но `rollback_journal` по снятому
+    /// заранее журналу восстанавливает EXACT-снимок.
+    #[test]
+    fn commit_failure_midway_is_rolled_back_from_earlier_journal() {
+        // Бэкенд, который падает на второй `set`.
+        struct FailingOnSecondSet {
+            inner: MemoryBackend,
+            sets: u32,
+        }
+        impl RegistryBackend for FailingOnSecondSet {
+            fn get(
+                &mut self,
+                k: &str,
+                n: &str,
+            ) -> Result<Option<u32>, crate::backend::SetValueError> {
+                self.inner.get(k, n)
+            }
+            fn set(&mut self, k: &str, n: &str, v: u32) -> Result<(), crate::backend::SetValueError> {
+                self.sets += 1;
+                if self.sets == 2 {
+                    // Отказ ровно на второй `set`: откат проходит.
+                    return Err(crate::backend::SetValueError {
+                        key: k.into(),
+                        name: n.into(),
+                        reason: "denied by test".into(),
+                    });
+                }
+                self.inner.set(k, n, v)
+            }
+            fn remove(&mut self, k: &str, n: &str) -> Result<(), crate::backend::SetValueError> {
+                self.inner.remove(k, n)
+            }
+        }
+        let mut backend = FailingOnSecondSet {
+            inner: MemoryBackend::empty(),
+            sets: 0,
+        };
+        // Предыстория: значение уже установлено.
+        let _ = backend.inner.set(
+            r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
+            "ExcludeWUDriversInQualityUpdate",
+            0,
+        );
+        let policy = default_policy(&[]).expect("empty");
+        // Снимок - ДО применения (журнал всегда полон на диске).
+        let journal = plan_policy(&mut backend, &policy).expect("plan");
+        assert_eq!(journal.entries.len(), policy.len());
+        // Частичный сбой.
+        let error = commit_policy(&mut backend, &policy).expect_err("commit must fail");
+        assert!(error.reason.contains("denied"));
+        // Откат по раннему журналу - EXACT-возврат.
+        rollback_journal(&mut backend, &journal).expect("rollback");
+        assert_eq!(
+            backend.inner.peek(
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
+                "ExcludeWUDriversInQualityUpdate"
+            ),
+            Some(0)
+        );
     }
 }
