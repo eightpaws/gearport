@@ -142,16 +142,86 @@ fn journal_candidates() -> Vec<PathBuf> {
     )
 }
 
-/// Писабельный путь журнала: первый кандидат, куда можно записать.
+/// Писабельный путь журнала: первый кандидат, куда можно
+/// записать. Перед перезаписью существующего журнала старый
+/// снимок ротируется в `guard-journal.<created_unix>.json`
+/// (MED-2), а не теряется: исходный снимок остаётся на диске
+/// и доступен `rollback --journal`.
 fn write_journal(file: &JournalFile, candidates: &[PathBuf]) -> Result<PathBuf> {
     for candidate in candidates {
+        // Ротация неудачна (каталог не пишется) - кандидат
+        // отпадает, пробуем следующий.
+        let Ok(rotated) = rotate_existing_journal(candidate) else {
+            continue;
+        };
         if file.save(candidate).is_ok() {
             return Ok(candidate.clone());
+        }
+        // Запись не удалась - возвращаем старый снимок на
+        // канонический путь, чтобы он не потерялся.
+        if let Some(rotated) = rotated {
+            let _ = std::fs::rename(&rotated, candidate);
         }
     }
     Err(anyhow!(
         "не удалось сохранить журнал ни в один каталог; реестр не тронут"
     ))
+}
+
+/// Переименовывает существующий журнал в Filename-снимок
+/// `guard-journal.<created_unix>.json` (MED-2): повторный
+/// `apply` не затирает единственный журнал, а сохраняет
+/// прежний снимок рядом. Имя берётся из `created_unix` самого
+/// файла; файл не читается - текущее время. `Ok(None)`, если
+/// файла нет.
+fn rotate_existing_journal(path: &Path) -> Result<Option<PathBuf>> {
+    if !path.exists() {
+        return Ok(None);
+    }
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let stamp = std::fs::read_to_string(path)
+        .ok()
+        .and_then(|text| serde_json::from_str::<JournalFile>(&text).ok())
+        .map_or(now, |file| file.created_unix);
+    // Коллизия имён (два прогона в ту же секунду) - счётчик.
+    let mut rotated = path.with_file_name(format!("guard-journal.{stamp}.json"));
+    let mut counter = 1u32;
+    while rotated.exists() {
+        rotated = path.with_file_name(format!("guard-journal.{stamp}.{counter}.json"));
+        counter += 1;
+    }
+    std::fs::rename(path, &rotated)
+        .with_context(|| format!("не удалось сохранить прежний журнал {}", path.display()))?;
+    Ok(Some(rotated))
+}
+
+/// Кандидат журнала для `rollback` (MED-1): среди существующих
+/// выбирается самый свежий по `created_unix`, а не первый
+/// найденный - иначе `%PROGRAMDATA%` со старым журналом
+/// затмевал `%LOCALAPPDATA%` с новым.
+fn newest_journal(candidates: &[PathBuf]) -> Result<PathBuf> {
+    let mut best: Option<(u64, PathBuf)> = None;
+    for candidate in candidates {
+        if !candidate.exists() {
+            continue;
+        }
+        let created = std::fs::read_to_string(candidate)
+            .ok()
+            .and_then(|text| serde_json::from_str::<JournalFile>(&text).ok())
+            .map(|file| file.created_unix);
+        match (created, best.as_ref()) {
+            (Some(stamp), None) => best = Some((stamp, candidate.clone())),
+            (Some(stamp), Some((best_stamp, _))) if stamp > *best_stamp => {
+                best = Some((stamp, candidate.clone()));
+            }
+            _ => {}
+        }
+    }
+    best.map(|(_, path)| path)
+        .ok_or_else(|| anyhow!("журнал не найден; укажите `--journal <PATH>`"))
 }
 
 /// Бэкенд реестра для применения и отката: на Windows -
@@ -200,15 +270,7 @@ fn status(opts: &GuardOptions) -> Result<()> {
     let deny = opts.deny.clone();
     let policy = build_policy(&deny)?;
     let mut backend = backend_for_writes(&deny)?;
-    let entries = policy
-        .iter()
-        .map(|value| EntryView {
-            key: value.key.clone(),
-            name: value.name.clone(),
-            target: value.dword,
-            previous: backend.get(&value.key, &value.name).ok().flatten(),
-        })
-        .collect();
+    let entries = current_entries(&policy, &mut *backend)?;
     let view = StatusView {
         mode: "status".into(),
         deny_ids: deny,
@@ -217,6 +279,35 @@ fn status(opts: &GuardOptions) -> Result<()> {
     };
     println!("{}", render(&view, opts.json)?);
     Ok(())
+}
+
+/// Текущие значения политики через бэкенд (MED-4): ошибки
+/// чтения не глотаются как «нет» - каждый `get`-отказ
+/// становится ошибкой команды с путём и именем, иначе
+/// `status` и «перед» `apply` рисуют недостоверную картину
+/// (`windows.rs` разделяет «не было» и «отказ»).
+fn current_entries(
+    policy: &[PolicyValue],
+    backend: &mut dyn RegistryBackend,
+) -> Result<Vec<EntryView>> {
+    policy
+        .iter()
+        .map(|value| {
+            let previous = backend.get(&value.key, &value.name).map_err(|error| {
+                anyhow!(
+                    "не удалось прочитать {}\\{}: {error}",
+                    value.key,
+                    value.name
+                )
+            })?;
+            Ok(EntryView {
+                key: value.key.clone(),
+                name: value.name.clone(),
+                target: value.dword,
+                previous,
+            })
+        })
+        .collect()
 }
 
 /// Подтверждённое применение (§9.4): журнал ПИШЕТСЯ на диск
@@ -264,15 +355,7 @@ fn apply(opts: &ApplyOptions) -> Result<()> {
 
     // Текущие значения показываем в обоих режимах: это входит в
     // «показ политики и текущих значений».
-    let before: Vec<EntryView> = policy
-        .iter()
-        .map(|value| EntryView {
-            key: value.key.clone(),
-            name: value.name.clone(),
-            target: value.dword,
-            previous: backend.get(&value.key, &value.name).ok().flatten(),
-        })
-        .collect();
+    let before = current_entries(&policy, &mut *backend)?;
 
     if !opts.confirm {
         let view = StatusView {
@@ -293,15 +376,7 @@ fn apply(opts: &ApplyOptions) -> Result<()> {
 
     // После применения старый снимок = то, что записал `get` до
     // записи; целевое значение - из политики.
-    let entries = policy
-        .iter()
-        .map(|value| EntryView {
-            key: value.key.clone(),
-            name: value.name.clone(),
-            target: value.dword,
-            previous: backend.get(&value.key, &value.name).ok().flatten(),
-        })
-        .collect();
+    let entries = current_entries(&policy, &mut *backend)?;
     let view = StatusView {
         mode: "applied".into(),
         deny_ids: deny,
@@ -316,10 +391,9 @@ fn apply(opts: &ApplyOptions) -> Result<()> {
 fn rollback(opts: RollbackOptions) -> Result<()> {
     let path = match opts.journal {
         Some(explicit) => explicit,
-        None => journal_candidates()
-            .into_iter()
-            .find(|candidate| candidate.exists())
-            .ok_or_else(|| anyhow!("журнал не найден; укажите `--journal <PATH>`"))?,
+        // MED-1: самый свежий журнал по `created_unix`, а не
+        // первый существующий кандидат.
+        None => newest_journal(&journal_candidates())?,
     };
     let file = JournalFile::load(&path)?;
     let journal = gearport_guard::journal::RollbackJournal {
@@ -935,6 +1009,164 @@ mod tests {
             ),
             Some(1),
             "откат вернул значение, записанное первым прогоном"
+        );
+    }
+
+    /// Пишет журнал в каталог кандидата (`<dir>/Gearport`) для
+    /// проверок отбора кандидатов.
+    fn write_journal_file(dir: &Path, created_unix: u64) -> PathBuf {
+        let path = dir.join("Gearport").join(JOURNAL_FILE);
+        let file = JournalFile {
+            version: JOURNAL_VERSION,
+            created_unix,
+            deny_ids: vec![],
+            entries: vec![],
+        };
+        file.save(&path).expect("запись журнала");
+        path
+    }
+
+    /// MED-1: `rollback` выбирает самый свежий журнал по
+    /// `created_unix`, а не первый существующий кандидат:
+    /// старый `%PROGRAMDATA%`-журнал не затмевает новый
+    /// `%LOCALAPPDATA%` и наоборот.
+    #[test]
+    fn newest_journal_picks_the_latest_by_created_unix_not_the_first() {
+        let a = tempfile::tempdir().expect("временный каталог A");
+        let b = tempfile::tempdir().expect("временный каталог B");
+        // Первый кандидат - СТАРЫЙ журнал (снимок из первого
+        // прогона), второй - НОВЫЙ (из второго).
+        write_journal_file(a.path(), 100);
+        write_journal_file(b.path(), 200);
+        let candidates = journal_candidates_from(Some(a.path()), Some(b.path()));
+        assert_eq!(
+            newest_journal(&candidates).expect("кандидат"),
+            candidates[1],
+            "выбран самый свежий, а не первый существующий"
+        );
+        // Наоборот: первый кандидат стал свежим - он и побеждает.
+        write_journal_file(a.path(), 300);
+        assert_eq!(
+            newest_journal(&candidates).expect("кандидат"),
+            candidates[0],
+            "порядок кандидатов не важен, важна свежесть"
+        );
+        // Ни одного журнала - ошибка с подсказкой.
+        let empty = tempfile::tempdir().expect("пустышка");
+        let none = journal_candidates_from(Some(empty.path()), None);
+        let error = newest_journal(&none).expect_err("журнала нет");
+        assert!(
+            error.to_string().contains("--journal"),
+            "ошибка ведёт к `--journal`: {error}"
+        );
+    }
+
+    /// MED-2: повторная запись журнала НЕ затирает прежний
+    /// снимок: старый сохраняется рядом как
+    /// `guard-journal.<created_unix>.json`, новый - на
+    /// каноническом пути.
+    #[test]
+    fn write_journal_rotates_previous_snapshot_instead_of_overwriting() {
+        let dir = tempfile::tempdir().expect("временный каталог");
+        // Первый журнал: `apply` под одними правами.
+        let first = JournalFile {
+            version: JOURNAL_VERSION,
+            created_unix: 100,
+            deny_ids: vec![],
+            entries: vec![],
+        };
+        first
+            .save(&dir.path().join("Gearport").join(JOURNAL_FILE))
+            .expect("первый журнал");
+        // Второй `apply`: пишет свежий журнал поверх.
+        let second = JournalFile {
+            version: JOURNAL_VERSION,
+            created_unix: 200,
+            deny_ids: vec![],
+            entries: vec![],
+        };
+        let path = write_journal(&second, &journal_candidates_from(Some(dir.path()), None))
+            .expect("запись второго журнала");
+        // Канонический путь - свежий журнал.
+        assert_eq!(
+            JournalFile::load(&path).expect("чтение"),
+            second,
+            "на пути - новый журнал"
+        );
+        // Ротация: исходный снимок сохранён рядом, не потерян.
+        let rotated = dir.path().join("Gearport").join("guard-journal.100.json");
+        assert!(rotated.exists(), "исходный снимок на месте");
+        assert_eq!(
+            JournalFile::load(&rotated).expect("чтение снимка"),
+            first,
+            "снимок первого прогона читается без изменений"
+        );
+    }
+
+    /// MED-4: `current_entries` не глотает ошибки чтения
+    /// бэкенда как «нет»: отказ `get` - ошибка команды с
+    /// путём и именем, а не честный `None`.
+    #[test]
+    #[cfg(windows)]
+    fn current_entries_reports_backend_read_errors_not_silent_none() {
+        // `WindowsRegistryBackend` на пути вне политики отказывает
+        // до реестра - тот же класс «отказ ≠ отсутствие».
+        let policy = vec![PolicyValue {
+            key: r"HKCU\Software\Gearport".into(),
+            name: "Outside".into(),
+            dword: 1,
+        }];
+        let deny: Vec<String> = vec![];
+        let mut backend =
+            gearport_guard::windows::WindowsRegistryBackend::new(&deny).expect("бэкенд");
+        let error = current_entries(&policy, &mut backend).expect_err("отказ чтения");
+        let message = error.to_string();
+        assert!(
+            message.contains("HKCU") && message.contains("Outside"),
+            "ошибка называет ключ и имя: {message}"
+        );
+    }
+
+    /// MED-4 (кросс-ОС): любой `get`-отказ бэкенда - ошибка
+    /// `current_entries`, а не молчаливое «нет».
+    #[test]
+    fn current_entries_propagates_backend_get_failures() {
+        struct DeniedGet;
+        impl RegistryBackend for DeniedGet {
+            fn get(
+                &mut self,
+                k: &str,
+                n: &str,
+            ) -> Result<Option<u32>, gearport_guard::backend::SetValueError> {
+                Err(gearport_guard::backend::SetValueError {
+                    key: k.into(),
+                    name: n.into(),
+                    reason: "denied by test".into(),
+                })
+            }
+            fn set(
+                &mut self,
+                _k: &str,
+                _n: &str,
+                _v: u32,
+            ) -> Result<(), gearport_guard::backend::SetValueError> {
+                Ok(())
+            }
+            fn remove(
+                &mut self,
+                _k: &str,
+                _n: &str,
+            ) -> Result<(), gearport_guard::backend::SetValueError> {
+                Ok(())
+            }
+        }
+        let deny: Vec<String> = vec![];
+        let policy = build_policy(&deny).expect("политика");
+        let error = current_entries(&policy, &mut DeniedGet).expect_err("отказ чтения");
+        let message = error.to_string();
+        assert!(
+            message.contains("не удалось прочитать") && message.contains("denied"),
+            "ошибка называет канал и причину: {message}"
         );
     }
 
