@@ -16,6 +16,7 @@ pub mod guard;
 mod input_monitoring;
 pub mod light;
 pub mod list;
+pub mod mic;
 pub mod migrate;
 pub mod receiver;
 pub mod snapshot;
@@ -31,6 +32,9 @@ pub enum Command {
     Devices(devices::DevicesArgs),
     /// Read or persistently set the keyboard backlight (HID++ 0x1982).
     Backlight(backlight::BacklightArgs),
+    /// List capture endpoints and set their volume/mute (Core Audio
+    /// endpoints, live and system-wide).
+    Mic(mic::MicArgs),
     /// Capture one frame from a Logitech webcam to a PNG.
     Snapshot(snapshot::SnapshotArgs),
     /// Read or write device-level UVC image controls on a webcam.
@@ -75,6 +79,9 @@ impl Command {
             Self::List(args) => return list::run(args).await,
             Self::Devices(args) => return devices::run(args).await,
             Self::Backlight(args) => backlight::run(args).await?,
+            // Audio endpoint volume/mute writes go through MMDevice COM on
+            // the calling thread — no async runtime needed.
+            Self::Mic(args) => mic::run(args)?,
             // Camera capture is blocking AVFoundation — no need for the async runtime.
             Self::Snapshot(args) => snapshot::run(args)?,
             // UVC control transfers are blocking IOKit — no async runtime needed.

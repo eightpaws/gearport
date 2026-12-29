@@ -49,8 +49,9 @@ pub use usb_link::{UsbLink, UsbSpeed, usb_link};
 
 mod inventory;
 pub use inventory::{
-    AudioDirection, AudioEndpointInfo, AudioKind, AudioState, CameraInfo, ControlInfo, HeadsetInfo,
-    UsbLinkInfo, list_cameras, list_headsets, list_microphones,
+    AudioControlError, AudioDirection, AudioEndpointInfo, AudioKind, AudioState, CameraInfo,
+    ControlInfo, HeadsetInfo, UsbLinkInfo, list_cameras, list_headsets, list_microphones,
+    set_audio_endpoint_mute, set_audio_endpoint_volume,
 };
 
 // The pure parts of the Windows link and mode logic are compiled for tests on

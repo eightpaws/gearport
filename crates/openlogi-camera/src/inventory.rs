@@ -122,6 +122,57 @@ pub struct HeadsetInfo {
     pub device_path: Option<String>,
 }
 
+/// Failure of an audio-endpoint control write.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum AudioControlError {
+    /// No live MMDevice answers the given endpoint `id`.
+    #[error("audio endpoint {0:?} not found")]
+    EndpointNotFound(String),
+    /// The endpoint exists but refused the control write, or the COM call
+    /// failed outright.
+    #[error("audio endpoint control failed: {0}")]
+    Failed(String),
+    /// This host has no Core Audio endpoint control.
+    #[error("audio endpoint control is not supported on this platform")]
+    Unsupported,
+}
+
+/// Set the master volume (percent, 0..=100) of the audio endpoint whose
+/// MMDevice `id` (an [`AudioEndpointInfo`] `id`) names it. The write goes
+/// through `IAudioEndpointVolume::SetMasterVolumeLevelScalar`, so it is
+/// live and system-wide: every app sees the new level.
+#[cfg(target_os = "windows")]
+pub fn set_audio_endpoint_volume(id: &str, percent: u8) -> Result<(), AudioControlError> {
+    win::set_endpoint_volume(id, percent)
+}
+
+/// Set the master volume (percent, 0..=100) of the audio endpoint whose
+/// MMDevice `id` (an [`AudioEndpointInfo`] `id`) names it. The write goes
+/// through `IAudioEndpointVolume::SetMasterVolumeLevelScalar`, so it is
+/// live and system-wide: every app sees the new level.
+#[cfg(not(target_os = "windows"))]
+pub fn set_audio_endpoint_volume(id: &str, percent: u8) -> Result<(), AudioControlError> {
+    let _ = (id, percent);
+    Err(AudioControlError::Unsupported)
+}
+
+/// Mute or unmute the audio endpoint whose MMDevice `id` (an
+/// [`AudioEndpointInfo`] `id`) names it, through
+/// `IAudioEndpointVolume::SetMute`. Live and system-wide.
+#[cfg(target_os = "windows")]
+pub fn set_audio_endpoint_mute(id: &str, mute: bool) -> Result<(), AudioControlError> {
+    win::set_endpoint_mute(id, mute)
+}
+
+/// Mute or unmute the audio endpoint whose MMDevice `id` (an
+/// [`AudioEndpointInfo`] `id`) names it, through
+/// `IAudioEndpointVolume::SetMute`. Live and system-wide.
+#[cfg(not(target_os = "windows"))]
+pub fn set_audio_endpoint_mute(id: &str, mute: bool) -> Result<(), AudioControlError> {
+    let _ = (id, mute);
+    Err(AudioControlError::Unsupported)
+}
+
 /// Every connected Logitech UVC camera, with its link and read-only controls.
 ///
 /// Returns an empty list when no camera is attached or the backend cannot
@@ -341,7 +392,8 @@ mod win {
     use windows::core::{GUID, PWSTR};
 
     use super::{
-        AudioDirection, AudioEndpointInfo, kind_for, parse_usb_ids, state_from_bits, volume_pct,
+        AudioControlError, AudioDirection, AudioEndpointInfo, kind_for, parse_usb_ids,
+        state_from_bits, volume_pct,
     };
     use crate::com_windows::ComApartment;
 
@@ -480,6 +532,54 @@ mod win {
             .ok()
             .map(windows::core::BOOL::as_bool);
         (scalar, muted)
+    }
+
+    /// Convert a percent (0..=100) to the scalar `IAudioEndpointVolume`
+    /// speaks (0.0..=1.0): the pure write-path inverse of [`volume_pct`].
+    pub(super) fn scalar_for(percent: u8) -> f32 {
+        f32::from(percent) / 100.0
+    }
+
+    /// Set the master volume of the endpoint `id` names, through
+    /// `IAudioEndpointVolume::SetMasterVolumeLevelScalar`. The write is
+    /// live and system-wide.
+    pub(super) fn set_endpoint_volume(id: &str, percent: u8) -> Result<(), AudioControlError> {
+        let volume = activate_endpoint_volume(id)?;
+        // SAFETY: setter on the live endpoint-volume interface; the scalar
+        // is derived from a `u8` percent, so it never exceeds 1.0.
+        unsafe { volume.SetMasterVolumeLevelScalar(scalar_for(percent), std::ptr::null()) }
+            .map_err(|error| AudioControlError::Failed(error.to_string()))
+    }
+
+    /// Mute or unmute the endpoint `id` names, through
+    /// `IAudioEndpointVolume::SetMute`. The write is live and system-wide.
+    pub(super) fn set_endpoint_mute(id: &str, mute: bool) -> Result<(), AudioControlError> {
+        let volume = activate_endpoint_volume(id)?;
+        // SAFETY: setter on the live endpoint-volume interface.
+        unsafe { volume.SetMute(mute, std::ptr::null()) }
+            .map_err(|error| AudioControlError::Failed(error.to_string()))
+    }
+
+    /// Resolve `id` to a live endpoint and activate its writable
+    /// `IAudioEndpointVolume`. A bad id surfaces as [`AudioControlError::EndpointNotFound`];
+    /// refused activation as `Failed`.
+    fn activate_endpoint_volume(id: &str) -> Result<IAudioEndpointVolume, AudioControlError> {
+        // MMDevice COM needs an apartment on this thread; the CLI calls the
+        // setters from a bare thread, so enter one here (same contract as
+        // `audio_endpoints`).
+        let _com = ComApartment::enter();
+        let enumerator = enumerator().ok_or_else(|| {
+            AudioControlError::Failed("no MMDevice enumerator on this host".to_string())
+        })?;
+        // SAFETY: `GetDevice` resolves the id against the live enumerator;
+        // any other failure is the id not naming a live endpoint.
+        let device = unsafe { enumerator.GetDevice(&windows::core::HSTRING::from(id)) }
+            .map_err(|_| AudioControlError::EndpointNotFound(id.to_string()))?;
+        // SAFETY: activates the writable endpoint-volume interface; a
+        // disabled endpoint refuses activation.
+        let volume = unsafe { device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None) }
+            .map_err(|error| AudioControlError::Failed(error.to_string()))?;
+        Ok(volume)
     }
 
     fn property(device: &IMMDevice, key: &PROPERTYKEY) -> Option<String> {
@@ -682,6 +782,16 @@ mod tests {
         assert_eq!(volume_pct(1.5), 100);
         assert_eq!(volume_pct(-0.2), 0);
         assert_eq!(volume_pct(f32::NAN), 0);
+    }
+
+    /// The write path is the read path inverted: every percent reads back
+    /// from the very scalar the setter wrote, including both bounds.
+    #[test]
+    #[cfg(target_os = "windows")]
+    fn percent_round_trips_through_the_scalar_write_path() {
+        for percent in 0u8..=100 {
+            assert_eq!(volume_pct(win::scalar_for(percent)), percent);
+        }
     }
 
     #[test]
