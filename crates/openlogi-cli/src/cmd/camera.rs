@@ -150,9 +150,12 @@ mod tests {
 
     use super::*;
 
-    /// The real CLI parser, for the parsing tests.
+    /// The real CLI parser, for the parsing tests. `disable_help_subcommand`
+    /// - как в живом `Cli`: `help` занята командой советов (AC3).
     fn camera_command() -> clap::Command {
-        Command::augment_subcommands(clap::Command::new("openlogi"))
+        Command::augment_subcommands(
+            clap::Command::new("openlogi").disable_help_subcommand(true),
+        )
     }
 
     /// The privacy flags parse on their own, and each rejects the other.

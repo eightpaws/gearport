@@ -4,6 +4,7 @@ use anyhow::Result;
 use clap::Subcommand;
 
 pub mod api;
+pub mod advice;
 pub mod assets;
 pub mod backlight;
 pub mod camera;
@@ -66,6 +67,8 @@ pub enum Command {
     /// status, apply and rollback of the registry policies, dry-run by
     /// default.
     Guard(guard::GuardArgs),
+    /// Ответы на частые вопросы по устройствам из базы в репозитории.
+    Help(advice::HelpArgs),
 }
 
 impl Command {
@@ -97,6 +100,7 @@ impl Command {
             // runtime needed (the session drives its own futures).
             Self::G710(cmd) => cmd.run()?,
             Self::Guard(args) => guard::run(args)?,
+            Self::Help(args) => advice::run(&args)?,
         }
         Ok(ExitCode::SUCCESS)
     }

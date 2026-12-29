@@ -1,0 +1,23 @@
+# База советов Q&A по устройствам: данные (`data/*.json`), валидация
+# каждого ответа (обязательные `source` и `updated`) и поиск. Данных
+# никуда не ходит: всё вкомпилировано в бинарь `include_str!`.
+# Схема файла - AC3 (`docs/reports/0.2-advice-base.md`).
+
+[package]
+name = "gearport-advice"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Embedded device advice base: Q&A data, validation, and search."
+publish = false
+
+[dependencies]
+anyhow = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
