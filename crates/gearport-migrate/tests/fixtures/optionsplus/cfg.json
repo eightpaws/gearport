@@ -1,0 +1,40 @@
+{
+  "version": "1.70.26",
+  "activeDevice": "dev-mx-master-3s",
+  "devices": [
+    {
+      "id": "dev-mx-master-3s",
+      "modelId": "mx_master_3s",
+      "name": "MX Master 3S",
+      "profiles": [
+        {
+          "id": "prof-work",
+          "name": "Work",
+          "active": false,
+          "assignments": [
+            {"slot": "button4", "action": {"type": "dpi", "value": {"x": 1600}}},
+            {"slot": "button5", "action": {"type": "keystroke", "value": "C"}}
+          ]
+        },
+        {
+          "id": "prof-gaming",
+          "name": "Gaming",
+          "active": true,
+          "assignments": [
+            {"slot": "button4", "action": {"type": "dpi", "value": {"x": 3200}}},
+            {"slot": "tilt", "action": {"type": "scroll", "value": {"direction": "x"}}},
+            {"slot": "g-button", "action": {"type": "gesture", "value": "zoom"}}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dev-mx-anywhere-3s",
+      "modelId": "mx_anywhere_3s",
+      "name": "MX Anywhere 3S",
+      "profiles": [
+        {"id": "prof-default", "name": "Default", "active": true, "assignments": []}
+      ]
+    }
+  ]
+}
