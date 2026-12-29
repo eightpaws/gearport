@@ -795,10 +795,19 @@ mod tests {
     }
 
     impl RegistryBackend for CountingBackend {
-        fn get(&mut self, k: &str, n: &str) -> Result<Option<u32>, gearport_guard::backend::SetValueError> {
+        fn get(
+            &mut self,
+            k: &str,
+            n: &str,
+        ) -> Result<Option<u32>, gearport_guard::backend::SetValueError> {
             self.inner.get(k, n)
         }
-        fn set(&mut self, k: &str, n: &str, v: u32) -> Result<(), gearport_guard::backend::SetValueError> {
+        fn set(
+            &mut self,
+            k: &str,
+            n: &str,
+            v: u32,
+        ) -> Result<(), gearport_guard::backend::SetValueError> {
             self.sets += 1;
             if self.fail_after.is_some_and(|limit| self.sets > limit) {
                 return Err(gearport_guard::backend::SetValueError {
@@ -809,7 +818,11 @@ mod tests {
             }
             self.inner.set(k, n, v)
         }
-        fn remove(&mut self, k: &str, n: &str) -> Result<(), gearport_guard::backend::SetValueError> {
+        fn remove(
+            &mut self,
+            k: &str,
+            n: &str,
+        ) -> Result<(), gearport_guard::backend::SetValueError> {
             self.inner.remove(k, n)
         }
     }
@@ -850,19 +863,21 @@ mod tests {
         // Журнал записан полностью, до подхода к сбою.
         let path = paths[0].clone();
         let file = JournalFile::load(&path).expect("журнал на диске");
-        assert_eq!(file.entries.len(), policy.len(), "журнал полон на момент сбоя");
+        assert_eq!(
+            file.entries.len(),
+            policy.len(),
+            "журнал полон на момент сбоя"
+        );
         // Откат по журналу - EXACT-возврат к «нет».
         let journal = gearport_guard::journal::RollbackJournal {
             entries: file.entries.clone(),
         };
         rollback_journal(&mut backend, &journal).expect("откат");
         assert_eq!(
-            backend
-                .inner
-                .peek(
-                    r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
-                    "ExcludeWUDriversInQualityUpdate"
-                ),
+            backend.inner.peek(
+                r"HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
+                "ExcludeWUDriversInQualityUpdate"
+            ),
             None,
             "значения вернулись в «нет»"
         );
@@ -941,7 +956,11 @@ mod tests {
             .expect("каталог")
             .map(|entry| entry.expect("запись каталога").file_name())
             .collect::<Vec<_>>();
-        assert_eq!(siblings, vec![std::ffi::OsString::from(JOURNAL_FILE)], "без временного файла");
+        assert_eq!(
+            siblings,
+            vec![std::ffi::OsString::from(JOURNAL_FILE)],
+            "без временного файла"
+        );
         // Перезапись поверх существующего журнала - в тот же путь.
         file.save(&path).expect("повторная запись");
         let loaded = JournalFile::load(&path).expect("чтение");
