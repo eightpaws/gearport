@@ -1,7 +1,7 @@
 //! Поиск по базе советов: по устройству (`vid:pid`, алиас) и
 //! подстроке в тексте ответов. Сеть не используется.
 
-use crate::validate::Advice;
+use crate::validate::{Advice, AdviceItem};
 
 /// Одно совпадение: имя файла и сумма метчей.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -70,6 +70,79 @@ pub fn by_substring<'a>(base: &'a [Advice], needle: &str) -> Vec<(&'a Advice, Ve
             }
         })
         .collect()
+}
+
+/// Разбивает `query` на слова в нижнем регистре, отбрасывая пробелы.
+/// Пустые запросы дают пустой список.
+#[must_use]
+pub fn split_words(query: &str) -> Vec<String> {
+    query
+        .split_whitespace()
+        .map(str::to_lowercase)
+        .filter(|word| !word.is_empty())
+        .collect()
+}
+
+/// Встречаются ли в `item` (`topic`/`q`/`a`, без учёта регистра) все
+/// `words`. Владелец предиката «пункт содержит все слова»: его используют
+/// `by_words` (на уровне файла) и CLI (на уровне пункта).
+#[must_use]
+pub fn item_has_words(item: &AdviceItem, words: &[String]) -> bool {
+    let haystack = item_blob(item);
+    words.iter().all(|word| haystack.contains(word.as_str()))
+}
+
+/// Ищет файлы по словам запроса: файл проходит, когда в его `topic`/`q`/`a`
+/// встречается **каждое** слово запроса (без учёта регистра) хотя бы в одном
+/// и том же пункте. Пустые слова и пробелы игнорируются; пустой запрос не
+/// матчит ничего. Возвращает [`Match`] с ключами файла и списком слов,
+/// которые реально нашлись в этом файле (для отчёта о совпадениях).
+///
+/// # Errors
+///
+/// Никогда.
+#[must_use]
+pub fn by_words(base: &[Advice], query: &str) -> Vec<Match> {
+    let words = split_words(query);
+    if words.is_empty() {
+        return Vec::new();
+    }
+    base.iter()
+        .filter_map(|advice| {
+            // Файл проходит, если есть пункт, где встречаются все слова.
+            let has_all_words = advice.items.iter().any(|item| item_has_words(item, &words));
+            if !has_all_words {
+                return None;
+            }
+            // Слова, которые действительно встретились в файле.
+            let file_blob = advice
+                .items
+                .iter()
+                .map(item_blob)
+                .collect::<Vec<String>>()
+                .join(" ");
+            let hits: Vec<String> = words
+                .iter()
+                .filter(|word| file_blob.contains(word.as_str()))
+                .cloned()
+                .collect();
+            Some(Match {
+                device: advice.device.clone(),
+                matches: advice.matches.clone(),
+                hits,
+            })
+        })
+        .collect()
+}
+
+/// Нижний регистр `topic`/`q`/`a` пункта - поле поиска по словам.
+fn item_blob(item: &AdviceItem) -> String {
+    format!(
+        "{} {} {}",
+        item.topic.to_lowercase(),
+        item.q.to_lowercase(),
+        item.a.to_lowercase()
+    )
 }
 
 /// Совпадение по устройству + подстроке в одном проходе.
@@ -164,5 +237,31 @@ mod tests {
         assert_eq!(m.len(), 1);
         assert_eq!(m[0].device, "g710");
         assert!(!m[0].hits.is_empty());
+    }
+
+    #[test]
+    fn by_words_requires_every_word_in_one_item() {
+        // Оба слова в одном пункте g502x -> файл проходит, hits - слова.
+        let m = by_words(&base(), "сменить dpi");
+        assert_eq!(m.len(), 1);
+        assert_eq!(m[0].device, "g502x");
+        assert_eq!(m[0].matches, vec!["g502x", "046d:c547"]);
+        assert_eq!(m[0].hits, vec!["сменить", "dpi"]);
+
+        // Одно слово работает как подстрока по topic/q/a.
+        let m = by_words(&base(), "колесо");
+        assert_eq!(m.len(), 1);
+        assert_eq!(m[0].device, "g710");
+
+        // Ни одного: "dpi" есть в g502x, "колесо" - в g710, но ни один
+        // пункт не содержит оба слова.
+        assert!(by_words(&base(), "dpi колесо").is_empty());
+
+        // Регистр и лишние пробелы не важны.
+        assert_eq!(by_words(&base(), "  СМЕНИТЬ   DPI ").len(), 1);
+
+        // Пустой запрос / только пробелы - пусто.
+        assert!(by_words(&base(), "").is_empty());
+        assert!(by_words(&base(), "   ").is_empty());
     }
 }
