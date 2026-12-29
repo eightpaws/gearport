@@ -139,8 +139,62 @@ pub fn read_manifest(sandbox: &Path) -> Result<RollbackManifest, SandboxError> {
         crate::sandbox::resolve_target(sandbox, &entry.target).map_err(|e| {
             SandboxError::BadManifest(format!("{}: {}: {e}", path.display(), entry.target))
         })?;
+        // P1 w5-1: `backup` - путь, который писал сам инструмент,
+        // поэтому он обязан лежать внутри <sandbox>/.gearport/backups;
+        // подделанный журнал не может заставить `rollback` копировать
+        // из произвольного пути. Проверка до копирования - без
+        // частичного восстановления.
+        if let Some(backup) = &entry.backup {
+            validate_backup_source(sandbox, backup).map_err(|e| {
+                SandboxError::BadManifest(format!("{}: {}: {e}", path.display(), entry.target))
+            })?;
+        }
     }
     Ok(manifest)
+}
+
+/// Компонент пути в нижнем регистре (Windows: регистр не значим).
+fn component_str(p: std::path::Component<'_>) -> String {
+    p.as_os_str().to_string_lossy().to_lowercase()
+}
+
+/// P1 w5-1: источник бэкапа обязан лежать внутри
+/// `<sandbox>/.gearport/backups/`. Проверка лексическая (компоненты
+/// пути, без учёта регистра - Windows) плюс симлинк-устойчивость:
+/// канонизируем самый глубокий существующий предок бэкапа и требуем,
+/// чтобы он остался внутри канонизированного каталога бэкапов.
+fn validate_backup_source(sandbox: &Path, backup: &Path) -> Result<(), SandboxError> {
+    let root = sandbox
+        .join(crate::sandbox::SANDBOX_SUBDIR)
+        .join(crate::sandbox::BACKUPS_SUBDIR);
+    let root_components: Vec<String> = root.components().map(component_str).collect();
+    let backup_components: Vec<String> = backup.components().map(component_str).collect();
+    let within = backup_components.len() >= root_components.len()
+        && root_components
+            .iter()
+            .zip(&backup_components)
+            .all(|(a, b)| a == b);
+    if !within {
+        return Err(SandboxError::BadTarget(backup.display().to_string()));
+    }
+    // Симлинк-защита: канонический предок обязан остаться
+    // внутри канонического каталога бэкапов.
+    if let Ok(root_canon) = root.canonicalize() {
+        let mut ancestor = backup.to_path_buf();
+        loop {
+            if ancestor.exists() {
+                let canon = ancestor.canonicalize()?;
+                if !canon.starts_with(&root_canon) {
+                    return Err(SandboxError::OutsideSandbox(backup.display().to_string()));
+                }
+                break;
+            }
+            if !ancestor.pop() {
+                break;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Восстанавливает файлы по журналу в обратном порядке: байт-в-байт из
@@ -523,6 +577,65 @@ mod tests {
         write_manifest(&sandbox_dir, &wrong).expect("переписать журнал");
         let err = read_manifest(&sandbox_dir).expect_err("чужая схема");
         assert!(matches!(err, SandboxError::BadManifest(_)));
+    }
+
+    /// P1 w5-1: `backup` в журнале - путь, который создавал сам
+    /// инструмент; подделанный журнал обязан получить отказ
+    /// отката до копирования, а не `fs::copy` из произвольного пути.
+    #[test]
+    fn rollback_rejects_backup_outside_backups_dir() {
+        let (plan_file, sandbox_dir, root) = demo_paths("manifest-backup-escape");
+        // Цель уже существовала: бэкап реален, откат обязан
+        // копировать именно из него.
+        let existing = sandbox_dir.join("profiles/main/profile.json");
+        fs::create_dir_all(existing.parent().expect("родитель")).expect("каталог");
+        fs::write(&existing, "{\"old\": true}\n").expect("старый файл");
+        write_demo_plan(&plan_file);
+        sandbox::apply_sandbox(&plan_file, &sandbox_dir, &fresh_options()).expect("apply");
+        let applied = fs::read(&existing).expect("прочитать");
+        assert_ne!(applied, b"{\"old\": true}\n".to_vec());
+        // Жертва: файл вне песочницы; подделываем журнал под него.
+        let victim = root.join("victim-secret.txt");
+        fs::write(&victim, b"secret\n").expect("файл жертвы");
+        let victim_sha = sandbox::sha256_file(&victim).expect("хэш жертвы");
+        let mut manifest = read_manifest(&sandbox_dir).expect("журнал");
+        let good = manifest.clone();
+        {
+            let e = manifest
+                .entries
+                .iter_mut()
+                .find(|e| e.id == "profile-main")
+                .expect("запись журнала");
+            e.backup = Some(victim.clone());
+            e.backup_sha256 = Some(victim_sha);
+        }
+        write_manifest(&sandbox_dir, &manifest).expect("переписать журнал");
+        let err = rollback(&sandbox_dir).expect_err("бэкап вне каталога бэкапов");
+        assert!(
+            matches!(err, SandboxError::BadManifest(_)),
+            "ожидался BadManifest, получено: {err:?}"
+        );
+        assert_eq!(
+            fs::read(&existing).expect("прочитать"),
+            applied,
+            "цель обязана остаться нетронутой"
+        );
+        // Вариант 2: `..`-выход из каталога бэкапов.
+        write_manifest(&sandbox_dir, &good).expect("переписать журнал");
+        let mut manifest = read_manifest(&sandbox_dir).expect("журнал");
+        {
+            let e = manifest
+                .entries
+                .iter_mut()
+                .find(|e| e.id == "profile-main")
+                .expect("запись журнала");
+            e.backup = Some(sandbox_dir.join(".gearport/../../outside-escape.json"));
+            e.backup_sha256 = None;
+        }
+        write_manifest(&sandbox_dir, &manifest).expect("переписать журнал");
+        let err = rollback(&sandbox_dir).expect_err("выход через ..");
+        assert!(matches!(err, SandboxError::BadManifest(_)));
+        assert_eq!(fs::read(&existing).expect("прочитать"), applied);
     }
 
     #[test]
