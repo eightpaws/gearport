@@ -13,7 +13,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, anyhow};
 use clap::{Args, Subcommand};
@@ -187,25 +187,46 @@ fn journal_candidates() -> Vec<PathBuf> {
     )
 }
 
+/// Число попыток записи одного кандидата перед отведением:
+/// кратковременная блокировка файла (антивирус, Windows
+/// индексатор) между ротацией и записью не считается отказом
+/// каталога.
+const JOURNAL_WRITE_ATTEMPTS: u32 = 5;
+/// Пауза между попытками записи журнала.
+const JOURNAL_RETRY_DELAY: Duration = Duration::from_millis(17);
+
 /// Писабельный путь журнала: первый кандидат, куда можно
 /// записать. Перед перезаписью существующего журнала старый
 /// снимок ротируется в `guard-journal.<created_unix>.json`
 /// (MED-2), а не теряется: исходный снимок остаётся на диске
 /// и доступен `rollback --journal`.
 fn write_journal(file: &JournalFile, candidates: &[PathBuf]) -> Result<PathBuf> {
-    for candidate in candidates {
-        // Ротация неудачна (каталог не пишется) - кандидат
-        // отпадает, пробуем следующий.
-        let Ok(rotated) = rotate_existing_journal(candidate) else {
-            continue;
-        };
-        if file.save(candidate).is_ok() {
-            return Ok(candidate.clone());
-        }
-        // Запись не удалась - возвращаем старый снимок на
-        // канонический путь, чтобы он не потерялся.
-        if let Some(rotated) = rotated {
-            let _ = std::fs::rename(&rotated, candidate);
+    'candidates: for candidate in candidates {
+        for attempt in 1..=JOURNAL_WRITE_ATTEMPTS {
+            // Ротация неудачна (каталог не пишется) - кандидат
+            // отпадает, пробуем следующий; временная блокировка
+            // файла - повод для повторной попытки.
+            let Ok(rotated) = rotate_existing_journal(candidate) else {
+                if attempt < JOURNAL_WRITE_ATTEMPTS {
+                    std::thread::sleep(JOURNAL_RETRY_DELAY);
+                    continue;
+                }
+                continue 'candidates;
+            };
+            if file.save(candidate).is_ok() {
+                return Ok(candidate.clone());
+            }
+            // Запись не удалась - возвращаем старый снимок на
+            // канонический путь, чтобы он не потерялся.
+            if let Some(rotated) = rotated {
+                let _ = std::fs::rename(&rotated, candidate);
+            }
+            // Запись не удалась - краткая пауза и повторная
+            // попытка; только после всех отведений кандидат
+            // отпадает.
+            if attempt < JOURNAL_WRITE_ATTEMPTS {
+                std::thread::sleep(JOURNAL_RETRY_DELAY);
+            }
         }
     }
     Err(anyhow!(
