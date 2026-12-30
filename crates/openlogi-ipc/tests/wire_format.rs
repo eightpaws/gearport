@@ -60,7 +60,8 @@ use openlogi_ipc::{
     ConfigReloadError, FlowEdgeOff, FlowIdentity, FlowLinkState, FlowPairTarget,
     FlowPairingCommandError, FlowPairingFailure, FlowPairingPeer, FlowPairingPhase, FlowPeerStatus,
     FlowPlatform, FlowStatus, ForegroundApps, FoundDevice, G710CommandError, G710Request,
-    G710Response, Identity, InventoryHealth, LockKeyChange, LockKeyObservation, MigrateRequest,
+    G710Response, GuardCommandError, GuardRequest, GuardResponse, Identity, InventoryHealth,
+    LockKeyChange, LockKeyObservation, MigrateRequest,
     MigrateResponse, MigrateSource, MonitorEvent, Notice, NoticeKind, NoticeObservation,
     Observation, ObservedLight, PROTOCOL_VERSION, PairingCommandError, PairingFailure,
     PairingPhase, PairingUpdate, RingObservation, SavedConfig, SavedConfigVerdict, SecureInput,
@@ -120,7 +121,7 @@ fn representative_smartshift_status() -> SmartShiftStatus {
 /// unreleased version and leave this pin alone (`crates/openlogi-ipc/AGENTS.md`).
 #[test]
 fn protocol_version_is_pinned() {
-    assert_eq!(PROTOCOL_VERSION, 50);
+    assert_eq!(PROTOCOL_VERSION, 51);
 }
 
 #[test]
@@ -1774,5 +1775,98 @@ fn g710_responses_and_position() {
             error: Some(G710CommandError::ConfirmationRequired),
         }),
         "3b00000100",
+    );
+}
+
+
+#[test]
+fn guard_requests_responses_and_position() {
+    // `run_guard` sits at the end of the request/response enums, right
+    // after `run_g710` (0x3b), at 0x3c.
+    assert_wire(&AgentRequest::RunGuard { request: GuardRequest::Scan }, "3c00");
+    assert_wire(
+        &AgentRequest::RunGuard {
+            request: GuardRequest::Apply { confirm: true },
+        },
+        "3c0101",
+    );
+    assert_wire(
+        &AgentRequest::RunGuard {
+            request: GuardRequest::Rollback { confirm: false },
+        },
+        "3c0200",
+    );
+
+    // GuardResponse: ok: bool, json: String (len-prefixed), error: Option.
+    assert_wire(
+        &GuardResponse {
+            ok: true,
+            json: "{}".into(),
+            error: None,
+        },
+        "01027b7d00",
+    );
+    assert_wire(
+        &GuardResponse {
+            ok: false,
+            json: String::new(),
+            error: Some(GuardCommandError::ConfirmationRequired),
+        },
+        "00000100",
+    );
+    assert_wire(
+        &GuardResponse {
+            ok: false,
+            json: String::new(),
+            error: Some(GuardCommandError::Unsupported),
+        },
+        "00000101",
+    );
+    assert_wire(
+        &GuardResponse {
+            ok: false,
+            json: String::new(),
+            error: Some(GuardCommandError::Host {
+                kind: "service".into(),
+                message: "denied".into(),
+            }),
+        },
+        "0000010307736572766963650664656e696564",
+    );
+    assert_wire(
+        &GuardResponse {
+            ok: false,
+            json: String::new(),
+            error: Some(GuardCommandError::NotFound),
+        },
+        "00000102",
+    );
+    assert_wire(
+        &GuardResponse {
+            ok: false,
+            json: String::new(),
+            error: Some(GuardCommandError::Journal {
+                message: "empty".into(),
+            }),
+        },
+        "0000010405656d707479",
+    );
+    assert_wire(
+        &GuardResponse {
+            ok: true,
+            json: "{\"kind\":\"guard-apply\"}".into(),
+            error: None,
+        },
+        "01167b226b696e64223a2267756172642d6170706c79227d00",
+    );
+
+    // The response-payload position carries the nested GuardRequest verbatim.
+    assert_wire(
+        &AgentResponse::RunGuard(GuardResponse {
+            ok: true,
+            json: "{}".into(),
+            error: None,
+        }),
+        "3c01027b7d00",
     );
 }

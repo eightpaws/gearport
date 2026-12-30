@@ -32,7 +32,8 @@ use openlogi_ipc::transport;
 use openlogi_ipc::{
     ActionRingCommandError, ActionRingInvocation, Agent, AgentSnapshot, AgentStatus,
     BacklightObservation, ClientKind, ConfigReloadError, FlowIdentity, FlowPairTarget,
-    FlowPairingCommandError, G710CommandError, G710Request, G710Response, Generation, Identity,
+    FlowPairingCommandError, G710CommandError, G710Request, G710Response, Generation,
+    GuardCommandError, GuardRequest, GuardResponse, Identity,
     LockKeyObservation, MigrateRequest, MigrateResponse, MonitorEvent, NoticeObservation,
     Observation, PROTOCOL_VERSION, PairingCommandError, PairingFailure, PairingUpdate,
     RingObservation, SavedConfig, SavedConfigVerdict,
@@ -636,6 +637,21 @@ impl Agent for AgentServer {
                 json: String::new(),
                 error: Some(G710CommandError::Device {
                     message: format!("G710+ task failed: {error}"),
+                }),
+            },
+        }
+    }
+
+    async fn run_guard(self, _: Context, request: GuardRequest) -> GuardResponse {
+        match tokio::task::spawn_blocking(move || openlogi_agent_core::guard::execute(request)).await
+        {
+            Ok(response) => response,
+            Err(error) => GuardResponse {
+                ok: false,
+                json: String::new(),
+                error: Some(GuardCommandError::Host {
+                    kind: "guard".into(),
+                    message: format!("guard task failed: {error}"),
                 }),
             },
         }
