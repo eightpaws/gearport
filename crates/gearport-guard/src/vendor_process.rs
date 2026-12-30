@@ -225,6 +225,10 @@ impl VendorPlan {
     }
 }
 
+/// Значение `Start`, отключающее службу (`sc config <имя> start=
+/// disabled`, спека §7 п.1): единый источник для плана и отката.
+pub const SERVICE_START_DISABLED: u32 = 4;
+
 /// Прежнее значение для отката (§9).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RollbackValue {
@@ -268,6 +272,9 @@ pub trait VendorBackend {
     /// Установить `Start` (`4` - отключить).
     fn set_service_start(&mut self, name: &str, start: u32) -> Result<(), SetValueError>;
 
+    /// Удалить `Start` службы (откат, когда значения не было).
+    fn remove_service_start(&mut self, name: &str) -> Result<(), SetValueError>;
+
     /// Завершить процесс по базовому имени (белый список).
     fn kill_process(&mut self, image: &str) -> Result<(), SetValueError>;
 
@@ -288,6 +295,9 @@ pub struct ApplyError {
     pub action: String,
     /// Причина.
     pub reason: String,
+    /// Записи журнала, снятые до сбоя (для честного частичного
+    /// отката: то, что уже изменено, возвращается).
+    pub journal: Vec<VendorJournalEntry>,
 }
 
 impl Display for ApplyError {
@@ -297,6 +307,147 @@ impl Display for ApplyError {
 }
 
 impl Error for ApplyError {}
+
+/// Путь реестра службы в журнале: `HKLM\SYSTEM\CurrentControlSet\
+/// Services\<имя>`.
+#[must_use]
+pub fn service_registry_path(name: &str) -> String {
+    format!(r"HKLM\SYSTEM\CurrentControlSet\Services\{name}")
+}
+
+/// Применяет план через бэкенд и возвращает журнал снятых старых
+/// значений для EXACT-отката (§9): службы - `Start=4`, процессы -
+/// `taskkill`, `Run`-значения - удаление с записью прежней строки.
+///
+/// Сбой на середине не молчит: ошибка несёт имя действия и журнал
+/// уже сделанных шагов, так что вызывающий может откатить ровно
+/// измененное, не угадывая.
+pub fn apply_plan(
+    backend: &mut dyn VendorBackend,
+    plan: &VendorPlan,
+) -> Result<VendorJournal, ApplyError> {
+    let mut journal = VendorJournal {
+        entries: Vec::new(),
+    };
+    for action in &plan.actions {
+        match action {
+            VendorAction::DisableService { name } => {
+                let previous = backend
+                    .get_service_start(name)
+                    .map_err(|error| ApplyError {
+                        action: format!("disable {name}"),
+                        reason: error.reason,
+                        journal: journal.entries.clone(),
+                    })?;
+                backend
+                    .set_service_start(name, SERVICE_START_DISABLED)
+                    .map_err(|error| ApplyError {
+                        action: format!("disable {name}"),
+                        reason: error.reason,
+                        journal: journal.entries.clone(),
+                    })?;
+                journal.entries.push(VendorJournalEntry {
+                    kind: "service".into(),
+                    key: service_registry_path(name),
+                    name: name.clone(),
+                    previous: previous
+                        .map(RollbackValue::Dword)
+                        .or(Some(RollbackValue::Absent)),
+                });
+            }
+            VendorAction::KillProcess { image } => {
+                // Без журнала: запущенный процесс не возвращается.
+                backend.kill_process(image).map_err(|error| ApplyError {
+                    action: format!("kill {image}"),
+                    reason: error.reason,
+                    journal: journal.entries.clone(),
+                })?;
+            }
+            VendorAction::RemoveRunValue { key, name, .. } => {
+                // Снимок - из бэкенда, а не из плана: план мог
+                // устареть, откат обязан вернуть EXACT-текущее.
+                let previous = backend
+                    .get_run_value(key, name)
+                    .map_err(|error| ApplyError {
+                        action: format!("remove {key}\\{name}"),
+                        reason: error.reason,
+                        journal: journal.entries.clone(),
+                    })?;
+                backend
+                    .remove_run_value(key, name)
+                    .map_err(|error| ApplyError {
+                        action: format!("remove {key}\\{name}"),
+                        reason: error.reason,
+                        journal: journal.entries.clone(),
+                    })?;
+                journal.entries.push(VendorJournalEntry {
+                    kind: "run".into(),
+                    key: key.clone(),
+                    name: name.clone(),
+                    previous: previous
+                        .map(RollbackValue::Text)
+                        .or(Some(RollbackValue::Absent)),
+                });
+            }
+        }
+    }
+    Ok(journal)
+}
+
+/// Фаза 1 (§9.4): снимок прежних значений плана в журнал ДО любой
+/// записи: службы и `Run` читаются, процессы - без записи. Сбой
+/// чтения - журнал не собран, применять нечего.
+///
+/// Запись журнала на диск хранит вызывающий (см. `cmd/guard.rs`):
+/// журнал ДО применения - обязательное условие отката (спека §9.4).
+pub fn journal_for(
+    backend: &mut dyn VendorBackend,
+    plan: &VendorPlan,
+) -> Result<VendorJournal, ApplyError> {
+    let mut journal = VendorJournal {
+        entries: Vec::new(),
+    };
+    for action in &plan.actions {
+        match action {
+            VendorAction::DisableService { name } => {
+                let previous = backend
+                    .get_service_start(name)
+                    .map_err(|error| ApplyError {
+                        action: format!("snapshot {name}"),
+                        reason: error.reason,
+                        journal: journal.entries.clone(),
+                    })?;
+                journal.entries.push(VendorJournalEntry {
+                    kind: "service".into(),
+                    key: service_registry_path(name),
+                    name: name.clone(),
+                    previous: previous
+                        .map(RollbackValue::Dword)
+                        .or(Some(RollbackValue::Absent)),
+                });
+            }
+            VendorAction::KillProcess { .. } => {}
+            VendorAction::RemoveRunValue { key, name, .. } => {
+                let previous = backend
+                    .get_run_value(key, name)
+                    .map_err(|error| ApplyError {
+                        action: format!("snapshot {key}\\{name}"),
+                        reason: error.reason,
+                        journal: journal.entries.clone(),
+                    })?;
+                journal.entries.push(VendorJournalEntry {
+                    kind: "run".into(),
+                    key: key.clone(),
+                    name: name.clone(),
+                    previous: previous
+                        .map(RollbackValue::Text)
+                        .or(Some(RollbackValue::Absent)),
+                });
+            }
+        }
+    }
+    Ok(journal)
+}
 
 /// Тестовый бэкенд - `BTreeMap`-структуры без хоста.
 #[derive(Debug, Default)]
@@ -358,6 +509,11 @@ impl VendorBackend for MemoryBackend {
         Ok(())
     }
 
+    fn remove_service_start(&mut self, name: &str) -> Result<(), SetValueError> {
+        self.services.remove(name);
+        Ok(())
+    }
+
     fn kill_process(&mut self, image: &str) -> Result<(), SetValueError> {
         self.killed.insert(image.into(), false);
         Ok(())
@@ -399,6 +555,7 @@ pub fn rollback(
                     .map_err(|e| ApplyError {
                         action: format!("rollback {}", entry.name),
                         reason: e.reason,
+                        journal: Vec::new(),
                     })?;
             }
             RollbackValue::Text(text) => {
@@ -407,15 +564,26 @@ pub fn rollback(
                     .map_err(|e| ApplyError {
                         action: format!("rollback {}\\{}", entry.key, entry.name),
                         reason: e.reason,
+                        journal: Vec::new(),
                     })?;
             }
             RollbackValue::Absent => {
-                backend
-                    .remove_run_value(&entry.key, &entry.name)
-                    .map_err(|e| ApplyError {
+                // `Absent` - значение было удалено: служба
+                // возвращает `Start`, `Run` - удаляется.
+                let result = if entry.kind == "service" {
+                    backend.remove_service_start(&entry.name)
+                } else {
+                    backend.remove_run_value(&entry.key, &entry.name)
+                };
+                result.map_err(|e| {
+                    ApplyError {
                         action: format!("rollback {}\\{}", entry.key, entry.name),
                         reason: e.reason,
-                    })?;
+                        // Откат не ведёт собственного журнала:
+                        // источник - журнал применения.
+                        journal: Vec::new(),
+                    }
+                })?;
             }
         }
     }
@@ -539,6 +707,153 @@ mod tests {
             backend.peek_run_value(HKCU_RUN, "LGHUB").as_deref(),
             Some("C:\\Logi\\lghub.exe")
         );
-        assert_eq!(backend.peek_run_value(HKCU_STARTUP_RUN, "Staled"), None);
+        assert!(backend.peek_run_value(HKCU_STARTUP_RUN, "Staled").is_none());
+    }
+
+    /// `apply_plan`: службы получают `Start=4`, `Run`-значения
+    /// удаляются; журнал фиксирует EXACT-прежние значения.
+    #[test]
+    fn apply_plan_disables_services_and_records_previous() {
+        let mut services = BTreeMap::new();
+        services.insert("LGHUBUpdaterService".to_string(), 2u32);
+        services.insert("LogiRegistryService".to_string(), 4u32); // уже отключена
+        let mut run_values = BTreeMap::new();
+        run_values.insert("LGHUB".to_string(), "C:\\Logi\\lghub.exe".to_string());
+        let plan = VendorPlan::build(&services, &["lghub.exe".to_string()], &run_values, HKCU_RUN)
+            .expect("план");
+
+        let mut backend = MemoryBackend::empty();
+        for (name, start) in &services {
+            backend.observe_service(name, *start);
+        }
+        for (name, data) in &run_values {
+            backend.run_value(HKCU_RUN, name, data);
+        }
+
+        let journal = apply_plan(&mut backend, &plan).expect("применение");
+        assert_eq!(backend.peek_service("LGHUBUpdaterService"), Some(4));
+        assert!(
+            backend.peek_run_value(HKCU_RUN, "LGHUB").is_none(),
+            "Run удалён"
+        );
+
+        // Журнал: только изменённые; прежние EXACT.
+        let service_entry = journal
+            .entries
+            .iter()
+            .find(|entry| entry.name == "LGHUBUpdaterService")
+            .expect("запись службы");
+        assert_eq!(service_entry.previous, Some(RollbackValue::Dword(2)));
+        assert_eq!(service_entry.kind, "service");
+        assert_eq!(
+            service_entry.key,
+            service_registry_path("LGHUBUpdaterService")
+        );
+        let run_entry = journal.entries.iter().find(|entry| entry.name == "LGHUB");
+        assert!(run_entry.is_some(), "Run-запись на месте");
+        // `LogiRegistryService` уже была `4` - в плане/журнале её нет.
+        assert!(
+            !journal
+                .entries
+                .iter()
+                .any(|entry| entry.name == "LogiRegistryService"),
+            "уже отключённая служба не попадает в журнал"
+        );
+    }
+
+    /// `apply_plan` + `rollback`: EXACT-возврат к исходным
+    /// значениям через журнал применения.
+    #[test]
+    fn apply_then_rollback_restores_exact_values() {
+        let mut services = BTreeMap::new();
+        services.insert("OptionsPlusUpdaterService".to_string(), 3u32);
+        let mut run_values = BTreeMap::new();
+        run_values.insert("logioptions".to_string(), "C:\\Logi\\lp.exe".to_string());
+        let plan = VendorPlan::build(&services, &[], &run_values, HKCU_RUN).expect("план");
+
+        let mut backend = MemoryBackend::empty();
+        backend.observe_service("OptionsPlusUpdaterService", 3);
+        backend.run_value(HKCU_RUN, "logioptions", "C:\\Logi\\lp.exe");
+
+        let journal = apply_plan(&mut backend, &plan).expect("применение");
+        assert_eq!(backend.peek_service("OptionsPlusUpdaterService"), Some(4));
+        assert!(backend.peek_run_value(HKCU_RUN, "logioptions").is_none());
+
+        rollback(&journal, &mut backend).expect("откат");
+        assert_eq!(
+            backend.peek_service("OptionsPlusUpdaterService"),
+            Some(3),
+            "EXACT-возврат `Start`"
+        );
+        assert_eq!(
+            backend.peek_run_value(HKCU_RUN, "logioptions").as_deref(),
+            Some("C:\\Logi\\lp.exe"),
+            "EXACT-возврат `Run`"
+        );
+    }
+
+    /// Сбой бэкенда на середине плана: ошибка несёт имя действия
+    /// и журнал уже сделанных шагов (частичный откат возможен).
+    #[test]
+    fn apply_failure_reports_action_and_partial_journal() {
+        struct FailingKill;
+        impl VendorBackend for FailingKill {
+            fn get_service_start(&mut self, _name: &str) -> Result<Option<u32>, SetValueError> {
+                Ok(Some(2))
+            }
+            fn set_service_start(&mut self, _name: &str, _start: u32) -> Result<(), SetValueError> {
+                Ok(())
+            }
+            fn remove_service_start(&mut self, _name: &str) -> Result<(), SetValueError> {
+                Ok(())
+            }
+            fn kill_process(&mut self, image: &str) -> Result<(), SetValueError> {
+                Err(SetValueError {
+                    key: image.into(),
+                    name: "taskkill".into(),
+                    reason: "отказ теста".into(),
+                })
+            }
+            fn get_run_value(
+                &mut self,
+                _key: &str,
+                _name: &str,
+            ) -> Result<Option<String>, SetValueError> {
+                Ok(None)
+            }
+            fn remove_run_value(&mut self, _key: &str, _name: &str) -> Result<(), SetValueError> {
+                Ok(())
+            }
+            fn set_run_value(
+                &mut self,
+                _key: &str,
+                _name: &str,
+                _value: &str,
+            ) -> Result<(), SetValueError> {
+                Ok(())
+            }
+        }
+        let mut services = BTreeMap::new();
+        services.insert("LGHUBUpdaterService".to_string(), 2u32);
+        let plan = VendorPlan::build(
+            &services,
+            &["lghub.exe".to_string()],
+            &BTreeMap::new(),
+            HKCU_RUN,
+        )
+        .expect("план");
+        let error = apply_plan(&mut FailingKill, &plan).expect_err("сбой");
+        assert!(
+            error.action.contains("lghub.exe"),
+            "имя действия в ошибке: {}",
+            error.action
+        );
+        assert_eq!(
+            error.journal.len(),
+            1,
+            "журнал содержит шаг до сбоя: {}",
+            error.journal.len()
+        );
+        assert_eq!(error.journal[0].name, "LGHUBUpdaterService");
     }
 }
