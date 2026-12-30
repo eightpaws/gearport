@@ -520,6 +520,7 @@ app_profile_action_replaces_wheel_hold = "Вибір дії замінює го�
 dpi_gestures_unavailable = "Пристрій не повідомив про підтримку жестів кнопкою DPI."
 action_key_summary = "%{action} · %{key}"
 search_actions = "Пошук дій…"
+quick_actions = "Quick actions"
 workflow_key_summary = "Сценарій · %{key}"
 type_text_heading = "Введення тексту"
 run_applescript_heading = "Виконання AppleScript"

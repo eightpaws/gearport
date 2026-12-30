@@ -520,6 +520,7 @@ app_profile_action_replaces_wheel_hold = "Å velge en handling erstatter sidelen
 dpi_gestures_unavailable = "Denne enheten har ikke rapportert støtte for bevegelser med DPI-knappen."
 action_key_summary = "%{action} · %{key}"
 search_actions = "Søk etter handlinger…"
+quick_actions = "Quick actions"
 workflow_key_summary = "Arbeidsflyt · %{key}"
 type_text_heading = "Skriv tekst"
 run_applescript_heading = "Kjør AppleScript"

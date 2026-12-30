@@ -520,6 +520,7 @@ app_profile_action_replaces_wheel_hold = "选择一个操作将替换 %{app} 中
 dpi_gestures_unavailable = "尚未检测到此设备支持 DPI 按钮手势。"
 action_key_summary = "%{action}·%{key}"
 search_actions = "搜索操作…"
+quick_actions = "Quick actions"
 workflow_key_summary = "工作流·%{key}"
 type_text_heading = "输入文本"
 run_applescript_heading = "运行 AppleScript"

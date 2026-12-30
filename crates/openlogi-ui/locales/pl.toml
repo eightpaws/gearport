@@ -520,6 +520,7 @@ app_profile_action_replaces_wheel_hold = "Wybranie akcji zastępuje przewijanie 
 dpi_gestures_unavailable = "To urządzenie nie zgłosiło obsługi gestów przyciskiem DPI."
 action_key_summary = "%{action} · %{key}"
 search_actions = "Szukaj działań…"
+quick_actions = "Quick actions"
 workflow_key_summary = "Sekwencja · %{key}"
 type_text_heading = "Wpisywanie tekstu"
 run_applescript_heading = "Uruchamianie AppleScript"

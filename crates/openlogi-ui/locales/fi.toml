@@ -520,6 +520,7 @@ app_profile_action_replaces_wheel_hold = "Toiminnon valitseminen korvaa sivuttai
 dpi_gestures_unavailable = "Tämä laite ei ole ilmoittanut tukevansa DPI-painikkeen eleitä."
 action_key_summary = "%{action} · %{key}"
 search_actions = "Hae toimintoja…"
+quick_actions = "Quick actions"
 workflow_key_summary = "Työnkulku · %{key}"
 type_text_heading = "Kirjoita tekstiä"
 run_applescript_heading = "Suorita AppleScript"

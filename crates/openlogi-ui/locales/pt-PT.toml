@@ -520,6 +520,7 @@ app_profile_action_replaces_wheel_hold = "Escolher uma ação substitui a desloc
 dpi_gestures_unavailable = "Este dispositivo não indicou suporte para gestos com o botão DPI."
 action_key_summary = "%{action} · %{key}"
 search_actions = "Procurar ações…"
+quick_actions = "Quick actions"
 workflow_key_summary = "Fluxo de trabalho · %{key}"
 type_text_heading = "Escrever texto"
 run_applescript_heading = "Executar AppleScript"

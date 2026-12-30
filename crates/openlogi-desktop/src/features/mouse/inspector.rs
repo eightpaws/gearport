@@ -20,6 +20,7 @@ use openlogi_core::binding::{
 
 use super::editor_mode::Selection;
 use super::force_sensing::{PressForce, force_sensing_row};
+use super::presets::quick_actions;
 use super::thumbwheel::{ThumbwheelDirection, ThumbwheelPreset, custom_pair_label};
 use super::view::MouseModelView;
 use crate::features::binding_editor::{
@@ -240,6 +241,7 @@ fn button_inspector(
             pal,
         ))
         .child(current_action_card(&action, picker, pal))
+        .child(quick_actions_strip(button, &action, data, &on_pick, pal))
         .children(wheel_hold_section(
             button,
             data,
@@ -938,6 +940,59 @@ fn current_action_card(
         picker,
         pal,
     )
+}
+
+/// G HUB style one-click strip: the quick actions for the selected button,
+/// each a compact row that commits through the same `on_pick` the full
+/// picker uses, so the binding lands where the picker's row would.
+fn quick_actions_strip(
+    button: ButtonId,
+    current: &Action,
+    data: &BindingInspectorData<'_>,
+    on_pick: &PickFn,
+    pal: Palette,
+) -> gpui::Div {
+    let actions = quick_actions(button, data.dpi_actions);
+    v_flex()
+        .gap_1()
+        .child(editor_section(tr!("actions.quick_actions"), pal))
+        .debug_selector(|| "inspector-quick-actions".into())
+        .children(actions.into_iter().enumerate().map(|(index, action)| {
+            let selected = *current == action;
+            let label = localized_action_label(&action);
+            let accessible_label = label.clone();
+            let icon_path = action_icon_path(&action);
+            let selector = format!("inspector-quick-{action:?}");
+            let on_pick = on_pick.clone();
+            MenuRow::new(("inspector-quick", index))
+                .debug_selector(move || selector.clone())
+                .selected(selected)
+                .role(Role::MenuItem)
+                .aria_label(accessible_label)
+                .child(
+                    h_flex()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            svg()
+                                .path(icon_path)
+                                .size_4()
+                                .flex_none()
+                                .text_color(pal.text_muted),
+                        )
+                        .child(div().min_w_0().truncate().text_body().child(label)),
+                )
+                .when(selected, |row| {
+                    row.child(
+                        div()
+                            .debug_selector(|| format!("inspector-quick-{action:?}-check"))
+                            .flex_none()
+                            .size_3()
+                            .child(Icon::new(IconName::Check).size_3().text_color(rgb(ACCENT_BLUE))),
+                    )
+                })
+                .on_click(move |_, window, cx| (on_pick)(action.clone(), window, cx))
+        }))
 }
 
 fn gesture_summary_card(picker: ActionPickerContext<'_>, pal: Palette) -> impl IntoElement {
