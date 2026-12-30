@@ -16,9 +16,9 @@ use gpui_kit::component::ActiveTheme as _;
 use gearport_core::update_feed::UpdateChannel;
 
 /// The Updates page: a hero card with the running build, its update status, and
-/// the contextual check / install / restart action; the opt-in auto-check and
-/// auto-install switches and the update channel; installation ownership and
-/// where updates come from.
+/// the contextual check / install / restart action; the opt-in auto-check
+/// switch and the update channel; installation ownership and where updates come
+/// from. Updates are offered only — nothing installs without an explicit click.
 pub(super) fn updates_page(updater: Entity<Updater>) -> SettingPage {
     let hero = SettingGroup::new().item(SettingItem::render(move |_, _, cx| {
         update_hero(&updater, cx)
@@ -36,19 +36,6 @@ pub(super) fn updates_page(updater: Entity<Updater>) -> SettingPage {
                 ),
             )
             .description(tr!("app.update_check_frequency_description")),
-        )
-        .item(
-            SettingItem::new(
-                tr!("updates.automatically_download_and_install"),
-                SettingField::switch(
-                    |cx| {
-                        AppState::try_read(cx)
-                            .is_some_and(|s| s.app_settings().auto_install_updates)
-                    },
-                    crate::platform::updater::set_auto_install_updates,
-                ),
-            )
-            .description(tr!("updates.automatic_update_description")),
         )
         .item(
             SettingItem::new(
