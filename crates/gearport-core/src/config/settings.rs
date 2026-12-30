@@ -1240,6 +1240,7 @@ mod tests {
     }
 
     #[test]
+    #[expect(clippy::items_after_statements, reason = "test-local TOML holder structs")]
     fn legacy_openlogi_enum_values_deserialize_as_gearport() {
         // 0.9.x configs persisted the pre-rename names; they must still load.
         // TOML is never a bare string, so parse each enum through its config

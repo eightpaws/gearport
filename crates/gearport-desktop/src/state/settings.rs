@@ -81,19 +81,6 @@ impl AppState {
         self.persist_config("update-channel setting");
         StateEvent::SettingsChanged.into()
     }
-    /// Toggle opt-in automatic install and persist it. The launch-time updater
-    /// observer reads this live, so a newer version found after this is enabled
-    /// downloads and stages on its own; no immediate side effect here. An
-    /// already-set value writes nothing and is still reported.
-    pub fn commit_auto_install_updates(&mut self, enabled: bool) -> StateEvents {
-        if self.config.app_settings.auto_install_updates == enabled {
-            return StateEvent::SettingsChanged.into();
-        }
-        self.config
-            .edit(|config| config.app_settings.auto_install_updates = enabled);
-        self.persist_config("auto-install setting");
-        StateEvent::SettingsChanged.into()
-    }
     /// Persist the light/dark appearance preference. The caller re-applies the
     /// live theme via [`crate::ui::theme::apply_from_settings`]; this only
     /// writes the choice. An already-set value writes nothing and is still

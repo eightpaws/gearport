@@ -81,7 +81,6 @@ pub enum SmartShiftWriteStatus {
 use agent::AgentSession;
 use bindings::BindingState;
 use device_store::DeviceStore;
-pub(crate) use devices::camera_model_info;
 pub(crate) use disable_keys::{DisableKeysError, DisableKeysPersistenceStatus};
 use light::LightSession;
 use pointer::PointerState;
@@ -711,6 +710,7 @@ impl AppState {
 
     /// Replace the cached host audio inventory. Announces
     /// [`StateEvent::CameraChanged`] only when the list actually moved.
+    #[cfg(test)]
     pub(crate) fn set_camera_audio(&mut self, audio: CameraAudio) -> StateEvents {
         if self.camera_audio == audio {
             return StateEvents::none();

@@ -188,7 +188,7 @@ fn the_read_runs_off_render_and_seeds_the_rows_from_the_published_state(cx: &mut
     assert!(uvc.calls().is_empty(), "render must not touch the camera");
     assert!(shown(&view, cx).is_empty());
 
-    view.update(cx, |panel, cx| panel.check(cx));
+    view.update(cx, super::CameraControlsPanel::check);
     cx.run_until_parked();
     assert_eq!(uvc.calls(), [format!("read {UID}")]);
     assert_eq!(

@@ -20,6 +20,7 @@ impl CameraAudio {
     /// Enumerate the host's microphones and headsets. Intended to run on the
     /// background executor alongside the camera scan, never in a render path.
     #[must_use]
+    #[expect(dead_code, reason = "background audio scan disabled in 0.1.2")]
     pub(crate) fn scan() -> Self {
         Self {
             microphones: gearport_camera::list_microphones(),

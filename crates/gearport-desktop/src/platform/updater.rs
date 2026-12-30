@@ -35,12 +35,11 @@
 //! it. A channel picked in Settings → Updates applies after a restart.
 //!
 //! [`AppSettings::auto_install_updates`] is a legacy field with no effect:
-//! [`set_auto_install_updates`] keeps its name for existing callers but is a
-//! no-op, and Sparkle's `automaticallyDownloadsUpdates` is forced off.
+//! is never persisted, and Sparkle's `automaticallyDownloadsUpdates` is forced off.
 
 use gpui::{App, AppContext as _, Context, Entity, Global};
 use gpui_updater::{
-    EngineConfig, GitHubSource, UpdateStatus, Updater, Verification, Version,
+    EngineConfig, GitHubSource, Updater, Verification, Version,
 };
 use gpui_updater_sparkle::{SparkleDriver, SparkleOptions, StagedUpdatePolicy};
 use gearport_core::config::AppSettings;
@@ -274,12 +273,6 @@ fn start_background_check(updater: &Entity<Updater>, cx: &mut App) {
     }
 }
 
-/// The legacy Settings → Updates automatic-install switch. Updates are
-/// offer-only now: the flag is ignored, nothing is committed, and nothing is
-/// mirrored into Sparkle. Kept — with its signature — so existing callers
-/// compile until their toggles go away.
-pub(crate) fn set_auto_install_updates(_enabled: bool, _cx: &mut App) {}
-
 /// Run `f` on the Sparkle driver when Sparkle runs `updater`; `None` when the
 /// engine does.
 fn with_sparkle<R>(
@@ -298,6 +291,7 @@ mod tests {
     use gearport_core::config::Config;
 
     use super::*;
+    use gpui_updater::UpdateStatus;
     use crate::services::assets::AssetResolver;
     use crate::state::Sources;
 
@@ -383,20 +377,6 @@ mod tests {
             assert!(with_sparkle(&updater, cx, |_| ()).is_none());
             assert_eq!(updater.read(cx).status(), &UpdateStatus::Idle);
 
-            // The legacy toggle is inert: neither value is committed, and
-            // neither one arms a download or a restart.
-            let configured = settings.auto_install_updates;
-            for enabled in [!configured, configured] {
-                set_auto_install_updates(enabled, cx);
-                assert_eq!(
-                    AppState::try_read(cx)
-                        .unwrap()
-                        .app_settings()
-                        .auto_install_updates,
-                    configured
-                );
-                assert_eq!(updater.read(cx).status(), &UpdateStatus::Idle);
-            }
         });
     }
 
