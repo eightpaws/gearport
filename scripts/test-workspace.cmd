@@ -22,6 +22,9 @@ rem  Exit codes: 0 = workspace run passed, OR it failed but EVERY failed
 rem  target named in the full-run log maps to one of the three retries
 rem  above AND all three retries passed; 1 = a retry failed, or the log
 rem  names a failed target no retry covers; 2 = usage/wrapper error.
+rem  When the retry path passes, the console and the log get an explicit
+rem  header "FULL RUN HAD FLAKY TARGETS; retried and passed" so CI output
+rem  shows the main run failed, but only the known flaky targets did.
 rem
 rem  Each cargo step runs in its own `cmd /c` child process: calling the
 rem  wrapper with `call` more than three times in one cmd session overflows
@@ -123,8 +126,15 @@ powershell -NoProfile -Command ^
  "Write-Host 'UNCOVERED FAILED TARGET(S) IN FULL-RUN LOG:';" ^
  "$bad | ForEach-Object { Write-Host ('  ' + $_) }; exit 1"
 if errorlevel 1 goto :fail_uncovered
-echo TEST-WORKSPACE OK: all failed targets are covered by retries that passed.
-echo NOTE: the retry path exits 0; inspect %LOG% for the first failure.
+echo.
+echo ============================================================
+echo  FULL RUN HAD FLAKY TARGETS; retried and passed
+echo ============================================================
+>> "%LOG%" echo.
+>> "%LOG%" echo ===== full run exit %RC%: FULL RUN HAD FLAKY TARGETS; retried and passed =====
+echo NOTE: the full run FAILED (exit %RC%), but every failed target is a
+echo known flaky one; this header is the authoritative result.
+echo Inspect %LOG% for the first failure.
 exit /b 0
 
 :fail_uncovered
