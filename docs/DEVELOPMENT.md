@@ -717,7 +717,7 @@ R2. First the manifest:
 ```sh
 cargo run -p xtask -- release latest-json \
   --dist dist \
-  --tag v0.1.0 \
+  --tag v0.1.1 \
   --base-url https://updates.gearport.org \
   --stage .release/stage
 ```
@@ -728,8 +728,8 @@ private key is read only from the environment:
 ```sh
 GEARPORT_SPARKLE_PRIVATE_ED_KEY=… cargo run -p xtask -- release appcast \
   --dist dist \
-  --tag v0.1.0 \
-  --build-version 0.1.0 \
+  --tag v0.1.1 \
+  --build-version 0.1.1 \
   --base-url https://updates.gearport.org \
   --public-key "$GEARPORT_SPARKLE_PUBLIC_ED_KEY" \
   --release-notes .release/RELEASE_NOTES.md \
@@ -746,7 +746,7 @@ this release's record in it:
 
 ```sh
 cargo run -p xtask -- release channels \
-  --tag v0.1.0 \
+  --tag v0.1.1 \
   --mirror .release/bucket \
   --output-dir .release/channels \
   --base-url https://updates.gearport.org
@@ -760,8 +760,8 @@ makes the deltas right after it staples the DMG, because Sparkle's
 
 ```sh
 GH_TOKEN=… cargo run -p xtask -- release sparkle-deltas \
-  --dmg dist/Gearport-v0.1.0-macos-arm64.dmg \
-  --tag v0.1.0
+  --dmg dist/Gearport-v0.1.1-macos-arm64.dmg \
+  --tag v0.1.1
 ```
 
 It downloads each earlier DMG from the GitHub Release, applies the new delta
@@ -906,7 +906,7 @@ Upstream Gearport tags are created by release-plz alone (and the
 prerelease workflow for betas); nothing else may push a tag. The Gearport
 fork does not run release-plz, so the 0.1.x line is released by explicit
 commands: `scripts/publish-release.cmd` builds, makes the MSI, and creates
-the tag `v0.1.0` locally, pushing nothing by default. Publication happens
+the tag `v0.1.1` locally, pushing nothing by default. Publication happens
 only with an explicit `--push`, and `GEARPORT_NO_PUSH=1` vetoes the push
 even with `--push`. The old remote tag `v0.1.0` (upstream commit
 `4df7e37e`) is never touched or rewritten.
