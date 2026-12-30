@@ -602,7 +602,8 @@ impl Agent for AgentServer {
     }
 
     async fn run_migrate(self, _: Context, request: MigrateRequest) -> MigrateResponse {
-        match tokio::task::spawn_blocking(move || openlogi_agent_core::migrate::execute(request))
+        let is_commit = matches!(request, MigrateRequest::Commit { .. });
+        let response = match tokio::task::spawn_blocking(move || openlogi_agent_core::migrate::execute(request))
             .await
         {
             Ok(response) => response,
@@ -612,7 +613,18 @@ impl Agent for AgentServer {
                 json: String::new(),
                 error: Some(format!("migration task failed: {error}")),
             },
+        };
+        // A committed sandbox replaces the files `config.toml` lives in;
+        // without a GUI-given save to match against, re-read it now.
+        if is_commit && response.ok && let Err(e) = self.reload(None).await {
+            return MigrateResponse {
+                ok: false,
+                exit_code: 2,
+                json: response.json,
+                error: Some(format!("commit applied, but the config reload failed: {}", e.message)),
+            };
         }
+        response
     }
 
     async fn run_g710(self, _: Context, request: G710Request) -> G710Response {

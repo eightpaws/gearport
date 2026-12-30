@@ -7,7 +7,7 @@
 //! sandbox folder (the sandbox module refuses real config directories before
 //! any write).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use openlogi_ipc::{MigrateRequest, MigrateResponse, MigrateSource};
 
@@ -192,6 +192,118 @@ fn status_step(sandbox: &str) -> MigrateResponse {
     }
 }
 
+/// Commit a verified sandbox into the working config directory: the
+/// applied files replace their targets under [`openlogi_core::paths`],
+/// old files are backed up first, and the write is atomic (`.tmp` +
+/// rename). The agent reloads the config after a successful commit
+/// (see `AgentServer::run_migrate`).
+#[must_use]
+pub fn commit(dir: &str) -> MigrateResponse {
+    match openlogi_core::paths::config_dir() {
+        Ok(target) => commit_into(&PathBuf::from(dir), &target),
+        Err(e) => fail(2, format!("resolve the working config directory: {e}")),
+    }
+}
+
+/// Body of [`commit`] with the target directory passed in - the seam the
+/// unit tests need, since they never write to the real config directory.
+fn commit_into(sandbox: &Path, target: &Path) -> MigrateResponse {
+    // The sandbox must have been applied and verified before it is
+    // committed; refuse anything else, before any write.
+    match gearport_migrate::sandbox::verify_sandbox(sandbox) {
+        Ok(report) if report.ok => {}
+        Ok(report) => {
+            return match serde_json::to_string_pretty(&report) {
+                Ok(json) => MigrateResponse {
+                    ok: false,
+                    exit_code: 6,
+                    json,
+                    error: Some("sandbox verification failed".to_string()),
+                },
+                Err(e) => fail(2, e.to_string()),
+            };
+        }
+        Err(e) => return fail(i32::from(e.exit_code()), e.to_string()),
+    }
+
+    // The rollback manifest is the entry list: target paths and the
+    // per-item sha256 recorded by the verified apply.
+    let manifest = match gearport_migrate::rollback_manifest::read_manifest(sandbox) {
+        Ok(manifest) => manifest,
+        Err(e) => return fail(i32::from(e.exit_code()), e.to_string()),
+    };
+    if manifest.status == gearport_migrate::rollback_manifest::STATUS_ROLLED_BACK {
+        return fail(2, "the sandbox was rolled back; there is nothing to commit");
+    }
+
+    let stamp = gearport_migrate::timestamp::utc_now().replace([':', '.'], "-");
+    let backups = target
+        .join(gearport_migrate::sandbox::SANDBOX_SUBDIR)
+        .join("backups")
+        .join(&stamp);
+
+    let mut copied: Vec<String> = vec![];
+    let mut failed: Vec<(String, String)> = vec![];
+    for entry in &manifest.entries {
+        if entry.status == "failed" {
+            continue;
+        }
+        let src = sandbox.join(&entry.target);
+        if !src.is_file() {
+            failed.push((entry.id.clone(), "file missing in the sandbox".to_string()));
+            continue;
+        }
+        let dst = target.join(&entry.target);
+        // Back up the old file before replacing it; a missing old file is
+        // not a backup target.
+        if dst.is_file() {
+            let backup = backups.join(&entry.target);
+            if let Err(e) = std::fs::create_dir_all(backup.parent().unwrap_or(target))
+                .and_then(|()| std::fs::copy(&dst, &backup).map(|_| ()))
+            {
+                failed.push((entry.id.clone(), format!("backup failed: {e}")));
+                continue;
+            }
+        }
+        // Atomic replacement: a sibling `.tmp`, then a rename, so a crash
+        // mid-copy never leaves a half-written config file.
+        let tmp = dst.with_extension(format!("{}.tmp", stamp));
+        let result = std::fs::create_dir_all(dst.parent().unwrap_or(target))
+            .and_then(|()| std::fs::copy(&src, &tmp).map(|_| ()))
+            .and_then(|()| std::fs::rename(&tmp, dst));
+        match result {
+            Ok(()) => copied.push(entry.id.clone()),
+            Err(e) => {
+                let _ = std::fs::remove_file(&tmp);
+                failed.push((entry.id.clone(), format!("write failed: {e}")));
+            }
+        }
+    }
+
+    if !failed.is_empty() {
+        return fail(
+            5,
+            failed
+                .iter()
+                .map(|(id, reason)| format!("{id}: {reason}"))
+                .collect::<Vec<_>>()
+                .join("; "),
+        );
+    }
+    let report = serde_json::json!({
+        "kind": "gearport-migrate-commit-report",
+        "ok": true,
+        "sandbox": sandbox.display().to_string(),
+        "target": target.display().to_string(),
+        "backups": if copied.is_empty() { None } else { Some(backups.display().to_string()) },
+        "copied": copied,
+    });
+    match serde_json::to_string_pretty(&report) {
+        Ok(json) => response(true, 0, json, None),
+        Err(e) => fail(2, e.to_string()),
+    }
+}
+
 /// Execute one import-wizard request. Blocking filesystem work; callers off
 /// the async runtime should run it on a blocking thread.
 #[must_use]
@@ -206,6 +318,7 @@ pub fn execute(request: MigrateRequest) -> MigrateResponse {
             force,
         } => apply_step(source, &sandbox, force),
         MigrateRequest::Verify { sandbox } => verify_step(&sandbox),
+        MigrateRequest::Commit { dir } => commit(&dir),
         MigrateRequest::Rollback { sandbox } => rollback_step(&sandbox),
         MigrateRequest::Status { sandbox } => status_step(&sandbox),
     }
@@ -272,5 +385,66 @@ mod tests {
         let value: serde_json::Value =
             serde_json::from_str(&reply.json).expect("detect json parses");
         assert_eq!(value["kind"], "gearport-migration-detection");
+    }
+
+    /// A demo-plan sandbox is applied, then committed into the target
+    /// directory: the applied files land in the target, the old files are
+    /// backed up.
+    #[test]
+    fn commit_applies_a_verified_sandbox_into_the_target() {
+        let sandbox = tempfile::tempdir().expect("sandbox");
+        let target = tempfile::tempdir().expect("target");
+        // An old file at one target path, to prove the backup works.
+        let old = target.path().join("settings").join("autostart.json");
+        std::fs::create_dir_all(old.parent().unwrap()).expect("old dir");
+        std::fs::write(&old, b"old").expect("old file");
+
+        let plan_file = std::env::temp_dir().join(format!(
+            "gearport-ui-commit-plan-{}.json",
+            std::process::id()
+        ));
+        std::fs::write(&plan_file, gearport_migrate::sandbox::demo_plan().to_string())
+            .expect("plan file");
+        let options = gearport_migrate::sandbox::ApplyOptions {
+            force: true,
+            max_age_hours: 24.0,
+        };
+        gearport_migrate::sandbox::apply_sandbox(&plan_file, sandbox.path(), &options)
+            .expect("sandbox apply");
+        let _ = std::fs::remove_file(&plan_file);
+
+        let reply = commit_into(sandbox.path(), target.path());
+        assert!(reply.ok, "{reply:?}");
+        for entry in ["profiles/main/profile.json", "profiles/main/dpi.json"] {
+            assert!(
+                target.path().join(entry).is_file(),
+                "{} not committed",
+                entry
+            );
+        }
+        // The old file was backed up before the commit replaced it.
+        let backups = target.path().join(".gearport").join("backups");
+        let mut found = false;
+        if let Ok(entries) = std::fs::read_dir(backups) {
+            for entry in entries.flatten() {
+                found |= entry
+                    .path()
+                    .join("settings/autostart.json")
+                    .is_file();
+            }
+        }
+        assert!(found, "old file was not backed up");
+    }
+
+    /// Committing a sandbox without a verified apply is refused before
+    /// anything is written.
+    #[test]
+    fn commit_refuses_a_sandbox_that_was_never_applied() {
+        let sandbox = tempfile::tempdir().expect("sandbox");
+        let target = tempfile::tempdir().expect("target");
+        let reply = commit_into(sandbox.path(), target.path());
+        assert!(!reply.ok);
+        assert_eq!(reply.exit_code, 2);
+        assert!(reply.error.is_some());
     }
 }
