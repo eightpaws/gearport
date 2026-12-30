@@ -948,6 +948,12 @@ profile_name_description = "Yerel profil adını temizlemek için boş bırakın
 [receivers]
 receivers = "Alıcılar"
 receivers_description = "Bağlı her alıcıdaki tüm eşleştirme yuvaları: içinde hangi cihazın bulunduğu ve hangi yuvaların boş olduğu ya da eski bir eşleştirme içerdiği."
+connect = "Connect"
+type_free = "Free"
+type_connected = "Connected"
+type_occupied = "Occupied"
+unpair_confirm_title = "Unpair %{name}?"
+unpair_confirm_body = "The old pairing in this slot is removed from the receiver. The device can join another slot afterwards."
 slots_used = "%{total} yuvadan %{used} tanesi kullanılıyor"
 slots_occupied = "%{used} yuva kullanımda"
 empty_slot = "Boş"

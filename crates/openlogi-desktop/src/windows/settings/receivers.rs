@@ -1,17 +1,23 @@
 //! Receivers settings page: every pairing slot of each connected receiver —
 //! which device sits in it, whether it is connected, and which slots are
-//! empty or hold a leftover pairing that can be removed on its own.
+//! empty (a spare slot can start pairing) or hold a leftover pairing that a
+//! confirmation drops on its own.
 
-use gpui::App;
-use openlogi_core::hid::ReceiverBrand;
+use gpui::{App, Window};
+use gpui_kit::base::Button as BaseButton;
+use gpui_kit::component::WindowExt as _;
+use gpui_kit::component::button::ButtonVariant;
+use gpui_kit::component::dialog::DialogButtonProps;
+use openlogi_core::hid::{DeviceRoute, ReceiverBrand};
 
 use super::assets::action_button;
 use super::{
-    AppState, Icon, ParentElement, SettingField, SettingGroup, SettingItem, SettingPage,
-    SharedString, Styled, div, h_flex,
+    AppState, Icon, InteractiveElement, ParentElement, SettingField, SettingGroup, SettingItem,
+    SettingPage, SharedString, Styled, div, h_flex,
 };
 use crate::state::{ReceiverSlot, ReceiverSlots, RemovalOrigin, SlotOccupant};
-use crate::ui::theme::{Palette, Typography as _};
+use crate::ui::theme::{FocusRingStyle as _, Palette, PressableStyle as _, Typography as _};
+use crate::windows::add_device;
 
 /// The Receivers page for the receivers `AppState` currently lists.
 pub(super) fn receivers_page(receivers: &[ReceiverSlots]) -> SettingPage {
@@ -84,11 +90,13 @@ fn slot_item(receiver_index: usize, slot: ReceiverSlot) -> SettingItem {
 /// The state label a slot row shows: `Free` for a slot nothing is paired in,
 /// `Connected` for a device online in it, `Occupied` for an offline device or
 /// a leftover pairing the slot still holds.
-fn slot_state_label(occupant: &SlotOccupant) -> &'static str {
+fn slot_state_label(occupant: &SlotOccupant) -> SharedString {
     match occupant {
-        SlotOccupant::Empty => "Free",
-        SlotOccupant::Device { online, .. } if *online => "Connected",
-        SlotOccupant::Device { .. } | SlotOccupant::OldPairing { .. } => "Occupied",
+        SlotOccupant::Empty => tr!("receivers.type_free"),
+        SlotOccupant::Device { online, .. } if *online => tr!("receivers.type_connected"),
+        SlotOccupant::Device { .. } | SlotOccupant::OldPairing { .. } => {
+            tr!("receivers.type_occupied")
+        }
     }
 }
 
@@ -114,7 +122,15 @@ fn occupant_field(
         .text_color(pal.text_muted)
         .child(slot_state_label(occupant));
     match occupant {
-        SlotOccupant::Empty => row.text_color(pal.text_muted).child(state),
+        SlotOccupant::Empty => row
+            .text_color(pal.text_muted)
+            .child(state)
+            .child(action_button(
+                SharedString::from(format!("receiver-{receiver_index}-connect-{slot}")),
+                tr!("receivers.connect"),
+                pal,
+                add_device::open,
+            )),
         SlotOccupant::Device { .. } => row
             .child(div().text_color(pal.text_primary).child(name.to_string()))
             .child(state),
@@ -127,19 +143,87 @@ fn occupant_field(
                     .child(tr!("receivers.old_pairing_of", name => name.to_string())),
             )
             .child(state)
-            .child(action_button(
+            .child(unpair_button(
                 SharedString::from(format!("receiver-{receiver_index}-unpair-{slot}")),
                 tr!("receivers.unpair"),
                 pal,
-                move |cx| {
-                    let name = slot_name(cx, &occupant);
-                    AppState::apply(cx, |state| {
-                        state.remove_stale_pairing(route.clone(), &name, RemovalOrigin::Settings)
-                    });
-                },
+                occupant,
+                route,
             ))
         }
     }
+}
+
+/// The slot's Unpair control. Unlike a bare send, the click only opens the
+/// confirmation; the pairing goes away when the dialog is confirmed.
+fn unpair_button(
+    id: impl Into<SharedString>,
+    label: SharedString,
+    pal: Palette,
+    occupant: SlotOccupant,
+    route: DeviceRoute,
+) -> impl gpui::IntoElement {
+    let id = id.into();
+    let selector = id.clone();
+    BaseButton::new(id.clone())
+        .debug_selector(move || selector.to_string())
+        .accessibility_label(label.clone())
+        .flex_shrink_0()
+        .px_2()
+        .py_1()
+        .rounded(pal.control_radius)
+        .border_1()
+        .border_color(pal.border)
+        .text_caption()
+        .cursor_pointer()
+        .bg(pal.control)
+        .pressable_fill(false, pal)
+        .focus_visible(move |s| s.focus_ring(pal))
+        .child(label)
+        .on_click(move |_, window, cx| {
+            open_unpair_confirmation(window, cx, occupant.clone(), route.clone());
+        })
+}
+
+/// Ask before a leftover pairing goes: the receiver can refuse, and the
+/// failure dialog names the device, so a click never drops a pairing on its
+/// own.
+fn open_unpair_confirmation(
+    window: &mut Window,
+    cx: &mut App,
+    occupant: SlotOccupant,
+    route: DeviceRoute,
+) {
+    let name = slot_name(cx, &occupant);
+    let title = tr!("receivers.unpair_confirm_title", name => name.to_string());
+    let description = tr!("receivers.unpair_confirm_body");
+    window.open_alert_dialog(cx, move |alert, _, _| {
+        let route = route.clone();
+        let occupant = occupant.clone();
+        alert
+            .title(title.clone())
+            .description(description.clone())
+            .button_props(
+                DialogButtonProps::default()
+                    .ok_text(tr!("receivers.unpair"))
+                    .ok_variant(ButtonVariant::Danger)
+                    .cancel_text(tr!("common.cancel"))
+                    .show_cancel(true),
+            )
+            .on_ok(move |_event, _window, cx| {
+                apply_stale_pairing_unpair(cx, route.clone(), &slot_name(cx, &occupant));
+                true
+            })
+    });
+}
+
+/// One slot's leftover pairing goes to the agent; the agent answers, and a
+/// refusal opens [`crate::windows::unpair_failed`] through the app's event
+/// handler, so the failure reaches the user with the device's name.
+fn apply_stale_pairing_unpair(cx: &mut App, route: DeviceRoute, name: &str) {
+    AppState::apply(cx, |state| {
+        state.remove_stale_pairing(route, name, RemovalOrigin::Settings)
+    });
 }
 
 #[cfg(test)]
@@ -209,10 +293,13 @@ mod tests {
         }
     }
 
-    /// The state label a slot row shows follows the occupant it holds.
+    /// The state label a slot row shows follows the occupant it holds, and its
+    /// text comes from the locale catalog, not a hardcoded string.
     #[test]
     fn receiver_slot_state_label_follows_the_occupant() {
-        assert_eq!(slot_state_label(&SlotOccupant::Empty), "Free");
+        let _locale = LOCALE_LOCK.lock().unwrap();
+        rust_i18n::set_locale("en");
+        assert_eq!(slot_state_label(&SlotOccupant::Empty).to_string(), "Free");
         assert_eq!(
             slot_state_label(&SlotOccupant::Device {
                 record_key: None,
@@ -242,8 +329,8 @@ mod tests {
         );
     }
 
-    /// The Unpair control on the Receivers page sends one slot's route to the
-    /// agent when clicked.
+    /// The Unpair control on the Receivers page opens a confirmation dialog;
+    /// the pairing is not sent while the dialog is unconfirmed.
     #[gpui::test]
     fn receiver_slot_unpair_from_settings(cx: &mut TestAppContext) {
         let _locale = LOCALE_LOCK.lock().unwrap();
@@ -292,6 +379,57 @@ mod tests {
         visual.simulate_click(button.center(), Modifiers::default());
         visual.update(|window, cx| window.draw(cx).clear(cx));
 
+        assert!(
+            visual.update(gpui_kit::component::WindowExt::has_active_dialog),
+            "Unpair asks for confirmation before sending"
+        );
+        assert!(
+            ipc.try_recv().is_err(),
+            "no command reaches the agent until the dialog is confirmed"
+        );
+    }
+
+    /// Confirming the dialog sends exactly the clicked slot's route, with the
+    /// name the card shows, to the agent.
+    #[gpui::test]
+    fn receiver_slot_confirmed_unpair_sends_the_route(cx: &mut TestAppContext) {
+        let _locale = LOCALE_LOCK.lock().unwrap();
+        rust_i18n::set_locale("en");
+        let inventory = bolt_keyboard_leftovers_inventory();
+        let (commands, mut ipc) = tokio::sync::mpsc::unbounded_channel();
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            theme::register_builtin_themes(cx);
+            let mut config = Config::ephemeral();
+            config.app_settings.ui_scale = UiScale::ExtraLarge;
+            let state = cx.new(|_| {
+                AppState::new(Sources {
+                    inventories: std::slice::from_ref(&inventory),
+                    ..Sources::in_memory(config, &AssetResolver::new(), commands)
+                })
+            });
+            AppState::set_global(state, cx);
+        });
+        let route = DeviceRoute::Bolt {
+            receiver_uid: "OL-BOLT-UID-0002".to_string(),
+            slot: 3,
+        };
+        let handle = cx.open_window(size(px(480.), px(120.)), |window, cx| {
+            let harness = cx.new(|_| Harness {
+                occupant: SlotOccupant::OldPairing {
+                    record_key: "MX MCHNCL".to_string(),
+                    reported_name: "MX MCHNCL".to_string(),
+                    route: route.clone(),
+                },
+                slot: 3,
+            });
+            gpui_kit::component::Root::new(harness, window, cx)
+        });
+        let mut visual = VisualTestContext::from_window(handle.into(), cx);
+        visual.update(|window, cx| {
+            theme::apply_scale(window, UiScale::ExtraLarge);
+            window.draw(cx).clear(cx);
+        });
         let name = visual.update(|_, cx| {
             AppState::try_read(cx)
                 .unwrap()
@@ -299,6 +437,8 @@ mod tests {
                 .first()
                 .map_or_else(|| "MX MCHNCL".to_string(), |card| card.display_name.clone())
         });
+        visual.update(|_, cx| apply_stale_pairing_unpair(cx, route.clone(), &name));
+
         let command = ipc.try_recv().expect("Unpair was sent to the agent");
         let Command::UnpairDevice(UnpairDevice {
             route: sent_route,
@@ -316,5 +456,54 @@ mod tests {
             }
         );
         assert!(ipc.try_recv().is_err(), "only the clicked slot is unpaired");
+    }
+
+    /// The Connect control on an empty slot opens the Add Device window,
+    /// which is the pairing flow.
+    #[gpui::test]
+    fn receiver_slot_connect_from_settings(cx: &mut TestAppContext) {
+        let _locale = LOCALE_LOCK.lock().unwrap();
+        rust_i18n::set_locale("en");
+        let inventory = bolt_keyboard_leftovers_inventory();
+        let (commands, mut ipc) = tokio::sync::mpsc::unbounded_channel();
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            theme::register_builtin_themes(cx);
+            let mut config = Config::ephemeral();
+            config.app_settings.ui_scale = UiScale::ExtraLarge;
+            let state = cx.new(|_| {
+                AppState::new(Sources {
+                    inventories: std::slice::from_ref(&inventory),
+                    ..Sources::in_memory(config, &AssetResolver::new(), commands)
+                })
+            });
+            AppState::set_global(state, cx);
+        });
+        let handle = cx.open_window(size(px(480.), px(120.)), |window, cx| {
+            let harness = cx.new(|_| Harness {
+                occupant: SlotOccupant::Empty,
+                slot: 4,
+            });
+            gpui_kit::component::Root::new(harness, window, cx)
+        });
+        let mut visual = VisualTestContext::from_window(handle.into(), cx);
+        visual.update(|window, cx| {
+            theme::apply_scale(window, UiScale::ExtraLarge);
+            window.draw(cx).clear(cx);
+        });
+        let button = visual
+            .debug_bounds("receiver-0-connect-4")
+            .expect("slot 4's Connect button renders");
+        visual.simulate_click(button.center(), Modifiers::default());
+        visual.update(|window, cx| window.draw(cx).clear(cx));
+
+        assert!(
+            !visual.update(gpui_kit::component::WindowExt::has_active_dialog),
+            "Connect opens the pairing window itself, not a dialog"
+        );
+        assert!(
+            ipc.try_recv().is_err(),
+            "Connect starts no pairing command by itself"
+        );
     }
 }
