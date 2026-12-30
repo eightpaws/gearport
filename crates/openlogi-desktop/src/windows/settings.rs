@@ -66,6 +66,11 @@ mod language;
 mod permissions;
 mod receivers;
 mod updates;
+// The vendor-disable control surface: the agent's run_guard serves Windows
+// hosts only (everywhere else it refuses `Unsupported`), so the page
+// exists there only.
+#[cfg(target_os = "windows")]
+mod vendor_guard;
 
 /// Which sidebar page the window opens to. Maps to the page order in
 /// [`SettingsView::render`]; menu items deep-link here (About / Updates).
@@ -133,6 +138,10 @@ pub struct SettingsView {
     vertical_scroll_sensitivity: CommitSlider<VerticalScrollSensitivity>,
     /// The General page's momentum-scrolling card: the app-wide default.
     momentum_panel: Entity<MomentumPanel>,
+    /// Windows: the vendor-disable panel over the agent's run_guard, held
+    /// so its last agent answer survives redraws.
+    #[cfg(target_os = "windows")]
+    vendor_guard: Entity<vendor_guard::VendorGuardPage>,
     /// Shared app-wide updater, surfaced on the Updates page. A launch-time
     /// check result is already visible when the window opens.
     updater: Entity<Updater>,
@@ -254,6 +263,8 @@ impl SettingsView {
             thumbwheel_sensitivity,
             vertical_scroll_sensitivity,
             momentum_panel,
+            #[cfg(target_os = "windows")]
+            vendor_guard: cx.new(|cx| vendor_guard::VendorGuardPage::new(cx)),
             updater,
             updater_obs,
             copied: false,
@@ -521,6 +532,10 @@ impl Render for SettingsView {
         // the same slot after About, so the sidebar index shift is unchanged.
         #[cfg(target_os = "windows")]
         let settings = settings.page(diagnostics::diagnostics_page());
+        // Windows: the vendor-disable control surface over the agent's
+        // run_guard, appended last so the sidebar indices stay stable.
+        #[cfg(target_os = "windows")]
+        let settings = settings.page(vendor_guard::page(self.vendor_guard.clone()));
 
         div()
             .size_full()

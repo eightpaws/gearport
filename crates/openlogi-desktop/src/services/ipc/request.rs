@@ -25,8 +25,9 @@ use openlogi_core::hid::{
 };
 use openlogi_ipc::{
     AgentClient, ChosenLight, ConfigReloadError, FlowPairTarget, FlowPairingCommandError,
-    G710CommandError, G710Request, G710Response, MigrateRequest, MigrateResponse,
-    PairingCommandError, PairingFailure, SavedConfig, SavedConfigVerdict,
+    G710CommandError, G710Request, G710Response, GuardCommandError, GuardRequest, GuardResponse,
+    MigrateRequest, MigrateResponse, PairingCommandError, PairingFailure, SavedConfig,
+    SavedConfigVerdict,
 };
 use tarpc::client::RpcError;
 use tarpc::context;
@@ -600,6 +601,34 @@ impl Request for RunG710 {
             json: String::new(),
             error: Some(G710CommandError::Device {
                 message: "agent unavailable".to_string(),
+            }),
+        });
+        let _ = self.reply.send(response);
+    }
+}
+
+/// Run one vendor-disable step in the agent; the answer goes back over
+/// `reply`. Like [`RunG710`], an unreachable agent is itself the answer:
+/// the reply carries the failure, so the caller is never left waiting.
+pub struct RunGuard {
+    pub request: GuardRequest,
+    pub reply: oneshot::Sender<GuardResponse>,
+}
+
+impl Request for RunGuard {
+    type Answer = GuardResponse;
+
+    async fn call(&self, client: &AgentClient) -> Result<Self::Answer, RpcError> {
+        client.run_guard(context::current(), self.request.clone()).await
+    }
+
+    fn deliver(self, outcome: Result<Self::Answer, Unavailable>, _: &UpdateSender) {
+        let response = outcome.unwrap_or_else(|_| GuardResponse {
+            ok: false,
+            json: String::new(),
+            error: Some(GuardCommandError::Host {
+                kind: "agent".to_string(),
+                message: "the agent could not be reached".to_string(),
             }),
         });
         let _ = self.reply.send(response);
@@ -1341,6 +1370,7 @@ commands! {
     ReadOnboard,
     RunG710,
     RunMigrate,
+    RunGuard,
     ReloadConfig,
     RequestAccessibilityPrompt,
     RetryConnection,
