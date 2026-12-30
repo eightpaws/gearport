@@ -208,6 +208,13 @@ impl AppState {
 
 /// The name to write when `name` is asked for `slot`: what
 /// [`EasySwitchHosts::name_for`] accepts, unless the slot already shows it.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the production rename writer is not wired yet; the easy-switch tests cover this helper"
+    )
+)]
 pub(crate) fn rename_target<'a>(
     hosts: &EasySwitchHosts,
     slot: u8,

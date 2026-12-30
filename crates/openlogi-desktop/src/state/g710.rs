@@ -49,19 +49,15 @@ impl G710Report {
             value
                 .get(field)
                 .and_then(Value::as_array)
-                .map(|items| {
+                .map_or_default(|items| {
                     items
                         .iter()
                         .filter_map(|item| item.as_str().map(str::to_string))
                         .collect()
                 })
-                .unwrap_or_default()
         };
         let count = |field: &str| {
-            value
-                .get(field)
-                .and_then(Value::as_array)
-                .map(|items| items.len())
+            value.get(field).and_then(Value::as_array).map(Vec::len)
         };
         Some(Self {
             kind: text("kind"),
@@ -69,7 +65,10 @@ impl G710Report {
             leds: text("leds"),
             backlight: text("backlight"),
             game_mode: text("game_mode"),
-            m_keys_lit: value.get("m_keys_lit").and_then(Value::as_u64).map(|n| n as u32),
+            m_keys_lit: value
+                .get("m_keys_lit")
+                .and_then(Value::as_u64)
+                .and_then(|n| u32::try_from(n).ok()),
             notes: array("notes"),
             rolled_back: value.get("rolled_back").and_then(Value::as_bool),
             rollback_steps: count("rollback"),
@@ -77,9 +76,9 @@ impl G710Report {
     }
 }
 
-/// Why a `run_g710` request did not come back served: the agent's refusal,
-/// or the absence of an agent to refuse it. Each variant has one label key
-/// the panel renders.
+/// Why a `run_g710` request did not come back served: the agent's refusal
+/// (there is no agent-side "unreachable" variant; a dead agent never answers).
+/// Each variant has one label key the panel renders.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum G710Issue {
     /// The write needs the user's confirmation before it is sent again.
@@ -101,8 +100,6 @@ pub enum G710Issue {
         /// The transport's reason.
         message: String,
     },
-    /// No agent could be reached for the request.
-    AgentUnreachable,
 }
 
 impl G710Issue {
@@ -112,7 +109,7 @@ impl G710Issue {
         match self {
             Self::ConfirmationRequired => "g710.issue_confirmation_required",
             Self::Unsupported => "g710.issue_unsupported",
-            Self::Device { .. } | Self::AgentUnreachable => "g710.issue_device",
+            Self::Device { .. } => "g710.issue_device",
             Self::Encoding { .. } => "g710.issue_encoding",
             Self::Write { .. } => "g710.issue_write",
         }
@@ -125,7 +122,7 @@ impl G710Issue {
             Self::Device { message } | Self::Encoding { message } | Self::Write { message } => {
                 Some(message)
             }
-            Self::ConfirmationRequired | Self::Unsupported | Self::AgentUnreachable => None,
+            Self::ConfirmationRequired | Self::Unsupported => None,
         }
     }
 }
