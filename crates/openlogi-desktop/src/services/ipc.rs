@@ -74,9 +74,9 @@ pub use request::{
     PairFlowPeer, ReadBacklight, ReadDisableKeys, ReadDpi, ReadEasySwitchHosts, ReadFnLock,
     ReadForceSensing, ReadOnboard, ReadPointerSpeed, ReadReportRate, ReadSidetone, ReadSmartShift,
     ReloadConfig, RenameEasySwitchHost, RequestAccessibilityPrompt, RetryConnection, RunG710,
-    RunMigrate, SetBacklight, SetDisableKeys, SetDpi, SetFnLock, SetForceSensing, SetLight,
-    SetLightManualPower, SetLighting, SetPointerSpeed, SetReportRate, SetSidetone, SetSmartShift,
-    StartFlowPairing, StartPairing, StopFlowPairing, UnpairDevice,
+    RunGuard, RunMigrate, SetBacklight, SetDisableKeys, SetDpi, SetFnLock, SetForceSensing,
+    SetLight, SetLightManualPower, SetLighting, SetPointerSpeed, SetReportRate, SetSidetone,
+    SetSmartShift, StartFlowPairing, StartPairing, StopFlowPairing, UnpairDevice,
 };
 
 /// Complete identity of one Disable Keys write/reload transaction.
