@@ -394,10 +394,10 @@ impl AppState {
             // projection alone would show the binding on screen while config
             // and agent never learn it. With no record at all there is
             // nothing the UI reads either, so the projection still moves.
-            if !has_record {
-                self.bindings.button_bindings.insert(button, action.clone());
-            } else {
+            if has_record {
                 debug!(?button, "no persistent device key — binding not stored");
+            } else {
+                self.bindings.button_bindings.insert(button, action.clone());
             }
             return events;
         };
@@ -448,10 +448,10 @@ impl AppState {
             // projection alone would show the button cleared on screen while
             // config and agent keep the binding. With no record at all there
             // is nothing the UI reads either, so the projection still moves.
-            if !has_record {
-                self.bindings.button_bindings.remove(&button);
-            } else {
+            if has_record {
                 debug!(?button, "no persistent device key — binding not cleared");
+            } else {
+                self.bindings.button_bindings.remove(&button);
             }
             return events;
         };

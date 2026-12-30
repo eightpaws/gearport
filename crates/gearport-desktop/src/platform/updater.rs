@@ -283,7 +283,7 @@ pub fn install(cx: &mut App, settings: &AppSettings) {
                         let updater = updater.clone();
                         cx.spawn(async move |cx| {
                             cx.background_executor().timer(Duration::from_millis(1500)).await;
-                            updater.update(cx, |updater, cx| updater.restart(cx));
+                            updater.update(cx, Updater::restart);
                         })
                         .detach();
                     }
