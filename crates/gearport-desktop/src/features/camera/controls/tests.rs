@@ -143,7 +143,11 @@ fn panel_for(
         });
         AppState::set_global(state, cx);
     });
-    let view = cx.new(|cx| CameraControlsPanel::with_uvc(uvc, cx));
+    let view = cx.new(|cx| {
+        let mut panel = CameraControlsPanel::with_uvc(uvc, cx);
+        panel.armed = CameraControlsPanel::active_camera(cx).map(|(key, _)| key);
+        panel
+    });
     (view, cx.add_empty_window())
 }
 
@@ -178,11 +182,13 @@ fn the_read_runs_off_render_and_seeds_the_rows_from_the_published_state(cx: &mut
     let uvc = Arc::new(FakeUvc::default());
     uvc.queue(brio(140, 300, false));
     let (view, cx) = panel(cx, uvc.clone());
+    view.update(cx, |panel, _| panel.armed = None);
 
     draw(&view, cx);
     assert!(uvc.calls().is_empty(), "render must not touch the camera");
     assert!(shown(&view, cx).is_empty());
 
+    view.update(cx, |panel, cx| panel.check(cx));
     cx.run_until_parked();
     assert_eq!(uvc.calls(), [format!("read {UID}")]);
     assert_eq!(
