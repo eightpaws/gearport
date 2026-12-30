@@ -192,6 +192,30 @@ fn status_step(sandbox: &str) -> MigrateResponse {
     }
 }
 
+/// Откат уже записанных при этой попытке файлов: восстановить бэкап,
+/// если он был, иначе удалить новый файл. Возвращает число успешно
+/// откатанных файлов; каждый сбой добавляется в `failed`.
+fn rollback_copied_files(
+    written: &[(PathBuf, Option<PathBuf>)],
+    failed: &mut Vec<(String, String)>,
+) -> usize {
+    let mut rolled_back = 0usize;
+    for (dst, backup) in written {
+        let outcome = match backup {
+            Some(backup) => std::fs::copy(backup, dst).map(|_| ()),
+            None => std::fs::remove_file(dst),
+        };
+        match outcome {
+            Ok(()) => rolled_back += 1,
+            Err(e) => failed.push((
+                format!("rollback {}", dst.display()),
+                format!("rollback failed: {e}"),
+            )),
+        }
+    }
+    rolled_back
+}
+
 /// Commit a verified sandbox into the working config directory: the
 /// applied files replace their targets under [`openlogi_core::paths`],
 /// old files are backed up first, and the write is atomic (`.tmp` +
@@ -242,6 +266,9 @@ fn commit_into(sandbox: &Path, target: &Path) -> MigrateResponse {
         .join("backups")
         .join(&stamp);
 
+    // Записанные файлы с путём бэкапа (если он был): нужны для
+    // отката при частичном сбое.
+    let mut written: Vec<(PathBuf, Option<PathBuf>)> = vec![];
     let mut copied: Vec<String> = vec![];
     let mut failed: Vec<(String, String)> = vec![];
     for entry in &manifest.entries {
@@ -256,23 +283,28 @@ fn commit_into(sandbox: &Path, target: &Path) -> MigrateResponse {
         let dst = target.join(&entry.target);
         // Back up the old file before replacing it; a missing old file is
         // not a backup target.
+        let mut backup: Option<PathBuf> = None;
         if dst.is_file() {
-            let backup = backups.join(&entry.target);
-            if let Err(e) = std::fs::create_dir_all(backup.parent().unwrap_or(target))
-                .and_then(|()| std::fs::copy(&dst, &backup).map(|_| ()))
+            let backup_path = backups.join(&entry.target);
+            if let Err(e) = std::fs::create_dir_all(backup_path.parent().unwrap_or(target))
+                .and_then(|()| std::fs::copy(&dst, &backup_path).map(|_| ()))
             {
                 failed.push((entry.id.clone(), format!("backup failed: {e}")));
                 continue;
             }
+            backup = Some(backup_path);
         }
         // Atomic replacement: a sibling `.tmp`, then a rename, so a crash
         // mid-copy never leaves a half-written config file.
         let tmp = dst.with_extension(format!("{stamp}.tmp"));
         let result = std::fs::create_dir_all(dst.parent().unwrap_or(target))
             .and_then(|()| std::fs::copy(&src, &tmp).map(|_| ()))
-            .and_then(|()| std::fs::rename(&tmp, dst));
+            .and_then(|()| std::fs::rename(&tmp, &dst));
         match result {
-            Ok(()) => copied.push(entry.id.clone()),
+            Ok(()) => {
+                copied.push(entry.id.clone());
+                written.push((dst, backup));
+            }
             Err(e) => {
                 let _ = std::fs::remove_file(&tmp);
                 failed.push((entry.id.clone(), format!("write failed: {e}")));
@@ -281,14 +313,22 @@ fn commit_into(sandbox: &Path, target: &Path) -> MigrateResponse {
     }
 
     if !failed.is_empty() {
-        return fail(
-            5,
-            failed
-                .iter()
-                .map(|(id, reason)| format!("{id}: {reason}"))
-                .collect::<Vec<_>>()
-                .join("; "),
-        );
+        // Partial failure: the working config must not be left
+        // half-updated, so roll every already-written file back:
+        // restore the backup where one exists, remove the file where the
+        // target had none before.
+        let rollback = rollback_copied_files(&written, &mut failed);
+        let detail = failed
+            .iter()
+            .map(|(id, reason)| format!("{id}: {reason}"))
+            .collect::<Vec<_>>()
+            .join("; ");
+        let detail = if rollback == 0 {
+            detail
+        } else {
+            format!("{detail}; rolled back {rollback} copied file(s)")
+        };
+        return fail(5, detail);
     }
     let report = serde_json::json!({
         "kind": "gearport-migrate-commit-report",
@@ -445,5 +485,48 @@ mod tests {
         assert!(!reply.ok);
         assert_eq!(reply.exit_code, 2);
         assert!(reply.error.is_some());
+    }
+
+    /// Частичный сбой Commit не оставляет смешанную рабочую
+    /// конфигурацию: скопированные файлы откатываются - бэкап
+    /// восстанавливается, файл без бэкапа удаляется.
+    #[test]
+    fn commit_rolls_back_copied_files_on_partial_failure() {
+        let sandbox = tempfile::tempdir().expect("sandbox");
+        let target = tempfile::tempdir().expect("target");
+        // Старый файл в целевой директории: бэкап должен быть
+        // восстановлен после отката.
+        let old = target.path().join("profiles").join("main").join("profile.json");
+        std::fs::create_dir_all(old.parent().unwrap()).expect("old dir");
+        std::fs::write(&old, b"old").expect("old file");
+        // Каталог на пути третьего пункта плана ломает его запись
+        // и запускает откат.
+        std::fs::create_dir_all(target.path().join("settings")).expect("settings dir");
+        std::fs::create_dir(target.path().join("settings").join("autostart.json"))
+            .expect("blocking dir");
+
+        let plan_file = std::env::temp_dir().join(format!(
+            "gearport-ui-rollback-plan-{}.json",
+            std::process::id()
+        ));
+        std::fs::write(&plan_file, gearport_migrate::sandbox::demo_plan().to_string())
+            .expect("plan file");
+        let options = gearport_migrate::sandbox::ApplyOptions {
+            force: true,
+            max_age_hours: 24.0,
+        };
+        gearport_migrate::sandbox::apply_sandbox(&plan_file, sandbox.path(), &options)
+            .expect("sandbox apply");
+        let _ = std::fs::remove_file(&plan_file);
+
+        let reply = commit_into(sandbox.path(), target.path());
+        assert!(!reply.ok, "{reply:?}");
+        assert_eq!(reply.exit_code, 5);
+        // Откат вернул старый файл из бэкапа.
+        assert_eq!(std::fs::read(&old).expect("read restored"), b"old");
+        // Файл, скопированный без бэкапа, удалён из целей.
+        assert!(!target.path().join("profiles/main/dpi.json").exists());
+        // Каталог-блокатор не тронут: он вне области отката.
+        assert!(target.path().join("settings/autostart.json").is_dir());
     }
 }
