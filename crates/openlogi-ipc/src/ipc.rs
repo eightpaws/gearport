@@ -209,7 +209,12 @@ pub use succession::Identity;
 /// v50: `MigrateRequest::Commit` appended - a verified sandbox is copied
 ///      into the working config directory (backup of the old files,
 ///      atomic writes), then the agent reloads it.
-pub const PROTOCOL_VERSION: u32 = 50;
+/// v51: Agent::run_guard appended together with [`GuardRequest`],
+///      [`GuardCommandError`] and [`GuardResponse`] - the vendor-disable and
+///      rollback steps run in the agent over the `gearport-guard` white-list
+///      and journal (never in the renderer; a write carries the request's
+///      confirmation).
+pub const PROTOCOL_VERSION: u32 = 51;
 
 /// Environment variable through which the agent hands a supervised helper the
 /// run token it will serve, so the helper knows which agent it belongs to
@@ -1310,6 +1315,16 @@ pub trait Agent {
     /// `confirm` is `false` before a device is opened. The GUI never opens
     /// the device itself; the agent owns the only handle.
     async fn run_g710(request: G710Request) -> G710Response;
+
+    /// Run one vendor-disable step inside the agent - disable, kill, and
+    /// autostart removal of the Logitech software the whitelist names, over
+    /// the `gearport-guard` white-list and journal. `Scan` reads the host and
+    /// builds a read-only plan; `Apply` writes, and the agent refuses it
+    /// when `confirm` is `false`; `Rollback` reverts the last apply from its
+    /// journal record, also gated by `confirm`. The GUI never touches the
+    /// host registry, services, or processes itself; the agent owns all of
+    /// it.
+    async fn run_guard(request: GuardRequest) -> GuardResponse;
 }
 
 /// Which legacy Logitech source a migration step reads. Mirrors the
@@ -1488,4 +1503,78 @@ pub struct G710Response {
     pub json: String,
     /// Why the request was refused, `None` when `ok`.
     pub error: Option<G710CommandError>,
+}
+
+/// One vendor-disable or rollback request the GUI sends the agent as
+/// [`Agent::run_guard`]. Every write carries the request's confirmation: the
+/// agent refuses `Apply`/`Rollback` whose `confirm` is `false` before a
+/// host effect, and refuses `Scan` when `confirm` is `true`, so a read can
+/// never mutate anything.
+///
+/// Variants are append-only (they cross the bincode IPC).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum GuardRequest {
+    /// Read the host services, processes, and autostart values the
+    /// white-list names, and build the plan the apply would write. Read
+    /// only: the plan is never applied on a scan.
+    Scan,
+    /// Read the host again, then apply the fresh plan: disable each service
+    /// (`Start=4`), stop each process, remove each autostart value. The
+    /// agent refuses when `confirm` is `false` before opening anything.
+    Apply {
+        /// The user's confirmation of this apply.
+        confirm: bool,
+    },
+    /// Revert the recorded journal: restore each service's previous start
+    /// type and each autostart value in reverse, as the apply recorded
+    /// them. The agent refuses when `confirm` is `false` before writing
+    /// anything back.
+    Rollback {
+        /// The user's confirmation of this rollback.
+        confirm: bool,
+    },
+}
+
+/// Why an [`Agent::run_guard`] request failed. Variants are append-only
+/// (they cross the bincode IPC).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum GuardCommandError {
+    /// A read was asked to write (Scan with a confirmation), or a write was
+    /// asked for without its confirmation.
+    ConfirmationRequired,
+    /// The host is not Windows: the guard can neither disable nor roll back.
+    Unsupported,
+    /// The scan found nothing the white-list names: there is no vendor
+    /// software to disable, and a rollback then has nothing recorded.
+    NotFound,
+    /// The host's registry, service control, or process table refused a
+    /// step the plan accepted. `service`, `process`, or `autostart` says
+    /// which.
+    Host {
+        /// Which host surface failed.
+        kind: String,
+        /// The host's reason.
+        message: String,
+    },
+    /// The step the GUI asked for has no journal to act on, or the record
+    /// is unreadable.
+    Journal {
+        /// The journal's reason.
+        message: String,
+    },
+}
+
+/// Outcome of one [`GuardRequest`]: whether it was served, plus the
+/// versioned JSON report the step leaves (`kind` and `schema_version` in
+/// every report), empty on refusal.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GuardResponse {
+    /// Whether the request was fully served.
+    pub ok: bool,
+    /// Versioned JSON report of the step: `kind` + `schema_version` plus
+    /// the plan entries or journal records the step read or wrote,
+    /// empty when the step failed before a report.
+    pub json: String,
+    /// Why the request was refused, `None` when `ok`.
+    pub error: Option<GuardCommandError>,
 }

@@ -76,7 +76,7 @@ use openlogi_ipc::{
     ActionRingCommandError, ActionRingInvocation, Agent, AgentSnapshot, AgentStatus,
     BacklightObservation, ClientKind, ConfigReloadError, FlowIdentity, FlowPairTarget,
     FlowPairingCommandError, ForegroundApps, FoundDevice, G710Request, G710Response, Generation,
-    Identity, InventoryHealth, LockKeyChange, LockKeyObservation, MigrateRequest, MigrateResponse,
+    GuardRequest, GuardResponse, Identity, InventoryHealth, LockKeyChange, LockKeyObservation, MigrateRequest, MigrateResponse,
     MonitorEvent, NoticeKind, NoticeObservation, OBSERVE_HOLD, Observation, PROTOCOL_VERSION,
     PairingCommandError, PairingFailure, PairingPhase, PairingUpdate, RingObservation, SavedConfig,
     SavedConfigVerdict,
@@ -1615,6 +1615,13 @@ impl Agent for MockAgent {
         // the live session answers the platform's truth (a G710+ is never
         // scripted in the fixture).
         openlogi_agent_core::g710::execute(request)
+    }
+
+    async fn run_guard(self, _: Context, request: GuardRequest) -> GuardResponse {
+        // The mock runs the same handler the production server does, so the
+        // confirmation gate is real even though the host integration is not
+        // wired yet: answers are the gate and the refusal itself.
+        openlogi_agent_core::guard::execute(request)
     }
 }
 

@@ -475,6 +475,14 @@ impl Agent for TestAgent {
         unreachable!("profile capture must not touch a G710+")
     }
 
+    async fn run_guard(
+        self,
+        _: TarpcContext,
+        _request: openlogi_ipc::GuardRequest,
+    ) -> openlogi_ipc::GuardResponse {
+        unreachable!("profile capture must not touch host services")
+    }
+
     async fn reload_saved_config(
         self,
         _: TarpcContext,
