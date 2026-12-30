@@ -84,6 +84,114 @@ enum Status {
     },
 }
 
+/// One wizard stage in the progress strip: source detection, plan preview,
+/// sandboxed apply, and result/rollback manifest.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum StepState {
+    #[default]
+    Pending,
+    Current,
+    Done,
+}
+
+/// Derive the four stage states from what the agent has answered so far.
+/// `busy_op` marks the stage of an operation in flight as `Current`.
+fn stage_states(
+    detection: Option<&Detection>,
+    plan: Option<&EditPlan>,
+    busy_op: Option<Op>,
+    report: Option<&ReportSummary>,
+    manifest: Option<&ManifestSummary>,
+) -> [StepState; 4] {
+    let mut states = [StepState::Pending; 4];
+    if detection.is_some() {
+        states[0] = StepState::Done;
+    }
+    if plan.is_some() {
+        states[1] = StepState::Done;
+    }
+    let applied = report.is_some() || manifest.is_some();
+    if applied {
+        states[2] = StepState::Done;
+    }
+    if manifest.is_some() {
+        states[3] = StepState::Done;
+    }
+    // The in-flight operation owns the whole progress strip; when nothing
+    // runs, the first unfinished stage is the one the owner is on.
+    match busy_op {
+        Some(op) => {
+            let index = match op {
+                Op::Detect => 0,
+                Op::Plan => 1,
+                Op::Apply | Op::Verify | Op::Rollback => 2,
+                Op::Status => 3,
+            };
+            states[index] = StepState::Current;
+        }
+        None => {
+            if let Some(index) = states.iter().position(|state| *state == StepState::Pending) {
+                states[index] = StepState::Current;
+            }
+        }
+    }
+    states
+}
+
+/// Shared label of a wizard stage, taken from the existing section titles so
+/// the strip and the cards never disagree.
+fn stage_label(index: usize) -> SharedString {
+    match index {
+        0 => tr!("import_wizard.source_section"),
+        1 => tr!("import_wizard.plan_section"),
+        2 => tr!("import_wizard.sandbox_section"),
+        _ => tr!("import_wizard.result_section"),
+    }
+}
+
+/// Contract §7 exit codes that already have a human line in the catalog:
+/// `2` - no source installed (not an error), `6` - integrity mismatch.
+/// Anything else falls through to the raw agent text with its exit code.
+fn friendly_exit(exit_code: i32) -> Option<SharedString> {
+    match exit_code {
+        2 => Some(tr!("import_wizard.detected_none")),
+        6 => Some(tr!("import_wizard.report_verify_failed")),
+        _ => None,
+    }
+}
+
+/// The status line the footer draws, with the contract exit codes first so
+/// the owner never reads a raw agent string for a documented outcome.
+fn status_text(status: &Status) -> SharedString {
+    match status {
+        Status::Idle => tr!("import_wizard.status_idle"),
+        Status::Running(op) => tr!(op.running_key()),
+        Status::Finished {
+            ok,
+            exit_code,
+            error,
+        } => {
+            if *ok {
+                return tr!("import_wizard.status_ok", code => exit_code);
+            }
+            if let Some(text) = friendly_exit(*exit_code) {
+                return text;
+            }
+            match error {
+                Some(error) if error == "agent_unavailable" => {
+                    tr!("import_wizard.status_agent_unavailable")
+                }
+                Some(error) => tr!(
+                    "import_wizard.status_failed_detail",
+                    code => exit_code,
+                    detail => error.clone()
+                ),
+                None => tr!("import_wizard.status_failed", code => exit_code),
+            }
+        }
+    }
+}
+
 /// Source detection facts shown in step 1.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Detection {
@@ -257,6 +365,9 @@ pub struct ImportWizardView {
     report: Option<ReportSummary>,
     manifest: Option<ManifestSummary>,
     last_error: Option<String>,
+    /// The apply request is staged and waiting for the owner's explicit
+    /// confirmation; the first press of Apply never writes anything.
+    confirming: bool,
 }
 
 impl ImportWizardView {
@@ -285,6 +396,7 @@ impl ImportWizardView {
             report: None,
             manifest: None,
             last_error: None,
+            confirming: false,
         };
         // Probe both sources as soon as the window opens. The agent answers
         // even when nothing is installed (exit code 2 is not an error).
@@ -399,6 +511,8 @@ impl ImportWizardView {
         self.source = source;
         self.plan = None;
         self.retarget = None;
+        // A freshly picked source invalidates any staged confirmation.
+        self.confirming = false;
         cx.notify();
     }
 
@@ -413,12 +527,25 @@ impl ImportWizardView {
     }
 
     fn apply(&mut self, cx: &mut Context<Self>) {
+        if self.busy {
+            return;
+        }
         let sandbox = self.sandbox_value(cx);
         if sandbox.is_empty() {
+            self.confirming = false;
             self.last_error = Some("import_wizard.error_missing_sandbox".to_string());
             cx.notify();
             return;
         }
+        if !self.confirming {
+            // First press only stages the request; the confirmation panel
+            // below is the only path that sends `Apply` to the agent.
+            self.confirming = true;
+            self.last_error = None;
+            cx.notify();
+            return;
+        }
+        self.confirming = false;
         self.start(
             Op::Apply,
             MigrateRequest::Apply {
@@ -428,6 +555,11 @@ impl ImportWizardView {
             },
             cx,
         );
+    }
+
+    fn cancel_confirm(&mut self, cx: &mut Context<Self>) {
+        self.confirming = false;
+        cx.notify();
     }
 
     fn verify(&mut self, cx: &mut Context<Self>) {
@@ -528,6 +660,17 @@ impl Render for ImportWizardView {
         );
         let sandbox_ready = !self.sandbox_value(cx).is_empty();
         let busy = self.busy;
+        let busy_op = match &self.status {
+            Status::Running(op) => Some(*op),
+            _ => None,
+        };
+        let stages = stage_states(
+            self.detection.as_ref(),
+            self.plan.as_ref(),
+            busy_op,
+            self.report.as_ref(),
+            self.manifest.as_ref(),
+        );
 
         v_flex()
             .size_full()
@@ -538,6 +681,7 @@ impl Render for ImportWizardView {
                 this.child(windows::aux_title_bar(window_title(), cx))
             })
             .child(header(pal, busy))
+            .child(stage_strip(&stages, pal))
             .child(
                 v_flex()
                     .id("import-wizard-body")
@@ -557,9 +701,10 @@ impl Render for ImportWizardView {
                     ))
                     .child(sandbox_section(
                         &self.sandbox_path,
-                        self.detection,
                         busy,
                         sandbox_ready,
+                        self.confirming,
+                        self.plan.as_ref(),
                         pal,
                         cx,
                     ))
@@ -609,6 +754,60 @@ fn section_card(pal: Palette) -> gpui::Div {
         .border_1()
         .border_color(pal.border)
         .bg(pal.panel)
+}
+
+/// The visible progress strip: one numbered chip per wizard stage, marking
+/// done, current and pending states. Mounted between the header and the
+/// scrollable body, so the owner always sees which step of the import the
+/// window is on.
+fn stage_strip(stages: &[StepState; 4], pal: Palette) -> impl IntoElement {
+    h_flex()
+        .debug_selector(|| "stage-strip".into())
+        .flex_shrink_0()
+        .w_full()
+        .items_center()
+        .flex_wrap()
+        .gap_4()
+        .px_6()
+        .pt_3()
+        .pb_1()
+        .border_b_1()
+        .border_color(pal.border)
+        .children(stages.iter().enumerate().map(|(index, state)| {
+            let done = *state == StepState::Done;
+            let current = *state == StepState::Current;
+            h_flex()
+                .gap_2()
+                .items_center()
+                .text_caption()
+                .text_color(if current {
+                    pal.text_primary
+                } else {
+                    pal.text_muted
+                })
+                .when(done, |chip| {
+                    chip.child(
+                        Icon::new(IconName::CircleCheck)
+                            .size_4()
+                            .text_color(pal.text_primary),
+                    )
+                })
+                .when(!done, |chip| {
+                    chip.child(
+                        div()
+                            .size(px(18.))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded_full()
+                            .border_1()
+                            .border_color(if current { pal.ring } else { pal.muted })
+                            .text_caption()
+                            .child(format!("{}", index + 1)),
+                    )
+                })
+                .child(div().child(stage_label(index)))
+        }))
 }
 
 fn source_button(
@@ -916,14 +1115,14 @@ fn count_fact(label: SharedString, _pal: Palette) -> impl IntoElement {
 
 fn sandbox_section(
     sandbox_path: &Entity<InputState>,
-    detection: Option<Detection>,
     busy: bool,
     sandbox_ready: bool,
+    confirming: bool,
+    plan: Option<&EditPlan>,
     pal: Palette,
     cx: &mut Context<ImportWizardView>,
 ) -> impl IntoElement {
-    let _ = detection;
-    section_card(pal)
+    let mut card = section_card(pal)
         .child(
             div()
                 .text_subheading()
@@ -934,32 +1133,71 @@ fn sandbox_section(
                 .gap_2()
                 .child(control_input(sandbox_path))
                 .child(hint(tr!("import_wizard.sandbox_hint"), pal)),
-        )
-        .child(
-            h_flex()
+        );
+    if confirming {
+        // The owner pressed Apply; nothing is sent until they confirm here.
+        let counts = plan.map(EditPlan::counts);
+        card = card.child(
+            v_flex()
+                .debug_selector(|| "apply-confirmation".into())
                 .gap_2()
+                .child(hint(tr!("import_wizard.sandbox_hint"), pal))
+                .when_some(counts, |col, counts| {
+                    col.child(div().text_body().child(tr!(
+                        "import_wizard.plan_edit_counts",
+                        mapped => counts.mapped,
+                        unmapped => counts.unmapped,
+                        excluded => counts.excluded,
+                    )))
+                })
                 .child(
-                    control_button("import-apply")
-                        .primary()
-                        .disabled(busy || !sandbox_ready)
-                        .label(tr!("import_wizard.apply"))
-                        .on_click(cx.listener(|view, _, _, cx| view.apply(cx))),
-                )
-                .child(
-                    control_button("import-verify")
-                        .outline()
-                        .disabled(busy || !sandbox_ready)
-                        .label(tr!("import_wizard.verify"))
-                        .on_click(cx.listener(|view, _, _, cx| view.verify(cx))),
-                )
-                .child(
-                    control_button("import-rollback")
-                        .outline()
-                        .disabled(busy || !sandbox_ready)
-                        .label(tr!("import_wizard.rollback"))
-                        .on_click(cx.listener(|view, _, _, cx| view.rollback(cx))),
+                    h_flex()
+                        .gap_2()
+                        .child(
+                            control_button("import-apply-confirm")
+                                .primary()
+                                .disabled(busy)
+                                .label(tr!("import_wizard.apply"))
+                                .on_click(cx.listener(|view, _, _, cx| view.apply(cx))),
+                        )
+                        .child(
+                            control_button("import-apply-cancel")
+                                .outline()
+                                .disabled(busy)
+                                .debug_selector(|| "import-apply-cancel".into())
+                                .label(tr!("common.cancel"))
+                                .on_click(cx.listener(|view, _, _, cx| view.cancel_confirm(cx))),
+                        ),
                 ),
-        )
+        );
+        return card;
+    }
+    card.child(
+        h_flex()
+            .gap_2()
+            .child(
+                control_button("import-apply")
+                    .primary()
+                    .disabled(busy || !sandbox_ready)
+                    .debug_selector(|| "import-apply".into())
+                    .label(tr!("import_wizard.apply"))
+                    .on_click(cx.listener(|view, _, _, cx| view.apply(cx))),
+            )
+            .child(
+                control_button("import-verify")
+                    .outline()
+                    .disabled(busy || !sandbox_ready)
+                    .label(tr!("import_wizard.verify"))
+                    .on_click(cx.listener(|view, _, _, cx| view.verify(cx))),
+            )
+            .child(
+                control_button("import-rollback")
+                    .outline()
+                    .disabled(busy || !sandbox_ready)
+                    .label(tr!("import_wizard.rollback"))
+                    .on_click(cx.listener(|view, _, _, cx| view.rollback(cx))),
+            ),
+    )
 }
 
 fn result_section(
@@ -1055,38 +1293,14 @@ fn error_line(error: &str) -> SharedString {
 }
 
 fn footer(
-    view: &mut ImportWizardView,
+    view: &ImportWizardView,
     busy: bool,
     pal: Palette,
     cx: &mut Context<ImportWizardView>,
 ) -> impl IntoElement {
-    let status_text: SharedString = match &view.status {
-        Status::Idle => tr!("import_wizard.status_idle"),
-        Status::Running(op) => tr!(op.running_key()),
-        Status::Finished {
-            ok,
-            exit_code,
-            error,
-            ..
-        } => {
-            if *ok {
-                tr!("import_wizard.status_ok", code => exit_code)
-            } else if let Some(error) = error {
-                if error == "agent_unavailable" {
-                    tr!("import_wizard.status_agent_unavailable")
-                } else {
-                    tr!(
-                        "import_wizard.status_failed_detail",
-                        code => exit_code,
-                        detail => error.clone()
-                    )
-                }
-            } else {
-                tr!("import_wizard.status_failed", code => exit_code)
-            }
-        }
-    };
+    let status_line: SharedString = status_text(&view.status);
     let error_text: Option<SharedString> = view.last_error.as_ref().map(|error| error_line(error));
+    let can_rollback = view.report.is_some() || view.manifest.is_some();
     h_flex()
         .flex_shrink_0()
         .w_full()
@@ -1105,12 +1319,31 @@ fn footer(
                     div()
                         .text_caption()
                         .text_color(pal.text_muted)
-                        .child(status_text),
+                        .child(status_line),
                 )
                 .when_some(error_text, |col, error| {
                     col.child(div().text_caption().text_color(pal.text_muted).child(error))
                 }),
         )
+        .when(can_rollback, |row| {
+            row.child(
+                control_button("import-rollback-footer")
+                    .outline()
+                    .disabled(busy)
+                    .debug_selector(|| "import-rollback-footer".into())
+                    .label(tr!("import_wizard.rollback"))
+                    .on_click(cx.listener(|view: &mut ImportWizardView, _, _, cx| {
+                        let sandbox = view.sandbox_value(cx);
+                        if sandbox.is_empty() {
+                            view.last_error =
+                                Some("import_wizard.error_missing_sandbox".to_string());
+                            cx.notify();
+                            return;
+                        }
+                        view.start(Op::Rollback, MigrateRequest::Rollback { sandbox }, cx);
+                    })),
+            )
+        })
         .child(
             control_button("import-close")
                 .outline()
@@ -1569,5 +1802,208 @@ mod tests {
         );
         // Unknown text stays as it arrived.
         assert_eq!(error_line("some detail"), SharedString::from("some detail"));
+    }
+
+    /// The progress strip marks every answered stage as `Done` and the first
+    /// open one as `Current`; an in-flight operation always owns the stage it
+    /// is running.
+    #[test]
+    fn stage_states_mark_done_current_and_busy_stages() {
+        // Nothing answered yet: the first stage is current.
+        assert_eq!(
+            stage_states(None, None, None, None, None),
+            [StepState::Current, StepState::Pending, StepState::Pending, StepState::Pending]
+        );
+        let detection = Detection {
+            ghub: true,
+            ..Detection::default()
+        };
+        let plan = test_plan();
+        let report = ReportSummary::default();
+        let manifest = ManifestSummary::default();
+        assert_eq!(
+            stage_states(Some(&detection), None, None, None, None),
+            [StepState::Done, StepState::Current, StepState::Pending, StepState::Pending]
+        );
+        assert_eq!(
+            stage_states(Some(&detection), Some(&plan), None, None, None),
+            [StepState::Done, StepState::Done, StepState::Current, StepState::Pending]
+        );
+        assert_eq!(
+            stage_states(Some(&detection), Some(&plan), None, Some(&report), None),
+            [StepState::Done, StepState::Done, StepState::Done, StepState::Current]
+        );
+        assert_eq!(
+            stage_states(Some(&detection), Some(&plan), None, Some(&report), Some(&manifest)),
+            [StepState::Done, StepState::Done, StepState::Done, StepState::Done]
+        );
+        // An operation in flight owns the strip: only its stage is current.
+        assert_eq!(
+            stage_states(None, None, Some(Op::Apply), None, None),
+            [StepState::Pending, StepState::Pending, StepState::Current, StepState::Pending]
+        );
+    }
+
+    /// Contract exit codes `2` and `6` render through the existing catalog
+    /// strings; anything else keeps its raw agent detail, so the owner never
+    /// reads an opaque error for a documented outcome.
+    #[test]
+    fn status_text_prefers_human_lines_for_contract_exit_codes() {
+        use crate::services::i18n::LOCALE_LOCK;
+        let _locale = LOCALE_LOCK.lock().unwrap();
+        rust_i18n::set_locale("en");
+        let ok = Status::Finished {
+            ok: true,
+            exit_code: 0,
+            error: None,
+        };
+        assert_eq!(status_text(&ok), tr!("import_wizard.status_ok", code => 0));
+        let no_source = Status::Finished {
+            ok: false,
+            exit_code: 2,
+            error: Some("no ghub settings.db".to_string()),
+        };
+        assert_eq!(status_text(&no_source), tr!("import_wizard.detected_none"));
+        let mismatch = Status::Finished {
+            ok: false,
+            exit_code: 6,
+            error: Some("mismatch: profile.json".to_string()),
+        };
+        assert_eq!(status_text(&mismatch), tr!("import_wizard.report_verify_failed"));
+        let unknown = Status::Finished {
+            ok: false,
+            exit_code: 3,
+            error: Some("weird failure".to_string()),
+        };
+        assert_eq!(
+            status_text(&unknown),
+            tr!("import_wizard.status_failed_detail", code => 3, detail => "weird failure")
+        );
+        let no_detail = Status::Finished {
+            ok: false,
+            exit_code: 5,
+            error: None,
+        };
+        assert_eq!(status_text(&no_detail), tr!("import_wizard.status_failed", code => 5));
+        assert_eq!(
+            status_text(&Status::Running(Op::Apply)),
+            tr!("import_wizard.status_running_apply")
+        );
+        assert_eq!(status_text(&Status::Idle), tr!("import_wizard.status_idle"));
+    }
+
+    /// The first press of `Apply` must never write: it only stages an
+    /// explicit confirmation panel, and `Cancel` steps back out of it.
+    #[gpui::test]
+    fn the_wizard_stages_an_explicit_confirmation_before_apply(cx: &mut gpui::TestAppContext) {
+        use crate::services::assets::AssetResolver;
+        use crate::services::i18n::LOCALE_LOCK;
+        use crate::state::{AppState, Sources};
+        use gpui::{AppContext as _, Modifiers};
+
+        let _locale = LOCALE_LOCK.lock().unwrap();
+        rust_i18n::set_locale("en");
+        cx.update(gpui_kit::init);
+        cx.update(|cx| {
+            let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+            let resolver = AssetResolver::new();
+            let state = cx.new(|_| {
+                AppState::new(Sources::in_memory(
+                    openlogi_core::config::Config::ephemeral(),
+                    &resolver,
+                    commands,
+                ))
+            });
+            AppState::set_global(state, cx);
+        });
+        let (view, cx) = cx.add_window_view(ImportWizardView::new);
+        // The constructor probes the agent; in this harness nothing answers,
+        // so take ownership back before simulating user presses.
+        view.update(cx, |view, _| {
+            view.busy = false;
+            view.confirming = false;
+        });
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        assert!(
+            cx.debug_bounds("stage-strip").is_some(),
+            "the wizard shows its stages"
+        );
+        let apply = cx
+            .debug_bounds("import-apply")
+            .expect("the plain apply button starts the flow");
+        assert!(
+            cx.debug_bounds("apply-confirmation").is_none(),
+            "nothing is confirmed before the owner presses apply"
+        );
+        cx.simulate_click(apply.center(), Modifiers::none());
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        assert!(
+            cx.debug_bounds("apply-confirmation").is_some(),
+            "the first apply press stages a confirmation instead of writing"
+        );
+        assert!(
+            cx.debug_bounds("import-apply").is_none(),
+            "the untouched apply button is gone while the confirmation is up"
+        );
+        let cancel = cx
+            .debug_bounds("import-apply-cancel")
+            .expect("the confirmation invites cancel");
+        cx.simulate_click(cancel.center(), Modifiers::none());
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        assert!(
+            cx.debug_bounds("apply-confirmation").is_none(),
+            "cancel steps out of the confirmation"
+        );
+        assert!(
+            cx.debug_bounds("import-apply").is_some(),
+            "the plain apply button returns after cancel"
+        );
+    }
+
+    /// Once a sandbox report exists, rollback lives in the footer next to
+    /// `Close`, so the owner can undo without hunting through cards.
+    #[gpui::test]
+    fn the_footer_offers_rollback_once_a_report_exists(cx: &mut gpui::TestAppContext) {
+        use crate::services::assets::AssetResolver;
+        use crate::services::i18n::LOCALE_LOCK;
+        use crate::state::{AppState, Sources};
+
+        let _locale = LOCALE_LOCK.lock().unwrap();
+        rust_i18n::set_locale("en");
+        cx.update(gpui_kit::init);
+        cx.update(|cx| {
+            let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+            let resolver = AssetResolver::new();
+            let state = cx.new(|_| {
+                AppState::new(Sources::in_memory(
+                    openlogi_core::config::Config::ephemeral(),
+                    &resolver,
+                    commands,
+                ))
+            });
+            AppState::set_global(state, cx);
+        });
+        let (view, cx) = cx.add_window_view(ImportWizardView::new);
+        view.update(cx, |view, _| {
+            view.busy = false;
+            view.report = Some(ReportSummary {
+                written: 1,
+                ..ReportSummary::default()
+            });
+        });
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        assert!(
+            cx.debug_bounds("import-rollback-footer").is_some(),
+            "the main path offers rollback once the sandbox wrote anything"
+        );
+        view.update(cx, |view, _| {
+            view.report = None;
+            view.manifest = None;
+        });
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        assert!(
+            cx.debug_bounds("import-rollback-footer").is_none(),
+            "with nothing written there is nothing to roll back"
+        );
     }
 }
