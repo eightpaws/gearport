@@ -179,12 +179,15 @@ pub struct AppSettings {
     /// pushed branch creates no release, so fixes wait for a release.
     #[serde(default = "default_true")]
     pub check_for_updates: bool,
-    /// Automatic install. When true and check_for_updates finds a newer
-    /// published release, the GUI downloads it, verifies SHA-256 from the
-    /// SHA256SUMS asset and stages the MSI; once staged the app restarts into
-    /// the installer and returns on the new version. On by default for
-    /// Gearport; inert in unsigned dev builds where verification fails.
-    #[serde(default = "default_true")]
+    /// Ignored, kept only so old config files whose `[app_settings]` writes
+    /// this key still load: update checks only offer a new version, and
+    /// Gearport never downloads or installs updates by itself. The value is
+    /// discarded on load and the key is not written on save.
+    #[serde(
+        default,
+        skip_serializing,
+        deserialize_with = "deserialize_ignored_auto_install"
+    )]
     pub auto_install_updates: bool,
     /// True once the first-run "check for updates?" prompt has been answered
     /// (either way), so it is never shown again. The prompt is how a
@@ -498,7 +501,8 @@ impl Default for AppSettings {
         Self {
             launch_at_login: true,
             check_for_updates: true,
-            auto_install_updates: true,
+            // Offer-only updates: this legacy switch is ignored, never set.
+            auto_install_updates: false,
             update_prompt_seen: false,
             update_channel: None,
             show_in_menu_bar: true,
@@ -845,6 +849,16 @@ fn default_lighting_color() -> Rgb {
 
 fn default_lighting_brightness() -> u8 {
     100
+}
+
+/// Accepts the legacy `auto_install_updates` key and discards its value:
+/// updates are offer-only, so no setting can opt into automatic install.
+fn deserialize_ignored_auto_install<'de, D>(deserializer: D) -> Result<bool, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    serde::de::IgnoredAny::deserialize(deserializer)?;
+    Ok(false)
 }
 
 /// Reject brightness outside the UI and hardware contract.
@@ -1197,6 +1211,31 @@ mod tests {
         assert_eq!(
             VerticalScrollSensitivity::from_rounded(f32::INFINITY),
             VerticalScrollSensitivity::MAX
+        );
+    }
+
+    #[test]
+    fn legacy_auto_install_updates_is_ignored_and_not_persisted() {
+        // A v11-and-older config that turned auto-install on still loads;
+        // the value is discarded because updates are offer-only.
+        let settings: AppSettings =
+            toml::from_str("auto_install_updates = true").expect("legacy key loads");
+        assert!(!settings.auto_install_updates);
+
+        // The key is never written back.
+        let out = toml::to_string(&settings).expect("serialize");
+        assert!(
+            !out.contains("auto_install_updates"),
+            "saved config must not carry the legacy key: {out}"
+        );
+
+        // Default settings carry false, and the abandoned key does not leak.
+        let default = AppSettings::default();
+        assert!(!default.auto_install_updates);
+        assert!(
+            !toml::to_string(&default)
+                .unwrap()
+                .contains("auto_install_updates")
         );
     }
 
