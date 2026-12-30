@@ -792,6 +792,110 @@ mod tests {
         );
     }
 
+    /// `journal_for`: снимок ДО применения - EXACT-прежние значения,
+    /// ничего не записано; процессы в журнале не отражены.
+    #[test]
+    fn journal_for_snapshots_pre_state_without_writes() {
+        let mut services = BTreeMap::new();
+        services.insert("LGHUBUpdaterService".to_string(), 2u32);
+        let mut run_values = BTreeMap::new();
+        run_values.insert("LGHUB".to_string(), "C:\\Logi\\lghub.exe".to_string());
+        let plan = VendorPlan::build(&services, &["lghub.exe".to_string()], &run_values, HKCU_RUN)
+            .expect("план");
+
+        let mut backend = MemoryBackend::empty();
+        backend.observe_service("LGHUBUpdaterService", 2);
+        backend.run_value(HKCU_RUN, "LGHUB", "C:\\Logi\\lghub.exe");
+
+        let journal = journal_for(&mut backend, &plan).expect("снимок");
+        assert_eq!(
+            journal.entries,
+            vec![
+                VendorJournalEntry {
+                    kind: "service".into(),
+                    key: service_registry_path("LGHUBUpdaterService").into(),
+                    name: "LGHUBUpdaterService".into(),
+                    previous: Some(RollbackValue::Dword(2)),
+                },
+                VendorJournalEntry {
+                    kind: "run".into(),
+                    key: HKCU_RUN.into(),
+                    name: "LGHUB".into(),
+                    previous: Some(RollbackValue::Text("C:\\Logi\\lghub.exe".into())),
+                },
+            ],
+            "журнал снимка EXACT-прежние"
+        );
+        // Снимок не записывает: значения прежние.
+        assert_eq!(backend.peek_service("LGHUBUpdaterService"), Some(2));
+        assert_eq!(
+            backend.peek_run_value(HKCU_RUN, "LGHUB").as_deref(),
+            Some("C:\\Logi\\lghub.exe")
+        );
+    }
+
+    /// `Absent`: службы без `Start`-ключа план ставит `Start=4`,
+    /// журнал помечает `Absent`, откат удаляет ключ совсем.
+    #[test]
+    fn absent_previous_rolls_back_to_key_removed() {
+        let mut services = BTreeMap::new();
+        services.insert("LogiRegistryService".to_string(), 2u32);
+        let plan = VendorPlan::build(&services, &[], &BTreeMap::new(), HKCU_RUN).expect("план");
+
+        // Бэкенд без службы: `Start` не наблюдался.
+        let mut backend = MemoryBackend::empty();
+        let journal = apply_plan(&mut backend, &plan).expect("применение");
+        assert_eq!(backend.peek_service("LogiRegistryService"), Some(4));
+        let entry = journal
+            .entries
+            .iter()
+            .find(|entry| entry.name == "LogiRegistryService")
+            .expect("запись службы");
+        assert_eq!(entry.previous, Some(RollbackValue::Absent));
+
+        rollback(&journal, &mut backend).expect("откат");
+        assert_eq!(
+            backend.peek_service("LogiRegistryService"),
+            None,
+            "Absent - ключ удалён"
+        );
+    }
+
+    /// Повторный откат идемпотентен: без ошибки, состояние
+    /// не меняется (включая `Absent`-записи).
+    #[test]
+    fn repeated_rollback_is_idempotent() {
+        let mut services = BTreeMap::new();
+        services.insert("LGHUBUpdaterService".to_string(), 2u32);
+        let mut run_values = BTreeMap::new();
+        run_values.insert("LGHUB".to_string(), "C:\\Logi\\lghub.exe".to_string());
+        let plan = VendorPlan::build(&services, &["lghub.exe".to_string()], &run_values, HKCU_RUN)
+            .expect("план");
+
+        let mut backend = MemoryBackend::empty();
+        backend.observe_service("LGHUBUpdaterService", 2);
+        backend.run_value(HKCU_RUN, "LGHUB", "C:\\Logi\\lghub.exe");
+
+        let journal = apply_plan(&mut backend, &plan).expect("применение");
+        rollback(&journal, &mut backend).expect("откат #1");
+        let after_first = (
+            backend.peek_service("LGHUBUpdaterService"),
+            backend.peek_run_value(HKCU_RUN, "LGHUB"),
+        );
+        assert_eq!(after_first.0, Some(2));
+        assert_eq!(after_first.1.as_deref(), Some("C:\\Logi\\lghub.exe"));
+
+        rollback(&journal, &mut backend).expect("откат #2");
+        assert_eq!(
+            (
+                backend.peek_service("LGHUBUpdaterService"),
+                backend.peek_run_value(HKCU_RUN, "LGHUB"),
+            ),
+            after_first,
+            "повторный откат не меняет состояние"
+        );
+    }
+
     /// Сбой бэкенда на середине плана: ошибка несёт имя действия
     /// и журнал уже сделанных шагов (частичный откат возможен).
     #[test]
