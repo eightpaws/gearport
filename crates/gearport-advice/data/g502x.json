@@ -10,57 +10,57 @@
     {
       "topic": "DPI",
       "q": "Как проверить и изменить DPI на G502 X?",
-      "a": "DPI читается и пишется через фичу HID++ 2.0 adjustable DPI (0x2201/0x2202). Для проверки: `openlogi diag dpi` - чтение, маленькая дельта, обратное чтение, откат.",
+      "a": "DPI читается и пишется через фичу HID++ 2.0 adjustable DPI (0x2201/0x2202). Для проверки: `gearport diag dpi` - чтение, маленькая дельта, обратное чтение, откат.",
       "steps": [
         "Подключите мышь к ресиверу или по USB.",
-        "`openlogi diag dpi` - команда читает текущее значение, пишет тестовую дельту, читает обратно и откатывается.",
+        "`gearport diag dpi` - команда читает текущее значение, пишет тестовую дельту, читает обратно и откатывается.",
         "Для постоянной настройки используйте профиль в приложении (профили - в `config.toml`)."
       ],
-      "source": "crates/openlogi-device/src/write/dpi.rs (фичи 0x2201/0x2202); `openlogi diag dpi`",
+      "source": "crates/gearport-device/src/write/dpi.rs (фичи 0x2201/0x2202); `gearport diag dpi`",
       "updated": "2026-12-29"
     },
     {
       "topic": "Wheel mouse wheel",
       "q": "Как меняется разрешение колесика (run/smart scroll)?",
-      "a": "Колесо - это HID++ 0x2121 (wheel reporting resolution). Чтение и запись: `openlogi diag wheel`.",
+      "a": "Колесо - это HID++ 0x2121 (wheel reporting resolution). Чтение и запись: `gearport diag wheel`.",
       "steps": [
-        "Запустите `openlogi diag wheel`.",
+        "Запустите `gearport diag wheel`.",
         "Следуйте промпту: чтение -> тестовое значение -> обратное чтение -> откат."
       ],
-      "source": "crates/openlogi-cli/src/cmd/diag/wheel.rs",
+      "source": "crates/gearport-cli/src/cmd/diag/wheel.rs",
       "updated": "2026-12-29"
     },
     {
       "topic": "SmartShift",
       "q": "Что такое SmartShift и как его проверить?",
-      "a": "SmartShift - автоматическое переключение свободного прокрута (ratchet -> free spin) под нагрузкой. Проверяется `openlogi diag smartshift`: чтение режима, переключение, обратное чтение, откат.",
+      "a": "SmartShift - автоматическое переключение свободного прокрута (ratchet -> free spin) под нагрузкой. Проверяется `gearport diag smartshift`: чтение режима, переключение, обратное чтение, откат.",
       "steps": [
-        "Запустите `openlogi diag smartshift`.",
+        "Запустите `gearport diag smartshift`.",
         "Смотрите отчёт: режим до/после и восстановление."
       ],
-      "source": "crates/openlogi-cli/src/cmd/diag/smartshift.rs",
+      "source": "crates/gearport-cli/src/cmd/diag/smartshift.rs",
       "updated": "2026-12-29"
     },
     {
       "topic": "Onboard profiles",
       "q": "Есть ли у G502 X встроенные профили?",
-      "a": "Да, G-серия держит профили on-board; `openlogi diag onboard` читает их и текущий режим. Изменение - через инструменты записи приложения; диагностика только читает.",
+      "a": "Да, G-серия держит профили on-board; `gearport diag onboard` читает их и текущий режим. Изменение - через инструменты записи приложения; диагностика только читает.",
       "steps": [
-        "Запустите `openlogi diag onboard`.",
+        "Запустите `gearport diag onboard`.",
         "Сравните режим и профили с ожидаемыми."
       ],
-      "source": "crates/openlogi-cli/src/cmd/diag/onboard.rs",
+      "source": "crates/gearport-cli/src/cmd/diag/onboard.rs",
       "updated": "2026-12-29"
     },
     {
       "topic": "Battery",
       "q": "Как проверить заряд?",
-      "a": "Батарея читается сырой HID++ 0x1004/0x1000/0x1F20: `openlogi diag battery`.",
+      "a": "Батарея читается сырой HID++ 0x1004/0x1000/0x1F20: `gearport diag battery`.",
       "steps": [
-        "Запустите `openlogi diag battery`.",
+        "Запустите `gearport diag battery`.",
         "Смотрите уровень и статус зарядки."
       ],
-      "source": "crates/openlogi-cli/src/cmd/diag/battery.rs",
+      "source": "crates/gearport-cli/src/cmd/diag/battery.rs",
       "updated": "2026-12-29"
     },
     {
@@ -68,7 +68,7 @@
       "q": "Какая батарея у G502 X и сколько она живёт?",
       "a": "В G502 X и G502 X PLUS - встроенный аккумулятор LiPol 500 мАч (официальное руководство): до 140 часов непрерывного движения для G502 X и до 120 часов для G502 X PLUS. Зарядка - USB-C на передней панели, примерно 2 часа до 100%; совместима с беспроводной зарядной станцией Logitech Powerplay.",
       "steps": [
-        "Посмотрите уровень: `openlogi list` или `openlogi diag battery`."
+        "Посмотрите уровень: `gearport list` или `gearport diag battery`."
       ],
       "source": "https://logitech.com/assets/66193/g502-x-artanis-web-qsg.pdf (руководство Logitech G502 X)",
       "updated": "2026-12-29"
@@ -76,12 +76,12 @@
     {
       "topic": "Battery",
       "q": "Как понять, что батарея деградировала?",
-      "a": "Точного счётчика циклов в этом проекте нет, поэтому сравните поведение: если `openlogi list` / `openlogi diag battery` (percentage, level) быстро проседают и время работы упало, а кабель и разъём - ни при чём, износ LiPol естественен. Оценка состояния - `gearport battery health`: при нехватке данных честно отвечает `Unknown`, ничего не выдумывая. Калибровки и «оздоровления» в проекте нет.",
+      "a": "Точного счётчика циклов в этом проекте нет, поэтому сравните поведение: если `gearport list` / `gearport diag battery` (percentage, level) быстро проседают и время работы упало, а кабель и разъём - ни при чём, износ LiPol естественен. Оценка состояния - `gearport battery health`: при нехватке данных честно отвечает `Unknown`, ничего не выдумывая. Калибровки и «оздоровления» в проекте нет.",
       "steps": [
-        "`openlogi list` - посмотрите процент и status (charging/discharging/full).",
+        "`gearport list` - посмотрите процент и status (charging/discharging/full).",
         "`gearport battery health` - отчёт состояния."
       ],
-      "source": "docs/specs/g502x-live-checklist.md (чтение 69% good, бодрствование); crates/openlogi-cli/src/cmd/battery.rs",
+      "source": "docs/specs/g502x-live-checklist.md (чтение 69% good, бодрствование); crates/gearport-cli/src/cmd/battery.rs",
       "updated": "2026-12-29"
     },
     {
@@ -105,8 +105,8 @@
         "Разберите корпус (винты под ножками, клипсы - конкретный способ - проверить по сервис-мануалу G502 X).",
         "Найдите аккумулятор; отсоедините разъём или отпаяйте провода (тип подключения - проверить по ревизии).",
         "Установите новый Li-Po (ёмкость не ниже 500 мАч, напряжение - по маркировке старого), соблюдая полярность.",
-        "Соберите корпус, подключите мышь и проверьте уровень: `openlogi diag battery`.",
-        "Не разряжайте Li-Po в ноль: глубокий разряд вреден; контроль уровня по проценту в `openlogi list`.",
+        "Соберите корпус, подключите мышь и проверьте уровень: `gearport diag battery`.",
+        "Не разряжайте Li-Po в ноль: глубокий разряд вреден; контроль уровня по проценту в `gearport list`.",
         "Отработанный Li-Po отнесите в пункт приёма батарей/аккумуляторов."
       ],
       "source": "проверить (разборка/подключение в руководстве G502 X не описаны; безопасность и утилизация Li-Po - общие правила; 500 мАч - руководство G502 X)",
@@ -115,13 +115,13 @@
     {
       "topic": "Pairing",
       "q": "Как выполнить сопряжение G502 X с ресивером?",
-      "a": "Ресивер C547 (046d:c547) - в реестре `openlogi-device-registry` бренд `lightspeed`, а на проводе протокол `unifying`; он проверен с G915 (WPID 0x407c) и G502 X. В CLI семейство для него - `unifying`: `openlogi receiver pair unifying` (предпросмотр `--dry-run`, запись `--confirm`). G502 X несёт беспроводной wpid 0x409f. Ключ `046d:409f` в `matches` - это wpid (модельный ID), а не USB `vid:pid`: на проводе виден ресивер `046d:c547`.",
+      "a": "Ресивер C547 (046d:c547) - в реестре `gearport-device-registry` бренд `lightspeed`, а на проводе протокол `unifying`; он проверен с G915 (WPID 0x407c) и G502 X. В CLI семейство для него - `unifying`: `gearport receiver pair unifying` (предпросмотр `--dry-run`, запись `--confirm`). G502 X несёт беспроводной wpid 0x409f. Ключ `046d:409f` в `matches` - это wpid (модельный ID), а не USB `vid:pid`: на проводе виден ресивер `046d:c547`.",
       "steps": [
-        "`openlogi receiver slots` - текущие слоты.",
-        "`openlogi receiver pair unifying --dry-run` - предпросмотр пакетов.",
+        "`gearport receiver slots` - текущие слоты.",
+        "`gearport receiver pair unifying --dry-run` - предпросмотр пакетов.",
         "`--confirm` - запись."
       ],
-      "source": "crates/openlogi-device-registry/src/receiver.rs; docs/specs/receiver-pairing-protocol.md",
+      "source": "crates/gearport-device-registry/src/receiver.rs; docs/specs/receiver-pairing-protocol.md",
       "updated": "2026-12-29"
     },
     {
@@ -130,7 +130,7 @@
       "a": "Да: при прямом подключении к ПК по кабелю G502 X работает в режиме data-over-cable (данные по кабелю), и от этого же кабеля USB-C идёт зарядка. Беспроводной путь - через совместимый ресивер.",
       "steps": [
         "Подключите кабель USB-C к ПК.",
-        "Проверьте `openlogi list`."
+        "Проверьте `gearport list`."
       ],
       "source": "https://logitech.com/assets/66193/g502-x-artanis-web-qsg.pdf (руководство Logitech G502 X)",
       "updated": "2026-12-29"
@@ -138,20 +138,20 @@
     {
       "topic": "Buttons",
       "q": "Как проверить кнопки и их G-номера?",
-      "a": "`openlogi diag mouse-buttons` запускает HID++ 0x8110-спай слотов: печатает удерживаемые слоты с G-номером, который показывает G HUB, по каждому нажатию/отпусканию; по умолчанию 60 секунд (`--duration`), затем режим восстанавливается. Команда не работает при запущенном агенте.",
+      "a": "`gearport diag mouse-buttons` запускает HID++ 0x8110-спай слотов: печатает удерживаемые слоты с G-номером, который показывает G HUB, по каждому нажатию/отпусканию; по умолчанию 60 секунд (`--duration`), затем режим восстанавливается. Команда не работает при запущенном агенте.",
       "steps": [
         "Остановите/закройте приложение (агент).",
-        "`openlogi diag mouse-buttons --duration 60` - наблюдайте слоты."
+        "`gearport diag mouse-buttons --duration 60` - наблюдайте слоты."
       ],
-      "source": "docs/USAGE.md (diag mouse-buttons); crates/openlogi-cli/src/cmd/diag/mouse_buttons.rs",
+      "source": "docs/USAGE.md (diag mouse-buttons); crates/gearport-cli/src/cmd/diag/mouse_buttons.rs",
       "updated": "2026-12-29"
     },
     {
       "topic": "DPI",
       "q": "Какой диапазон DPI у G502 X?",
-      "a": "Официально для G502 X LIGHTSPEED - 100-25,600 DPI (сравнительная таблица Logitech G). В этом проекте DPI читается и пишется через фичу 0x2202; `openlogi diag dpi` делает чтение-запись-обратное-чтение-откат.",
+      "a": "Официально для G502 X LIGHTSPEED - 100-25,600 DPI (сравнительная таблица Logitech G). В этом проекте DPI читается и пишется через фичу 0x2202; `gearport diag dpi` делает чтение-запись-обратное-чтение-откат.",
       "steps": [
-        "`openlogi diag dpi` - проверка с откатом.",
+        "`gearport diag dpi` - проверка с откатом.",
         "Для постоянной настройки - профиль в приложении."
       ],
       "source": "https://logitech.com/en-us/discover/a/best-wireless-gaming-mouse (сравнительная таблица Logitech G)",
@@ -171,9 +171,9 @@
     {
       "topic": "Firmware",
       "q": "Как проверить или обновить прошивку?",
-      "a": "Отдельной команды обновления прошивки в этом проекте нет; чтение - где фича отвечает, через `openlogi devices --json` (для G502 X через C547 поле может быть `null`, если мышь в спячке). Обновление прошивки - только через Logitech G HUB; точные шаги - проверить.",
+      "a": "Отдельной команды обновления прошивки в этом проекте нет; чтение - где фича отвечает, через `gearport devices --json` (для G502 X через C547 поле может быть `null`, если мышь в спячке). Обновление прошивки - только через Logitech G HUB; точные шаги - проверить.",
       "steps": [
-        "`openlogi devices --json` - посмотрите `firmware` (где данные есть).",
+        "`gearport devices --json` - посмотрите `firmware` (где данные есть).",
         "Для обновления - Logitech G HUB."
       ],
       "source": "проверить (обновления прошивки в этом проекте нет)",
@@ -182,7 +182,7 @@
     {
       "topic": "Lighting",
       "q": "Есть ли подсветка и как её настроить?",
-      "a": "У G502 X PLUS - RGB-подсветка с умным энергосбережением (умное отключение для экономии заряда); у базовой G502 X режимы - проверить. Управление подсветкой мыши - в Logitech G HUB; в этом проекте отдельной команды RGB для мыши нет (`openlogi light` - для ламп Litra).",
+      "a": "У G502 X PLUS - RGB-подсветка с умным энергосбережением (умное отключение для экономии заряда); у базовой G502 X режимы - проверить. Управление подсветкой мыши - в Logitech G HUB; в этом проекте отдельной команды RGB для мыши нет (`gearport light` - для ламп Litra).",
       "steps": [
         "Для настройки - Logitech G HUB.",
         "В этом проекте - только чтение состояния батареи, не подсветки."
@@ -196,7 +196,7 @@
       "a": "Нет: мышь - стандартный USB/HID++-путь (ресивер или провод), отдельный драйвер ОС не нужен; нужен рантайм-агент этого проекта. В Linux - права на устройство.",
       "steps": [
         "Запустите агент/приложение.",
-        "`openlogi list` - устройство должно появиться."
+        "`gearport list` - устройство должно появиться."
       ],
       "source": "проверить (стандартный USB-класс; права Linux - на стороне ОС)",
       "updated": "2026-12-29"
@@ -225,11 +225,11 @@
     {
       "topic": "Troubleshooting",
       "q": "Что делать, если мышь не отвечает на команды записи?",
-      "a": "Проверьте связь: `openlogi diag features` перечисляет все фичи; `openlogi diag controls --reset` снимает диверсию кнопок, которая могла остаться после закрытия/удаления проекта (печатаёт, что ещё было дивертировано, освобождает и читает таблицу обратно). Для диагностики закройте приложение/агент: часть `openlogi diag` не работает при запущенном агенте.",
+      "a": "Проверьте связь: `gearport diag features` перечисляет все фичи; `gearport diag controls --reset` снимает диверсию кнопок, которая могла остаться после закрытия/удаления проекта (печатаёт, что ещё было дивертировано, освобождает и читает таблицу обратно). Для диагностики закройте приложение/агент: часть `gearport diag` не работает при запущенном агенте.",
       "steps": [
         "Закройте приложение/агент.",
-        "`openlogi diag features` - фичи.",
-        "`openlogi diag controls --reset` - сброс диверсии."
+        "`gearport diag features` - фичи.",
+        "`gearport diag controls --reset` - сброс диверсии."
       ],
       "source": "docs/USAGE.md (diag controls --reset; правило агента)",
       "updated": "2026-12-29"
@@ -237,9 +237,9 @@
     {
       "topic": "Connection",
       "q": "Как проверить частоту опроса (report rate)?",
-      "a": "`openlogi api report-rate --device ID` - чтение; `--set HZ --save` - запись (только значение из `supported`, иначе `invalid_value`); доступность - там, где есть фичи 0x8060/0x8061. Для G502 X - проверить. Без `--save` - `persistence: not_saved`.",
+      "a": "`gearport api report-rate --device ID` - чтение; `--set HZ --save` - запись (только значение из `supported`, иначе `invalid_value`); доступность - там, где есть фичи 0x8060/0x8061. Для G502 X - проверить. Без `--save` - `persistence: not_saved`.",
       "steps": [
-        "`openlogi api report-rate --device ID`.",
+        "`gearport api report-rate --device ID`.",
         "При поддержке - `--set HZ --save`."
       ],
       "source": "docs/USAGE.md (api report-rate)",

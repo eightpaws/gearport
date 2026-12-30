@@ -7,12 +7,12 @@
     {
       "topic": "Finding a device",
       "q": "Как увидеть, что устройство подключено?",
-      "a": "Список подключённых устройств: `openlogi list` (таблица) или `openlogi devices --json` (полная инвентаризация). Не видите - проверьте кабель/батареи/ресивер.",
+      "a": "Список подключённых устройств: `gearport list` (таблица) или `gearport devices --json` (полная инвентаризация). Не видите - проверьте кабель/батареи/ресивер.",
       "steps": [
-        "Запустите `openlogi list`.",
-        "Если пусто - `openlogi devices`, затем `openlogi guard status`."
+        "Запустите `gearport list`.",
+        "Если пусто - `gearport devices`, затем `gearport guard status`."
       ],
-      "source": "docs/USAGE.md, crates/openlogi-cli/src/cmd/list.rs",
+      "source": "docs/USAGE.md, crates/gearport-cli/src/cmd/list.rs",
       "updated": "2026-12-29"
     },
     {
@@ -29,29 +29,29 @@
     {
       "topic": "Backlight",
       "q": "Как настроить подсветку клавиатуры?",
-      "a": "`openlogi backlight status` читает, `openlogi backlight` в приложении - пишет; поддержка G-серии на Windows - проверить (в USAGE.md описан белый Backlight2 0x1982).",
+      "a": "`gearport backlight status` читает, `gearport backlight` в приложении - пишет; поддержка G-серии на Windows - проверить (в USAGE.md описан белый Backlight2 0x1982).",
       "steps": [
-        "Запустите `openlogi backlight status`.",
+        "Запустите `gearport backlight status`.",
         "Измените пресет в приложении."
       ],
-      "source": "docs/USAGE.md (Backlight), crates/openlogi-cli/src/cmd/backlight.rs",
+      "source": "docs/USAGE.md (Backlight), crates/gearport-cli/src/cmd/backlight.rs",
       "updated": "2026-12-29"
     },
     {
       "topic": "Diagnose writing",
       "q": "Как проверить, что запись в устройство работает?",
-      "a": "`openlogi diag features` - смотрит все фичи; `openlogi diag <action>` - дельта-тест с откатом; репорты в `--json`.",
+      "a": "`gearport diag features` - смотрит все фичи; `gearport diag <action>` - дельта-тест с откатом; репорты в `--json`.",
       "steps": [
-        "Запустите `openlogi diag features`.",
-        "Для проверки записи - любой `openlogi diag` с откатом."
+        "Запустите `gearport diag features`.",
+        "Для проверки записи - любой `gearport diag` с откатом."
       ],
-      "source": "docs/USAGE.md, crates/openlogi-cli/src/cmd/diag.rs",
+      "source": "docs/USAGE.md, crates/gearport-cli/src/cmd/diag.rs",
       "updated": "2026-12-29"
     },
     {
       "topic": "Config",
       "q": "Где лежат профили?",
-      "a": "Томл-конфиг: `~/.config/openlogi/config.toml` (Windows: `%USERPROFILE%\\.config\\openlogi\\config.toml`); документация - `docs/CONFIGURATION.md`.",
+      "a": "Томл-конфиг: `~/.config/gearport/config.toml` (Windows: `%USERPROFILE%\\.config\\gearport\\config.toml`); документация - `docs/CONFIGURATION.md`.",
       "steps": [
         "Откройте `docs/CONFIGURATION.md`.",
         "Правьте `config.toml` и перезапустите."
@@ -62,24 +62,24 @@
     {
       "topic": "Permissions macOS",
       "q": "Нет устройства на macOS?",
-      "a": "Проверьте Input Monitoring и Bluetooth в настройках; это документировано: `.claude/skills/openlogi-macos-permissions/SKILL.md`.",
+      "a": "Проверьте Input Monitoring и Bluetooth в настройках; это документировано: `.claude/skills/gearport-macos-permissions/SKILL.md`.",
       "steps": [
         "Системные настройки -> Конфиденциальность -> Input Monitoring.",
         "Добавьте приложение.",
         "Перезапустите."
       ],
-      "source": ".claude/skills/openlogi-macos-permissions/SKILL.md",
+      "source": ".claude/skills/gearport-macos-permissions/SKILL.md",
       "updated": "2026-12-29"
     },
     {
       "topic": "Battery",
       "q": "Как проверить заряд и состояние батареи?",
-      "a": "`openlogi list` - уровень и статус (charging/discharging/full); `openlogi battery health` - честная оценка состояния (при нехватке данных - `Unknown`, без выдуманных полей); `openlogi diag battery` - сырой репорт фичи. Точный счётчик циклов - проверить.",
+      "a": "`gearport list` - уровень и статус (charging/discharging/full); `gearport battery health` - честная оценка состояния (при нехватке данных - `Unknown`, без выдуманных полей); `gearport diag battery` - сырой репорт фичи. Точный счётчик циклов - проверить.",
       "steps": [
-        "`openlogi list` - текущий уровень.",
-        "`openlogi battery health` - отчёт состояния."
+        "`gearport list` - текущий уровень.",
+        "`gearport battery health` - отчёт состояния."
       ],
-      "source": "crates/openlogi-cli/src/cmd/battery.rs; docs/specs/devinfo-contract.md (battery: percentage/level/status)",
+      "source": "crates/gearport-cli/src/cmd/battery.rs; docs/specs/devinfo-contract.md (battery: percentage/level/status)",
       "updated": "2026-12-29"
     },
     {
@@ -107,9 +107,9 @@
     {
       "topic": "Firmware",
       "q": "Где смотреть и обновлять прошивку?",
-      "a": "Чтение - где фича отвечает, через `openlogi devices --json` (для части устройств `firmware: null`, например G502 X через C547 в спячке); обновление - в этом проекте не реализовано, через Logitech G HUB - проверить.",
+      "a": "Чтение - где фича отвечает, через `gearport devices --json` (для части устройств `firmware: null`, например G502 X через C547 в спячке); обновление - в этом проекте не реализовано, через Logitech G HUB - проверить.",
       "steps": [
-        "`openlogi devices --json` - поле `firmware`.",
+        "`gearport devices --json` - поле `firmware`.",
         "Обновление - Logitech G HUB (проверить)."
       ],
       "source": "проверить (обновления прошивки в этом проекте нет)",
@@ -121,7 +121,7 @@
       "a": "Нет: устройства Logitech - стандартные классы (HID++, UVC, UAC) поверх USB/ресивера; нужен только рантайм-агент этого проекта. В Linux - права на устройство.",
       "steps": [
         "Запустите приложение/агент.",
-        "`openlogi list` - должны появиться устройства."
+        "`gearport list` - должны появиться устройства."
       ],
       "source": "проверить (стандартные классы; права - на стороне ОС)",
       "updated": "2026-12-29"
@@ -129,9 +129,9 @@
     {
       "topic": "DPI",
       "q": "Где брать точные характеристики устройства?",
-      "a": "Эта база советов + `openlogi devices --json` (devinfo) + официальные спецификации Logitech (logi.com). Реестр приёмников - `openlogi-device-registry`; точный путь - проверить по железу.",
+      "a": "Эта база советов + `gearport devices --json` (devinfo) + официальные спецификации Logitech (logi.com). Реестр приёмников - `gearport-device-registry`; точный путь - проверить по железу.",
       "steps": [
-        "`openlogi devices --json` - инвентаризация.",
+        "`gearport devices --json` - инвентаризация.",
         "logi.com - спецификации модели."
       ],
       "source": "проверить",
@@ -151,7 +151,7 @@
     {
       "topic": "Reset",
       "q": "Как сбросить настройки проекта?",
-      "a": "Конфиг - `~/.config/openlogi/config.toml` (Windows: `%USERPROFILE%\\.config\\openlogi\\config.toml`); GUI держит бэкапы `config.toml.backup.1..5`. Удаление конфига - сброс; для устройств - слоты ресивера через `openlogi receiver`. Точные шаги - проверить.",
+      "a": "Конфиг - `~/.config/gearport/config.toml` (Windows: `%USERPROFILE%\\.config\\gearport\\config.toml`); GUI держит бэкапы `config.toml.backup.1..5`. Удаление конфига - сброс; для устройств - слоты ресивера через `gearport receiver`. Точные шаги - проверить.",
       "steps": [
         "Удалите/переименуйте `config.toml`.",
         "Перезапустите приложение."
@@ -173,12 +173,12 @@
     {
       "topic": "Troubleshooting",
       "q": "Устройство не видно и не отвечает - с чего начать?",
-      "a": "Порядок: `openlogi list` (онлайн/слот/батарея), `openlogi devices --json` (полная инвентаризация), перезапуск приложения/агента. На Windows - `openlogi guard status` (реестр авто-установки). Для диагностики закройте агента: часть `openlogi diag` не работает при запущенном агенте.",
+      "a": "Порядок: `gearport list` (онлайн/слот/батарея), `gearport devices --json` (полная инвентаризация), перезапуск приложения/агента. На Windows - `gearport guard status` (реестр авто-установки). Для диагностики закройте агента: часть `gearport diag` не работает при запущенном агенте.",
       "steps": [
-        "`openlogi list`.",
-        "`openlogi devices --json`.",
+        "`gearport list`.",
+        "`gearport devices --json`.",
         "Проверьте кабель/ресивер/батарею.",
-        "Windows: `openlogi guard status`."
+        "Windows: `gearport guard status`."
       ],
       "source": "docs/USAGE.md (guard; правила diag)",
       "updated": "2026-12-29"
@@ -186,10 +186,10 @@
     {
       "topic": "DPI",
       "q": "Как проверить или задать DPI через API?",
-      "a": "`openlogi api dpi --device ID` - чтение; `--set N` - запись (только значение из `supported`); `--save` - сохранение в конфиг и перезагрузка агента. Без `--save` запись даёт `persistence: not_saved` (файл не меняется). Ошибки - стабильные коды (`invalid_value`, `readback_mismatch`, ...).",
+      "a": "`gearport api dpi --device ID` - чтение; `--set N` - запись (только значение из `supported`); `--save` - сохранение в конфиг и перезагрузка агента. Без `--save` запись даёт `persistence: not_saved` (файл не меняется). Ошибки - стабильные коды (`invalid_value`, `readback_mismatch`, ...).",
       "steps": [
-        "`openlogi api devices` - ID.",
-        "`openlogi api dpi --device ID --set 1200 --save`."
+        "`gearport api devices` - ID.",
+        "`gearport api dpi --device ID --set 1200 --save`."
       ],
       "source": "docs/USAGE.md (api dpi; persistence)",
       "updated": "2026-12-29"
@@ -197,10 +197,10 @@
     {
       "topic": "Connection",
       "q": "Как применить изменённый `config.toml` без перезапуска?",
-      "a": "`openlogi api reload` просит запущенный агент перечитать `config.toml`; сам файл не меняет и без ID. JSON-ответ: `reloaded` (true - агент подтвердил). Без агента команда не сработает.",
+      "a": "`gearport api reload` просит запущенный агент перечитать `config.toml`; сам файл не меняет и без ID. JSON-ответ: `reloaded` (true - агент подтвердил). Без агента команда не сработает.",
       "steps": [
         "Правьте `config.toml`.",
-        "`openlogi api reload`."
+        "`gearport api reload`."
       ],
       "source": "docs/USAGE.md (api reload)",
       "updated": "2026-12-29"
@@ -208,9 +208,9 @@
     {
       "topic": "Battery",
       "q": "Как читать батарею из скрипта?",
-      "a": "`openlogi api devices` - поле `battery` с `percentage`, `level`, `status`; `--json` - тот же список стабильным документом. Если `percentage` - `null` (нет датчика заряда или в отчёте нет цифры), читайте `level`; `null` - не ноль.",
+      "a": "`gearport api devices` - поле `battery` с `percentage`, `level`, `status`; `--json` - тот же список стабильным документом. Если `percentage` - `null` (нет датчика заряда или в отчёте нет цифры), читайте `level`; `null` - не ноль.",
       "steps": [
-        "`openlogi api devices --json`.",
+        "`gearport api devices --json`.",
         "Читайте `battery.percentage`/`battery.level`."
       ],
       "source": "docs/USAGE.md (api devices; battery)",
@@ -219,9 +219,9 @@
     {
       "topic": "Troubleshooting",
       "q": "Ошибка `agent_unavailable` - что делать?",
-      "a": "API работает через запущенный агент: запустите OpenLogi/агент и повторите. При несовпадении протокола - обновите CLI/агент; API никогда не обращается к железу напрямую. Иные стабильные коды: `handshake_failed`, `version_mismatch`, `timeout`, `disconnected`, `inventory_not_ready`.",
+      "a": "API работает через запущенный агент: запустите Gearport/агент и повторите. При несовпадении протокола - обновите CLI/агент; API никогда не обращается к железу напрямую. Иные стабильные коды: `handshake_failed`, `version_mismatch`, `timeout`, `disconnected`, `inventory_not_ready`.",
       "steps": [
-        "Запустите OpenLogi.",
+        "Запустите Gearport.",
         "Повторите команду.",
         "При `version_mismatch` - обновите CLI/агент."
       ],

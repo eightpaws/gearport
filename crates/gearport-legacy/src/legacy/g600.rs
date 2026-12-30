@@ -1,6 +1,6 @@
 //! Typed report parsing for the G600 (046d:c24a).
 //!
-//! Identity comes from [`openlogi_device_registry::g600`] - the single
+//! Identity comes from [`gearport_device_registry::g600`] - the single
 //! source of device IDs in this repository - together with the report ids
 //! libratbag's `driver-logitech-g600.c` documents (`0xf0`, `0xf3`-`0xf5`)
 //! and the 154-byte onboard-profile length. Payload contents are **not**
@@ -10,7 +10,7 @@
 use crate::LegacyError;
 
 use super::{DeviceIdentity, Evidence, FrameRule};
-use openlogi_device_registry::{LOGITECH_VENDOR_ID, g600 as registry};
+use gearport_device_registry::{LOGITECH_VENDOR_ID, g600 as registry};
 
 /// G600 vendor collection on the second USB interface, straight from the
 /// registry (the single source of device IDs in this repository).
@@ -19,7 +19,7 @@ pub const G600_COLLECTION: DeviceIdentity = DeviceIdentity {
     product_id: registry::G600_PRODUCT_ID,
     usage_page: registry::G600_USAGE_PAGE,
     usage_id: registry::G600_USAGE_ID,
-    evidence: Evidence::Registry("openlogi_device_registry::g600"),
+    evidence: Evidence::Registry("gearport_device_registry::g600"),
 };
 
 /// Length of one G600 onboard profile, in bytes (libratbag, via the
@@ -126,7 +126,7 @@ impl G600Frame {
 }
 
 /// Frame rules documented for the G600 (libratbag `driver-logitech-g600.c`,
-/// as recorded in `openlogi-device-registry`'s G600 docs). Payload contents
+/// as recorded in `gearport-device-registry`'s G600 docs). Payload contents
 /// are not decoded here: the bytes live outside this repository.
 pub const G600_FRAME_RULES: &[FrameRule] = &[
     FrameRule {

@@ -15,7 +15,7 @@ description = "Vendor autoinstaller-block policy data and backend-abstracted app
 publish = false
 
 [dependencies]
-openlogi-device-registry = { workspace = true }
+gearport-device-registry = { workspace = true }
 serde = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]

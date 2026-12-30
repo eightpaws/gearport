@@ -9,7 +9,7 @@
 )]
 
 use gearport_qa::{corpus_ids, load_fixture, replay_fixture};
-use openlogi_fixture::FIXTURE_SCHEMA_VERSION;
+use gearport_fixture::FIXTURE_SCHEMA_VERSION;
 
 /// One specimen required by the QA contract, with what its manifest must state.
 const REQUIRED_SPECIMENS: [(&str, &str); 3] = [

@@ -50,7 +50,7 @@ pub struct SlotMapping {
 }
 
 /// Verified G HUB slot -> candidate Gearport ButtonId (mirror of
-/// `tools/migrate_plan.py`; 1:1 entries match `openlogi-core`
+/// `tools/migrate_plan.py`; 1:1 entries match `gearport-core`
 /// `bindings/button.rs` `G_BUTTONS = G6..G9`).
 pub const SLOT_BUTTON_MAP: [(&str, SlotMapping); 13] = [
     (
@@ -377,7 +377,7 @@ fn default_plan(db_path: &Path) -> MigrationPlan {
         notes: vec![
             "read-only: settings.db открывается только на чтение; ничего не пишется".to_string(),
             "значения секретных ключей не раскрываются".to_string(),
-            "маппинг на ButtonId: см. openlogi-core bindings/button.rs; UNPARSED = слот не распознан"
+            "маппинг на ButtonId: см. gearport-core bindings/button.rs; UNPARSED = слот не распознан"
                 .to_string(),
         ],
     }

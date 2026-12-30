@@ -32,7 +32,7 @@ env:
   CACHED_TARGET_LIMIT_MB: 10240
 
 # Runners: every job runs on Namespace (namespace.so), which sponsors
-# OpenLogi's CI. Labels pick the shape: 2x4 for jobs that compile nothing,
+# Gearport's CI. Labels pick the shape: 2x4 for jobs that compile nothing,
 # 8x16 for the Linux and Windows compile jobs (8x32 for Linux clippy and
 # MSRV, which need the memory), 6x14 for macOS. Namespace has no Intel Macs,
 # so the macOS x86_64 tests run on Apple Silicon under Rosetta 2.
@@ -80,8 +80,8 @@ jobs:
               - 'tests/**'
               - 'fixtures/devices/**'
               - 'docs/config.example.toml'
-              - 'design/icon/openlogi.png'
-              - 'design/icon/openlogi.ico'
+              - 'design/icon/gearport.png'
+              - 'design/icon/gearport.ico'
               - 'packaging/**'
               - '.cargo/**'
               - '.github/workflows/ci.yml'
@@ -166,7 +166,7 @@ jobs:
     # Peaked at 86% of 16 GB on 8x16, the most of any Linux job in this file.
     runs-on:
       - nscloud-ubuntu-24.04-amd64-8x32-with-cache
-      - nscloud-cache-tag-openlogi-clippy
+      - nscloud-cache-tag-gearport-clippy
       - ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && 'nscloud-cache-allow-commit-from-master' || 'nscloud-cache-exp-do-not-commit' }}
     steps:
       - uses: actions/checkout@v7
@@ -217,7 +217,7 @@ jobs:
           - os: linux
             runner:
               - nscloud-ubuntu-24.04-amd64-8x32-with-cache
-              - nscloud-cache-tag-openlogi-msrv-linux
+              - nscloud-cache-tag-gearport-msrv-linux
               - ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && 'nscloud-cache-allow-commit-from-master' || 'nscloud-cache-exp-do-not-commit' }}
     steps:
       - uses: actions/checkout@v7
@@ -257,7 +257,7 @@ jobs:
     name: rustdoc (non-GUI crates)
     runs-on:
       - nscloud-ubuntu-24.04-amd64-8x16-with-cache
-      - nscloud-cache-tag-openlogi-rustdoc
+      - nscloud-cache-tag-gearport-rustdoc
       - ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && 'nscloud-cache-allow-commit-from-master' || 'nscloud-cache-exp-do-not-commit' }}
     steps:
       - uses: actions/checkout@v7
@@ -278,20 +278,20 @@ jobs:
       # Everything except the GPUI crates, which would drag the whole graphics
       # toolchain into this job. Excluding by name rather than listing the
       # covered crates keeps a new crate documented by default — the hid-only
-      # version of this step let five broken links rot in `openlogi-core`.
+      # version of this step let five broken links rot in `gearport-core`.
       - name: cargo doc
         env:
           RUSTDOCFLAGS: "-D warnings"
         run: |
           cargo doc --workspace --no-deps --document-private-items \
-            --exclude openlogi-ui \
-            --exclude openlogi-desktop \
-            --exclude openlogi-overlay \
-            --exclude openlogi-agent
+            --exclude gearport-ui \
+            --exclude gearport-desktop \
+            --exclude gearport-overlay \
+            --exclude gearport-agent
 
-  # openlogi-core / openlogi-hid / openlogi-assets / openlogi / openlogi-hook
+  # gearport-core / gearport-hid / gearport-assets / gearport / gearport-hook
   # all compile on Linux today (the hook crate has stubs for non-macOS targets).
-  # openlogi-desktop needs GPUI's wayland / x11 system libs; the same dependency set
+  # gearport-desktop needs GPUI's wayland / x11 system libs; the same dependency set
   # the clippy job installs is sufficient. Test workspace there as well so the
   # config-roundtrip and binding suites run on a non-macOS host.
   test-linux:
@@ -301,7 +301,7 @@ jobs:
     name: tests (linux)
     runs-on:
       - nscloud-ubuntu-24.04-amd64-8x16-with-cache
-      - nscloud-cache-tag-openlogi-tests-linux
+      - nscloud-cache-tag-gearport-tests-linux
       - ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' && 'nscloud-cache-allow-commit-from-master' || 'nscloud-cache-exp-do-not-commit' }}
     steps:
       - uses: actions/checkout@v7
@@ -321,7 +321,7 @@ jobs:
             gcc g++ clang libfontconfig-dev libwayland-dev \
             libxkbcommon-x11-dev libx11-xcb-dev \
             libssl-dev libzstd-dev pkg-config
-      - run: cargo test --workspace --exclude openlogi-desktop
+      - run: cargo test --workspace --exclude gearport-desktop
 
   test-macos:
     needs: fmt
@@ -389,7 +389,7 @@ jobs:
           shared-key: windows-stable-debug
           cache-targets: false
           save-if: ${{ github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' }}
-      - run: cargo test --workspace --exclude openlogi-desktop
+      - run: cargo test --workspace --exclude gearport-desktop
 
   cargo-deny:
     name: cargo-deny
@@ -408,11 +408,11 @@ jobs:
       # Global flags before subcommand (matches cargo-deny-action defaults).
       # The graph is rooted at the CLI — i.e. exactly the crates published to
       # crates.io. cargo-deny picks its roots from the manifest it is given, so
-      # this was implicit while `openlogi` was the workspace root package; with a
+      # this was implicit while `gearport` was the workspace root package; with a
       # virtual root it must be explicit, or the git-pinned gpui/zed tree enters
       # the graph and the policy in `.cargo/deny.toml` no longer holds. Widening
       # the scope to the app crates is tracked separately — see that file.
-      - run: cargo deny --config .cargo/deny.toml --all-features --manifest-path crates/openlogi/Cargo.toml check
+      - run: cargo deny --config .cargo/deny.toml --all-features --manifest-path crates/gearport/Cargo.toml check
 
   clippy-windows:
     name: clippy (windows)
@@ -487,10 +487,10 @@ jobs:
       # picks up a filesystem, a randomness source or a thread stops compiling
       # here and nowhere else. The crate list lives in xtask
       # (`WASM_PORTABLE_CRATES`) and the drift test keeps the two in step.
-      - run: cargo check -p openlogi-device-registry -p openlogi-hidpp -p openlogi-device --target wasm32-unknown-unknown
-      # `openlogi-core` earns its place only with `fs` off: that feature is
+      - run: cargo check -p gearport-device-registry -p gearport-hidpp -p gearport-device --target wasm32-unknown-unknown
+      # `gearport-core` earns its place only with `fs` off: that feature is
       # the config file, and a config file needs a filesystem.
-      - run: cargo check -p openlogi-core --no-default-features --target wasm32-unknown-unknown
+      - run: cargo check -p gearport-core --no-default-features --target wasm32-unknown-unknown
 
   # The one status check the master ruleset requires. Requiring this job
   # instead of each job above keeps the ruleset valid across job renames and

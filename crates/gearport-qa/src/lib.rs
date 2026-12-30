@@ -9,16 +9,16 @@
 //! # Features
 //!
 //! - `corpus` (default) — strict loading of the repository fixture corpus
-//!   under `fixtures/devices`, through the `openlogi-fixture` `fs` feature.
+//!   under `fixtures/devices`, through the `gearport-fixture` `fs` feature.
 //! - Without `corpus`, only the schema-only replay contracts remain: the
-//!   crate builds `openlogi-fixture` without file I/O, and the corpus-facing
+//!   crate builds `gearport-fixture` without file I/O, and the corpus-facing
 //!   API disappears. The replay core (request matching, completion checks)
 //!   stays available for pure property tests.
 //!
-//! Replay consumes cassettes directly through [`openlogi_fixture`], matching
-//! requests by their own [`RequestMatch`](openlogi_fixture::RequestMatch) key.
+//! Replay consumes cassettes directly through [`gearport_fixture`], matching
+//! requests by their own [`RequestMatch`](gearport_fixture::RequestMatch) key.
 //! It never reconstructs the production operation graph; that lives in
-//! `openlogi-cli` and `openlogi-agent-core` with their own gates.
+//! `gearport-cli` and `gearport-agent-core` with their own gates.
 
 #![deny(missing_docs)]
 
@@ -29,7 +29,7 @@ pub mod differential;
 #[cfg(test)]
 mod fuzz;
 
-use openlogi_fixture::HidCassette;
+use gearport_fixture::HidCassette;
 
 /// Repository root, located from this crate's manifest directory.
 #[cfg(feature = "corpus")]
@@ -74,7 +74,7 @@ pub fn load_fixture(id: &str) -> Result<Fixture, LoadError> {
 /// Replays one cassette's recorded exchanges against requests.
 ///
 /// Every outgoing request is matched against the recorded exchanges by
-/// [`RequestMatch::request_key`](openlogi_fixture::RequestMatch::request_key);
+/// [`RequestMatch::request_key`](gearport_fixture::RequestMatch::request_key);
 /// repeated requests consume the earliest unused exchange first, so a
 /// FIFO-ordered replay reproduces the recorded exchanges byte-for-byte.
 pub struct CassetteReplay<'a> {
@@ -226,10 +226,10 @@ pub fn corpus_ids() -> Vec<String> {
 }
 
 #[cfg(feature = "corpus")]
-pub use openlogi_fixture::fs::LoadError;
+pub use gearport_fixture::fs::LoadError;
 
 #[cfg(feature = "corpus")]
-use openlogi_fixture::fs::Fixture;
+use gearport_fixture::fs::Fixture;
 
 #[cfg(feature = "corpus")]
 use std::path::{Path, PathBuf};
@@ -239,7 +239,7 @@ mod tests {
     use proptest::prelude::*;
     use proptest::test_runner::TestRunner;
 
-    use openlogi_fixture::{
+    use gearport_fixture::{
         CassetteExchange, FIXTURE_SCHEMA_VERSION, FixtureManifest, HidCassette, ReportSupport,
         ReportValidationError, RequestMatch, format_hex,
     };

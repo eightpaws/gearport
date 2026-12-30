@@ -11,7 +11,7 @@
 //!   surface, against an independently stated acceptance oracle;
 //! - the fixture JSON parsers (`HidCassette`, `CassetteExchange`,
 //!   `FixtureManifest`, `DeviceProfile`) on arbitrary garbage input;
-//! - the application TOML config parser (`openlogi_core::config::Config`),
+//! - the application TOML config parser (`gearport_core::config::Config`),
 //!   including byte mutations of a valid base document;
 //! - the `KeyTrigger` string parser, including a `Display` round-trip;
 //! - cassette replay under random mutations of recorded corpus cassettes
@@ -55,8 +55,8 @@ fn report_failure<E: Debug>(result: Result<(), E>) {
 mod tests {
     use proptest::prelude::*;
 
-    use openlogi_core::config::{Config, KeyTrigger};
-    use openlogi_fixture::{
+    use gearport_core::config::{Config, KeyTrigger};
+    use gearport_fixture::{
         CassetteExchange, DeviceProfile, FixtureManifest, HidCassette, RequestMatch, format_hex,
     };
 
