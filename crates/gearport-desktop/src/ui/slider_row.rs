@@ -13,10 +13,14 @@
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, App, ClickEvent, Div, ElementId, FontFeatures, InteractiveElement as _,
+    AnyElement, App, Div, FontFeatures, InteractiveElement as _,
     IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window, div,
     prelude::FluentBuilder as _, px, rems,
 };
+// Only the debug-only gallery entry and tests use these; keep them gated
+// with `value_entry` so release builds stay warning-free.
+#[cfg(any(test, debug_assertions))]
+use gpui::{ClickEvent, ElementId};
 use gpui_kit::base::Button as BaseButton;
 use gpui_kit::component::{h_flex, v_flex};
 
@@ -90,6 +94,11 @@ impl SliderRow {
     /// assistive technology, that runs `on_click` to open the entry. It is
     /// outlined like a field rather than coloured like a link, since it opens
     /// an editor in the app.
+    ///
+    /// Only the debug-only component gallery and tests call this; it is gated
+    /// to the same profiles so release builds neither warn about it nor carry
+    /// it.
+    #[cfg(any(test, debug_assertions))]
     #[must_use]
     pub(crate) fn value_entry(
         mut self,

@@ -107,6 +107,10 @@ impl Carousel {
 
     /// The fill behind the carousel, which cards scrolled past an edge fade
     /// into. Defaults to the page background.
+    ///
+    /// Only the debug-only component gallery calls this; it is gated to the
+    /// same profile so release builds neither warn about it nor carry it.
+    #[cfg(any(test, debug_assertions))]
     #[must_use]
     pub fn surface(mut self, color: impl Into<Hsla>) -> Self {
         self.surface = Some(color.into());
