@@ -120,7 +120,7 @@ fn representative_smartshift_status() -> SmartShiftStatus {
 /// unreleased version and leave this pin alone (`crates/openlogi-ipc/AGENTS.md`).
 #[test]
 fn protocol_version_is_pinned() {
-    assert_eq!(PROTOCOL_VERSION, 49);
+    assert_eq!(PROTOCOL_VERSION, 50);
 }
 
 #[test]
@@ -1588,6 +1588,14 @@ fn migrate_requests_and_responses() {
             sandbox: "sbx".to_string(),
         },
         "0603736278",
+    );
+    // The commit variant is appended last: a length-prefixed string of the
+    // working config directory.
+    assert_wire(
+        &MigrateRequest::Commit {
+            dir: "sbx".to_string(),
+        },
+        "0703736278",
     );
 
     // The response pairs the contract §7 exit code with the JSON report and an

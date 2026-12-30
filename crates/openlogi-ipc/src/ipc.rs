@@ -206,7 +206,10 @@ pub use succession::Identity;
 ///      vendor raw-HID status and control run in the agent over the
 ///      `gearport-legacy` control/live channel (never in the GUI; a write
 ///      carries the request's confirmation).
-pub const PROTOCOL_VERSION: u32 = 49;
+/// v50: `MigrateRequest::Commit` appended - a verified sandbox is copied
+///      into the working config directory (backup of the old files,
+///      atomic writes), then the agent reloads it.
+pub const PROTOCOL_VERSION: u32 = 50;
 
 /// Environment variable through which the agent hands a supervised helper the
 /// run token it will serve, so the helper knows which agent it belongs to
@@ -1359,6 +1362,14 @@ pub enum MigrateRequest {
     Status {
         /// Sandbox folder to inspect.
         sandbox: String,
+    },
+    /// Commit a verified sandbox into the working config directory:
+    /// the applied files replace `config.toml`'s directory, the old
+    /// files are backed up, and the agent reloads the config afterwards.
+    /// The plan must have been applied and verified in `sandbox` first.
+    Commit {
+        /// Working config directory (a sandbox directory is accepted).
+        dir: String,
     },
 }
 
