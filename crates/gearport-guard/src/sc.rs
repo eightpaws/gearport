@@ -182,8 +182,13 @@ impl VendorBackend for ScVendorBackend {
         match RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(subpath, KEY_WRITE) {
             Ok(sub) => {
                 // Не было - уже «нет»: идемпотентный откат §9.
-                let _ = sub.delete_value(name);
-                Ok(())
+                // Прочие ошибки не глотаем: журнал обязан
+                // быть честным.
+                match sub.delete_value(name) {
+                    Ok(()) => Ok(()),
+                    Err(error) if is_missing(&error) => Ok(()),
+                    Err(error) => Err(backend_error(key, name, &error)),
+                }
             }
             // Ключа нет - значений там тем более.
             Err(error) if is_missing(&error) => Ok(()),
@@ -320,5 +325,38 @@ mod tests {
                 "чужой процесс: {image}"
             );
         }
+    }
+
+    /// Удаление `Run`-значения: существующее удаляется, повторное
+    /// удаление («не было») - идемпотентный успех.
+    #[test]
+    fn remove_run_value_is_idempotent() {
+        let mut backend = ScVendorBackend;
+        let key = r"HKCU\Software\OpenLogiGuardTest";
+        // Тест создаёт и удаляет собственный ключ, не трогая рабочий `Run`.
+        let (sub, _) = RegKey::predef(HKEY_CURRENT_USER)
+            .create_subkey_with_flags(r"Software\OpenLogiGuardTest", KEY_WRITE)
+            .expect("создать тестовый ключ");
+        sub.set_value("GearportTest", &"value").expect("записать значение");
+        // Существующее значение удаляется без ошибки.
+        backend
+            .remove_run_value(key, "GearportTest")
+            .expect("значение удаляется");
+        // Повторное удаление: значения уже нет - идемпотентный успех.
+        backend
+            .remove_run_value(key, "GearportTest")
+            .expect("повторное удаление - успех");
+        // Чистка: тестовый ключ удаляем.
+        let _ = sub.delete_value("GearportTest");
+        let _ = RegKey::predef(HKEY_CURRENT_USER).delete_subkey(r"Software\OpenLogiGuardTest");
+    }
+
+    /// Ключа нет - значений нет, удаление - идемпотентный успех.
+    #[test]
+    fn remove_run_value_missing_key_is_success() {
+        let mut backend = ScVendorBackend;
+        backend
+            .remove_run_value(r"HKCU\Software\OpenLogiGuardTestMissingKey", "GearportTest")
+            .expect("ключа нет - успех");
     }
 }
