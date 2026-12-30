@@ -2,12 +2,12 @@
 
 Дата: 2026-12-29. Ветка: `wave47/w6`. Зона: `crates/gearport-migrate`
 (live.rs, options_plus.rs, lib.rs, sandbox.rs, rollback_manifest.rs) и
-`crates/openlogi-cli/src/cmd/migrate.rs`. Код НЕ менялся.
+`crates/gearport-cli/src/cmd/migrate.rs`. Код НЕ менялся.
 
 Верификация:
 
 - `cargo test -p gearport-migrate` — 125 + 5 тестов, все зелёные.
-- `cargo test -p openlogi-cli migrate` — 66 тестов, все зелёные.
+- `cargo test -p gearport-cli migrate` — 66 тестов, все зелёные.
 - Пути/переполнения проверены отдельными rustc-программами в
   `D:\Programs\hermes\profiles\code-cloud\cache\scratch\trav_check`
   (вне репозитория).
@@ -35,14 +35,14 @@
 (данные плана), но путь атакующий.
 
 Репродукция: (1) rustc-доказательство (см. выше); (2) концептуально — план
-с `id` из `..\` + `openlogi migrate apply … --confirm`.
+с `id` из `..\` + `gearport migrate apply … --confirm`.
 
 Фикс: ограничить `id` в `validate_plan` символом `[A-Za-z0-9_-]+`, либо
 строить `.tmp`-имя из `item.sha256`, а не из `id`.
 
 ## MEDIUM-2. Страж `convert --out` — мёртвый код на Windows
 
-Файлы: `crates/openlogi-cli/src/cmd/migrate.rs:475-487` (`run_convert`),
+Файлы: `crates/gearport-cli/src/cmd/migrate.rs:475-487` (`run_convert`),
 `crates/gearport-migrate/src/sandbox.rs:591-598` (`real_config_dirs`).
 
 `real_config_dirs()` возвращает канонические пути; на Windows `canonicalize()`
@@ -56,7 +56,7 @@
 `out_into.starts_with(real_dir_raw)` → `true`. То есть `canonicalize`
 реально ломает сравнение.
 
-Влияние: `openlogi migrate convert --out %USERPROFILE%\.config\gearport\x.toml`
+Влияние: `gearport migrate convert --out %USERPROFILE%\.config\gearport\x.toml`
 (или `%LOCALAPPDATA%\LGHUB`) НЕ отклоняется — можно записать файл в реальный
 каталог конфигов.
 
@@ -143,12 +143,12 @@ truncate + запись).
 
 ## INFO-8. `convert --force` молча перезаписывает старый `.bak`
 
-`crates/openlogi-cli/src/cmd/migrate.rs:521-534`: `fs::copy` в `<имя>.bak`
+`crates/gearport-cli/src/cmd/migrate.rs:521-534`: `fs::copy` в `<имя>.bak`
 без проверки существования — предыдущая `.bak` теряется.
 
 ## INFO-9. Ошибки CLI выходят кодом 1, вне контракта §7
 
-`crates/openlogi-cli/src/main.rs:9` возвращает `Result<ExitCode>`; любой
+`crates/gearport-cli/src/main.rs:9` возвращает `Result<ExitCode>`; любой
 `Err` → код 1, не один из 0/2/4/5/6.
 
 ## Чисто (проверено, находок нет)

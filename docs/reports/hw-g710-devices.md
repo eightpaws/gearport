@@ -6,9 +6,9 @@
 
 ## Что сделано
 
-Зона правок: `crates/openlogi-cli/src/cmd/devices.rs` (+193 строки, ни один
+Зона правок: `crates/gearport-cli/src/cmd/devices.rs` (+193 строки, ни один
 другой файл крейта, `Cargo.toml` не тронут — `gearport-legacy` уже
-зависимость `openlogi-cli`, строка 26).
+зависимость `gearport-cli`, строка 26).
 
 - `DeviceRow` получил поле `g710: Option<G710Live>` — ключ присутствует
   всегда, `null` на всех не-G710 строках (контракт `devinfo-contract.md`:
@@ -36,7 +36,7 @@
 
 ## Тесты и проверки (команды и фактический вывод)
 
-`cargo-msvc.cmd test -p openlogi-cli` — PASS:
+`cargo-msvc.cmd test -p gearport-cli` — PASS:
 
     running 329 tests
     test result: ok. 329 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
@@ -44,13 +44,13 @@
 (325 до волны + 4 новых: проекция строки, ошибки зонда, JSON-форма,
 дедупликация.)
 
-`cargo-msvc.cmd clippy -p openlogi-cli --all-targets -- -D warnings` — OK,
+`cargo-msvc.cmd clippy -p gearport-cli --all-targets -- -D warnings` — OK,
 предупреждений нет (две ошибки формы исправлены в ходе работы:
 `unnested_or_patterns`, `redundant_closure_for_method_calls`).
 Единоразовое `cargo::unused_workspace_package_fields` (корневой
 `Cargo.toml`, `description`) — предсуществующее, вне зоны.
 
-`cargo-msvc.cmd run -p openlogi-cli --bin gearport -- devices --json` —
+`cargo-msvc.cmd run -p gearport-cli --bin gearport -- devices --json` —
 живой прогон на подключённой клавиатуре (фактический вывод, неизменённый):
 
     {

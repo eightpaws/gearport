@@ -1,7 +1,7 @@
 # wave46 S9 - глубокий разбор G710 / IPC / agent-core / CLI (отчёт)
 
-Дата: 2026-12-29 - ветка `wave47/w8` - зона: `openlogi-ipc`, `openlogi-agent-core`,
-`openlogi-agent`, `openlogi-cli/cmd/g710.rs`, `openlogi-cli/cmd/receiver.rs` (`live_pair`).
+Дата: 2026-12-29 - ветка `wave47/w8` - зона: `gearport-ipc`, `gearport-agent-core`,
+`gearport-agent`, `gearport-cli/cmd/g710.rs`, `gearport-cli/cmd/receiver.rs` (`live_pair`).
 
 ## Итог
 
@@ -31,12 +31,12 @@
 
 ### 1. PROTOCOL_VERSION - единый источник, мач не возникает
 
-- `crates/openlogi-ipc/src/ipc.rs:209` - `pub const PROTOCOL_VERSION: u32 = 49;`
+- `crates/gearport-ipc/src/ipc.rs:209` - `pub const PROTOCOL_VERSION: u32 = 49;`
   единственное определение.
-- `crates/openlogi-ipc/src/client.rs:78` `enum ProtocolSkew`,
+- `crates/gearport-ipc/src/client.rs:78` `enum ProtocolSkew`,
   `:103` `pub fn check(agent: u32) -> Result<(), Self>` - строгое равенство,
   без допусков; `client.rs:134` `connect_as` - единственная точка контракта.
-- `crates/openlogi-agent/src/takeover.rs:68` `client::probe_version()`,
+- `crates/gearport-agent/src/takeover.rs:68` `client::probe_version()`,
   `:74` `ProtocolSkew::check(holder_version)` - захват старого держателя только
   при `AgentOlder`; одинаковая версия = «мы дубликат» (отказ).
 - Доказательство: `protocol_version_is_pinned`, `g710_responses_and_position`,
@@ -46,11 +46,11 @@
 
 ### 2. G710-контракт и обработчик - чистые, защита сначала
 
-- `crates/openlogi-agent-core/src/g710.rs:50` `pub fn execute(G710Request) -> G710Response`;
+- `crates/gearport-agent-core/src/g710.rs:50` `pub fn execute(G710Request) -> G710Response`;
   `:93` `fn write_gate(confirm, kind, build)` - запрашивает `confirm` и только
   потом открывает устройство; ошибка `confirm` = `ConfirmationRequired`.
-- `crates/openlogi-agent/src/server.rs:618` `run_g710` - `tokio::task::spawn_blocking`
-  -> `openlogi_agent_core::g710::execute(request)`; `:624` `JoinError` -> `Err`
+- `crates/gearport-agent/src/server.rs:618` `run_g710` - `tokio::task::spawn_blocking`
+  -> `gearport_agent_core::g710::execute(request)`; `:624` `JoinError` -> `Err`
   (паника не пробрасывается), `:629` `Err(e)` -> `G710CommandError::Write`.
 - Реестр/устройство: `gearport-legacy` открывает канал на каждый вызов
   (`live.rs`, `control.rs`), используется `future::block_on`; конкурентный
@@ -63,23 +63,23 @@
   `arm`-ит новый `InFlight`, не реопрашивает завершённый флаг; тесты
   `a_closed_connection_is_an_error_every_time_it_is_asked`, `an_idle_observer_stays_idle_until_changed`,
   `a_fresh_connection_redelivers_everything_the_last_one_missed` - `ok`.
-- `run_pairing` (`crates/openlogi-device/src/pairing.rs:455`) -> `run_pairing_with_inventory`:
+- `run_pairing` (`crates/gearport-device/src/pairing.rs:455`) -> `run_pairing_with_inventory`:
   канал `events` закрывается, когда `event_tx` уходит в спавнящуюся задачу и
   дропается; `run_session` при `Err` вызывает `cancel()` (best-effort, `debug!`
   при сбое); `run_pairing_with_inventory` посылает `PairingEvent::Failed` и
   дропает держатель.
 - Доказательство: `wheel_reapply_verifies_an_applied_write_whose_reply_was_lost`
   (регрессия потери ответа) - `ok`; `shared_deadline_bounds_snapshot_read_and_write_without_retry`
-  (`openlogi-cli`, регрессия дедлока/общего дедлайна) - `ok`.
+  (`gearport-cli`, регрессия дедлока/общего дедлайна) - `ok`.
 
 ### 4. Двойная блокировка / дедлок - каждая структура с одним лок
 
-- `openlogi-agent-core/src/action_ring.rs:155` - `state: Mutex<State>` (один);
+- `gearport-agent-core/src/action_ring.rs:155` - `state: Mutex<State>` (один);
   `:388-389` `self.state.lock().unwrap_or_else(PoisonError::into_inner)`
   (poison-толерантный, без паники).
-- `openlogi-agent-core/src/dpi.rs:96` - `Arc<Mutex<Option<Dpi>>>` (один),
+- `gearport-agent-core/src/dpi.rs:96` - `Arc<Mutex<Option<Dpi>>>` (один),
   `:97-108` `.lock().unwrap_or_else(PoisonError::into_inner)`.
-- `openlogi-agent-core/src/receiver_access.rs` - `Inner { lease: RwLock<()>,
+- `gearport-agent-core/src/receiver_access.rs` - `Inner { lease: RwLock<()>,
   requests: watch::Sender<_.> }`: `acquire_for_io` = `read_owned().await`
   (блокирующее чтение, встаёт в очередь за писателем - это осознанный
   fair-порядок, не дедлок, комментарий `:42-45` прямо это фиксирует);
@@ -101,7 +101,7 @@
   `receiver.rs:771`), `open_receiver` (`device/pairing.rs:340+`) матчит
   `matches_identity` по точному `uid` (`:323-331`); при занятом реестре
   `lock_receiver_registers` возвращает `PairingError::Register` (сообщение
-  «held by another OpenLogi process», `:424-429`) - штатный путь гонки
+  «held by another Gearport process», `:424-429`) - штатный путь гонки
   процессов из волны 46 (фикс `sink()` сохранён).
 - Доказательство: `flow::pairing::an_ended_attempt_refuses_a_late_pair_start`
   (гонка «поздний старт») - `ok`; `orchestrator::tests::disable_keys_native_write::regression_native_query_timeout_must_retain_receiver_lease`,
@@ -123,9 +123,9 @@
 
 | Команда | Результат |
 |---|---|
-| `cargo-msvc.cmd test -p openlogi-ipc --test wire_format` | `ok. 41 passed; 0 failed` (вкл. `protocol_version_is_pinned`, `g710_responses_and_position`) |
-| `cargo-msvc.cmd test -p openlogi-agent-core --lib` | `ok. 969 passed; 0 failed` (вкл. `an_ended_attempt_refuses_a_late_pair_start`, `regression_native_query_timeout_must_retain_receiver_lease`, `wheel_reapply_verifies_an_applied_write_whose_reply_was_lost`) |
-| `cargo-msvc.cmd test -p openlogi-cli --lib` | `ok. 441 passed; 0 failed` (вкл. `shared_deadline_bounds_snapshot_read_and_write_without_retry`, `cli_command_tree_is_well_formed`) |
+| `cargo-msvc.cmd test -p gearport-ipc --test wire_format` | `ok. 41 passed; 0 failed` (вкл. `protocol_version_is_pinned`, `g710_responses_and_position`) |
+| `cargo-msvc.cmd test -p gearport-agent-core --lib` | `ok. 969 passed; 0 failed` (вкл. `an_ended_attempt_refuses_a_late_pair_start`, `regression_native_query_timeout_must_retain_receiver_lease`, `wheel_reapply_verifies_an_applied_write_whose_reply_was_lost`) |
+| `cargo-msvc.cmd test -p gearport-cli --lib` | `ok. 441 passed; 0 failed` (вкл. `shared_deadline_bounds_snapshot_read_and_write_without_retry`, `cli_command_tree_is_well_formed`) |
 
 Итого: 1451 тест, 0 падений. Код в зону не вносился (по условию «Код НЕ меняй»).
 

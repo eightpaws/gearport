@@ -4,7 +4,7 @@
 `wave29/w8`, база `55c981aa` (merge wave28: wave28/w9).
 Сборка и тесты — только `D:\work\gearport\cargo-msvc.cmd`
 (`stable-x86_64-pc-windows-msvc`). Бинарь: `target/release/gearport.exe`
-(сборка `build --release -p openlogi-cli --bin gearport`, 3m13s, из w8).
+(сборка `build --release -p gearport-cli --bin gearport`, 3m13s, из w8).
 
 Основание: `plan-0.1.md` §10 (`C:\Users\Greensneak\Documents\Gearport\`).
 Объём задачи: только read-only команды; записи не выполнялись.

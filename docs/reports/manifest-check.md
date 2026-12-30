@@ -16,10 +16,10 @@ Given `-Dist <dir>` (defaults to `<repo>\dist`) and optionally `-Version <v>`
 1. `dist\MANIFEST.txt` exists and carries a version field; when `-Version`
    is given it must match the manifest.
 2. The four staged binaries the MSI packages are present, with their install
-   names per `packaging\windows\OpenLogi.wxs`:
-   - `openlogi-desktop.exe` -> `Gearport.exe`
-   - `openlogi-agent.exe` -> `gearport-agent.exe`
-   - `openlogi-overlay.exe` -> `gearport-overlay.exe`
+   names per `packaging\windows\Gearport.wxs`:
+   - `gearport-desktop.exe` -> `Gearport.exe`
+   - `gearport-agent.exe` -> `gearport-agent.exe`
+   - `gearport-overlay.exe` -> `gearport-overlay.exe`
    - `gearport.exe` -> `bin\gearport.exe` (PATH entry)
 3. Every `name size sha256` record in `MANIFEST.txt` matches the file on
    disk by size and SHA-256 (`Get-FileHash`).
@@ -55,13 +55,13 @@ Success path - current dist (main tree, version 0.1.0):
         -Dist D:\work\gearport\dist -Version 0.1.0
 
     PASS  manifest:version             version 0.1.0
-    PASS  binary:openlogi-desktop.exe  present (44643840 bytes), installs as Gearport.exe
-    PASS  binary:openlogi-agent.exe    present (25127424 bytes), installs as gearport-agent.exe
-    PASS  binary:openlogi-overlay.exe  present (14359040 bytes), installs as gearport-overlay.exe
+    PASS  binary:gearport-desktop.exe  present (44643840 bytes), installs as Gearport.exe
+    PASS  binary:gearport-agent.exe    present (25127424 bytes), installs as gearport-agent.exe
+    PASS  binary:gearport-overlay.exe  present (14359040 bytes), installs as gearport-overlay.exe
     PASS  binary:gearport.exe          present (14407680 bytes), installs as bin\gearport.exe
     PASS  record:gearport.exe          size and sha256 match (14407680 bytes)
-    PASS  record:openlogi-agent.exe    size and sha256 match (25127424 bytes)
-    PASS  record:openlogi-desktop.exe  size and sha256 match (44643840 bytes)
+    PASS  record:gearport-agent.exe    size and sha256 match (25127424 bytes)
+    PASS  record:gearport-desktop.exe  size and sha256 match (44643840 bytes)
     PASS  record:manifest              3 artifact records verified
     PASS  msi                          gearport-0.1.0-windows-x86_64.msi present
     PASS  sums:gearport-0.1.0-windows-x86_64.msi hash matches

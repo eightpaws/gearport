@@ -36,7 +36,7 @@
      записи;
    - пересечение песочницы с реальными конфиг-каталогами
      (`%LOCALAPPDATA%\LGHUB`, `%LOCALAPPDATA%\Logitech`,
-     `%USERPROFILE%\.config\gearport|openlogi`, `~/.logitech*`) ->
+     `%USERPROFILE%\.config\gearport|gearport`, `~/.logitech*`) ->
      ошибка до создания каталогов;
    - источники (G HUB `settings.db`, LGS) не читаются: `apply`
      работает только с планом и песочницей;

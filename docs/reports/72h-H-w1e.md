@@ -1,11 +1,11 @@
-# 72h-H-w1e - stack overflow openlogi-desktop.exe при прямом запуске
+# 72h-H-w1e - stack overflow gearport-desktop.exe при прямом запуске
 
 Дата: 28.12.2026
 Worktree: `D:\work\gearport-wt\w1`, ветка `wave22/w1` (HEAD `9b69985a`)
 
 ## Воспроизведение
 
-Собрал debug-бинарь: `D:\work\gearport\cargo-msvc.cmd build -p openlogi-desktop`
+Собрал debug-бинарь: `D:\work\gearport\cargo-msvc.cmd build -p gearport-desktop`
 - EXIT 0. Запуск через Python `subprocess` с `creationflags=0x08000000`
 (CREATE_NO_WINDOW), таймаут 8 c:
 
@@ -19,7 +19,7 @@ Worktree: `D:\work\gearport-wt\w1`, ветка `wave22/w1` (HEAD `9b69985a`)
 и `app/menu.rs` локализовано падение: первый же вызов `rust_i18n::t!`
 (`tr!` в `app::menu::menus`), причём тот же вызов падал и до создания окна.
 
-`rust_i18n::i18n!("../openlogi-ui/locales", fallback = "en")` генерирует
+`rust_i18n::i18n!("../gearport-ui/locales", fallback = "en")` генерирует
 `LazyLock`, который при первой трансляции строит `SimpleBackend` из всех
 локальных каталогов: 22 локали x около 1040 ключей, примерно 23 000
 последовательных `map.insert(...)` в одной функции инициализации. В
@@ -32,7 +32,7 @@ Linux/macOS стек главного потока 8 МиБ, там пробле
 
 ## Фикс
 
-`crates/openlogi-desktop/build.rs`: для Windows-таргета добавлен линкерный
+`crates/gearport-desktop/build.rs`: для Windows-таргета добавлен линкерный
 аргумент, резервирующий 8 МиБ стека главного потока
 (`cargo:rustc-link-arg=/STACK:8388608` для MSVC, `-Wl,--stack,8388608` для
 GNU). Это приводит резерв стека к привычным 8 МиБ и покрывает как
@@ -40,25 +40,25 @@ GNU). Это приводит резерв стека к привычным 8 М
 
 ## Регрессия
 
-`crates/openlogi-desktop/scripts/smoke-launch.py` - smoke-скрипт: запускает
-`openlogi-desktop.exe` с `CREATE_NO_WINDOW`, ждёт N секунд; если процесс
+`crates/gearport-desktop/scripts/smoke-launch.py` - smoke-скрипт: запускает
+`gearport-desktop.exe` с `CREATE_NO_WINDOW`, ждёт N секунд; если процесс
 остался жив - PASS, если завершился с `0xC00000FD`/ненулевым кодом -
 FAIL (EXIT 1).
 
 ## Проверка
 
-- Сборка после фикса: `cargo-msvc.cmd build -p openlogi-desktop` - EXIT 0
+- Сборка после фикса: `cargo-msvc.cmd build -p gearport-desktop` - EXIT 0
   (единственное прежнее предупреждение `unused_dependencies:
-  openlogi-permissions`).
-- `python crates/openlogi-desktop/scripts/smoke-launch.py
-  target/debug/openlogi-desktop.exe 6` - `PASS: process stayed alive for 6s
+  gearport-permissions`).
+- `python crates/gearport-desktop/scripts/smoke-launch.py
+  target/debug/gearport-desktop.exe 6` - `PASS: process stayed alive for 6s
   (no startup crash)`, EXIT 0. До фикса тот же бинарь падал с `0xC00000FD`.
-- `cargo test -p openlogi-core` не запускался: `crates/openlogi-core/**` не
+- `cargo test -p gearport-core` не запускался: `crates/gearport-core/**` не
   менялся.
 
 ## Примечание
 
-В worktree лежал неотслеживаемый `crates/openlogi-desktop/src/windows/settings/hardware.rs`
+В worktree лежал неотслеживаемый `crates/gearport-desktop/src/windows/settings/hardware.rs`
 (не подключён ни одним `mod`, артефакт прерванной попытки wave21) - удалён,
 в коммит не входит.
 

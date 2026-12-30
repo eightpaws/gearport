@@ -1,8 +1,8 @@
 # WP5: проверка спецификации G710+ - отчёт
 
 Дата: 28.12.2026. Worktree D:\work\gearport-wt\w7, ветка wave2/w7.
-Задача: сверить docs/specs/g710-protocol.md с кодом (openlogi-hidpp 1.0,
-openlogi-device-registry/src/g600.rs, openlogi-fixture) и установленным
+Задача: сверить docs/specs/g710-protocol.md с кодом (gearport-hidpp 1.0,
+gearport-device-registry/src/g600.rs, gearport-fixture) и установленным
 LGS 9.04 (C:\Program Files\Logitech Gaming Software). Код не менялся.
 
 ## Источники сверки
@@ -16,9 +16,9 @@ LGS 9.04 (C:\Program Files\Logitech Gaming Software). Код не менялся
    в E11).
 3. C:\Program Files\USBPcap\USBPcapCMD.exe - установлен.
 4. C:\Program Files\Logitech Gaming Software\SDK\G-key\x64\LogitechGkey.dll - на месте.
-5. crates/openlogi-device-registry/src/g600.rs - сигнатура matches_g600
+5. crates/gearport-device-registry/src/g600.rs - сигнатура matches_g600
    (vendor_id, product_id, usage_page, usage_id).
-6. В openlogi-hidpp и в реестре нет ничего G710-шного - G710+ не является
+6. В gearport-hidpp и в реестре нет ничего G710-шного - G710+ не является
    HID++-устройством, что согласуется с § 1 спеки.
 
 ## Подтверждённые факты спеки
@@ -73,7 +73,7 @@ E7. § 3 - "149-байтный descriptor" не подтвердился нич�
     второй коллекции (0x0006 или 0x0001) - согласовать с Q2.
 
 E8. § 8 - JSON-пример фикстуры не соответствует схеме FixtureManifest
-    (openlogi-fixture/src/manifest.rs, deny_unknown_fields):
+    (gearport-fixture/src/manifest.rs, deny_unknown_fields):
     - "cases" в спеке - список строк, а схема требует объекты
       {name, channel, relationship} (иначе missing field 'relationship');
     - "identity_ledger" в спеке - объект {kind, kind_value}, а схема

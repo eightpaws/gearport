@@ -40,7 +40,7 @@ Error: the remap table is not 2 bytes per key
 Caused by: expected 2 bytes, got 3
 ```
 
-`parse_hex` в `crates/openlogi-cli/src/cmd/g710.rs` возвращал `u8`, и каждый
+`parse_hex` в `crates/gearport-cli/src/cmd/g710.rs` возвращал `u8`, и каждый
 usage попадал в payload как `u8::to_le_bytes()` - **один байт**. Feature 9
 требует **два байта на клавишу** (LE, `g710-hidpp10-ids.md`, строка 6;
 `encode_gkey_mapping` в креете кладёт `u16::to_le_bytes()`).
@@ -62,7 +62,7 @@ source of truth"). Исправлено в двух местах:
    `remap_table_from_usages(&[u16]) -> Result<Vec<GKeyMapping>, LegacyError>` -
    собирает таблицу 2-байтовыми LE-записями, пустой список -> `BadLength`.
    Экспорт через `lib.rs`.
-2. `crates/openlogi-cli/src/cmd/g710.rs`: подкоманда `Remap` парсит usage
+2. `crates/gearport-cli/src/cmd/g710.rs`: подкоманда `Remap` парсит usage
    как `u16` (`parse_hex16`) и строит таблицу через
    `gearport_legacy::remap_table_from_usages`; документация `RemapArgs`
    поправлена (пример `0x003a..0x003f` = F1..F6 - дефолтная таблица).
@@ -77,7 +77,7 @@ source of truth"). Исправлено в двух местах:
   `0x0349` переживают круг через декодер без обрезки;
 * `remap_table_from_usages_rejects_an_empty_list` - `BadLength` на пустой список.
 
-`openlogi-cli` (358 -> 362 теста):
+`gearport-cli` (358 -> 362 теста):
 
 * `hex16_parsing_keeps_the_full_usage_width` - `0x0349` парсится, `10000` (>16 бит) падает;
 * `the_remap_table_carries_two_bytes_per_usage` - ровно тот путь, что ломался:
@@ -103,9 +103,9 @@ read-only); путь проверяется юнит-тестами и живы�
 | Прогон | Результат |
 |---|---|
 | `cargo test -p gearport-legacy` | 86 + 5 (decode_corrupt) + 3 (replay), все зелёные, 2 живых игнорируемых |
-| `cargo test -p openlogi-cli` | 362 tests, 0 failed |
+| `cargo test -p gearport-cli` | 362 tests, 0 failed |
 | `cargo test -p gearport-qa` | 35 + 3 + 3, все зелёные (потребитель публичного API крейта) |
-| `cargo clippy -p gearport-legacy -p openlogi-cli --all-targets -- -D warnings` | чисто (единственное предупреждение - предсуществующий `unused_workspace_package_fields` в корневом манифесте, вне зоны) |
+| `cargo clippy -p gearport-legacy -p gearport-cli --all-targets -- -D warnings` | чисто (единственное предупреждение - предсуществующий `unused_workspace_package_fields` в корневом манифесте, вне зоны) |
 | `cargo fmt --check` (изменённые крейты) | чисто |
 
 ## 5. Повторить прогон
@@ -113,13 +113,13 @@ read-only); путь проверяется юнит-тестами и живы�
 ```sh
 cd D:\work\gearport-wt\w2
 D:\work\gearport\cargo-msvc.cmd test -q -p gearport-legacy
-D:\work\gearport\cargo-msvc.cmd test -q -p openlogi-cli
+D:\work\gearport\cargo-msvc.cmd test -q -p gearport-cli
 D:\work\gearport\cargo-msvc.cmd test -p gearport-legacy --test g710_live -- --ignored
 D:\work\gearport\cargo-msvc.cmd run -p gearport-legacy --example g710_live
-D:\work\gearport\cargo-msvc.cmd run -p openlogi-cli -- devices --json
-D:\work\gearport\cargo-msvc.cmd run -p openlogi-cli -- g710 status
-D:\work\gearport\cargo-msvc.cmd run -p openlogi-cli -- g710 backup
-D:\work\gearport\cargo-msvc.cmd run -p openlogi-cli -- diag legacy --fixture fixtures/raw-hid/g710-001/records.json
+D:\work\gearport\cargo-msvc.cmd run -p gearport-cli -- devices --json
+D:\work\gearport\cargo-msvc.cmd run -p gearport-cli -- g710 status
+D:\work\gearport\cargo-msvc.cmd run -p gearport-cli -- g710 backup
+D:\work\gearport\cargo-msvc.cmd run -p gearport-cli -- diag legacy --fixture fixtures/raw-hid/g710-001/records.json
 ```
 
 Живые З А П И С И (если когда-нибудь понадобится) - только через

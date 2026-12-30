@@ -13,7 +13,7 @@
 - fixtures/raw-hid/g710-001/records.json - сырые записи (4 кейса, 19 шагов).
 - смежно: fixtures/devices/g710-001/{manifest,profile}.json,
   crates/gearport-qa/tests/g710_replay.rs,
-  crates/openlogi-device-registry/src/g600.rs (образец).
+  crates/gearport-device-registry/src/g600.rs (образец).
 
 ## Прогон проверок (все зелёные)
 
@@ -21,8 +21,8 @@
 |---|---|
 | cargo test -p gearport-legacy | 43 юнит + 3 реплей, 0 провалов |
 | cargo test -p gearport-qa | 2 теста реплея (позитив + негатив), 0 провалов |
-| cargo test -p openlogi-cli fixture::verify | 2 теста, корпус (включая g710-001) валиден |
-| cargo test -p openlogi-fixture g710 | 0 тестов - RawHid-реплей корпусом отвергается, как и заявлено в fixtures/README.md |
+| cargo test -p gearport-cli fixture::verify | 2 теста, корпус (включая g710-001) валиден |
+| cargo test -p gearport-fixture g710 | 0 тестов - RawHid-реплей корпусом отвергается, как и заявлено в fixtures/README.md |
 | cargo clippy -p gearport-legacy --all-targets -- -D warnings | чисто (единственное предупреждение - про workspace.package.description, не к крейту) |
 
 ## Подтверждённые факты (ID и структура)
@@ -48,7 +48,7 @@
    Последовательности «13 нулей», «3a003b...3f00» (F1..F6, 0x3a..0x3f), «0501...»
    байт-в-байт соответствуют спекам.
 6. Фикстура devices/g710-001 проходит строгую верификацию корпуса
-   (openlogi-cli fixture::verify); usage_id=0 (неизвестен до захвата) -
+   (gearport-cli fixture::verify); usage_id=0 (неизвестен до захвата) -
    согласуется с §1 строка 8 спеки; driver_id "g710-legacy" - см. E6.
 
 ## Найденные расхождения и замечания
@@ -102,7 +102,7 @@ E5. Мелочи качества:
       лучше перевернуть для читаемости.
 
 E6. driver_id "g710-legacy" в fixtures/devices/g710-001/profile.json
-    нигде не зарегистрирован: в openlogi-device-registry нет модуля
+    нигде не зарегистрирован: в gearport-device-registry нет модуля
     g710 (ни matches_g710, ни G710_DRIVER_ID). Это известный пробел
     плана интеграции (g710-hidpp10-ids.md, §6/§9: «код не меняем -
     WP5, документ»), не ошибка фикстуры; верификация корпуса

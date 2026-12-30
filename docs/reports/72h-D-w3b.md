@@ -1,14 +1,14 @@
-# Отчёт 72h-D-w3b: формат и clippy — `openlogi-cli/src/cmd/receiver*.rs`, `gearport-migrate/**`
+# Отчёт 72h-D-w3b: формат и clippy — `gearport-cli/src/cmd/receiver*.rs`, `gearport-migrate/**`
 
 Дата: 28.12.2026. Ветка: `wave22/w3`. Коммит: `wave22: cli-fmt-clippy`.
 
 ## Сделано
 
-### 1. `cargo fmt -p openlogi-cli -p gearport-migrate`
+### 1. `cargo fmt -p gearport-cli -p gearport-migrate`
 
 Отформатированы 8 файлов (все в зоне задачи):
 
-- `crates/openlogi-cli/src/cmd/receiver.rs`
+- `crates/gearport-cli/src/cmd/receiver.rs`
 - `crates/gearport-migrate/src/{convert,lgs_plan,plan,rollback_manifest,sandbox,sqlite_ro,wal}.rs`
 
 Итоговая проверка `fmt -- --check` — чисто (exit 0).
@@ -34,17 +34,17 @@
 
 ### 3. Оставшиеся ошибки clippy — вне зоны, не тронуты
 
-`openlogi-cli` не проходит `clippy -D warnings` целиком из-за трёх `expect_used` в
-`crates/openlogi-cli/src/cmd/devices.rs:154,161,168` (`serde_json::to_value(...).expect("...")`).
+`gearport-cli` не проходит `clippy -D warnings` целиком из-за трёх `expect_used` в
+`crates/gearport-cli/src/cmd/devices.rs:154,161,168` (`serde_json::to_value(...).expect("...")`).
 Это вне зоны задачи (`cmd/receiver*.rs`); файлы вне зоны не редактировались.
 `receiver.rs` и весь `gearport-migrate` — чисты.
 
 ## Проверено
 
-- `cargo fmt -p openlogi-cli -p gearport-migrate -- --check` — exit 0.
-- `cargo test -p gearport-migrate -p openlogi-cli` — все тесты зелёные:
+- `cargo fmt -p gearport-cli -p gearport-migrate -- --check` — exit 0.
+- `cargo test -p gearport-migrate -p gearport-cli` — все тесты зелёные:
   - `gearport-migrate`: 103 passed, 0 failed.
-  - `openlogi-cli`: 311 passed, 0 failed.
+  - `gearport-cli`: 311 passed, 0 failed.
 - `cargo clippy -p gearport-migrate --all-targets -- -D warnings` — чисто (в
   подтверждение: до правок 17 ошибок в lib+lib-test и 1 в bin).
 - Пробелы/путь `docs/reports/` — отчёт ниже.
@@ -52,5 +52,5 @@
 ## Итог
 
 Зона задачи (`receiver*.rs`, `gearport-migrate/**`) прошла fmt и clippy
-`-D warnings` полностью; тесты зелёные. Единственный красный кусок `openlogi-cli`
+`-D warnings` полностью; тесты зелёные. Единственный красный кусок `gearport-cli`
 — `devices.rs` — вне зоны и оставлен как есть (для отдельной задачи).

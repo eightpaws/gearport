@@ -11,7 +11,7 @@
 
 Прогон повторяет демо волны 18 (0408a9a1) на текущем HEAD; поведение
 команд и контракта кодов 0/2 не изменились, номера команд и их имена
-актуальны для текущего `openlogi-cli` (`devices`, `receiver slots`,
+актуальны для текущего `gearport-cli` (`devices`, `receiver slots`,
 `migrate detect`, `migrate plan`, `migrate plan --source lgs`, `list`).
 
 Отличие от волны 18: маскировку приватных значений (пути `C:\Users\<имя>`,
@@ -24,13 +24,13 @@
 
 | # | Команда | Код выхода |
 |---|---------|------------|
-| 1 | `cargo-msvc.cmd build -p openlogi --bin openlogi` | 0 |
-| 2 | `openlogi devices --json` | 0 |
-| 3 | `openlogi receiver slots --json` | 0 |
-| 4 | `openlogi migrate detect --json` | 0 |
-| 5 | `openlogi migrate plan --json` | 0 |
-| 6 | `openlogi migrate plan --source lgs --json` | 0 |
-| 7 | `openlogi list` | 0 |
+| 1 | `cargo-msvc.cmd build -p gearport --bin gearport` | 0 |
+| 2 | `gearport devices --json` | 0 |
+| 3 | `gearport receiver slots --json` | 0 |
+| 4 | `gearport migrate detect --json` | 0 |
+| 5 | `gearport migrate plan --json` | 0 |
+| 6 | `gearport migrate plan --source lgs --json` | 0 |
+| 7 | `gearport list` | 0 |
 
 Все семь шагов зелёные: сборка проходит, все команды внутри контракта 0/2.
 
@@ -866,7 +866,7 @@ exit: 0  (allowed: 0 2)
   "notes": [
     "read-only: settings.db открывается только на чтение; ничего не пишется",
     "значения секретных ключей не раскрываются",
-    "маппинг на ButtonId: см. openlogi-core bindings/button.rs; UNPARSED = слот не распознан"
+    "маппинг на ButtonId: см. gearport-core bindings/button.rs; UNPARSED = слот не распознан"
   ]
 }
 exit: 0  (allowed: 0 2)

@@ -7,7 +7,7 @@ HEAD `b9da9769` (merge wave40: wave40/w8) — то же, что на `develop`.
 
 > Обновлено 29.12.2026 (волна 43, `wave43/w6`, хед `821c60fa`):
 > 1. **Фикс H-1** (`light detect` принимает `0x`/`0X`-префикс и
->    десятичные USB-ids; `14b500ac`, `crates/openlogi-cli/src/
+>    десятичные USB-ids; `14b500ac`, `crates/gearport-cli/src/
 >    cmd/light.rs::parse_hex_u16`) вошёл в состав артефактов и
 >    проверен в релизной сборке - `0.3-release.md` §3,
 >    `0.3-release-verify.md` §5, `0.3-light-detect-verify.md` §3.
@@ -22,7 +22,7 @@ HEAD `b9da9769` (merge wave40: wave40/w8) — то же, что на `develop`.
 | Область | Что вошло | Отчёты |
 |---|---|---|
 | Legacy-каркас | `gearport-legacy`: `LegacyDevice` (G110/G500/G600/G602/G700), `detect(vendor, pid, usage_page, usage_id)`, парсеры и фикстуры, детект только подтверждённых устройств | `0.3-legacy-start`, `0.3-legacy-parsers`, `0.3-legacy-spec-advance`, `0.3-legacy-more`, `0.3-legacy-more-2` |
-| Litra/Keypad: detect + CLI | `openlogi light list/status/on/off/brightness/temperature`, `openlogi-device` (`write/litra`, `illumination 0x1990` + raw-фолбэк), распознавание в инвентаре; спека `docs/specs/litra-keypad-0.3.md`, `DeviceKind::Numpad` в `openlogi-core` | `0.3-litra-control`, `0.3-litra-keypad`, `0.3-litra-keypad-2`, `0.3-litra-keypad-3` |
+| Litra/Keypad: detect + CLI | `gearport light list/status/on/off/brightness/temperature`, `gearport-device` (`write/litra`, `illumination 0x1990` + raw-фолбэк), распознавание в инвентаре; спека `docs/specs/litra-keypad-0.3.md`, `DeviceKind::Numpad` в `gearport-core` | `0.3-litra-control`, `0.3-litra-keypad`, `0.3-litra-keypad-2`, `0.3-litra-keypad-3` |
 | UI: свет и Keypad | секции `DeviceGroup::Light` / `DeviceGroup::Keypad` в списке устройств, translations, read-only инспектор | `0.3-ui-light-keypad` |
 | Советы 20+ | `gearport-advice/data/*.json` - все шесть файлов до 20+ ответов | `0.3-advice-20` |
 | WP9 - остаток | #2915 (`host_arch` по `IsWow64Process2`), перепроверка #2863 (`mio`-патч) и #2701 (`ring_guard`), #2642/#2777/#2911/#2837 - ждут железа/апстрима | `0.3-wp9-remain` |
@@ -33,9 +33,9 @@ HEAD `b9da9769` (merge wave40: wave40/w8) — то же, что на `develop`.
 
 | Крейт | Сейчас | База `04c01084` (0.3-workspace-tests) |
 |---|---|---|
-| `openlogi-desktop` (bin) | 1020 passed, 0 failed | 1017 |
-| `openlogi-cli` (lib, bin) | 423 passed, 0 failed | 420 |
-| `openlogi-device` (lib) | 909 passed, 0 failed | 909 |
+| `gearport-desktop` (bin) | 1020 passed, 0 failed | 1017 |
+| `gearport-cli` (lib, bin) | 423 passed, 0 failed | 420 |
+| `gearport-device` (lib) | 909 passed, 0 failed | 909 |
 | `gearport-legacy` (lib) | 120 passed, 0 failed | 115 |
 | `gearport-legacy` (integration) | 5+6+6+0+3, 2 ignored - все ок | 5+6+0+0+3, 2 ignored |
 | `gearport-qa` (lib; тесты) | 35 + 3+3+3+4+5+5 = 58, все ок | 35 + 3+3+3+4+5+5 |
@@ -45,7 +45,7 @@ HEAD `b9da9769` (merge wave40: wave40/w8) — то же, что на `develop`.
 
 Все перечисленные прогоны - зелёные, 0 провалено. По полному воркспейсу
 (база `04c01084`, `0.3-workspace-tests`): 67 бинарников, 2 красных -
-`openlogi-overlay` (4, бренд-расхождение `OpenLogi`/`Gearport` в тестах)
+`gearport-overlay` (4, бренд-расхождение `Gearport`/`Gearport` в тестах)
 и `xtask` (3: хук «прямой коммит в main» в тестовых репо и брендинг
 `identity::tests`) — все предсуществующие, к 0.3-альфе отношения не
 имеют. Для крейтов волны выше (legacy, litra/keypad, guard, advice,

@@ -26,12 +26,12 @@ gate)`) .. `65da99cd`. Коммиты волны 37 (без merge):
 
 | № | Пункт | Статус | Факты на `65da99cd` | Отчёт |
 |---|---|---|---|---|
-| 1 | Guard: версия журнала | ВЫПОЛНЕНО | `guard-journal.json` несёт `version` (`JOURNAL_VERSION = 1`, `crates/openlogi-cli/src/cmd/guard.rs:26`); `validate` сверяет версию EXACT-до построения политики и отката; журнал чужой версии отклоняется сообщением с обеими версиями; `save` пишет только `JOURNAL_VERSION`. Тест `journal_load_rejects_a_foreign_version` в `openlogi-cli` | wave37/w1 `97f1ceeb`; `0.2-guard-journal-v.md` |
-| 2 | `mic list --json` | ВЫПОЛНЕНО | Флаг `--json` у `mic list` (`crates/openlogi-cli/src/cmd/mic.rs:80`); стабильная схема `schema_version: 1`, `count`, `private_suppressed`, `endpoints[]` (`name`, `id`, `default`, `volume_pct`, `muted`, `state`); `name`/`id` маскируются той же `SerialPolicy`, что и text-режим; `null` при отсутствии ответа эндпоинта (не `0`/`false`); `run()` разнесён на чистые `endpoint_json`/`list_json`, сериализация тестируется без MMDevice; 3 новых теста; живой прогон на хосте - 13 эндпоинтов, валидный JSON | wave37/w2 `e3100374`; `0.2-mic-json.md` |
-| 3 | `receiver slots`: подсказка | ВЫПОЛНЕНО | `discover_receivers()` возвращает `(Vec<ReceiverReport>, Vec<ReceiverProblem>)`; `ProblemKind::Busy` / `Unreadable`; `ReceiverProblem::hint()` - текст про остановку Logi G HUB (`lghub`) для `Busy` (`crates/openlogi-cli/src/cmd/receiver.rs:288`); `slots_json()` - `problems[]` (`name`, `product_id` hex, `kind`, `hint`) + сводный `hint` (`null` без проблем); прежние поля схемы не изменены; 3 теста | wave37/w3 `184c9b46`; `0.2-receiver-slots-hint.md` |
-| 4 | Advice UI: поиск | ВЫПОЛНЕНО | `features/advice.rs`: `filter_cards` - чистая фильтрация (регистронезависимая подстрока по теме/вопросу/ответу/шагам/слагу устройства/источнику; пустой запрос - все карточки); поле ввода `control_input` + `InputState` как единый источник запроса; три пустых состояния (ошибка базы / нет советов / нет совпадений + кнопка сброса); ключи `advice_search`, `advice_search_reset`, `advice_none_found` во всех 24 каталогах `openlogi-ui/locales`; тесты в `features/advice.rs` и `features/inspector.rs` | wave37/w4 `b849a4b4`; `0.2-advice-ui-polish.md` |
+| 1 | Guard: версия журнала | ВЫПОЛНЕНО | `guard-journal.json` несёт `version` (`JOURNAL_VERSION = 1`, `crates/gearport-cli/src/cmd/guard.rs:26`); `validate` сверяет версию EXACT-до построения политики и отката; журнал чужой версии отклоняется сообщением с обеими версиями; `save` пишет только `JOURNAL_VERSION`. Тест `journal_load_rejects_a_foreign_version` в `gearport-cli` | wave37/w1 `97f1ceeb`; `0.2-guard-journal-v.md` |
+| 2 | `mic list --json` | ВЫПОЛНЕНО | Флаг `--json` у `mic list` (`crates/gearport-cli/src/cmd/mic.rs:80`); стабильная схема `schema_version: 1`, `count`, `private_suppressed`, `endpoints[]` (`name`, `id`, `default`, `volume_pct`, `muted`, `state`); `name`/`id` маскируются той же `SerialPolicy`, что и text-режим; `null` при отсутствии ответа эндпоинта (не `0`/`false`); `run()` разнесён на чистые `endpoint_json`/`list_json`, сериализация тестируется без MMDevice; 3 новых теста; живой прогон на хосте - 13 эндпоинтов, валидный JSON | wave37/w2 `e3100374`; `0.2-mic-json.md` |
+| 3 | `receiver slots`: подсказка | ВЫПОЛНЕНО | `discover_receivers()` возвращает `(Vec<ReceiverReport>, Vec<ReceiverProblem>)`; `ProblemKind::Busy` / `Unreadable`; `ReceiverProblem::hint()` - текст про остановку Logi G HUB (`lghub`) для `Busy` (`crates/gearport-cli/src/cmd/receiver.rs:288`); `slots_json()` - `problems[]` (`name`, `product_id` hex, `kind`, `hint`) + сводный `hint` (`null` без проблем); прежние поля схемы не изменены; 3 теста | wave37/w3 `184c9b46`; `0.2-receiver-slots-hint.md` |
+| 4 | Advice UI: поиск | ВЫПОЛНЕНО | `features/advice.rs`: `filter_cards` - чистая фильтрация (регистронезависимая подстрока по теме/вопросу/ответу/шагам/слагу устройства/источнику; пустой запрос - все карточки); поле ввода `control_input` + `InputState` как единый источник запроса; три пустых состояния (ошибка базы / нет советов / нет совпадений + кнопка сброса); ключи `advice_search`, `advice_search_reset`, `advice_none_found` во всех 24 каталогах `gearport-ui/locales`; тесты в `features/advice.rs` и `features/inspector.rs` | wave37/w4 `b849a4b4`; `0.2-advice-ui-polish.md` |
 | 5 | Legacy 0.3: каркас + парсеры | ВЫПОЛНЕНО (с оговорками) | `gearport-legacy` - модуль `legacy` (`mod.rs` + `g600.rs`): `LegacyDevice::confirmed()` (только G600), `parse_frame` - типизированный G600-парсер (`G600ReportId` `0xf0`/`0xf3`-`0xf5`, `OnboardProfile` ровно 154 байта), для неподтверждённых устройств (G110/G500/G602/G700) - `LegacyError::UnconfirmedDevice`; фикстура `fixtures/raw-hid/legacy-0.3/records.json`, спека `docs/specs/legacy-0.3.md`; интеграционный тест `tests/fixture_parsers.rs`; QA-стенд `gearport-qa::legacy_skeleton` проходит. Оговорки: содержимое байтов G600 не декодировано (нет записанных репортов), G110/G500/G700 - `detect` не выдаёт, G602 - только ресивер `046d:c537`, устройство `[hypothesis]` | wave37/w5 `b69cc7c1`; `0.3-legacy-parsers.md`, `0.3-legacy-start.md` |
-| 6 | Litra/Keypad: detect + категория инвентаря | ВЫПОЛНЕНО (каркас) | `openlogi-device-registry::category`: `Category::{Light, Keypad}`, `detect(vendor, product)` - lookup по `LITRA_DEVICES`/`find_keypad` (таблицы - единственный источник); `LitraModel::name()`; `HidOnlyProduct.kind` в `openlogi-device::inventory::hid_only`; `HidppDeviceType::IlluminationLight` -> `DeviceKind::Light` в `mappings`; фикстура `fixtures/raw-hid/litra-keypad-0.3/records.json` (3 подтверждённые + 1 `[hypothesis]`-заглушка, ноль байт); спека `docs/specs/litra-keypad-0.3.md`; тесты в `category.rs`, `hid_only.rs`, `mappings.rs`, `gearport-qa::litra_keypad_skeleton` (4). Штатно `ProgrammableController` остаётся `Unknown` | wave37/w6 `9e168ad9`; `0.3-litra-keypad.md` |
+| 6 | Litra/Keypad: detect + категория инвентаря | ВЫПОЛНЕНО (каркас) | `gearport-device-registry::category`: `Category::{Light, Keypad}`, `detect(vendor, product)` - lookup по `LITRA_DEVICES`/`find_keypad` (таблицы - единственный источник); `LitraModel::name()`; `HidOnlyProduct.kind` в `gearport-device::inventory::hid_only`; `HidppDeviceType::IlluminationLight` -> `DeviceKind::Light` в `mappings`; фикстура `fixtures/raw-hid/litra-keypad-0.3/records.json` (3 подтверждённые + 1 `[hypothesis]`-заглушка, ноль байт); спека `docs/specs/litra-keypad-0.3.md`; тесты в `category.rs`, `hid_only.rs`, `mappings.rs`, `gearport-qa::litra_keypad_skeleton` (4). Штатно `ProgrammableController` остаётся `Unknown` | wave37/w6 `9e168ad9`; `0.3-litra-keypad.md` |
 
 Итог: все шесть пунктов 0.2.1 реализованы на HEAD и покрыты тестами
 (номера в §3). Пункты 5-6 - каркас с честными `[hypothesis]`/`Unknown`,
@@ -60,7 +60,7 @@ gate)`) .. `65da99cd`. Коммиты волны 37 (без merge):
 - `cargo fmt --all -- --check` - **exit 1**, 9 дифф-блоков:
   `gearport-legacy/src/legacy/g600.rs` (3),
   `gearport-legacy/tests/fixture_parsers.rs` (3),
-  `openlogi-cli/src/cmd/receiver.rs` (3). Формат-гейт КРАСНЫЙ:
+  `gearport-cli/src/cmd/receiver.rs` (3). Формат-гейт КРАСНЫЙ:
   ветки `wave37/w3` (`receiver-slots-hint`) и `wave37/w5`
   (`legacy-0.3-parsers`) принесли файлы без `cargo fmt`; волна 37
   формата не перезапускала (в отчётах `0.2-receiver-slots-hint.md` и
@@ -70,12 +70,12 @@ gate)`) .. `65da99cd`. Коммиты волны 37 (без merge):
   не трогался; вынесено в открытые пункты §5).
 - `cargo clippy --workspace --all-targets -- -D warnings` - **exit 0**,
   0 предупреждений (единственное замечание - манифест-предупреждение
-  `openlogi-ui` про неиспользуемые зависимости, не блокирует).
+  `gearport-ui` про неиспользуемые зависимости, не блокирует).
 - `cargo test --workspace --no-fail-fast` - 65 целей с `test
   result`: 63 `ok`, 2 `FAILED`:
-  - `openlogi-overlay --bin`: 72 passed, **4 failed** - заголовки
+  - `gearport-overlay --bin`: 72 passed, **4 failed** - заголовки
     окон брендируются как `Gearport ...` (локали), тесты сравнивают
-    с `OpenLogi ...`; те же 4 падения, что и на `de3e5218`
+    с `Gearport ...`; те же 4 падения, что и на `de3e5218`
     (`acceptance-0.2.md` §6), крейт в 0.2/0.2.1 не менялся.
   - `xtask --bin`: 200 passed, **3 failed** - `checkout_version_bump`
     (2 теста: temp-репо, `git commit` отклоняется глобальным хуком
@@ -83,7 +83,7 @@ gate)`) .. `65da99cd`. Коммиты волны 37 (без merge):
     `a_dev_bundle_fails_production_verification` (сообщение об
     ошибке не проходит проверку теста); `xtask/src` в 0.2/0.2.1 не
     менялся; те же 3 падения, что и в `acceptance-0.2.md` §6.
-  - `openlogi-flow --test quic_protocol`: в общем батче снова
+  - `gearport-flow --test quic_protocol`: в общем батче снова
     «could not execute process ... (never executed), os error 2»
     (артефакт сборки, не код); одиночный повтор - **19 passed, 0
     failed**.
@@ -92,17 +92,17 @@ gate)`) .. `65da99cd`. Коммиты волны 37 (без merge):
 
 | Крейт | Результат |
 |---|---|
-| `openlogi-cli` | 418 passed |
+| `gearport-cli` | 418 passed |
 | `gearport-legacy` | 106 lib + 5 `decode_corrupt` + 3 `fixture_parsers` + 3 `replay` (2 живых `#[ignore]`) |
 | `gearport-qa` | 35 + 3 + 3 + 3 + 4 `legacy_skeleton` + 4 `litra_keypad_skeleton` |
-| `openlogi-device-registry` | 35 passed |
-| `openlogi-device` | 909 passed |
-| `openlogi-desktop` | 1013 passed |
-| `openlogi-hid` | 70 passed |
-| `openlogi-agent-core` | 969 passed |
-| `openlogi-ipc` | 11 lib + 41 `wire_format` (IPC/golden-тесты не задеты: `HidOnlyProduct` по проводам не едет) |
+| `gearport-device-registry` | 35 passed |
+| `gearport-device` | 909 passed |
+| `gearport-desktop` | 1013 passed |
+| `gearport-hid` | 70 passed |
+| `gearport-agent-core` | 969 passed |
+| `gearport-ipc` | 11 lib + 41 `wire_format` (IPC/golden-тесты не задеты: `HidOnlyProduct` по проводам не едет) |
 
-Doc-тесты: все `ok` (`openlogi_hook` - 1 passed; `hidpp`/`hidpp-derive`
+Doc-тесты: все `ok` (`gearport_hook` - 1 passed; `hidpp`/`hidpp-derive`
 - по 1 `#[ignore]`).
 
 ## 4. Что вошло в 0.2.1 - сводно
@@ -165,7 +165,7 @@ Doc-тесты: все `ok` (`openlogi_hook` - 1 passed; `hidpp`/`hidpp-derive`
   `mic.rs` (`--json`, `endpoint_json`), `receiver.rs` (`ProblemKind`,
   `hint`), `features/advice.rs` (`filter_cards`),
   `gearport-legacy/src/legacy/{mod,g600}.rs`,
-  `openlogi-device-registry/src/category.rs`,
+  `gearport-device-registry/src/category.rs`,
   `fixtures/raw-hid/{legacy-0.3,litra-keypad-0.3}/records.json`,
   `docs/specs/{legacy-0.3,litra-keypad-0.3}.md`,
   `packaging/winget/EightPaws.Gearport.yaml` (плейсхолдеры).

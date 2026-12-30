@@ -22,17 +22,17 @@ GM B строка 3-4 заявляет 20 крейтов; таблица (§1) �
 пропускает 4 крейта.
 
 **Пропущенные в обеих таблицах:**
-  - `openlogi` (CLI-бинарник-обёртка, src/main.rs)
-  - `openlogi-assets`
-  - `openlogi-hidpp-derive`
-  - `openlogi-permissions`
+  - `gearport` (CLI-бинарник-обёртка, src/main.rs)
+  - `gearport-assets`
+  - `gearport-hidpp-derive`
+  - `gearport-permissions`
 
 **Пропущенные только в plan.md (но есть в GM B):**
-  - `openlogi-ipc`       (3 747 LOC)
-  - `openlogi-device-registry` (975 LOC)
-  - `openlogi-ui`        (458 LOC)
+  - `gearport-ipc`       (3 747 LOC)
+  - `gearport-device-registry` (975 LOC)
+  - `gearport-ui`        (458 LOC)
 
-**Правка:** привести таблицы к полному списку из 21 крейта, включая `openlogi` и
+**Правка:** привести таблицы к полному списку из 21 крейта, включая `gearport` и
 инфраструктурные крейты. Указать LOC для всех.
 
 ---
@@ -78,16 +78,16 @@ GM B строка 3-4 заявляет 20 крейтов; таблица (§1) �
 **Severity: high**
 
 plan.md §2.1 (диаграмма слоёв):
-    openlogi-device → openlogi-hidpp
-    openlogi-device → gearport-legacy
+    gearport-device → gearport-hidpp
+    gearport-device → gearport-legacy
 
 GM B §2 (поток данных):
-    openlogi-hidpp + gearport-legacy → openlogi-device + gearport-audio/receiver
+    gearport-hidpp + gearport-legacy → gearport-device + gearport-audio/receiver
 
 Направление вызова обратное. plan.md рисует
 device→hidpp («устройство вызывает протокол»), GM B рисует hidpp→device
 («протокол обслуживает устройство»). Судя по реальной архитектуре
-(openlogi-device::backend::HidBackend в AGENTS.md device), правильное
+(gearport-device::backend::HidBackend в AGENTS.md device), правильное
 направление: device → hidpp (через трейт). Но GM B рисует наоборот.
 
 **Правка:** согласовать диаграммы. Выбрать одно направление (device → hidpp
@@ -210,11 +210,11 @@ WP5 (160 поток-часов чисто на код? или включает r
 
 ## 11. plan.md: пропущена SAM-нотация в слоях
 
-### 11.1. plan.md §2.1 — openlogi-core::hid не отражён на диаграмме
+### 11.1. plan.md §2.1 — gearport-core::hid не отражён на диаграмме
 **Severity: low**
 
-plan.md строка 39: «openlogi-core не знает про ОС и железо». При этом GM B
-показывает `openlogi-core/src/hid/` с идентификаторами HID (строка 50 GM B).
+plan.md строка 39: «gearport-core не знает про ОС и железо». При этом GM B
+показывает `gearport-core/src/hid/` с идентификаторами HID (строка 50 GM B).
 Если `hid/` содержит HID-идентификаторы (VID/PID), это машинные данные, что
 противоречит утверждению «не знает про железо». Если это pure data types —
 противоречия нет.
@@ -223,7 +223,7 @@ plan.md строка 39: «openlogi-core не знает про ОС и желе
 
 ## 12. Flow LOC — расхождение между таблицей и фактическим
 
-### 12.1. plan.md строка 63: openlogi-flow 8,001 LOC — в GM B тоже 8,001
+### 12.1. plan.md строка 63: gearport-flow 8,001 LOC — в GM B тоже 8,001
 **Severity: low**
 
 Обе таблицы сходятся. Подтверждено кодом.
@@ -244,12 +244,12 @@ surround — out of scope».
 
 ---
 
-## 14. openlogi-core не полностью plat-independent — тесты
+## 14. gearport-core не полностью plat-independent — тесты
 
-### 14.1. plan.md строка 42: «openlogi-core не знает про ОС и железо»
+### 14.1. plan.md строка 42: «gearport-core не знает про ОС и железо»
 **Severity: low**
 
-Корректно по замыслу. AGENTS.md это подтверждает: `openlogi-core` — «pure
+Корректно по замыслу. AGENTS.md это подтверждает: `gearport-core` — «pure
 types: TOML config, device model, action catalog, locale negotiation. No I/O,
 no async (feature-gated host plumbing: fs, locale)». Утверждение верно.
 
@@ -262,8 +262,8 @@ no async (feature-gated host plumbing: fs, locale)». Утверждение в�
 
 plan.md строка 147: «Bluetooth остаётся на ОС, приложение только показывает
 спаренные устройства и не вмешивается.» При этом строка 33 указывает
-`openlogi-hid / windows-rs` для HID/USB. Bluetooth HID на Windows
-маршрутизируется через HID-драйвер, так что openlogi-hid будет видеть BT
+`gearport-hid / windows-rs` для HID/USB. Bluetooth HID на Windows
+маршрутизируется через HID-драйвер, так что gearport-hid будет видеть BT
 HID-устройства. Не противоречие, но может запутать: «BT на ОС» ≠ «BT HID
 недоступен».
 
@@ -293,9 +293,9 @@ GM B. Строка 253: «Differential runner» упомянут в правил
 plan.md §7.2 п.1 требует «фиксируем SHA апстрима, на который сделан форк» — но
 ни plan.md, ни GM B не содержат этого SHA. GM B строка 3 указывает коммит форка
 (`fe60c43f43e3d7491cd66a0e212705ffca797fa4`), но это коммит **нашего** форка,
-а не апстримного OpenLogi (AprilNEA/OpenLogi).
+а не апстримного Gearport (AprilNEA/Gearport).
 
-**Правка:** добавить SHA AprilNEA/OpenLogi baseline.
+**Правка:** добавить SHA AprilNEA/Gearport baseline.
 
 ---
 

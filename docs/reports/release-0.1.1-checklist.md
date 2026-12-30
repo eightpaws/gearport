@@ -41,9 +41,9 @@
     scripts\gate-0.1.1.cmd
 
 Что внутри (скрипт из `wave56/gate-script`, в `develop`):
-`cargo-msvc.cmd test` для `openlogi-ipc openlogi-agent-core openlogi-agent
-gearport-guard gearport-migrate openlogi-cli`; затем `openlogi-desktop
---lib`; затем `openlogi-ui`; затем `scripts\check-wxs-0.1.1.ps1` (если
+`cargo-msvc.cmd test` для `gearport-ipc gearport-agent-core gearport-agent
+gearport-guard gearport-migrate gearport-cli`; затем `gearport-desktop
+--lib`; затем `gearport-ui`; затем `scripts\check-wxs-0.1.1.ps1` (если
 файл есть). Каждый шаг в своём `cmd /c` ребёнке (перезапуск VsDevCmd в
 одном сеансе переполняет командную строку). Полный прогон > 15 минут;
 для быстрой проверки - `scripts\gate-0.1.1.cmd --only <пакет>`.
@@ -52,23 +52,23 @@ gearport-guard gearport-migrate openlogi-cli`; затем `openlogi-desktop
 
 ## 3. Сборка без публикации
 
-    set "OPENLOGI_PROFILE=dev"
+    set "GEARPORT_PROFILE=dev"
     scripts\publish-release.cmd --no-push
 
 Что делает (`scripts\publish-release.cmd`, `scripts\build-release.cmd`,
 `scripts\package-msi.cmd`):
 
-- `[1/5]` `cargo-msvc.cmd build --release -p openlogi-cli
-  -p openlogi-desktop -p openlogi-agent`; стейджинг в `dist\`
-  (`gearport.exe`, `openlogi-desktop.exe`, `openlogi-agent.exe`);
-  смоук: `openlogi-desktop.exe` живёт 8 секунд под `OPENLOGI_PROFILE=dev`
+- `[1/5]` `cargo-msvc.cmd build --release -p gearport-cli
+  -p gearport-desktop -p gearport-agent`; стейджинг в `dist\`
+  (`gearport.exe`, `gearport-desktop.exe`, `gearport-agent.exe`);
+  смоук: `gearport-desktop.exe` живёт 8 секунд под `GEARPORT_PROFILE=dev`
   из изолированной копии (`%TEMP%\gearport-smoke`), иначе ОТКАЗ;
   `dist\MANIFEST.txt` (version, commit, branch, toolchain; без путей
-  хоста/чекаута). Смоуку нужен незапущенный `openlogi-desktop.exe`
+  хоста/чекаута). Смоуку нужен незапущенный `gearport-desktop.exe`
   (проверка `tasklist` внутри скрипта).
-- Отдельная сборка `openlogi-overlay` (`cargo-msvc.cmd build --release
-  -p openlogi-overlay --bin openlogi-overlay`), копия в
-  `dist\openlogi-overlay.exe`.
+- Отдельная сборка `gearport-overlay` (`cargo-msvc.cmd build --release
+  -p gearport-overlay --bin gearport-overlay`), копия в
+  `dist\gearport-overlay.exe`.
 - `[2/5]` MSI: `dist\gearport-0.1.1-windows-x86_64.msi` + `dist\SHA256SUMS`.
 - `[3/5]` локальный тег `v0.1.1` (`git tag -f -a v0.1.1 -m "Gearport 0.1.1"`).
 - Ничего не пушится (по умолчанию и с `--no-push`).
@@ -76,7 +76,7 @@ gearport-guard gearport-migrate openlogi-cli`; затем `openlogi-desktop
 Запускать из основного дерева на `develop`: скрипт пушит `HEAD:develop`
 и требует чистое дерево; из волнового ворктри запуск запрещён.
 
-`OPENLOGI_PROFILE=dev` в внешней оболочке на содержимое сборки не
+`GEARPORT_PROFILE=dev` в внешней оболочке на содержимое сборки не
 влияет (скрипт сам ставит dev-профиль только для смоука), но в
 чек-листе оставлен по условию задачи.
 
@@ -104,7 +104,7 @@ gearport-guard gearport-migrate openlogi-cli`; затем `openlogi-desktop
     msiexec /i "%CD%\dist\gearport-0.1.1-windows-x86_64.msi" /qb
 
 (`/qn` - вовсе без окна; `/L*V msi.log` - лог.) Per-user, админ-прав не
-нужно. `MajorUpgrade` в `packaging\windows\OpenLogi.wxs` с
+нужно. `MajorUpgrade` в `packaging\windows\Gearport.wxs` с
 `AllowDowngrades="yes"` покрывает установку поверх любой установленной
 версии (0.1.0, 0.9.x). Установщик сам закрывает запущенные
 `Gearport.exe`, `gearport-agent.exe`, `gearport-overlay.exe`
@@ -119,9 +119,9 @@ gearport-guard gearport-migrate openlogi-cli`; затем `openlogi-desktop
   `gearport-agent.exe`, `gearport-overlay.exe`, `bin\gearport.exe`.
 - CLI: `"%LOCALAPPDATA%\Programs\Gearport\bin\gearport.exe" --version`
   -> `Gearport 0.1.1` (имя `Gearport` и версия из `Cargo.toml`).
-- Автозапуск: `reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v OpenLogiAgent`
+- Автозапуск: `reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v GearportAgent`
   -> путь к `gearport-agent.exe` (значение создаёт агент при первом
-  запуске; имя значения историческое - `OpenLogiAgent`).
+  запуске; имя значения историческое - `GearportAgent`).
 - Ярлык Пуск: `Gearport` -> `[INSTALLFOLDER]Gearport.exe`
   (`MainExecutable`/shortcut в WXS).
 - Автоприёмка:
@@ -167,7 +167,7 @@ gearport-guard gearport-migrate openlogi-cli`; затем `openlogi-desktop
 
 ## 8. Автообновление 0.1.0 -> 0.1.1 (после публикации v0.1.1)
 
-Апдейтер (`crates/openlogi-desktop/src/platform/updater.rs`):
+Апдейтер (`crates/gearport-desktop/src/platform/updater.rs`):
 `GitHubSource` с `UPDATE_REPO` по умолчанию `eightpaws/gearport`,
 шаблоны имён ассетов `gearport-*-windows-x86_64.msi`, `with_checksums
 ("SHA256SUMS")`, `Verification::Checksum`. Обновление предлагается
@@ -198,7 +198,7 @@ gearport-guard gearport-migrate openlogi-cli`; затем `openlogi-desktop
     git ls-remote --tags origin "refs/tags/v0.1.*"
     git push origin :refs/tags/v0.1.1
     git ls-remote --tags origin "refs/tags/v0.1.1"
-    set "OPENLOGI_PROFILE=dev"
+    set "GEARPORT_PROFILE=dev"
     scripts\publish-release.cmd --push
 
 Что делает `[4/5]`-`[5/5]`: `git push origin HEAD:develop`,
@@ -233,9 +233,9 @@ dist\SHA256SUMS --repo eightpaws/gearport --title "Gearport 0.1.1"
 
 `scripts/publish-release.cmd`, `scripts/build-release.cmd`,
 `scripts/package-msi.cmd`, `scripts/gate-0.1.1.cmd`,
-`scripts/acceptance-0.1.1.ps1`, `packaging/windows/OpenLogi.wxs`,
-`crates/openlogi-desktop/src/platform/updater.rs`,
-`crates/openlogi-cli/src/cmd/guard.rs`, `CHANGELOG.md` (`[0.1.1]`),
+`scripts/acceptance-0.1.1.ps1`, `packaging/windows/Gearport.wxs`,
+`crates/gearport-desktop/src/platform/updater.rs`,
+`crates/gearport-cli/src/cmd/guard.rs`, `CHANGELOG.md` (`[0.1.1]`),
 `docs/reports/acceptance-0.1.1.md`, `docs/reports/msi-autoupdate-status.md`,
 `docs/reports/team-72h/qa-release.md` (4.1),
 `docs/reports/gate-0.1.1.md`, `docs/reports/wxs-check.md`.

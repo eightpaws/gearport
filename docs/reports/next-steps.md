@@ -21,14 +21,14 @@
   ни одной волной) - см. `wave17-review` HIGH-1/2.
 - G502 X LS подключён, живой чек-лист `g502x-live-checklist.md` §8:
   0 из 8 чекбоксов (перепроверено 28.12.2026, ручная проверка).
-- `packaging/windows/OpenLogi.wxs:166` пакует `openlogi.exe`;
+- `packaging/windows/Gearport.wxs:166` пакует `gearport.exe`;
   `gearport.exe` в MSI не попадает.
 
 ## 1. WP3: ресиверы (слоты, паринг) - 1,0-1,5 чел.-дн
 
 Состояние: `pairing/requests.rs` - единый владелец байтов
 (Bolt `0xC0`/`0xC1`, Unifying `0xB2`), `receiver slots` и
-`receiver pair|unpair --dry-run` в CLI, 299/299 `openlogi-cli`.
+`receiver pair|unpair --dry-run` в CLI, 299/299 `gearport-cli`.
 
 Задачи по открытым находкам:
 
@@ -39,11 +39,11 @@
 2. 2 Low из `wave13-review` (включая `slot_device_id`-хрупкость,
    medium `wave13-review`) - разобрать и закрыть или зафиксировать
    в контракте. Оценка: 0,5 чел.-дн.
-3. Докустрационная ссылка `receiver.rs` -> `openlogi_hid::*`
+3. Докустрационная ссылка `receiver.rs` -> `gearport_hid::*`
    (МEDIUM `wave17-review` 3, тривиально). Оценка: 0,1 чел.-дн.
 
-Проверка: `cargo-msvc.cmd test -p openlogi-cli`, `test -p
-openlogi-device`; при изменении поведения - дифраннер.
+Проверка: `cargo-msvc.cmd test -p gearport-cli`, `test -p
+gearport-device`; при изменении поведения - дифраннер.
 
 Риск: живое парение/анпарение проверить нельзя без второй
 ресиверной сессии на этом ПК; `--dry-run` остаётся единственной
@@ -68,49 +68,49 @@ openlogi-device`; при изменении поведения - дифранн�
    добавить явную пометку в вывод (не PII-решение, просто
    честность формы). 0,25-0,5 чел.-дн.
 
-Проверка: `cargo-msvc.cmd test -p openlogi-cli`,
-`test -p openlogi-camera` (80/80 на базе).
+Проверка: `cargo-msvc.cmd test -p gearport-cli`,
+`test -p gearport-camera` (80/80 на базе).
 
 ## 3. WP8: UI (единый список, инспектор, мастер импорта) - 2,0-3,0 чел.-дн
 
 Состояние: спека `docs/specs/ui-inspector-plan.md` (волна 18,
 `efcfff53`), 4 сущности: единый список, панель инспектора, мастер
 импорта, статус песочницы; все данные - через новый append-only
-вызов `openlogi-ipc` (граница `openlogi-ipc/AGENTS.md`).
+вызов `gearport-ipc` (граница `gearport-ipc/AGENTS.md`).
 
 Этапы по спеке §8 (кроме этапа 1 - документ):
 
 1. Инспектор: `features/inspector.rs`, флаг `show_inspector`,
-   данные из снапшота; проверка - `test -p openlogi-desktop` +
+   данные из снапшота; проверка - `test -p gearport-desktop` +
    галерея-компонент. 0,75-1,0 чел.-дн.
 2. Единый список: группировка в `Home`, гарнитуры/камеры из
    `camera_audio`; при необходимости - новый append-only вызов
-   `openlogi-ipc`. 0,75-1,0 чел.-дн.
+   `gearport-ipc`. 0,75-1,0 чел.-дн.
 3. Мастер импорта + статус песочницы: `windows/import_wizard.rs`,
-   оркестрация `openlogi migrate --json`, прогон
+   оркестрация `gearport migrate --json`, прогон
    `scripts/demo-dry-run.cmd`. 0,5-1,0 чел.-дн.
 
 Ограничение недели: этап полировки (5) не берём - только
 инспектор + схема данных; мастер импорта - если останется
-время. IO-граница жёсткая: `openlogi-desktop` - чистый IPC-клиент,
-новый вызов только через `openlogi-ipc` + обработчик в
-`openlogi-agent(-core)`.
+время. IO-граница жёсткая: `gearport-desktop` - чистый IPC-клиент,
+новый вызов только через `gearport-ipc` + обработчик в
+`gearport-agent(-core)`.
 
 ## 4. WP9: баги Windows - 1,0-1,5 чел.-дн
 
 Состояние (факт, `72h-итог` §5, `72h-H-w1`):
 
-1. Прямой запуск `openlogi-desktop.exe` из консоли -
+1. Прямой запуск `gearport-desktop.exe` из консоли -
    stack overflow в `main` (находка `72h-H-w1`) -
    диагностика обязательна до любых UI-шагов волны 20.
    Оценка: 0,5-1,0 чел.-дн (может съесть весь слот).
 2. `redact_home` не работает на Windows
    (`diagnostics.rs:184-192`, `HOME` вместо `USERPROFILE`,
    `privacy-readonly-review` 1, подтверждено `72h-C-w7d`, зона
-   `openlogi-desktop`) - 0,25 чел.-дн.
+   `gearport-desktop`) - 0,25 чел.-дн.
 3. `profile`-ключи прямого/RAW-серийника в `config.toml`
    (`device_order.rs:79-114`, `privacy-readonly-review` 2,
-   зона `openlogi-core`) - 0,25-0,5 чел.-дн.
+   зона `gearport-core`) - 0,25-0,5 чел.-дн.
 
 Гейты `fmt`/`clippy` - вне этой недели (см. §7, отдельный
 борг-слот), но их краснота блокирует приёмку любой волны -
@@ -161,15 +161,15 @@ openlogi-device`; при изменении поведения - дифранн�
 
 ## 7. MSI: `gearport.exe` в упаковка - 0,5-1,0 чел.-дн
 
-Факт: `packaging/windows/OpenLogi.wxs:166` - `Name="openlogi.exe"`
+Факт: `packaging/windows/Gearport.wxs:166` - `Name="gearport.exe"`
 для `CliExeFile`; `gearport.exe` (единый бинарь волны 11,
-`[[bin]] name = "gearport"` в `openlogi-cli`) в MSI не
+`[[bin]] name = "gearport"` в `gearport-cli`) в MSI не
 попадает; `scripts/demo-dry-run.cmd` - хардкод пути
 `D:\work\gearport\cargo-msvc.cmd`.
 
 Задачи:
 
-1. `.wxs`: `openlogi.exe` -> `gearport.exe`, проверить
+1. `.wxs`: `gearport.exe` -> `gearport.exe`, проверить
    `x86_64-pc-windows-msvc` цель (см. `wp0-build.md` -
    MSI x64/ARM64). 0,5 чел.-дн.
 2. Демонстрационный прогон: пересобрать MSI, проверить
@@ -219,9 +219,9 @@ MSI-правка лучше идёт до слота ВМ.
   `receiver-pairing-protocol.md`, `camera-audio-cli.md`,
   `ui-inspector-plan.md` §8, `vendor-autoinstall-block.md`
   §3-§13, `g502x-live-checklist.md` §8, `g710-usbpcap-plan.md`.
-- Тест-состояние на базе: `openlogi-cli` 299/299,
-  `openlogi-device` 891/891, `gearport-migrate` 102/102,
-  `gearport-legacy` 71/71, `openlogi-camera` 80/80,
+- Тест-состояние на базе: `gearport-cli` 299/299,
+  `gearport-device` 891/891, `gearport-migrate` 102/102,
+  `gearport-legacy` 71/71, `gearport-camera` 80/80,
   `gearport-qa` 40/40, `tools/` 151/151 - все на `bacb76d7`,
   28.12.2026, только `D:\work\gearport\cargo-msvc.cmd`.
 - Этот документ - план; ни одной команды сборки/теста не

@@ -17,13 +17,13 @@
 
 | Бюджет | Вердикт | Почему |
 |---|---|---|
-| Холодный старт до окна <= 3 с | Достижимо | Дороже всего: пролог 43 МБ `target/release/openlogi-desktop.exe` + `gpui_kit::init` (шрифты/D3D) + 16 GPUI-сущностей в `AppView::new` (`app.rs:360-386`). Инвентарь к окну не привязан - окно рисуется с заглушкой. |
+| Холодный старт до окна <= 3 с | Достижимо | Дороже всего: пролог 43 МБ `target/release/gearport-desktop.exe` + `gpui_kit::init` (шрифты/D3D) + 16 GPUI-сущностей в `AppView::new` (`app.rs:360-386`). Инвентарь к окну не привязан - окно рисуется с заглушкой. |
 | Отклик UI <= 100 мс | Достижимо | На 2-4 устройствах `refresh_inventories` / `build_device_list` на UI-потоке - единицы мс; сравнение `shows_as` отсекает лишние перерисовки. Риск - первый кадр после старта (декод PNG в фон-потоке, но `ScaledImage` подгружает асинхронно, `app/home.rs:630`). |
 | RAM: рабочий набор <= 150 МБ, private <= 100 МБ | Под вопросом, скорее всего Пройдёт | `ScaledImageCache` ограничен по КОЛИЧЕСТВУ слотов (128/64/32, `images.rs:515-517`), не по байтам; при высотах карточек ~300 px и `GALLERY_CARD_MAX_W` худший случай ~100-140 МБ на слоты+источники - впритык. Требует замера, не расчёта. |
-| CPU <= 1% в простое | Погранично | Единственная периодическая нагрузка - скан камер раз в 2 с (`CAMERA_SCAN_PERIOD`, `runtime.rs:33`): COM-перечисление DirectShow + `list_microphones`/`list_headsets` (MMDevice, `openlogi-camera/src/inventory.rs:225,244`). Плюс `binary_watch` раз в 10 с (`binary_watch.rs:47`) и heartbeat `OBSERVE_HOLD = 20 с` (`ipc.rs:679`). Скорее всего <1%, но это надо измерить. |
+| CPU <= 1% в простое | Погранично | Единственная периодическая нагрузка - скан камер раз в 2 с (`CAMERA_SCAN_PERIOD`, `runtime.rs:33`): COM-перечисление DirectShow + `list_microphones`/`list_headsets` (MMDevice, `gearport-camera/src/inventory.rs:225,244`). Плюс `binary_watch` раз в 10 с (`binary_watch.rs:47`) и heartbeat `OBSERVE_HOLD = 20 с` (`ipc.rs:679`). Скорее всего <1%, но это надо измерить. |
 | Кадр <= 200 мс | Достижимо | 4060 Ti; канвас- квады карточек малы; главный риск - Первая загрузка изображений (см. выше). |
 
-Важная поправка к черновику плана: `check_for_updates` и `auto_install_updates` по ДЕФОРТУ ВКЛЮЧENЫ (`openlogi-core/src/config/settings.rs:180-190,499-501`), а не выключены. Значит каждый запуск - один сетевой запрос к GitHub (фон, не блокирует кадр), а при наличии нового релиза - загрузка MSI и staging. Для 72-часовой поставки на ПК владельца это надо либо выключить в конфиге, либо принять как есть (решение - за владельцем).
+Важная поправка к черновику плана: `check_for_updates` и `auto_install_updates` по ДЕФОРТУ ВКЛЮЧENЫ (`gearport-core/src/config/settings.rs:180-190,499-501`), а не выключены. Значит каждый запуск - один сетевой запрос к GitHub (фон, не блокирует кадр), а при наличии нового релиза - загрузка MSI и staging. Для 72-часовой поставки на ПК владельца это надо либо выключить в конфиге, либо принять как есть (решение - за владельцем).
 
 ## 2. Где живёт стоимость
 
@@ -34,7 +34,7 @@
 2. `init_tracing()` (`main.rs:66`, `188` -> `init_stderr`) - на Windows с windows-субсистемой stderr отбрасывается, дёшево.
 3. `single_instance::acquire(Gui)` (`main.rs:75-85`) - файловый лок + лог владельца.
 4. `ConfigFile::load_or_default()` (`main.rs:87`) - маленький TOML-файл.
-5. `i18n::apply(...)` (`main.rs:100`) - атомарный выбор локали; каталоги 24 локалей, 2.9 МБ, вкомпилированы в .rdata (`crates/openlogi-ui/locales/`, `du -sh` = 2.9M).
+5. `i18n::apply(...)` (`main.rs:100`) - атомарный выбор локали; каталоги 24 локалей, 2.9 МБ, вкомпилированы в .rdata (`crates/gearport-ui/locales/`, `du -sh` = 2.9M).
 6. `ipc::spawn()` (`main.rs:104`) - отдельный поток с current-thread рантаймом; подключение к сокету агента.
 7. `app.run(...)`: `gpui_kit::init(cx)` (~`main.rs:138`) - шрифты/GPU, самый тяжёлый шаг; `theme::register_builtin_themes` (`main.rs:139`) - парсинг JSON тем; `app::menu::install`.
 8. `platform::updater::install` (`main.rs:155`; `platform/updater.rs:245-298`) - конструирует движок; при `check_for_updates = true` (дефолт) стартует фоновая проверка - сеть, не UI.
@@ -47,11 +47,11 @@
 
 ### 2.2 Idle (периодические источники)
 
-- Скан камер: `CAMERA_SCAN_PERIOD = 2 с` (`runtime.rs:33`), тик `runtime.rs:207-217`; тело - `openlogi_camera::enumerate_cameras()` + `state::CameraAudio::scan()`; protective: не плодит тики активнее (`!cx.windows().is_empty()` - скан только при открытом окне, `runtime.rs:211`).
-- `binary_watch`: `metadata` раза 10 с (`crates/openlogi-agent/src/binary_watch.rs:47`).
+- Скан камер: `CAMERA_SCAN_PERIOD = 2 с` (`runtime.rs:33`), тик `runtime.rs:207-217`; тело - `gearport_camera::enumerate_cameras()` + `state::CameraAudio::scan()`; protective: не плодит тики активнее (`!cx.windows().is_empty()` - скан только при открытом окне, `runtime.rs:211`).
+- `binary_watch`: `metadata` раза 10 с (`crates/gearport-agent/src/binary_watch.rs:47`).
 - Апдейтер: один GitHub-запрос за запуск, без поллинга (`platform/updater.rs:18,297`).
-- Heartbeat агента: `OBSERVE_HOLD = 20 с` (`crates/openlogi-ipc/src/ipc.rs:679`); на тике - клон снапшота (`observable.rs:149-151`) + дёшевый `apply_snapshot`.
-- Хук Windows: `WH_MOUSE_LL` + `WH_KEYBOARD_LL` (`openlogi-hook/src/lib.rs:7,574-575`); на каждое движение мыши - решение о ремэпе; в простое ~0.
+- Heartbeat агента: `OBSERVE_HOLD = 20 с` (`crates/gearport-ipc/src/ipc.rs:679`); на тике - клон снапшота (`observable.rs:149-151`) + дёшевый `apply_snapshot`.
+- Хук Windows: `WH_MOUSE_LL` + `WH_KEYBOARD_LL` (`gearport-hook/src/lib.rs:7,574-575`); на каждое движение мыши - решение о ремэпе; в простое ~0.
 
 ### 2.3 RAM
 
@@ -84,7 +84,7 @@
 
 ### 4.1 Уже есть
 
-- `OPENLOGI_LOG` / `RUST_LOG`, дефолт `info` (`openlogi-core/src/env.rs:19`; `init_tracing` -> `init_stderr`, `main.rs:188`). На Windows-релизе stderr не виден - для логов нужен файл (у агента уже есть: `agent.<date>.log`, `MAX_LOG_FILES = 7`, `crates/openlogi-agent/src/logging.rs:14`).
+- `GEARPORT_LOG` / `RUST_LOG`, дефолт `info` (`gearport-core/src/env.rs:19`; `init_tracing` -> `init_stderr`, `main.rs:188`). На Windows-релизе stderr не виден - для логов нужен файл (у агента уже есть: `agent.<date>.log`, `MAX_LOG_FILES = 7`, `crates/gearport-agent/src/logging.rs:14`).
 - `decode_count(path)` (`images.rs:974`) - счётчик декодов на путь; готовая точка для проверки гипотезы 3 без кода.
 - `debug_assertions`-путь в апдейтере пишет разрешённый путь агента (`platform/updater.rs`).
 
@@ -95,15 +95,15 @@
 
 ### 4.3 Windows-тулзы (без кода)
 
-- RAM: `Get-Process openlogi-desktop | Select WorkingSet64, PrivateMemorySize64`; либо `typeperf "\Process(openlogi-desktop)\Working Set" -si 1` и `"...Private Bytes"`.
-- CPU: `Get-Counter "\Process(openlogi-desktop)\% Processor Time", "\Process(openlogi-agent)\% Processor Time"`.
+- RAM: `Get-Process gearport-desktop | Select WorkingSet64, PrivateMemorySize64`; либо `typeperf "\Process(gearport-desktop)\Working Set" -si 1` и `"...Private Bytes"`.
+- CPU: `Get-Counter "\Process(gearport-desktop)\% Processor Time", "\Process(gearport-agent)\% Processor Time"`.
 - Трассировка старта/GPU: `wpr.exe -start GeneralProfile -filemode` / `wpr.exe -stop out.etl` + WPA - единственный честный способ увидеть page-in и инициализацию D3D.
-- Проверка живого инвентаря перед замером: `openlogi list --json` (агент-снапшот, дёшево).
+- Проверка живого инвентаря перед замером: `gearport list --json` (агент-снапшот, дёшево).
 
 ### 4.4 Бench-скрипт (предложить в волне с кодом: `scripts/perf-smoke.ps1`)
 
 1. Idle без окна: 5 мин, `Get-Counter` по обоим процессам - базовый CPU/RAM агента.
-2. Запуск `openlogi-desktop.exe` с `GEARPORT_PERF=1`, лог в файл; мерить до маркеров "первый кадр" / "первый снапшот".
+2. Запуск `gearport-desktop.exe` с `GEARPORT_PERF=1`, лог в файл; мерить до маркеров "первый кадр" / "первый снапшот".
 3. 5 мин простой с открытым окном - среднее CPU/RAM.
 4. 2 мин UI (клик по карточке, вкладки, навигация) - кадры через WPR.
 5. Итог: CSV `time,working_set,private_bytes,cpu_pct` + маркеры фаз.
@@ -112,7 +112,7 @@
 
 P0 - замер (ночью, без владельца; нужна только эта машина):
 - [1-2 ч] `scripts/perf-smoke.ps1` + прогон: idle 5 мин (окно закрыто), 5 мин (окно открыто), 2 мин UI. Критерий: CSV + 4 цифры (WS, PB, CPU, мс до первого кадра) на текущем дереве.
-- [1 ч] Доста́ть `decode_count` / размеры кэша в отладочный вывод (`OPENLOGI_LOG=debug` или временный лог). Критерий: одна строка с числом декодов и числом слотов на 2-4 устройствах.
+- [1 ч] Доста́ть `decode_count` / размеры кэша в отладочный вывод (`GEARPORT_LOG=debug` или временный лог). Критерий: одна строка с числом декодов и числом слотов на 2-4 устройствах.
 
 P1 - правки (проверка на живом ПК владельца - нужен G710 и приёмник):
 - [2-4 ч] `CAMERA_SCAN_PERIOD` 2 с -> 10 с или `WM_DEVICECHANGE` (`runtime.rs:33,207-217`). Критерий: CPU в простое <= 1%, поведение скана не регрессировало.
@@ -130,9 +130,9 @@ P2 - полировка (после P0/P1, только если P0 показа
 ## 6. Ночью без владельца / живой ПК
 
 Ночью (эта машина, без живого G710):
-- `cargo build --release -p openlogi-desktop -p openlogi-agent` (из корня репо; при devenv - `direnv exec .`).
-- `cargo test -p openlogi-desktop -p openlogi-agent -p openlogi-core`.
-- Прогон на агент-моке: `cargo run -p openlogi-agent --bin openlogi-agent-mock` (покажет пустой инвентарь - годится только для проверки UI-пути, не для CPU с железом).
+- `cargo build --release -p gearport-desktop -p gearport-agent` (из корня репо; при devenv - `direnv exec .`).
+- `cargo test -p gearport-desktop -p gearport-agent -p gearport-core`.
+- Прогон на агент-моке: `cargo run -p gearport-agent --bin gearport-agent-mock` (покажет пустой инвентарь - годится только для проверки UI-пути, не для CPU с железом).
 - `GEARPORT_PERF` + `wpr` - старт/простой без железа.
 
 Живой ПК (владелец):
@@ -148,14 +148,14 @@ P2 - полировка (после P0/P1, только если P0 показа
 - Три действия с наибольшим эффектом без смены архитектуры: байтный бюджет `ScaledImageCache`, период скана камер, ленивые панели `AppView::new`.
 
 Файлы-свидетельства:
-- `crates/openlogi-desktop/src/runtime.rs:33,78-121,124,147,156-237,339-372,496-527`
-- `crates/openlogi-desktop/src/app.rs:337-469`
-- `crates/openlogi-desktop/src/main.rs:11-14,57-186`
-- `crates/openlogi-desktop/src/services/assets/images.rs:231-259,515-517,974,1566`
-- `crates/openlogi-desktop/src/state/config.rs:130-150`; `state/inventory.rs:116`; `state/agent.rs:33,204-206`
-- `crates/openlogi-ipc/src/ipc.rs:334,679`; `crates/openlogi-agent-core/src/observable.rs:149-151`
-- `crates/openlogi-agent/src/binary_watch.rs:47`; `tray_windows.rs:73,114`; `main.rs:70-80`; `logging.rs:14`
-- `crates/openlogi-hook/src/lib.rs:7,574-575`
-- `crates/openlogi-camera/src/inventory.rs:225,244`
-- `crates/openlogi-core/src/config/settings.rs:180-190,499-501`; `platform/updater.rs:18,245-298`
+- `crates/gearport-desktop/src/runtime.rs:33,78-121,124,147,156-237,339-372,496-527`
+- `crates/gearport-desktop/src/app.rs:337-469`
+- `crates/gearport-desktop/src/main.rs:11-14,57-186`
+- `crates/gearport-desktop/src/services/assets/images.rs:231-259,515-517,974,1566`
+- `crates/gearport-desktop/src/state/config.rs:130-150`; `state/inventory.rs:116`; `state/agent.rs:33,204-206`
+- `crates/gearport-ipc/src/ipc.rs:334,679`; `crates/gearport-agent-core/src/observable.rs:149-151`
+- `crates/gearport-agent/src/binary_watch.rs:47`; `tray_windows.rs:73,114`; `main.rs:70-80`; `logging.rs:14`
+- `crates/gearport-hook/src/lib.rs:7,574-575`
+- `crates/gearport-camera/src/inventory.rs:225,244`
+- `crates/gearport-core/src/config/settings.rs:180-190,499-501`; `platform/updater.rs:18,245-298`
 - `Cargo.toml:185-188`

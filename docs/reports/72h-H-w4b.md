@@ -19,8 +19,8 @@ Worktree: D:\work\gearport-wt\w4, ветка wave21/w4
    `$env:AF`, поэтому апостроф или кавычка в пути не ломают хеш.
    Дополнительно: если хеш не вычислен (HASH=?), релиз больше не проходит
    молча - скрипт ставит FAIL=1 и выходит с кодом 1.
-3. **Smoke-тест openlogi-desktop.exe.** Новый шаг [3/4]: запускается
-   STAGED-копия `dist\openlogi-desktop.exe`, ждётся 8 секунд
+3. **Smoke-тест gearport-desktop.exe.** Новый шаг [3/4]: запускается
+   STAGED-копия `dist\gearport-desktop.exe`, ждётся 8 секунд
    (`WaitForExit(8000)`); если процесс жил - считается успешным и
    завершается (`Stop-Process`), если упал - печатается код выхода и
    сборка прерывается. Перед запуском проверяется, что GUI не запущен
@@ -40,7 +40,7 @@ Worktree: D:\work\gearport-wt\w4, ветка wave21/w4
 | Имя | Размер (байт) | SHA-256 |
 |---|---|---|
 | gearport.exe | 13164544 | 22AA5028E0D9500A7C91D950295A8DA764932C0FDDB8ED2BC9F8BC342223CC10 |
-| openlogi-desktop.exe | 43094528 | 2B2E24EF6EDFC636AB6B8BF62EA9FF4C30172D999576A55029CDA568453A1290 |
+| gearport-desktop.exe | 43094528 | 2B2E24EF6EDFC636AB6B8BF62EA9FF4C30172D999576A55029CDA568453A1290 |
 
 - Smoke: `smoke OK: process alive after 8 s, terminated.` Релизный
   GUI-бинарь больше не уходит без проверки; падение на запуске из

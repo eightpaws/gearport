@@ -7,10 +7,10 @@ Worktree: D:\work\gearport-wt\w1, ветка wave19/w1
 
 Новый `scripts/build-release.cmd`:
 
-- `cargo-msvc.cmd build --release -p openlogi-cli -p openlogi-desktop`
+- `cargo-msvc.cmd build --release -p gearport-cli -p gearport-desktop`
 - копирует артефакты в `dist\`:
-  - `gearport.exe` — бинарь `openlogi-cli` (`[[bin]] name = "gearport"`)
-  - `openlogi-desktop.exe` — бинарь `openlogi-desktop`
+  - `gearport.exe` — бинарь `gearport-cli` (`[[bin]] name = "gearport"`)
+  - `gearport-desktop.exe` — бинарь `gearport-desktop`
 - пишет `dist\MANIFEST.txt`: дата/коммит/ветка/версия/хост/тулчейн + имя,
   размер в байтах и SHA-256 для каждого артефакта.
 
@@ -29,7 +29,7 @@ Worktree: D:\work\gearport-wt\w1, ветка wave19/w1
 
 Прогон 1 (чистый профиль):
 
-- Команда: `D:\work\gearport\cargo-msvc.cmd build --release -p openlogi-cli -p openlogi-desktop`
+- Команда: `D:\work\gearport\cargo-msvc.cmd build --release -p gearport-cli -p gearport-desktop`
 - Результат: success
 - Время: 10m 02s, профиль `release` (LTO fat, codegen-units=1)
 - Ошибок: 0
@@ -45,7 +45,7 @@ Worktree: D:\work\gearport-wt\w1, ветка wave19/w1
 | Имя | Размер (байт) | MiB | SHA-256 |
 |---|---|---|---|
 | gearport.exe | 13103616 | 12.50 | 29DA723F662EF6877AE2AC0B26FA902FB0DAE841747F95BADA5ACDFFA2DBECAF |
-| openlogi-desktop.exe | 43094528 | 41.10 | 459CC772E7F6C81C48973BCD96F78F61C8C09627592851316AE1ED73FE87C3E1 |
+| gearport-desktop.exe | 43094528 | 41.10 | 459CC772E7F6C81C48973BCD96F78F61C8C09627592851316AE1ED73FE87C3E1 |
 
 Итого 56198826 байт (~53.6 MiB).
 
@@ -54,7 +54,7 @@ Worktree: D:\work\gearport-wt\w1, ветка wave19/w1
 - Независимый пересчёт хешей (`Get-FileHash`, PowerShell) — совпал с
   значением в `MANIFEST.txt` по обоим артефактам.
 - `cmp` с `target\release\` — копия в `dist\` байт-в-байт идентична.
-- `gearport.exe --version` → `openlogi 0.9.0`, код выхода 0.
+- `gearport.exe --version` → `gearport 0.9.0`, код выхода 0.
 - Обёртка `cargo-msvc.cmd --version` вернула `cargo 1.101.0` — тот же
   тулчейн, что записан в манифест.
 - Сборка ушла в этот ворктри: `D:\work\gearport\target\release\*.exe`
@@ -64,12 +64,12 @@ Worktree: D:\work\gearport-wt\w1, ветка wave19/w1
 
 ## Предупреждения сборки (не ошибки, не исправлялись — вне минимальной правки)
 
-- `openlogi-desktop`: `method surface is never used`
-  (crates/openlogi-desktop/src/ui/carousel.rs:111)
-- `openlogi-desktop`: `method value_entry is never used`
-  (crates/openlogi-desktop/src/ui/slider_row.rs:94)
-- `openlogi-desktop`: `unused dependency openlogi-permissions`
-  (crates/openlogi-desktop/Cargo.toml:26)
+- `gearport-desktop`: `method surface is never used`
+  (crates/gearport-desktop/src/ui/carousel.rs:111)
+- `gearport-desktop`: `method value_entry is never used`
+  (crates/gearport-desktop/src/ui/slider_row.rs:94)
+- `gearport-desktop`: `unused dependency gearport-permissions`
+  (crates/gearport-desktop/Cargo.toml:26)
 - корень: `unused field description in workspace.package` (Cargo.toml:47)
 
 ## Коммит

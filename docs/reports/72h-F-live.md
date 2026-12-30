@@ -3,21 +3,21 @@
 Дата: 28.12.2026. Ветка: `wave9/w3`, worktree `D:\work\gearport-wt\w3`.
 
 Задача: собрать и запустить `devices --json` и `diag mouse-buttons` (команда
-существует как `openlogi diag mouse-buttons`), зафиксировать реальный вывод
+существует как `gearport diag mouse-buttons`), зафиксировать реальный вывод
 по G502 X через C547 и по G710, без записи в устройства. Код не менялся.
 
 ## Сборка
 
-- Бинарь: `target/debug/openlogi.exe` (crate-имя `openlogi`, не переименовывалось;
+- Бинарь: `target/debug/gearport.exe` (crate-имя `gearport`, не переименовывалось;
   в задании оно названо `gearport` — это тот же CLI: `--help` печатает
-  "OpenLogi: a local-first companion for Logitech HID++ peripherals").
-- Команда: `cmd /c "call D:\work\gearport\cargo-msvc.cmd build -p openlogi"`
+  "Gearport: a local-first companion for Logitech HID++ peripherals").
+- Команда: `cmd /c "call D:\work\gearport\cargo-msvc.cmd build -p gearport"`
   → `Finished dev profile ... in 17.67s`, exit 0.
 
 ## Что реально на инвентаре сейчас
 
-`openlogi devices --json` (exit 0, `source: "direct"` — агента на ПК нет,
-`tasklist` не находит ни `openlogi*`, ни `gearport*`; читать инвентарь CLI
+`gearport devices --json` (exit 0, `source: "direct"` — агента на ПК нет,
+`tasklist` не находит ни `gearport*`, ни `gearport*`; читать инвентарь CLI
 пошёл напрямую):
 
 ```json
@@ -43,7 +43,7 @@
 }
 ```
 
-Стандартный вывод `openlogi list` подтверждает: приёмник `046d/c547`,
+Стандартный вывод `gearport list` подтверждает: приёмник `046d/c547`,
 слот 1 `○ G502 X LS (mouse, wpid=409f, battery=—)`, камера C310.
 `○` — не онлайн. (UID приёмника в отчёте не привожу — это идентификатор
 железа, как и серийник.)
@@ -64,14 +64,14 @@ true`, дефолт `Suppress`), `firmware: null` везде (§7), `battery: nu
 - `diag features` → `no online HID++ devices found`.
 - `diag onboard` → `Error: no online HID++ device found ...` (exit 1).
 
-Причина — диспетчер `select_device` (`crates/openlogi-cli/src/cmd/diag.rs`)
+Причина — диспетчер `select_device` (`crates/gearport-cli/src/cmd/diag.rs`)
 берёт только `online`-парные устройства; нашим прогонам мышь не отвечает.
 
 Вариант без устройства отработал полностью, таблица слотов G502 X
 подтверждена:
 
 ```text
-$ openlogi diag mouse-buttons --slots
+$ gearport diag mouse-buttons --slots
 G502 X LIGHTSPEED — 0x8110 slot table (read-only)
   slot 0 (g1): Left Click       native
   slot 1 (g2): Right Click      native
@@ -101,7 +101,7 @@ G502 X, камера), G710 нигде не значится; `list` тоже. �
 
 ## Безопасность (read-only инвариант)
 
-- `devices` документирован как read-only: `crates/openlogi-cli/src/cmd/devices.rs`
+- `devices` документирован как read-only: `crates/gearport-cli/src/cmd/devices.rs`
   ("Read-only: no device is opened for writing"), онлайн-устройств нет,
   прямое чтение не шло.
 - `mouse-buttons --slots` не открывает устройство и не трогает хост-режим
@@ -113,7 +113,7 @@ G502 X, камера), G710 нигде не значится; `list` тоже. �
 
 ## Тесты
 
-`cmd /c "call D:\work\gearport\cargo-msvc.cmd test -p openlogi-cli mouse_buttons"`
+`cmd /c "call D:\work\gearport\cargo-msvc.cmd test -p gearport-cli mouse_buttons"`
 → 6/6 OK (`mouse_buttons_listens_a_minute_unless_told_otherwise`,
 `mouse_buttons_slots_is_read_only_and_excludes_the_device_filter`,
 тесты форматирования слотов/маппинга).

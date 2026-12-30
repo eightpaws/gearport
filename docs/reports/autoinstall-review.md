@@ -17,15 +17,15 @@ GPO-политики, существующие в Windows 10/11; канал PnP-
 
 | Факт | Статус |
 |---|---|
-| `LOGITECH_VENDOR_ID: u16 = 0x046d`, `crates/openlogi-device-registry/src/lib.rs:22` | подтверждено |
-| MSI-регистрация `HKCU\Software\OpenLogi`, `Installed=1`, `InstallLocation`, `installation/windows.rs` | подтверждено |
-| Автозапуск агента HKCU Run, без супервизора, `agent/src/autostart/windows.rs:11-15` (`OpenLogiAgent`) | подтверждено |
+| `LOGITECH_VENDOR_ID: u16 = 0x046d`, `crates/gearport-device-registry/src/lib.rs:22` | подтверждено |
+| MSI-регистрация `HKCU\Software\Gearport`, `Installed=1`, `InstallLocation`, `installation/windows.rs` | подтверждено |
+| Автозапуск агента HKCU Run, без супервизора, `agent/src/autostart/windows.rs:11-15` (`GearportAgent`) | подтверждено |
 | DECISIONS.md «Only Logitech nodes raise hotplug events» (2026-11, строка 149) | подтверждено; фильтр живёт в нативном (macOS) бэкенде - на Windows-стороне это только правило проекта (§2, канал 4) |
-| `%LOCALAPPDATA%`-метка `openlogi-installation.json`, `installation/windows.rs` (~строки 32-40) | подтверждено |
+| `%LOCALAPPDATA%`-метка `gearport-installation.json`, `installation/windows.rs` (~строки 32-40) | подтверждено |
 | «git grep по четырём именам - 0 совпадений» | **неточно**: `git grep` даёт попадания в `docs/reports/72h-C-w9c.md` (упоминание спеки) и в самой спеке. В коде совпадений нет - это стоило бы сформулировать именно так |
 
 Дубли `0x046d` в репозитории есть и сейчас: `device-registry`, `gearport-legacy`
-(`lib.rs:64`), плюс десятки литералов `vendor_id: 0x046d` в тестах `openlogi-agent`.
+(`lib.rs:64`), плюс десятки литералов `vendor_id: 0x046d` в тестах `gearport-agent`.
 §8 спеки направляет консолидацию в `device-registry` - направление верное,
 но реализация спеки не должна молча тащить четвёртый литерал рядом.
 
@@ -103,7 +103,7 @@ Run-записи), и «успеть обогнать» не гарантиру�
    пользователя - рассинхрон. Нужно решить: какой хостинг
    бэкапа - пользовательский (текущий текст
    спеки) или machine-wide (`HKLM\Software\Gearport`); спека говорит
-   «по образцу HKCU\Software\OpenLogi» - образец и машинные значения
+   «по образцу HKCU\Software\Gearport» - образец и машинные значения
    не совпадают по области.
 7. «Откат по журналу» без журнала - нельзя; правило спеки (§9.4)
    принято без замечаний.
@@ -130,7 +130,7 @@ Run-записи), и «успеть обогнать» не гарантиру�
 
 Установка:
 4. Установка MSI (или `WindowsPortable` - отдельно, см. риск 3).
-5. Проверить, что агент и GUI живут, а `HKCU\...\Run\OpenLogiAgent`
+5. Проверить, что агент и GUI живут, а `HKCU\...\Run\GearportAgent`
    на месте.
 
 Подключение устройства (Logitech-приёмник, `USB\VID_046D&PID_...`):

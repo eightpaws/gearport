@@ -4,9 +4,9 @@
 Основание: `C:\Users\Greensneak\Documents\Gearport\plan-72h-0.1.x.md`, п. 1
 (релиз 0.1.x) и п. 2 (тур 72 часа: мышь, G710+, ресиверы, импорт, обновления).
 Дата: 2026-12-29.
-Метод: чтение `crates/openlogi-desktop/src`, `crates/openlogi-ipc/src`,
-`crates/openlogi-agent-core/src`, `crates/openlogi-device-registry/src`,
-`crates/openlogi-ui/locales/*.toml`, `docs/USAGE.md`, `docs/reports/bugs-summary.md`.
+Метод: чтение `crates/gearport-desktop/src`, `crates/gearport-ipc/src`,
+`crates/gearport-agent-core/src`, `crates/gearport-device-registry/src`,
+`crates/gearport-ui/locales/*.toml`, `docs/USAGE.md`, `docs/reports/bugs-summary.md`.
 Код не менялся, сборка не запускалась, без push. Факты - по файлу и строке;
 если нужен живой замер на ПК владельца, это помечено явно.
 
@@ -19,7 +19,7 @@
 - Окно открывается сразу: `windows/main_window.rs:34-66`, заголовок берётся
   из `main_titlebar_options(APP_NAME)` (`windows/main_window.rs:48`);
   `brand::APP_NAME` уже "Gearport"
-  (`crates/openlogi-ui/locales/en.toml:88`, `openlogi = "Gearport"`).
+  (`crates/gearport-ui/locales/en.toml:88`, `gearport = "Gearport"`).
 - Пока пути к агенту нет, в строке заголовка показывается
   `common.loading` (`windows/main_window.rs:74-78`); для `AgentLinkState::Connecting`
   и `AgentLinkState::Unreachable` подпись меняется на
@@ -82,7 +82,7 @@
 
 1. "Источник": G HUB или LGS + "Обнаружить"
    (`:642-671`, `:830-860`); работает через `MigrateRequest::Detect`
-   (`crates/openlogi-ipc/src/ipc.rs:1301-1305`).
+   (`crates/gearport-ipc/src/ipc.rs:1301-1305`).
 2. "План": строки маппингов, чекбоксы и `import_wizard.plan_edit_hint`
    (`:1410-1453`).
 3. "Песочница": путь и "Применить" (`:693-695`, `:1007-1011`),
@@ -95,10 +95,10 @@
 печатается `common.unknown_error` плюс исходный текст агента; текст
 копируется в буфер. Честно, но не по-человечески.
 
-Контракт: `MigrateRequest` (`crates/openlogi-ipc/src/ipc.rs:1301-1323`) -
+Контракт: `MigrateRequest` (`crates/gearport-ipc/src/ipc.rs:1301-1323`) -
 `Detect`, `Apply`, `Verify`, `Rollback`, `Status`; документация прямо
 говорит, что операции песочные и не пишут вне песочницы. Текст импорта
-уже переведён: `import_wizard.*` в `crates/openlogi-ui/locales/en.toml`
+уже переведён: `import_wizard.*` в `crates/gearport-ui/locales/en.toml`
 и `ru.toml`.
 
 ### 2.2 Чего нет (главное)
@@ -127,26 +127,26 @@
 
 ### 3.1 Что есть
 
-- В реестре `crates/openlogi-device-registry/src/` G710+
+- В реестре `crates/gearport-device-registry/src/` G710+
   (`046d:c24d`) не описан - ни в `category.rs`, ни в `standalone`
   (проверено grep: пусто).
-- Бэкенд есть: `crates/openlogi-agent-core/src/g710.rs` -
+- Бэкенд есть: `crates/gearport-agent-core/src/g710.rs` -
   `run_g710` (`:16-37`) с `Status`, `Leds`, `Backlight`, `GameMode`,
   `Profile`, `Remap`, `Backup`; ошибки - в `g710_err.rs`
   (`GAMING_HARDWARE_PRESENT`, `UNVERIFIED_WRITE_*`).
-- В GUI G710+ не виден: `grep -rn "g710" crates/openlogi-desktop/src`
+- В GUI G710+ не виден: `grep -rn "g710" crates/gearport-desktop/src`
   даёт только `features/advice.rs:25,329-363` (справочник советов) и
   `app/home/unified.rs:243-256` (исключение закрытых профилей).
   Модуля `windows/details/g710/` нет.
-- На уровне IPC: `crates/openlogi-ipc/src/ipc.rs:1302-1309`
-  (`crate::G710Request`) существует, но `openlogi-desktop` его
-  ни разу не вызывает (проверено grep: в `crates/openlogi-desktop/src`
+- На уровне IPC: `crates/gearport-ipc/src/ipc.rs:1302-1309`
+  (`crate::G710Request`) существует, но `gearport-desktop` его
+  ни разу не вызывает (проверено grep: в `crates/gearport-desktop/src`
   нет `run_g710`/`G710Request`).
 
 ### 3.2 Что требуется по п. 2 блока B
 
 "Живой" импорт G710+ (подсветка, game mode, LED M, G1-G6) через
-`crates/openlogi-agent-core/src/g710.rs`. UX-минимум:
+`crates/gearport-agent-core/src/g710.rs`. UX-минимум:
 
 - карточка "LogiTech G710" с зонами "Состояние" (`Status`,
   `backup`, LED M), "Подсветка", "Игровые режимы", "Профили";
@@ -194,7 +194,7 @@
   считается по непустым слотам, но владельца это не успокаивает.
 - `unpair` есть, но нет "снять все старые пары" одним действием.
 - `pair`-путь для G710+ через `run_pair` в
-  `crates/openlogi-agent-core/src/` не привязан к `c24d` (требует
+  `crates/gearport-agent-core/src/` не привязан к `c24d` (требует
   проверки).
 
 ### 4.3 Требует замера
@@ -208,7 +208,7 @@
 
 ### 5.1 Отзывчивость
 
-- Цикл `select!` в `crates/openlogi-desktop/src/runtime.rs:140-230`:
+- Цикл `select!` в `crates/gearport-desktop/src/runtime.rs:140-230`:
   `updates.recv()`, `commands`, `sync_doneRX`, таймеры `camera_scan`
   (`:66-70`), `ast_*` (`:265-341`); фон - `spawn`, блокирующих
   вызовов в UI-потоке не видно.
@@ -217,7 +217,7 @@
   показу", не "замер".
 - Бюджеты 72 часов (п. 2 плана): холодный старт <= 3 c, отклик
   <= 100 мс, кадр <= 200 мс, RAM <= 150 МБ, CPU <= 1%. Измерить
-  на ПК владельца: `cargo run -p openlogi-desktop` (+
+  на ПК владельца: `cargo run -p gearport-desktop` (+
   `--log-level debug`, Windows-профилирование `wpr.exe`).
   Точки: `windows/main_window.rs:59` (`is_loading`),
   `app/home.rs:734` (`scanning_for_devices`), `runtime.rs:140`.
@@ -225,18 +225,18 @@
 ### 5.2 i18n и локали
 
 - Механизм: `rust_i18n::i18n!` в `main.rs`, fallback `"en"`,
-  каталоги в `crates/openlogi-ui/locales/*.toml`, `en.toml` - источник
+  каталоги в `crates/gearport-ui/locales/*.toml`, `en.toml` - источник
   истины; ключи теряются как "ключ", если каталог отстаёт
   (`services/i18n.rs:1-24`).
-- Выбор языка: `openlogi_core::locale::activate` +
+- Выбор языка: `gearport_core::locale::activate` +
   `AppState::commit_language` (`services/i18n.rs:26-39`); в тестах
   - `rust_i18n::set_locale` (`app/detail/backlight.rs:366,409,421,444`).
-- Каталог: 24 файла в `crates/openlogi-ui/locales/`:
+- Каталог: 24 файла в `crates/gearport-ui/locales/`:
   `be, cs, da, de, el, en, es, fi, fr, it, ja, ko, nb, nl, pl,
   pt-BR, pt-PT, ru, sv, tr, uk, zh-CN, zh-HK, zh-TW`.
 - Для владельца (ru): ключи `import_wizard.*`, `settings.*`,
   `common.*` в `ru.toml` покрыты; паритет ключей отслеживают тесты
-  `openlogi-ui`.
+  `gearport-ui`.
 - Конкретные точки: `en.toml:198` и `:598` - упоминание
   `Logi Options+` в тексте конфликта (это корректно, но должно
   быть видимым в пустом состоянии); `windows/main_window.rs:48` -
@@ -261,21 +261,21 @@
 ### Блок B. Живой G710+ (16 ч)
 
 5. Реестр `c24d` + `probe_and_identity` -
-   `crates/openlogi-device-registry/src/` - 3 ч.
+   `crates/gearport-device-registry/src/` - 3 ч.
 6. `run_g710` + обвязка `Backup`/`Restore`/`Verify` + понятные
-   ошибки - `crates/openlogi-agent-core/src/g710.rs`,
-   `crates/openlogi-agent/src/` - 4 ч.
+   ошибки - `crates/gearport-agent-core/src/g710.rs`,
+   `crates/gearport-agent/src/` - 4 ч.
 7. Панель "Состояние/Подсветка/Режимы/Профили" -
    `windows/details/g710/` (новый модуль) - 5 ч.
 8. Кнопки "Бэкап"/"Откат" с обработкой `GAMING_HARDWARE_PRESENT` -
    2 ч.
-9. Тексты `ru`/`en` - `crates/openlogi-ui/locales/` - 2 ч.
+9. Тексты `ru`/`en` - `crates/gearport-ui/locales/` - 2 ч.
 
 ### Блок C. Живой импорт G HUB / LGS (20 ч)
 
 10. Живой путь в `MigrateRequest`: бэкап, верификация, откат -
-    `crates/openlogi-ipc/src/ipc.rs:1301-1323` (правило
-    `openlogi-ipc/AGENTS.md`: формат только append-only) - 6 ч.
+    `crates/gearport-ipc/src/ipc.rs:1301-1323` (правило
+    `gearport-ipc/AGENTS.md`: формат только append-only) - 6 ч.
 11. Мастер: бэкап -> подтверждение -> прогресс -> готово -
     `windows/import_wizard.rs:642-671, 693-695, 1053-1070` - 6 ч.
 12. Человекочитаемые ошибки - `:1517-1550` - 4 ч.

@@ -41,7 +41,7 @@
   теперь он виден до применения - класс высокая надёжность.
 
 `id` и `source_ref.path` не менялись (только `target.path`), так что
-потребители (`openlogi-cli::cmd::migrate`) не затронуты.
+потребители (`gearport-cli::cmd::migrate`) не затронуты.
 
 ## Тест
 
@@ -61,7 +61,7 @@
 ## Чем проверено
 
 - `cargo-msvc.cmd test -p gearport-migrate` - 103/103 OK (102 было,
-  +1 новый тест); `cargo-msvc.cmd test -p openlogi-cli migrate` -
+  +1 новый тест); `cargo-msvc.cmd test -p gearport-cli migrate` -
   OK (потребитель `plan_lgs` не сломан).
 - `cargo-msvc.cmd clippy -p gearport-migrate --all-targets -- -D
   warnings` - 19 ошибок, все предсуществующие (`convert.rs`, `plan.rs`,

@@ -48,7 +48,7 @@ WP7-проверки плана.
 ## Чем проверено
 
 - `cargo test -p gearport-migrate` - 102/102 OK (включая два новых
-  теста); `cargo test -p openlogi-cli migrate` - 45/45 OK.
+  теста); `cargo test -p gearport-cli migrate` - 45/45 OK.
 - `cargo clippy -p gearport-migrate --all-targets -- -D warnings` -
   19 ошибок, все предсуществующие (сравнение с базой `git stash`:
   тот же набор в `plan.rs`, `sqlite_ro.rs`, `convert.rs`,

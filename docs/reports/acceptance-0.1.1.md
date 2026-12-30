@@ -32,7 +32,7 @@ powershell -ExecutionPolicy Bypass -File scripts\acceptance-0.1.1.ps1
 | Проверка | Что делает | Бюджет |
 |---|---|---|
 | Каталог установки | `%LOCALAPPDATA%\Programs\Gearport` существует | - |
-| Exe приложения | нашёл `OpenLogi.exe` (или `Gearport.exe`) | - |
+| Exe приложения | нашёл `Gearport.exe` (или `Gearport.exe`) | - |
 | Версия CLI | `bin\gearport.exe --version` содержит `0.1.1` | 0.1.1 (`-Version`) |
 | Процессы до теста | нет запущенных инстансов приложения | - |
 | Маркер `first_frame` | GUI дожил до первого кадра с `GEARPORT_PERF=1` | запуск <= 3.0 с (`-StartBudgetMs 3000`) |

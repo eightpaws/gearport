@@ -89,9 +89,9 @@
 
 ## Замечания
 
-- `Gearport/HUB` не трогал: `openlogi-cli` не тронут (зона -
+- `Gearport/HUB` не трогал: `gearport-cli` не тронут (зона -
   `crates/gearport-legacy/**`), транспорт не интегрируется в
-  inventory/реестр - в `openlogi-device-registry` нет `matches_g710`
+  inventory/реестр - в `gearport-device-registry` нет `matches_g710`
   (известный пробел g710-code-review.md E6), для живой пробы это не
   требовалось: устройство открывается по VID/PID/usage напрямую.
 - декодирование игрового кадра 8 байт - следующий шаг после захвата:

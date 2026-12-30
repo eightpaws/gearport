@@ -1,7 +1,7 @@
-# Review: `crates/openlogi-camera/src/inventory.rs` — `list_cameras` / `list_microphones` / `list_headsets`
+# Review: `crates/gearport-camera/src/inventory.rs` — `list_cameras` / `list_microphones` / `list_headsets`
 
-Date: 2026-12-28. Branch: `wave20/w9`. Verification: `cargo-msvc.cmd test -p openlogi-camera`
-(81 passed, 0 failed) and `cargo-msvc.cmd clippy -p openlogi-camera --all-targets -- -D warnings`.
+Date: 2026-12-28. Branch: `wave20/w9`. Verification: `cargo-msvc.cmd test -p gearport-camera`
+(81 passed, 0 failed) and `cargo-msvc.cmd clippy -p gearport-camera --all-targets -- -D warnings`.
 
 ## Bugs found
 
@@ -10,7 +10,7 @@ Date: 2026-12-28. Branch: `wave20/w9`. Verification: `cargo-msvc.cmd test -p ope
 `win::audio_endpoints()` called `CoCreateInstance(CLSID_MMDeviceEnumerator, ...)` on whatever
 apartment the calling thread happened to have. The entry points (`list_microphones`,
 `list_headsets` via `camera_audio_sections`) are called from the CLI on a bare thread with no
-`CoInitializeEx` (`openlogi-cli` contains no COM initialization), so the call failed silently
+`CoInitializeEx` (`gearport-cli` contains no COM initialization), so the call failed silently
 (`CO_E_NOTINITIALIZED` swallowed by `.ok()`) and the enumeration returned an **empty list with
 no error** — audio devices simply vanished on Windows.
 
@@ -54,7 +54,7 @@ path classification, and a whole-host smoke test (`lists_do_not_panic_on_this_ho
 
 ## Verification
 
-* `cargo-msvc.cmd test -p openlogi-camera` → `test result: ok. 81 passed; 0 failed`.
-* `cargo-msvc.cmd clippy -p openlogi-camera --all-targets -- -D warnings` → clean (only the
+* `cargo-msvc.cmd test -p gearport-camera` → `test result: ok. 81 passed; 0 failed`.
+* `cargo-msvc.cmd clippy -p gearport-camera --all-targets -- -D warnings` → clean (only the
   pre-existing `workspace.package.description` manifest warning, unrelated to this change).
 * No other files touched; no commits pushed.

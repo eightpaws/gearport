@@ -13,7 +13,7 @@ HEAD `2c41568d` (merge wave22: wave22/w9). Код не менялся; арте�
 Сводка: 6 уникальных HIGH. Закрыто: 4 (полностью) + 1 частично
 (гейты), 1 открытый (fmt-долг вне зоны волн 17-18).
 
-## 1. GUI `openlogi-desktop.exe` - stack overflow при прямом запуске
+## 1. GUI `gearport-desktop.exe` - stack overflow при прямом запуске
 
 Источник: `wave18-review.md` HIGH-2 (находка `72h-H-w1.md`, волна 18);
 повторено в `acceptance.md` §4.1 и `72h-J-w6.md` §5.1.
@@ -21,13 +21,13 @@ HEAD `2c41568d` (merge wave22: wave22/w9). Код не менялся; арте�
 **Статус: ЗАКРЫТО.**
 
 - Причина найдена и исправлена в `528f636c` (merge `f7e08293`
-  `wave22: gui-stack-overflow`): `crates/openlogi-desktop/build.rs:40`
+  `wave22: gui-stack-overflow`): `crates/gearport-desktop/build.rs:40`
   - линкерный аргумент `/STACK:8388608` (8 МиБ) для Windows-таргетов.
   Файл присутствует на хеде (проверено чтением).
 - Диагностика и фикс задокументированы: `docs/reports/72h-H-w1e.md`
   (причина - инициализация `SimpleBackend` i18n, ~23 000 вставок в
   одной функции > резерв 1 МиБ стека MSVC); регресс-скрипт
-  `crates/openlogi-desktop/scripts/smoke-launch.py` (PASS, 6 c без
+  `crates/gearport-desktop/scripts/smoke-launch.py` (PASS, 6 c без
   падения; до фикса `0xC00000FD`).
 - В `acceptance.md` §6.5 остаётся ручной пункт «прогнать сценарий
   повторного» - механика закрыта, повторный прогон - ручной шаг.
@@ -84,7 +84,7 @@ HEAD `2c41568d` (merge wave22: wave22/w9). Код не менялся; арте�
 - Свежий прогон `fmt --all -- --check` на `2c41568d` - по-прежнему
   EXIT 1, но **22 блока** вместо 111 (`acceptance.md` §3):
   `gearport-guard` 9, `gearport-qa` 7 (`fixture_manifests.rs`),
-  `gearport-legacy` 3, `openlogi-core` 1, `openlogi-desktop` 2.
+  `gearport-legacy` 3, `gearport-core` 1, `gearport-desktop` 2.
   Все 22 - вне зоны волн 17-18 (борг `gearport-guard` - волна 20,
   `gearport-qa`/`gearport-legacy` - более ранние); сам гейт красный.
 
@@ -102,9 +102,9 @@ HEAD `2c41568d` (merge wave22: wave22/w9). Код не менялся; арте�
 - Свежий прогон на `2c41568d`:
   `clippy -p gearport-migrate --all-targets -- -D warnings` - **EXIT 0**
   (подтверждено).
-  `clippy -p gearport-migrate -p openlogi-cli -p openlogi-device
+  `clippy -p gearport-migrate -p gearport-cli -p gearport-device
   --all-targets -- -D warnings` - EXIT 101: 3 ошибки, все в
-  `openlogi-cli/src/cmd/devices.rs:154,161,168` (`expect_used`) -
+  `gearport-cli/src/cmd/devices.rs:154,161,168` (`expect_used`) -
   остаток `72h-D-w3b.md` §3, вне зоны волны; гейт-блок.
 
 ## 6. `acceptance.md` - недостоверные числа гейтов
@@ -152,7 +152,7 @@ stack overflow, `lgs_plan`, e2e-доказательства на хеде, ар
 17-18 (`lgs_plan.rs`, `receiver.rs`, `gearport-migrate` - подтверждено
 свежими прогонами на `2c41568d`), но оба гейта на всём workspace
 красны из-за долга вне зоны этих волн (fmt: `gearport-guard`/`qa`/
-`legacy` - 22 блока; clippy: `openlogi-cli/src/cmd/devices.rs` -
+`legacy` - 22 блока; clippy: `gearport-cli/src/cmd/devices.rs` -
 3 ошибки). Закрытие остатка - отдельная волна, не текущая задача.
 
 ## Откат

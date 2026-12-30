@@ -1,7 +1,7 @@
-# 72h-D-w1b: WP7 - подкоманда `openlogi migrate apply --sandbox <dir>`
+# 72h-D-w1b: WP7 - подкоманда `gearport migrate apply --sandbox <dir>`
 
 Дата: 28.12.2026. Ветка: `wave10/w1`, worktree `D:\work\gearport-wt\w1`.
-Зона: `crates/openlogi-cli/src/cmd/migrate.rs`.
+Зона: `crates/gearport-cli/src/cmd/migrate.rs`.
 
 ## Что сделано
 
@@ -39,13 +39,13 @@
 
 5. Гарантии песочницы (из `gearport-migrate`, наследуются как есть):
    запись строго внутри `--sandbox`; пути целей разрешаются только внутри;
-   пересечение с `%LOCALAPPDATA%\LGHUB|Logitech`, `~/.config/gearport|openlogi`
+   пересечение с `%LOCALAPPDATA%\LGHUB|Logitech`, `~/.config/gearport|gearport`
    и `~/.logitechgame` - ошибка до записи; источники (`settings.db`,
    `profiles\*.xml`) не читаются. Реальные конфиги `apply` не трогает.
 
 ## Чем проверено
 
-- `D:\work\gearport\cargo-msvc.cmd test -p openlogi-cli` - 254/254 зелёные,
+- `D:\work\gearport\cargo-msvc.cmd test -p gearport-cli` - 254/254 зелёные,
   29 в `cmd::migrate::tests`. Покрывающие `apply`:
   - `migrate_apply_is_wired_into_the_command_tree`;
   - `migrate_apply_defaults_are_the_contract_surface` (`force=false`,
@@ -63,10 +63,10 @@
   - `apply_run_reports_expire_exit_four` (код 4, песочница не создана);
   - `apply_run_on_a_missing_plan_reports_exit_two` (код 2);
   - `apply_run_on_an_invalid_plan_reports_exit_two` (код 2).
-- `D:\work\gearport\cargo-msvc.cmd clippy -p openlogi-cli --all-targets` -
-  0 warning'ов в `openlogi-cli`. Оставшиеся 10 warning'ов - в крейте
+- `D:\work\gearport\cargo-msvc.cmd clippy -p gearport-cli --all-targets` -
+  0 warning'ов в `gearport-cli`. Оставшиеся 10 warning'ов - в крейте
   `gearport-migrate` (зависимость, вне зоны задачи).
-- `D:\work\gearport\cargo-msvc.cmd fmt -p openlogi-cli -- --check` - 0
+- `D:\work\gearport\cargo-msvc.cmd fmt -p gearport-cli -- --check` - 0
   диффов в `migrate.rs`.
 
 ## Ограничения
@@ -81,6 +81,6 @@
 
 ## Как откатить
 
-`git revert <commit>` - правка замкнута в `crates/openlogi-cli/src/cmd/migrate.rs`
+`git revert <commit>` - правка замкнута в `crates/gearport-cli/src/cmd/migrate.rs`
 (новая ветка `Apply` + `apply_cmd` + рендеры + тесты), новых зависимостей
 не добавлял.

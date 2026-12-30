@@ -30,7 +30,7 @@
 - `crates/gearport-legacy/src/live.rs` - `decode_live_record` стал
   `pub(crate)`: сессия записи декодирует игровой read-back тем же
   источником истины, без дублирования.
-- `crates/openlogi-cli/src/cmd/g710.rs` - обёртка `gearport g710`:
+- `crates/gearport-cli/src/cmd/g710.rs` - обёртка `gearport g710`:
   `status`, `backup`, `leds`, `backlight`, `game-mode`, `profile`,
   `remap`; плюс ветка `Command::G710` в `cmd.rs`. Существующие команды
   не изменены.
@@ -45,7 +45,7 @@
 
 `cargo-msvc.cmd check -p gearport-legacy` - OK.
 
-`cargo-msvc.cmd clippy -p gearport-legacy -p openlogi-cli --all-targets
+`cargo-msvc.cmd clippy -p gearport-legacy -p gearport-cli --all-targets
 -- -D warnings` - OK, предупреждений нет (единоразовое
 `cargo::unused_workspace_package_fields` в корневом `Cargo.toml` -
 предсуществующее, вне зоны правок).
@@ -54,7 +54,7 @@
 (включая 10 новых `control::tests::*`), 5 `decode_corrupt`, 3 `replay`,
 2 игнорируемых живых теста.
 
-`cargo-msvc.cmd test -q -p openlogi-cli` - PASS: 358 тестов.
+`cargo-msvc.cmd test -q -p gearport-cli` - PASS: 358 тестов.
 
 `cargo-msvc.cmd test -q -p gearport-legacy --test g710_control -- --ignored`
 - 1 passed (живая сессия, вывод ниже).
