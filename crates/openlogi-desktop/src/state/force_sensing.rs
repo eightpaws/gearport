@@ -14,7 +14,7 @@
 //! becomes the setting. A refusal sends the query back to the device and
 //! marks it refused until the next write lands or the device reconnects.
 
-use openlogi_core::hid::{ForceSensingInfo, WriteError};
+use gearport_core::hid::{ForceSensingInfo, WriteError};
 use tracing::{debug, warn};
 
 use super::device_key::DeviceKey;

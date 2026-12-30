@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use openlogi_core::hid::Dpi;
+use gearport_core::hid::Dpi;
 use swr_core::{Runtime, SwrClient};
 
 use crate::services::device_reads::DeviceReads;

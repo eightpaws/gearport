@@ -9,7 +9,7 @@
 //! to the headset's own level; as for a mouse with no saved pointer speed,
 //! nothing else needs marking.
 
-use openlogi_core::hid::{DeviceRoute, SidetoneLevel, WriteError};
+use gearport_core::hid::{DeviceRoute, SidetoneLevel, WriteError};
 use tracing::{debug, warn};
 
 use super::device_key::DeviceKey;

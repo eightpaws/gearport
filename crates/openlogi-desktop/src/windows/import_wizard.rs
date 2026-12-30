@@ -4,7 +4,7 @@
 //! The window is a thin IPC client (`docs/specs/ui-inspector-plan.md` §4-5).
 //! Every migration step - detect, plan preview, sandboxed apply, commit into
 //! the working config, verify, rollback and rollback-manifest status - runs in
-//! the agent through [`openlogi_ipc::MigrateRequest`]; nothing is spawned from
+//! the agent through [`gearport_ipc::MigrateRequest`]; nothing is spawned from
 //! the render path and no HID device is touched. A confirmed sandbox apply
 //! chains into [`MigrateRequest::Commit`], which the agent only honors after
 //! re-verifying the sandbox, so the working config is never written without
@@ -27,7 +27,7 @@ use gpui_kit::component::{
     spinner::Spinner,
     v_flex,
 };
-use openlogi_ipc::{MigrateRequest, MigrateResponse, MigrateSource};
+use gearport_ipc::{MigrateRequest, MigrateResponse, MigrateSource};
 
 use crate::services::ipc::RunMigrate;
 use crate::state::AppState;
@@ -2013,7 +2013,7 @@ mod tests {
             let resolver = AssetResolver::new();
             let state = cx.new(|_| {
                 AppState::new(Sources::in_memory(
-                    openlogi_core::config::Config::ephemeral(),
+                    gearport_core::config::Config::ephemeral(),
                     &resolver,
                     commands,
                 ))
@@ -2076,7 +2076,7 @@ mod tests {
             let resolver = AssetResolver::new();
             let state = cx.new(|_| {
                 AppState::new(Sources::in_memory(
-                    openlogi_core::config::Config::ephemeral(),
+                    gearport_core::config::Config::ephemeral(),
                     &resolver,
                     commands,
                 ))
@@ -2170,7 +2170,7 @@ mod tests {
             let resolver = AssetResolver::new();
             let state = cx.new(|_| {
                 AppState::new(Sources::in_memory(
-                    openlogi_core::config::Config::ephemeral(),
+                    gearport_core::config::Config::ephemeral(),
                     &resolver,
                     commands,
                 ))
@@ -2237,7 +2237,7 @@ mod tests {
             let resolver = AssetResolver::new();
             let state = cx.new(|_| {
                 AppState::new(Sources::in_memory(
-                    openlogi_core::config::Config::ephemeral(),
+                    gearport_core::config::Config::ephemeral(),
                     &resolver,
                     commands,
                 ))

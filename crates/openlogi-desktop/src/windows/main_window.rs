@@ -8,7 +8,7 @@
 
 use gpui::{App, AppContext as _, Context, Pixels, Size, Styled as _, WindowOptions, px};
 use gpui_kit::component::{ActiveTheme as _, Root};
-use openlogi_core::brand::{APP_ID, APP_NAME};
+use gearport_core::brand::{APP_ID, APP_NAME};
 use tracing::warn;
 
 use crate::app::AppView;
@@ -36,7 +36,7 @@ fn window_options(cx: &mut App) -> WindowOptions {
     WindowOptions {
         // Advertise a Wayland xdg-toplevel app_id (and X11 WM_CLASS). Without it
         // the window ships no app_id, so GNOME's `get_wm_class()` returns empty
-        // and our own `gnome_shell` frontmost backend reports OpenLogi as `None`
+        // and our own `gnome_shell` frontmost backend reports Gearport as `None`
         // (and the dash can't group the window under its launcher icon). The id
         // is the shared `brand::APP_ID`, matching the desktop file's
         // `StartupWMClass` and the macOS bundle-id family.
@@ -117,7 +117,7 @@ pub(crate) fn navigate(cx: &mut App, to: impl FnOnce(&mut AppView, &mut Context<
 mod tests {
     use super::window_options;
     use gpui::{App, SharedString, TestAppContext};
-    use openlogi_core::brand::{self, APP_ID};
+    use gearport_core::brand::{self, APP_ID};
 
     /// The main window must advertise the shared brand identity: the Wayland
     /// `app_id` is `brand::APP_ID` (matching the desktop file's

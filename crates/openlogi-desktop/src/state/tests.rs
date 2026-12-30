@@ -3,28 +3,28 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use openlogi_camera::Camera;
-use openlogi_core::binding::{
+use gearport_camera::Camera;
+use gearport_core::binding::{
     Action, ActionRingIcon, ActionRingSlot, Binding, ButtonId, GestureDirection, RingAction,
 };
-use openlogi_core::config::{
+use gearport_core::config::{
     Config, DeviceIdentity, LightSettings, Lighting, ScrollResolution, ThumbwheelSensitivity,
     VerticalScrollSensitivity,
 };
-use openlogi_core::device::{
+use gearport_core::device::{
     BatteryInfo, BatteryLevel, BatteryStatus, Capabilities, DeviceInventory, DeviceKind,
     DeviceModelInfo, DeviceTransports, LightCapabilities, LightValueRange, LightValueUnit,
     PairedDevice, RawDeviceAddress, ReceiverInfo, StandaloneDevice,
 };
-use openlogi_core::hid::{
+use gearport_core::hid::{
     DeviceRoute, Dpi, DpiCapabilities, DpiInfo, SmartShiftAutoDisengage, SmartShiftMode,
     SmartShiftStatus, SmartShiftThreshold, WriteError,
 };
 
 use gpui::AppContext as _;
-use openlogi_core::app::ForegroundApp;
-use openlogi_fixture::{CANONICAL_DEVICE_PROFILE_JSON, DeviceProfile, ProfileSupport};
-use openlogi_ipc::{AgentSnapshot, AgentStatus, ForegroundApps, InventoryHealth, PROTOCOL_VERSION};
+use gearport_core::app::ForegroundApp;
+use gearport_fixture::{CANONICAL_DEVICE_PROFILE_JSON, DeviceProfile, ProfileSupport};
+use gearport_ipc::{AgentSnapshot, AgentStatus, ForegroundApps, InventoryHealth, PROTOCOL_VERSION};
 
 use crate::features::mouse::thumbwheel::ThumbwheelPreset;
 use crate::services::assets::AssetResolver;
@@ -90,7 +90,7 @@ pub(crate) fn direct_inventory(unit_id: [u8; 4]) -> DeviceInventory {
             unique_id: None,
         },
         paired: vec![PairedDevice {
-            slot: openlogi_core::hid::DIRECT_DEVICE_INDEX,
+            slot: gearport_core::hid::DIRECT_DEVICE_INDEX,
             codename: Some("MX Master 3S".to_string()),
             wpid: None,
             kind: DeviceKind::Mouse,

@@ -16,7 +16,7 @@ use gpui_kit::component::{
     button::{Button, ButtonVariants as _},
     h_flex, v_flex,
 };
-use openlogi_core::config::{FlowEdge, FlowPeerName};
+use gearport_core::config::{FlowEdge, FlowPeerName};
 
 use super::{FlowModel, FlowView, PeerModel, link_dot, link_label};
 use crate::state::{AppState, FlowHost};
@@ -311,7 +311,7 @@ fn peer_tile(
     cx: &Context<FlowView>,
 ) -> BaseButton {
     let is_selected = matches!(selected, FlowHost::Peer(name) if *name == peer.name);
-    let quiet = !matches!(peer.link, Some(openlogi_ipc::FlowLinkState::Connected));
+    let quiet = !matches!(peer.link, Some(gearport_ipc::FlowLinkState::Connected));
     let name = SharedString::from(peer.name.to_string());
     let label = tr!(
         "flow.tile_label",

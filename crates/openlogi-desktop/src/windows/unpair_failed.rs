@@ -7,7 +7,7 @@
 
 use gpui::{App, SharedString, Window};
 use gpui_kit::component::WindowExt as _;
-use openlogi_ipc::PairingFailure;
+use gearport_ipc::PairingFailure;
 
 use crate::services::ipc::UnpairFailure;
 use crate::windows::add_device::pairing_failure_text;

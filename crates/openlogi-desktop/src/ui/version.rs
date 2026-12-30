@@ -64,7 +64,7 @@ mod tests {
             let resolver = AssetResolver::new();
             let state = cx.new(|_| {
                 AppState::new(Sources::in_memory(
-                    openlogi_core::config::Config::ephemeral(),
+                    gearport_core::config::Config::ephemeral(),
                     &resolver,
                     commands,
                 ))

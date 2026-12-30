@@ -2,12 +2,12 @@
 //! read-only device inspector.
 //!
 //! Cameras are already enumerated by the runtime's camera scan; microphones
-//! and headsets come from the same `openlogi-camera` host inventory the CLI
+//! and headsets come from the same `gearport-camera` host inventory the CLI
 //! projects into `devices --json` (`camera_audio`). Neither touches HID++:
 //! this is the OS audio/PnP view, kept in state so the inspector render path
 //! never blocks on an enumeration call.
 
-use openlogi_camera::{AudioEndpointInfo, HeadsetInfo};
+use gearport_camera::{AudioEndpointInfo, HeadsetInfo};
 
 /// Last host enumeration of microphones and Logitech gaming headsets.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -22,8 +22,8 @@ impl CameraAudio {
     #[must_use]
     pub(crate) fn scan() -> Self {
         Self {
-            microphones: openlogi_camera::list_microphones(),
-            headsets: openlogi_camera::list_headsets(),
+            microphones: gearport_camera::list_microphones(),
+            headsets: gearport_camera::list_headsets(),
         }
     }
 

@@ -1,12 +1,12 @@
-//! A G-series keyboard's gaming cluster: whether OpenLogi runs G1–G5 instead
+//! A G-series keyboard's gaming cluster: whether Gearport runs G1–G5 instead
 //! of the keyboard's onboard actions, and what M1–M3 do then.
 //!
 //! Both are per-device `config.toml` settings the agent reads when it builds
 //! the keyboard's capture session; the bindings themselves are ordinary
-//! per-device bindings ([`openlogi_core::binding::ButtonId::GKey`]).
+//! per-device bindings ([`gearport_core::binding::ButtonId::GKey`]).
 
-use openlogi_core::binding::GKeyProfile;
-use openlogi_core::config::{GKeyOwner, GamingKeyMode};
+use gearport_core::binding::GKeyProfile;
+use gearport_core::config::{GKeyOwner, GamingKeyMode};
 
 use super::devices::DeviceRecord;
 use super::events::StateEvents;
@@ -19,9 +19,9 @@ pub(crate) struct GamingKeys {
     pub(crate) m_keys: bool,
     /// Whether MR reports presses (`0x8030`).
     pub(crate) macro_record: bool,
-    /// Whether OpenLogi runs G1–G5 instead of the onboard actions.
+    /// Whether Gearport runs G1–G5 instead of the onboard actions.
     pub(crate) software_control: bool,
-    /// What M1–M3 do while OpenLogi runs G1–G5.
+    /// What M1–M3 do while Gearport runs G1–G5.
     pub(crate) mode: GamingKeyMode,
 }
 
@@ -37,7 +37,7 @@ impl AppState {
             m_keys: capabilities.m_keys,
             macro_record: capabilities.macro_record,
             software_control: key
-                .is_some_and(|key| self.config.g_key_owner(key) == GKeyOwner::OpenLogi),
+                .is_some_and(|key| self.config.g_key_owner(key) == GKeyOwner::Gearport),
             mode: key.map_or_else(GamingKeyMode::default, |key| {
                 self.config.gaming_key_mode(key)
             }),

@@ -3,10 +3,10 @@
 use std::iter;
 use std::num::NonZeroUsize;
 
-use openlogi_core::config::LightSettings;
-use openlogi_core::device::LightState;
-use openlogi_core::hid::{DeviceRoute, LightCommand, WriteError};
-use openlogi_ipc::{ChosenLight, ObservedLight};
+use gearport_core::config::LightSettings;
+use gearport_core::device::LightState;
+use gearport_core::hid::{DeviceRoute, LightCommand, WriteError};
+use gearport_ipc::{ChosenLight, ObservedLight};
 use tracing::debug;
 
 use super::device_key::DeviceKey;
@@ -732,7 +732,7 @@ impl AppState {
         let mut effective = light;
         effective.enabled = effective_enabled;
         let commands = capabilities.map_or_else(Vec::new, |capabilities| {
-            openlogi_core::hid::commands_for_light_settings(effective, capabilities)
+            gearport_core::hid::commands_for_light_settings(effective, capabilities)
         });
         // If this request supersedes another optimistic write, both must roll
         // back to the last accepted value—not to the superseded pending value.
@@ -925,8 +925,8 @@ mod tests {
 
     use crate::services::assets::AssetResolver;
     use crate::state::{AppState, DeviceKey, StateEvent, Sources};
-    use openlogi_core::config::{Config, LightSettings};
-    use openlogi_core::hid::{LightCommand, WriteError};
+    use gearport_core::config::{Config, LightSettings};
+    use gearport_core::hid::{LightCommand, WriteError};
 
     use super::{
         LightAnswer, LightCommandStatus, LightWrite, LightWriteSetup, ManualOverrideRollback,

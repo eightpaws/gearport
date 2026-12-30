@@ -13,7 +13,7 @@ use crate::ui::theme::SelectableStyle as _;
 use crate::ui::theme::Typography as _;
 use gpui_kit::base::Link;
 use gpui_kit::component::ActiveTheme as _;
-use openlogi_core::update_feed::UpdateChannel;
+use gearport_core::update_feed::UpdateChannel;
 
 /// The Updates page: a hero card with the running build, its update status, and
 /// the contextual check / install / restart action; the opt-in auto-check and
@@ -251,9 +251,9 @@ fn installation_label(installation: Installation) -> gpui::SharedString {
     match installation {
         Installation::Detecting => tr!("updates.installation_detecting"),
         Installation::Detected(source) => match source {
-            InstallationSource::Homebrew(HomebrewCask::Official) => "Homebrew (openlogi)".into(),
+            InstallationSource::Homebrew(HomebrewCask::Official) => "Homebrew (gearport)".into(),
             InstallationSource::Homebrew(HomebrewCask::Latest) => {
-                "Homebrew (openlogi@latest)".into()
+                "Homebrew (gearport@latest)".into()
             }
             InstallationSource::LinuxPackage(LinuxPackage::Deb) => "DEB (dpkg)".into(),
             InstallationSource::LinuxPackage(LinuxPackage::Rpm) => "RPM".into(),
@@ -300,7 +300,7 @@ mod tests {
         ParentElement as _, Render, ScrollDelta, ScrollEvent, Styled as _, TestAppContext,
         VisualTestContext, Window, div, point,
     };
-    use openlogi_core::config::{Config, UiScale};
+    use gearport_core::config::{Config, UiScale};
 
     use super::*;
     use crate::services::{assets::AssetResolver, i18n::LOCALE_LOCK};
@@ -315,11 +315,11 @@ mod tests {
         for (source, expected) in [
             (
                 InstallationSource::Homebrew(HomebrewCask::Official),
-                "Homebrew (openlogi)",
+                "Homebrew (gearport)",
             ),
             (
                 InstallationSource::Homebrew(HomebrewCask::Latest),
-                "Homebrew (openlogi@latest)",
+                "Homebrew (gearport@latest)",
             ),
             (
                 InstallationSource::LinuxPackage(LinuxPackage::Deb),

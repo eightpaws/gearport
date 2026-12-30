@@ -1,4 +1,4 @@
-//! Background sync against OpenLogi's asset mirrors.
+//! Background sync against Gearport's asset mirrors.
 //!
 //! Always fetches `index.json` first — even with no devices connected, so
 //! the registry is on disk before the first device needs resolving. Then,
@@ -12,24 +12,24 @@ use std::fs;
 use std::path::Path;
 
 use anyhow::{Context as _, Result};
-use openlogi_assets::http;
-use openlogi_assets::{
+use gearport_assets::http;
+use gearport_assets::{
     AssetRegistry, AssetSource, BUTTONS_RENDER_FILES, DepotManifest, DeviceEntry, FetchOutcome,
 };
-use openlogi_core::config::AssetSourcePreference;
-use openlogi_core::device::DeviceModelInfo;
+use gearport_core::config::AssetSourcePreference;
+use gearport_core::device::DeviceModelInfo;
 use tracing::{debug, info, warn};
 
 /// Whether the startup HTTP sync should run on this launch.
 ///
 /// Policy:
-/// - `OPENLOGI_SYNC=off` → never run.
-/// - `OPENLOGI_SYNC=on` → always run.
+/// - `GEARPORT_SYNC=off` → never run.
+/// - `GEARPORT_SYNC=on` → always run.
 /// - Debug builds → run (so devs see registry updates immediately).
 /// - Release builds → run only when the app bundle didn't ship assets
 ///   (safety net for malformed bundles or hand-built binaries).
 pub fn should_run(has_bundle: bool) -> bool {
-    match std::env::var("OPENLOGI_SYNC").ok().as_deref() {
+    match std::env::var("GEARPORT_SYNC").ok().as_deref() {
         Some("off" | "false" | "0") => return false,
         Some("on" | "true" | "1") => return true,
         _ => {}
@@ -96,10 +96,10 @@ pub fn load_registry(source: Option<AssetSource>) -> Result<AssetRegistry> {
     fs::create_dir_all(&cache_root)
         .with_context(|| format!("create cache root {}", cache_root.display()))?;
     let registry = AssetRegistry::load_source(source, &cache_root).context("fetch asset index")?;
-    // `OPENLOGI_FORCE_DEPOT` names a depot with no device behind it, so it has
+    // `GEARPORT_FORCE_DEPOT` names a depot with no device behind it, so it has
     // no target to ride in on. It belongs to whoever loads the registry — and
     // `ext = 0` gets its base PNG.
-    if let Ok(forced) = std::env::var(openlogi_core::env::FORCE_DEPOT)
+    if let Ok(forced) = std::env::var(gearport_core::env::FORCE_DEPOT)
         && let Some(entry) = registry.index().devices.get(&forced).cloned()
         && let Err(e) = sync_depot(registry.client(), &cache_root, &forced, &entry, 0)
     {
@@ -275,10 +275,10 @@ pub struct AssetControl(pub tokio::sync::mpsc::UnboundedSender<AssetCommand>);
 
 impl gpui::Global for AssetControl {}
 
-/// The source one sync session should use: an `OPENLOGI_ASSETS` override wins,
+/// The source one sync session should use: an `GEARPORT_ASSETS` override wins,
 /// otherwise the user's saved preference.
 pub(crate) fn selected_source(preference: AssetSourcePreference) -> Option<AssetSource> {
-    let server = std::env::var(openlogi_core::env::ASSETS).ok();
+    let server = std::env::var(gearport_core::env::ASSETS).ok();
     source_for_sync(preference, server.as_deref())
 }
 
@@ -288,7 +288,7 @@ pub(crate) fn selected_source(preference: AssetSourcePreference) -> Option<Asset
 pub(crate) fn source_segment(preference: AssetSourcePreference) -> &'static str {
     match preference {
         AssetSourcePreference::Automatic => "automatic",
-        AssetSourcePreference::OpenLogi => "openlogi",
+        AssetSourcePreference::Gearport => "gearport",
         AssetSourcePreference::Cloudflare => "cloudflare",
         AssetSourcePreference::Fastly => "fastly",
     }
@@ -303,7 +303,7 @@ fn source_for_sync(
     }
     match preference {
         AssetSourcePreference::Automatic => None,
-        AssetSourcePreference::OpenLogi => Some(AssetSource::Production),
+        AssetSourcePreference::Gearport => Some(AssetSource::Production),
         AssetSourcePreference::Cloudflare => Some(AssetSource::Pages),
         AssetSourcePreference::Fastly => Some(AssetSource::JsDelivr),
     }
@@ -312,8 +312,8 @@ fn source_for_sync(
 #[cfg(test)]
 mod tests {
     use super::{AssetTarget, model_key, source_for_sync};
-    use openlogi_assets::AssetSource;
-    use openlogi_core::config::AssetSourcePreference;
+    use gearport_assets::AssetSource;
+    use gearport_core::config::AssetSourcePreference;
 
     #[test]
     fn g512_sync_fetches_metadata_not_in_the_baseline() {
@@ -324,7 +324,7 @@ mod tests {
         let dir = root.path().join("g513");
         std::fs::create_dir(&dir).unwrap();
         let metadata = br#"{"images":[]}"#;
-        let mut entry = openlogi_assets::DeviceEntry {
+        let mut entry = gearport_assets::DeviceEntry {
             model_id: "c33c".into(),
             model_ids: Vec::new(),
             display_name: "G513".into(),
@@ -337,9 +337,9 @@ mod tests {
             ("metadata_full.json", br#"{"images":[]}"#.as_slice()),
             ("metadata.json", metadata.as_slice()),
         ] {
-            entry.files.push(openlogi_assets::FileEntry {
+            entry.files.push(gearport_assets::FileEntry {
                 name: name.into(),
-                sha256: openlogi_assets::http::sha256_hex(bytes),
+                sha256: gearport_assets::http::sha256_hex(bytes),
                 bytes: bytes.len() as u64,
             });
             if name != "metadata.json" {
@@ -369,7 +369,7 @@ mod tests {
             }
             request
         });
-        let client = openlogi_assets::http::AssetClient::new(&format!("http://{address}"));
+        let client = gearport_assets::http::AssetClient::new(&format!("http://{address}"));
         super::sync_depot(&client, root.path(), "g513", &entry, 6).unwrap();
         // Release the server even when a regression skips the HTTP request.
         drop(TcpStream::connect(address));
@@ -387,7 +387,7 @@ mod tests {
             r#"{"devices":[{"modelId":"g512_ext6","resources":[{"key":"device_image","src":"front_ext6.png"},{"key":"image_metadata","src":"metadata.json"}]}]}"#,
         )
         .unwrap();
-        let entry = openlogi_assets::DeviceEntry {
+        let entry = gearport_assets::DeviceEntry {
             model_id: "c33c".into(),
             model_ids: Vec::new(),
             display_name: "G513".into(),
@@ -419,9 +419,9 @@ mod tests {
     }
 
     #[test]
-    fn openlogi_preference_uses_the_official_source() {
+    fn gearport_preference_uses_the_official_source() {
         assert_eq!(
-            source_for_sync(AssetSourcePreference::OpenLogi, None),
+            source_for_sync(AssetSourcePreference::Gearport, None),
             Some(AssetSource::Production)
         );
     }

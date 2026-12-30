@@ -8,7 +8,7 @@
 //! the editor shows the DPI the device reports, or the last one it reported.
 
 use gpui::Context;
-use openlogi_core::hid::{Dpi, DpiCapabilities, WriteError};
+use gearport_core::hid::{Dpi, DpiCapabilities, WriteError};
 use tracing::{debug, warn};
 
 use crate::state::devices::DeviceRecord;

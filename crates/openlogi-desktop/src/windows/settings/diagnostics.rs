@@ -6,7 +6,7 @@
 
 use crate::ui::theme::Typography as _;
 #[cfg(all(target_os = "macos", not(debug_assertions)))]
-use openlogi_hook::Hook;
+use gearport_hook::Hook;
 
 #[cfg(any(target_os = "windows", all(target_os = "macos", debug_assertions)))]
 use super::AppState;
@@ -90,7 +90,7 @@ fn input_conflict_field(cx: &mut App) -> gpui::Div {
 /// builds (no such task) enumerate them live — the page renders only on
 /// interaction there, not on a 300ms monitor cadence.
 #[cfg(target_os = "macos")]
-fn current_taps(cx: &App) -> Vec<openlogi_hook::EventTapInfo> {
+fn current_taps(cx: &App) -> Vec<gearport_hook::EventTapInfo> {
     #[cfg(debug_assertions)]
     {
         AppState::try_global(cx)
@@ -147,8 +147,8 @@ fn monitor_list(pal: Palette, cx: &mut App) -> impl IntoElement {
 }
 
 #[cfg(all(target_os = "macos", debug_assertions))]
-fn format_monitor_event(event: &openlogi_ipc::MonitorEvent) -> String {
-    use openlogi_ipc::MonitorEvent;
+fn format_monitor_event(event: &gearport_ipc::MonitorEvent) -> String {
+    use gearport_ipc::MonitorEvent;
     match event {
         MonitorEvent::Button { button, pressed } => {
             format!("button {button} {}", if *pressed { "down" } else { "up" })
@@ -164,7 +164,7 @@ fn format_monitor_event(event: &openlogi_ipc::MonitorEvent) -> String {
 /// that gate the HID stream are highlighted, since those are the lag-relevant
 /// ones. English-only by design — a developer aid, not a shipped string.
 #[cfg(all(target_os = "macos", debug_assertions))]
-fn debug_tap_list(taps: &[openlogi_hook::EventTapInfo], pal: Palette) -> impl IntoElement {
+fn debug_tap_list(taps: &[gearport_hook::EventTapInfo], pal: Palette) -> impl IntoElement {
     let mut col = v_flex().w_full().mt_2().gap_1().child(
         div()
             .text_caption()
@@ -223,7 +223,7 @@ pub(super) fn diagnostics_page() -> SettingPage {
 #[cfg(target_os = "windows")]
 fn config_path_field(cx: &mut App) -> gpui::Div {
     let pal = crate::ui::theme::palette(cx);
-    let path = openlogi_core::paths::config_path()
+    let path = gearport_core::paths::config_path()
         .map(|path| path.display().to_string())
         .unwrap_or_else(|_| String::from(tr!("common.unavailable")));
     div()

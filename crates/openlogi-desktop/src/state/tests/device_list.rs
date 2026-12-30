@@ -45,7 +45,7 @@ fn canonical_device_profile() -> DeviceProfile {
 }
 
 pub(crate) fn snapshot_candidate(profile: &DeviceProfile) -> AgentSnapshot {
-    let editor = app("org.openlogi.synthetic-editor", "Synthetic Editor");
+    let editor = app("org.gearport.synthetic-editor", "Synthetic Editor");
     AgentSnapshot {
         status: AgentStatus {
             accessibility_granted: true,
@@ -56,8 +56,8 @@ pub(crate) fn snapshot_candidate(profile: &DeviceProfile) -> AgentSnapshot {
             agent_version: "synthetic-profile-test".to_string(),
             input_monitoring_granted: true,
             hid_open_failures: false,
-            secure_input: openlogi_ipc::SecureInput::Off,
-            virtual_keyboard: openlogi_ipc::VirtualKeyboardStatus::Unsupported,
+            secure_input: gearport_ipc::SecureInput::Off,
+            virtual_keyboard: gearport_ipc::VirtualKeyboardStatus::Unsupported,
         },
         inventory: profile.inventories.clone(),
         standalone: profile.standalone.clone(),
@@ -68,8 +68,8 @@ pub(crate) fn snapshot_candidate(profile: &DeviceProfile) -> AgentSnapshot {
             recent: vec![editor],
         },
         lights: Vec::new(),
-        flow: openlogi_ipc::FlowStatus::default(),
-        config_revision: openlogi_core::config::ConfigRevision::default(),
+        flow: gearport_ipc::FlowStatus::default(),
+        config_revision: gearport_core::config::ConfigRevision::default(),
     }
 }
 
@@ -175,7 +175,7 @@ fn canonical_profile_projects_identity_routes_capabilities_and_battery() {
             product_id: 0xc900,
             usage_page: 0xff43,
             usage_id: 0x0202,
-            identity: "OPENLOGI-FIXTURE-RAWHID-001".to_string(),
+            identity: "GEARPORT-FIXTURE-RAWHID-001".to_string(),
         })
     );
     assert_eq!(
@@ -332,7 +332,7 @@ fn canonical_profile_light_setting_errors_reach_desktop_state() {
     assert!(light.is_online());
     assert_eq!(light.route.as_ref(), Some(&raw_settings.route));
     assert_eq!(
-        openlogi_core::hid::commands_for_light_settings(
+        gearport_core::hid::commands_for_light_settings(
             LightSettings::new(false, 50, Some(3000)),
             light
                 .light_capabilities
@@ -368,13 +368,13 @@ fn canonical_profile_light_setting_errors_reach_desktop_state() {
     assert!(pending.windows(2).all(|pair| pair[0].1 == pair[1].1));
 
     let setting_error = WriteError::DeviceUnreachable {
-        index: openlogi_core::hid::DIRECT_DEVICE_INDEX,
+        index: gearport_core::hid::DIRECT_DEVICE_INDEX,
     };
     let expected_error = setting_error.to_string();
     for (command, request_id) in pending {
         let result = if matches!(
             command,
-            openlogi_core::hid::LightCommand::TemperatureKelvin(_)
+            gearport_core::hid::LightCommand::TemperatureKelvin(_)
         ) {
             Err(setting_error.clone())
         } else {
@@ -711,7 +711,7 @@ fn forgetting_a_receiver_device_unpairs_it_before_dropping_the_card() {
 #[test]
 fn a_refused_unpair_keeps_the_device_and_says_why() {
     use crate::services::ipc::UnpairFailure;
-    use openlogi_ipc::PairingFailure;
+    use gearport_ipc::PairingFailure;
 
     let (mut state, _commands) = state_with_an_offline_receiver_mouse();
     let (record_key, config_key) = forget_target(&mut state);
@@ -969,7 +969,7 @@ fn removing_leftover_pairings_unpairs_only_the_leftover_slots() {
 #[test]
 fn a_refused_leftover_removal_says_why() {
     use crate::services::ipc::{UnpairFailure, UnpairIntent};
-    use openlogi_ipc::PairingFailure;
+    use gearport_ipc::PairingFailure;
 
     let (mut state, _commands) = state_with(&[keyboard_pairings(&[2, 4], Some(4))]);
     let name = state.devices()[0].display_name.clone();
@@ -1045,7 +1045,7 @@ fn forgetting_a_folded_card_unpairs_every_slot_before_dropping_settings() {
 #[test]
 fn a_refused_leftover_unpair_keeps_the_forgotten_device() {
     use crate::services::ipc::{Command, UnpairDevice, UnpairFailure};
-    use openlogi_ipc::PairingFailure;
+    use gearport_ipc::PairingFailure;
 
     let (mut state, mut commands) = state_with(&[keyboard_pairings(&[2, 4], None)]);
     let record_key = state.devices()[0].record_key();
@@ -1072,7 +1072,7 @@ fn a_refused_leftover_unpair_keeps_the_forgotten_device() {
 #[test]
 fn a_forgotten_keyboard_takes_its_disable_keys_snapshot_with_it() {
     use crate::services::ipc::{Command, UnpairDevice};
-    use openlogi_core::hid::{DisableKeysMask, DisableKeysState};
+    use gearport_core::hid::{DisableKeysMask, DisableKeysState};
 
     let resolver = AssetResolver::new();
     let (mut state, mut commands) = state_with(&[keyboard_pairings(&[4], Some(4))]);
@@ -1345,8 +1345,8 @@ fn removing_one_leftover_slot_unpairs_only_that_slot() {
 /// gallery's first card.
 #[test]
 fn a_selected_device_survives_a_mid_refresh_key_rekey() {
-    use openlogi_core::config::DeviceConfig;
-    use openlogi_core::hid::Dpi;
+    use gearport_core::config::DeviceConfig;
+    use gearport_core::hid::Dpi;
 
     let mut config = Config::ephemeral();
     let mut legacy = DeviceConfig::default();

@@ -4,9 +4,9 @@
 
 use super::*;
 use crate::services::ipc::Command;
-use openlogi_core::binding::{Cid, GridKey, GridSlot, KeypadPage};
-use openlogi_core::config::DeviceIdentity;
-use openlogi_core::device_order::PhysicalDeviceKey;
+use gearport_core::binding::{Cid, GridKey, GridSlot, KeypadPage};
+use gearport_core::config::DeviceIdentity;
+use gearport_core::device_order::PhysicalDeviceKey;
 
 pub(crate) fn keypad_state() -> (AppState, tokio::sync::mpsc::UnboundedReceiver<Command>) {
     numpad_state(
@@ -16,7 +16,7 @@ pub(crate) fn keypad_state() -> (AppState, tokio::sync::mpsc::UnboundedReceiver<
             product_id: 0xc354,
             unique_id: None,
         },
-        openlogi_core::hid::DIRECT_DEVICE_INDEX,
+        gearport_core::hid::DIRECT_DEVICE_INDEX,
     )
 }
 

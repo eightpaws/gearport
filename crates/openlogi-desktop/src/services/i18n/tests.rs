@@ -1,4 +1,4 @@
-use openlogi_core::binding::{
+use gearport_core::binding::{
     Action, ActionRingIcon, ButtonId, GestureDirection, GridKey, KNOWN_CONTROLS, KeyCombo,
 };
 

@@ -12,7 +12,7 @@
 //! at once, then the echo replaces it, or a refusal sends the query back to
 //! the keyboard for the truth.
 
-use openlogi_core::hid::{FnLockState, WriteError};
+use gearport_core::hid::{FnLockState, WriteError};
 use tracing::warn;
 
 use super::device_key::DeviceKey;

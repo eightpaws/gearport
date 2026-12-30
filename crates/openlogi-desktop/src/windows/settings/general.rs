@@ -13,7 +13,7 @@ use crate::ui::theme::Typography as _;
 use gpui_kit::base::Button as BaseButton;
 use gpui_kit::component::Sizable as _;
 use gpui_kit::component::radio::{Radio, RadioGroup};
-use openlogi_core::config::MouseProfileTarget;
+use gearport_core::config::MouseProfileTarget;
 
 use crate::features::pointer::momentum::MomentumPanel;
 use crate::platform::registration::ServiceStatus;
@@ -295,7 +295,7 @@ mod tests {
     use gpui::{
         AppContext as _, Bounds, Modifiers, TestAppContext, VisualTestContext, point, px, size,
     };
-    use openlogi_core::config::{Config, UiScale};
+    use gearport_core::config::{Config, UiScale};
 
     #[gpui::test]
     fn mouse_profile_target_choices_update_state_and_respect_failed_saves(cx: &mut TestAppContext) {

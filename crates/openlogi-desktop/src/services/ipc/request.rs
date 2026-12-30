@@ -17,13 +17,13 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use openlogi_core::config::{ConfigRevision, Lighting};
-use openlogi_core::hid::{
+use gearport_core::config::{ConfigRevision, Lighting};
+use gearport_core::hid::{
     BacklightChange, BacklightState, DeviceRoute, DisableKeysMask, DisableKeysState, Dpi, DpiInfo,
     EasySwitchHosts, FnLockState, ForceSensingInfo, LightCommand, OnboardState, PointerSpeed,
     ReceiverSelector, ReportRate, ReportRateInfo, SidetoneLevel, SmartShiftStatus, WriteError,
 };
-use openlogi_ipc::{
+use gearport_ipc::{
     AgentClient, ChosenLight, ConfigReloadError, FlowPairTarget, FlowPairingCommandError,
     G710CommandError, G710Request, G710Response, GuardCommandError, GuardRequest, GuardResponse,
     MigrateRequest, MigrateResponse, PairingCommandError, PairingFailure, SavedConfig,
@@ -881,7 +881,7 @@ impl Request for ReadOnboard {
 }
 
 /// Have the agent re-read the `config.toml` the GUI just saved
-/// ([`openlogi_ipc::Agent::reload_saved_config`]).
+/// ([`gearport_ipc::Agent::reload_saved_config`]).
 ///
 /// The loop holds this one until a connection exists and never answers it
 /// locally (module doc), so `deliver` only ever reports the agent's own
@@ -1002,7 +1002,7 @@ impl Request for ReloadConfig {
 
 /// Have the agent re-read a `config.toml` it did not see the GUI save, as at
 /// startup, so edits made while the GUI was closed apply
-/// ([`openlogi_ipc::Agent::reload_config`]). Held and answered like
+/// ([`gearport_ipc::Agent::reload_config`]). Held and answered like
 /// [`ReloadConfig`].
 pub struct LoadConfig;
 
@@ -1278,12 +1278,12 @@ impl Request for UnpairDevice {
 /// drain.
 #[cfg(all(target_os = "macos", debug_assertions))]
 pub struct PollEventMonitor {
-    pub reply: oneshot::Sender<Vec<openlogi_ipc::MonitorEvent>>,
+    pub reply: oneshot::Sender<Vec<gearport_ipc::MonitorEvent>>,
 }
 
 #[cfg(all(target_os = "macos", debug_assertions))]
 impl Request for PollEventMonitor {
-    type Answer = Vec<openlogi_ipc::MonitorEvent>;
+    type Answer = Vec<gearport_ipc::MonitorEvent>;
 
     async fn call(&self, client: &AgentClient) -> Result<Self::Answer, RpcError> {
         client.poll_event_monitor(context::current()).await

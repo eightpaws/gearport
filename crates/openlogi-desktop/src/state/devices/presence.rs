@@ -1,8 +1,8 @@
 //! A device record's liveness: where it stands against the latest inventory
 //! merge, and the decisions every consumer derives from that.
 
-use openlogi_core::device::DeviceKind;
-use openlogi_core::hid::DeviceRoute;
+use gearport_core::device::DeviceKind;
+use gearport_core::hid::DeviceRoute;
 
 use super::DeviceRecord;
 
@@ -147,8 +147,8 @@ impl DeviceRecord {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::device::DeviceKind;
-    use openlogi_core::hid::DeviceRoute;
+    use gearport_core::device::DeviceKind;
+    use gearport_core::hid::DeviceRoute;
 
     use super::{INVENTORY_MISS_GRACE, Link, Presence};
     use crate::state::devices::tests::online_record;

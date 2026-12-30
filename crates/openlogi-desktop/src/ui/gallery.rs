@@ -17,9 +17,9 @@ use gpui_kit::component::{
     tag::Tag,
     v_flex,
 };
-use openlogi_core::brand::APP_ID;
-use openlogi_core::config::UiScale;
-use openlogi_core::device::{BatteryInfo, BatteryLevel, BatteryStatus};
+use gearport_core::brand::APP_ID;
+use gearport_core::config::UiScale;
+use gearport_core::device::{BatteryInfo, BatteryLevel, BatteryStatus};
 
 use super::battery::BatteryIndicator;
 use super::carousel::Carousel;
@@ -32,7 +32,7 @@ use super::components::{
 use super::slider_row::{SliderRow, disabled_track};
 use super::status::{retry_line, status_line};
 use super::theme::{
-    self, ContentWidth, OPENLOGI_DARK, OPENLOGI_LIGHT, Palette, PressableStyle as _,
+    self, ContentWidth, GEARPORT_DARK, GEARPORT_LIGHT, Palette, PressableStyle as _,
     SelectableStyle as _, Typography as _,
 };
 
@@ -44,7 +44,7 @@ pub(crate) fn run() {
     app.run(|cx| {
         gpui_kit::init(cx);
         theme::register_builtin_themes(cx);
-        install_openlogi_themes(cx);
+        install_gearport_themes(cx);
 
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
@@ -82,12 +82,12 @@ pub(crate) fn run() {
     });
 }
 
-fn install_openlogi_themes(cx: &mut App) {
+fn install_gearport_themes(cx: &mut App) {
     let (light, dark) = {
         let registry = ThemeRegistry::global(cx);
         (
-            registry.themes().get(OPENLOGI_LIGHT).cloned(),
-            registry.themes().get(OPENLOGI_DARK).cloned(),
+            registry.themes().get(GEARPORT_LIGHT).cloned(),
+            registry.themes().get(GEARPORT_DARK).cloned(),
         )
     };
     let active = Theme::global_mut(cx);
@@ -772,7 +772,7 @@ mod tests {
     fn gallery_renders_without_application_state(cx: &mut TestAppContext) {
         cx.update(gpui_kit::init);
         cx.update(theme::register_builtin_themes);
-        cx.update(install_openlogi_themes);
+        cx.update(install_gearport_themes);
         let (view, cx) = cx.add_window_view(|_, cx| ComponentGallery::new(cx));
 
         cx.update(|window, cx| window.draw(cx).clear(cx));

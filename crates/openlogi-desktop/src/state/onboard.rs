@@ -3,9 +3,9 @@
 use std::time::Duration;
 
 use gpui::App;
-use openlogi_core::binding::{GamingButtons, GamingLayout};
-use openlogi_core::config::OnboardMemory;
-use openlogi_core::hid::{OnboardMode, OnboardState};
+use gearport_core::binding::{GamingButtons, GamingLayout};
+use gearport_core::config::OnboardMemory;
+use gearport_core::hid::{OnboardMode, OnboardState};
 
 use super::events::StateEvents;
 use super::load::{Load, OnboardLoad};
@@ -66,7 +66,7 @@ impl AppState {
     }
 
     /// Whether a G-series mouse's stored profile owns its report rate: its
-    /// `0x8060` takes a write only while OpenLogi controls the mouse.
+    /// `0x8060` takes a write only while Gearport controls the mouse.
     #[must_use]
     pub fn current_report_rate_locked(&self) -> bool {
         self.current_onboard_supported()
@@ -163,7 +163,7 @@ fn active_memory(
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::hid::ProfileIndex;
+    use gearport_core::hid::ProfileIndex;
 
     use super::*;
 
@@ -180,7 +180,7 @@ mod tests {
     }
 
     /// Host mode was requested, but the mouse rejected it and is back on a
-    /// profile: the card must not claim OpenLogi is in control.
+    /// profile: the card must not claim Gearport is in control.
     #[test]
     fn the_mouse_reading_wins_over_the_requested_mode() {
         let on_profile = reading(OnboardMode::Onboard, Some(profile(5)));

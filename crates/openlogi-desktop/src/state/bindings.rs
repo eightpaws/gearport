@@ -2,14 +2,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use openlogi_core::binding::{
+use gearport_core::binding::{
     Action, Binding, ButtonId, GamingLayout, GestureDirection, KeypadPage, LongPressBinding,
     WheelHoldBinding,
 };
-use openlogi_core::bindings::{
+use gearport_core::bindings::{
     bindings_for, button_bindings_for, hidpp_gesture_maps_for, oshook_gestures_for,
 };
-use openlogi_core::config::{Config, KeyTrigger};
+use gearport_core::config::{Config, KeyTrigger};
 use tracing::debug;
 
 use crate::features::mouse::thumbwheel::{ThumbwheelPair, ThumbwheelPreset};
@@ -159,7 +159,7 @@ fn gesture_maps_for(
 /// device's global bindings when `app` is `None`.
 pub(super) fn apply_thumbwheel_pair(
     button_bindings: &mut BTreeMap<ButtonId, Action>,
-    config: &mut openlogi_core::config::Config,
+    config: &mut gearport_core::config::Config,
     persistent_key: Option<&str>,
     app: Option<&str>,
     pair: ThumbwheelPair,

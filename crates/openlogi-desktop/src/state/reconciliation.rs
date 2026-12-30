@@ -1,6 +1,6 @@
 //! Exact-revision confirmation after adopting an externally changed file.
 
-use openlogi_core::config::ConfigRevision;
+use gearport_core::config::ConfigRevision;
 
 use crate::services::ipc::{ConfigReloadContext, ReloadConfig};
 
@@ -8,7 +8,7 @@ use super::{AppState, ConfigReconciliation, DisableKeysError, StateEvent, StateE
 
 impl AppState {
     /// Adopt `config.toml` when the agent reports it loaded a save another
-    /// writer made — the menu-bar item, `openlogi api --save`, Flow pairing
+    /// writer made — the menu-bar item, `gearport api --save`, Flow pairing
     /// — so the next save here builds on it instead of conflicting with it.
     /// A DPI write still waiting for its device keeps showing, and saves on
     /// top of the adopted file once the device takes it.
@@ -60,17 +60,17 @@ impl AppState {
     pub(crate) fn apply_reconciled_config_reload_result(
         &mut self,
         request_id: u64,
-        result: Result<openlogi_ipc::SavedConfigVerdict, openlogi_ipc::ConfigReloadError>,
+        result: Result<gearport_ipc::SavedConfigVerdict, gearport_ipc::ConfigReloadError>,
     ) -> StateEvents {
         let context = ConfigReloadContext::Reconciled(request_id);
         if !self.disable_keys_reads.config_reload_matches(&context) {
             return StateEvents::none();
         }
         match result {
-            Ok(openlogi_ipc::SavedConfigVerdict::Accepted) => {
+            Ok(gearport_ipc::SavedConfigVerdict::Accepted) => {
                 self.confirm_external_config_reload(&context)
             }
-            Ok(openlogi_ipc::SavedConfigVerdict::FileChangedAfterSave) => {
+            Ok(gearport_ipc::SavedConfigVerdict::FileChangedAfterSave) => {
                 self.reconcile_saved_config()
             }
             Err(error) => {

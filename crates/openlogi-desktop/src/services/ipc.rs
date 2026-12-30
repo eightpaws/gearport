@@ -2,7 +2,7 @@
 //!
 //! The agent owns all device I/O, so the GUI never opens a device — it connects
 //! to the agent's local socket and (a) keeps one
-//! [`Agent::observe`](openlogi_ipc::Agent::observe) request open
+//! [`Agent::observe`](gearport_ipc::Agent::observe) request open
 //! for the agent's state, and (b) forwards "apply now" / "read" device commands.
 //! Both run on one dedicated OS thread with a tokio runtime (the GPUI thread owns
 //! no async runtime): results cross back over `mpsc` to the GPUI loop.
@@ -43,12 +43,12 @@
 
 use std::time::{Duration, Instant};
 
-use openlogi_core::hid::{
+use gearport_core::hid::{
     BacklightState, DeviceRoute, DisableKeysState, Dpi, EasySwitchHosts, FnLockState,
     ForceSensingInfo, LightCommand, PointerSpeed, ReportRateInfo, SidetoneLevel, WriteError,
 };
-use openlogi_ipc::client::{self, ConnectError};
-use openlogi_ipc::{
+use gearport_ipc::client::{self, ConnectError};
+use gearport_ipc::{
     AgentClient, AgentSnapshot, ClientKind, ConfigReloadError, PairingFailure, SavedConfigVerdict,
 };
 use tokio::sync::mpsc;
@@ -305,7 +305,7 @@ pub fn spawn() -> Handle {
     let (update_tx, updates) = mpsc::unbounded_channel();
     let (commands, mut cmd_rx) = mpsc::unbounded_channel::<Command>();
 
-    let started = openlogi_core::worker::spawn("openlogi-ipc-client", move |runtime| {
+    let started = gearport_core::worker::spawn("gearport-ipc-client", move |runtime| {
         runtime.block_on(observe_loop(&mut System, &update_tx, &mut cmd_rx));
     });
     if let Err(error) = started {
@@ -544,10 +544,10 @@ mod tests {
 
     use std::sync::Mutex;
 
-    use openlogi_core::config::ConfigRevision;
-    use openlogi_core::hid::DeviceRoute;
-    use openlogi_ipc::testing::in_memory_agent;
-    use openlogi_ipc::{
+    use gearport_core::config::ConfigRevision;
+    use gearport_core::hid::DeviceRoute;
+    use gearport_ipc::testing::in_memory_agent;
+    use gearport_ipc::{
         AgentRequest, AgentResponse, AgentStatus, ChosenLight, ForegroundApps, InventoryHealth,
         Observation, PROTOCOL_VERSION, SavedConfig, SavedConfigVerdict,
     };
@@ -1325,8 +1325,8 @@ mod tests {
                 agent_version: "observe-loop-test".to_owned(),
                 input_monitoring_granted: true,
                 hid_open_failures: false,
-                secure_input: openlogi_ipc::SecureInput::Off,
-                virtual_keyboard: openlogi_ipc::VirtualKeyboardStatus::Unsupported,
+                secure_input: gearport_ipc::SecureInput::Off,
+                virtual_keyboard: gearport_ipc::VirtualKeyboardStatus::Unsupported,
             },
             inventory: Vec::new(),
             standalone: Vec::new(),
@@ -1334,8 +1334,8 @@ mod tests {
             pairing: None,
             foreground: ForegroundApps::default(),
             lights: Vec::new(),
-            flow: openlogi_ipc::FlowStatus::default(),
-            config_revision: openlogi_core::config::ConfigRevision::default(),
+            flow: gearport_ipc::FlowStatus::default(),
+            config_revision: gearport_core::config::ConfigRevision::default(),
         }
     }
 
@@ -1361,7 +1361,7 @@ mod tests {
                             }
                             let mut state = snapshot(false);
                             if call < 2 {
-                                state.pairing = Some(openlogi_ipc::PairingPhase::Searching);
+                                state.pairing = Some(gearport_ipc::PairingPhase::Searching);
                             }
                             if call == 1 {
                                 started.notify_one();

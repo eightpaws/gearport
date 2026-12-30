@@ -2,8 +2,8 @@
 
 use std::num::NonZeroU32;
 
-use openlogi_camera::{CameraControl, StreamMode};
-use openlogi_core::config::CameraStreamMode;
+use gearport_camera::{CameraControl, StreamMode};
+use gearport_core::config::CameraStreamMode;
 
 use super::events::StateEvents;
 use super::{AppState, StateEvent};
@@ -19,7 +19,7 @@ impl AppState {
         const TICK: Duration = Duration::from_millis(250);
         const TICKS_MAX: u32 = 2400; // 10 minutes
 
-        openlogi_camera::request_camera_access();
+        gearport_camera::request_camera_access();
         Self::update(cx, |state, cx| {
             if state
                 .camera_permission_poll
@@ -31,8 +31,8 @@ impl AppState {
             state.camera_permission_poll = Some(cx.spawn(async move |state, cx| {
                 for _ in 0..TICKS_MAX {
                     cx.background_executor().timer(TICK).await;
-                    if openlogi_camera::camera_authorization()
-                        != openlogi_camera::CameraAuthorization::Undetermined
+                    if gearport_camera::camera_authorization()
+                        != gearport_camera::CameraAuthorization::Undetermined
                     {
                         break;
                     }
@@ -54,7 +54,7 @@ impl AppState {
         self.devices
             .records
             .iter()
-            .any(|r| matches!(r.kind, openlogi_core::device::DeviceKind::Camera))
+            .any(|r| matches!(r.kind, gearport_core::device::DeviceKind::Camera))
     }
     /// The saved value of a UVC control for `config_key`, if any.
     #[must_use]
@@ -70,7 +70,7 @@ impl AppState {
     pub fn camera_auto(
         &self,
         config_key: &str,
-        toggle: openlogi_camera::AutoToggle,
+        toggle: gearport_camera::AutoToggle,
     ) -> Option<bool> {
         self.config
             .camera_controls(config_key)?
@@ -93,7 +93,7 @@ impl AppState {
     pub fn commit_camera_auto(
         &mut self,
         config_key: &str,
-        toggle: openlogi_camera::AutoToggle,
+        toggle: gearport_camera::AutoToggle,
         on: bool,
     ) -> StateEvents {
         self.commit_camera_entry(config_key, toggle.name(), i32::from(on));
@@ -146,7 +146,7 @@ impl AppState {
     pub fn commit_camera_settings(
         &mut self,
         config_key: &str,
-        autos: &[(openlogi_camera::AutoToggle, bool)],
+        autos: &[(gearport_camera::AutoToggle, bool)],
         values: &[(CameraControl, i32)],
     ) -> StateEvents {
         for (toggle, on) in autos {
@@ -205,7 +205,7 @@ impl AppState {
     pub fn camera_profiles(
         &self,
         config_key: &str,
-    ) -> std::collections::BTreeMap<String, openlogi_core::config::CameraControls> {
+    ) -> std::collections::BTreeMap<String, gearport_core::config::CameraControls> {
         self.config.camera_profiles(config_key)
     }
     /// Save a custom camera profile and persist it.
@@ -213,7 +213,7 @@ impl AppState {
         &mut self,
         config_key: &str,
         name: &str,
-        snap: openlogi_core::config::CameraControls,
+        snap: gearport_core::config::CameraControls,
     ) -> StateEvents {
         self.config
             .edit(|config| config.save_camera_profile(config_key, name, snap));
@@ -226,7 +226,7 @@ impl AppState {
     pub fn sync_active_camera_profile(
         &mut self,
         config_key: &str,
-        snap: openlogi_core::config::CameraControls,
+        snap: gearport_core::config::CameraControls,
     ) -> StateEvents {
         let Some(active) = self.camera_active_profile(config_key) else {
             return StateEvent::CameraChanged.into();

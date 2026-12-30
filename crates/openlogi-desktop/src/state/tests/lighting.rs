@@ -4,7 +4,7 @@ use super::*;
 
 fn next_light_command(
     receiver: &mut tokio::sync::mpsc::UnboundedReceiver<crate::services::ipc::Command>,
-) -> (openlogi_core::hid::LightCommand, u64) {
+) -> (gearport_core::hid::LightCommand, u64) {
     let Ok(crate::services::ipc::Command::SetLight(SetLight {
         command,
         request_id,
@@ -52,7 +52,7 @@ fn light_write_failure_reaches_the_gui_state() {
     let requested = LightSettings::new(false, 50, None);
     let _ = state.commit_light(requested);
     let Ok(crate::services::ipc::Command::SetLight(SetLight {
-        command: openlogi_core::hid::LightCommand::Power(false),
+        command: gearport_core::hid::LightCommand::Power(false),
         request_id,
         ..
     })) = receiver.try_recv()
@@ -60,7 +60,7 @@ fn light_write_failure_reaches_the_gui_state() {
         panic!("expected the power command");
     };
     let Ok(crate::services::ipc::Command::SetLight(SetLight {
-        command: openlogi_core::hid::LightCommand::BrightnessPercent(50),
+        command: gearport_core::hid::LightCommand::BrightnessPercent(50),
         request_id: brightness_request_id,
         ..
     })) = receiver.try_recv()
@@ -78,7 +78,7 @@ fn light_write_failure_reaches_the_gui_state() {
         state.apply_light_command_result(
             key.clone(),
             request_id,
-            openlogi_core::hid::LightCommand::Power(false),
+            gearport_core::hid::LightCommand::Power(false),
             Ok(()),
         ),
         [lighting_changed(&key)]
@@ -88,7 +88,7 @@ fn light_write_failure_reaches_the_gui_state() {
         state.apply_light_command_result(
             key.clone(),
             request_id,
-            openlogi_core::hid::LightCommand::BrightnessPercent(50),
+            gearport_core::hid::LightCommand::BrightnessPercent(50),
             Err(WriteError::AmbiguousRawDevice),
         ),
         [lighting_changed(&key)]
@@ -117,20 +117,20 @@ fn superseded_light_write_keeps_prior_successes_for_reconciliation() {
     let _ = state.commit_light(LightSettings::new(false, 40, None));
     let (first_power, first_request_id) = next_light_command(&mut receiver);
     let (first_brightness, first_brightness_request_id) = next_light_command(&mut receiver);
-    assert_eq!(first_power, openlogi_core::hid::LightCommand::Power(false));
+    assert_eq!(first_power, gearport_core::hid::LightCommand::Power(false));
     assert_eq!(
         first_brightness,
-        openlogi_core::hid::LightCommand::BrightnessPercent(40)
+        gearport_core::hid::LightCommand::BrightnessPercent(40)
     );
     assert_eq!(first_brightness_request_id, first_request_id);
 
     let _ = state.commit_light(LightSettings::new(true, 60, None));
     let (second_power, second_request_id) = next_light_command(&mut receiver);
     let (second_brightness, second_brightness_request_id) = next_light_command(&mut receiver);
-    assert_eq!(second_power, openlogi_core::hid::LightCommand::Power(true));
+    assert_eq!(second_power, gearport_core::hid::LightCommand::Power(true));
     assert_eq!(
         second_brightness,
-        openlogi_core::hid::LightCommand::BrightnessPercent(60)
+        gearport_core::hid::LightCommand::BrightnessPercent(60)
     );
     assert_ne!(second_request_id, first_request_id);
     assert_eq!(second_brightness_request_id, second_request_id);
@@ -139,7 +139,7 @@ fn superseded_light_write_keeps_prior_successes_for_reconciliation() {
         state.apply_light_command_result(
             key.clone(),
             second_request_id,
-            openlogi_core::hid::LightCommand::Power(true),
+            gearport_core::hid::LightCommand::Power(true),
             Ok(()),
         ),
         [lighting_changed(&key)]
@@ -148,7 +148,7 @@ fn superseded_light_write_keeps_prior_successes_for_reconciliation() {
         state.apply_light_command_result(
             key.clone(),
             second_request_id,
-            openlogi_core::hid::LightCommand::BrightnessPercent(60),
+            gearport_core::hid::LightCommand::BrightnessPercent(60),
             Err(WriteError::AmbiguousRawDevice),
         ),
         [lighting_changed(&key)]
@@ -163,7 +163,7 @@ fn superseded_light_write_keeps_prior_successes_for_reconciliation() {
         state.apply_light_command_result(
             key.clone(),
             first_request_id,
-            openlogi_core::hid::LightCommand::Power(false),
+            gearport_core::hid::LightCommand::Power(false),
             Ok(()),
         ),
         [lighting_changed(&key)]
@@ -172,7 +172,7 @@ fn superseded_light_write_keeps_prior_successes_for_reconciliation() {
         state.apply_light_command_result(
             key.clone(),
             first_request_id,
-            openlogi_core::hid::LightCommand::BrightnessPercent(40),
+            gearport_core::hid::LightCommand::BrightnessPercent(40),
             Ok(()),
         ),
         [lighting_changed(&key)]
@@ -273,7 +273,7 @@ fn transient_light_state_is_kept_in_memory_and_only_supported_commands_are_sent(
     assert!(matches!(
         receiver.try_recv(),
         Ok(crate::services::ipc::Command::SetLight(SetLight {
-            command: openlogi_core::hid::LightCommand::BrightnessPercent(37),
+            command: gearport_core::hid::LightCommand::BrightnessPercent(37),
             ..
         }))
     ));

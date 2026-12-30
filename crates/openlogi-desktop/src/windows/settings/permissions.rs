@@ -24,9 +24,9 @@ use crate::ui::theme::Typography as _;
 #[cfg(target_os = "macos")]
 use gpui_kit::base::Button as BaseButton;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-use openlogi_permissions as permissions;
+use gearport_permissions as permissions;
 #[cfg(target_os = "linux")]
-use openlogi_permissions::udev::{GrantError, RulesManager};
+use gearport_permissions::udev::{GrantError, RulesManager};
 
 #[cfg_attr(
     not(any(target_os = "macos", target_os = "linux")),
@@ -118,12 +118,12 @@ pub(super) fn permissions_page(
 /// the udev rules, reload them, and reconnect the device.
 #[cfg(target_os = "linux")]
 const DEVICE_ACCESS_GUIDE_URL: &str =
-    "https://openlogi.org/docs/troubleshooting#udev-rules-do-not-grant-mouse-input-access";
+    "https://gearport.org/docs/troubleshooting#udev-rules-do-not-grant-mouse-input-access";
 
 /// The same fix from inside a Flatpak, which has to run on the host.
 #[cfg(target_os = "linux")]
 const FLATPAK_GUIDE_URL: &str =
-    "https://openlogi.org/docs/troubleshooting#a-flatpak-install-shows-no-devices";
+    "https://gearport.org/docs/troubleshooting#a-flatpak-install-shows-no-devices";
 
 /// The Linux "Grant access…" run: the udev rules installed through pkexec.
 #[cfg(target_os = "linux")]
@@ -346,7 +346,7 @@ impl InputMonitoringRow {
         )
     }
 
-    fn from_status(status: Option<&openlogi_ipc::AgentStatus>) -> Self {
+    fn from_status(status: Option<&gearport_ipc::AgentStatus>) -> Self {
         // Granted-but-still-failing is the one state the badge alone cannot
         // express: the grant exists, yet every open is refused — an exclusive
         // open elsewhere (Logi Options+, or Karabiner-Elements seizing a
@@ -364,7 +364,7 @@ impl InputMonitoringRow {
             Some(tr!("permissions.input_monitoring_granted_but_unavailable"))
         } else if badge == PermissionStatus::Denied {
             // The background agent reads the devices, so the grant has to
-            // name it; one given to OpenLogi itself or to Terminal does not
+            // name it; one given to Gearport itself or to Terminal does not
             // reach it (#1851). Denied also covers an enabled entry the agent
             // cannot use: a stale one, a grant revoked after launch, or a
             // grant made after launch whose automatic relaunch was refused

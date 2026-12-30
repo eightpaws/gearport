@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::services::ipc::{Command, SetFnLock};
-use openlogi_core::hid::FnLockState;
+use gearport_core::hid::FnLockState;
 
 /// An MX Keys Mini on a Bolt receiver, with or without an fn-inversion feature.
 pub(super) fn keyboard_inventory(fn_lock: bool) -> DeviceInventory {

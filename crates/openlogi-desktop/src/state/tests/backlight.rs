@@ -9,7 +9,7 @@ use crate::services::ipc::{Command, ReadBacklight, SetBacklight};
 use crate::state::BacklightLoad;
 use crate::state::backlight::change_target;
 use crate::state::events::StateEvents;
-use openlogi_core::hid::{
+use gearport_core::hid::{
     BacklightChange, BacklightControls, BacklightDuration, BacklightMode, BacklightState,
     BacklightStatus, DeviceRoute,
 };

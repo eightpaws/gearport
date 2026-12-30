@@ -12,8 +12,8 @@
 
 use std::time::{Duration, Instant};
 
-use openlogi_ipc::client::{ConnectError, Observer, ProtocolSkew};
-use openlogi_ipc::{AgentClient, AgentSnapshot, Observation};
+use gearport_ipc::client::{ConnectError, Observer, ProtocolSkew};
+use gearport_ipc::{AgentClient, AgentSnapshot, Observation};
 use tarpc::client::RpcError;
 use tokio::sync::mpsc;
 use tracing::{debug, warn};
@@ -346,9 +346,9 @@ impl ConnectionOwner {
 mod tests {
     use std::sync::Arc;
 
-    use openlogi_core::hid::{DeviceRoute, FnLockState, LightCommand, PointerSpeed, WriteError};
-    use openlogi_ipc::testing::in_memory_agent;
-    use openlogi_ipc::{AgentRequest, AgentResponse};
+    use gearport_core::hid::{DeviceRoute, FnLockState, LightCommand, PointerSpeed, WriteError};
+    use gearport_ipc::testing::in_memory_agent;
+    use gearport_ipc::{AgentRequest, AgentResponse};
 
     use super::super::request::{LinkLost, SetFnLock, SetLight};
     use super::*;

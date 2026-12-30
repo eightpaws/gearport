@@ -3,8 +3,8 @@
 
 use super::*;
 
-fn camera_controls(brightness: i32) -> openlogi_core::config::CameraControls {
-    openlogi_core::config::CameraControls(std::collections::BTreeMap::from([(
+fn camera_controls(brightness: i32) -> gearport_core::config::CameraControls {
+    gearport_core::config::CameraControls(std::collections::BTreeMap::from([(
         "brightness".into(),
         brightness,
     )]))
@@ -64,8 +64,8 @@ fn migrate_does_not_overwrite_existing_model_settings() {
 
 const STREAM_KEY: &str = "camera:046d:0893";
 
-fn stream_mode(width: u32, height: u32, fps: u32) -> openlogi_camera::StreamMode {
-    openlogi_camera::StreamMode { width, height, fps }
+fn stream_mode(width: u32, height: u32, fps: u32) -> gearport_camera::StreamMode {
+    gearport_camera::StreamMode { width, height, fps }
 }
 
 #[test]
@@ -135,13 +135,13 @@ fn saving_a_stream_mode_keeps_the_uvc_controls_and_they_keep_it() {
 
     let _ = state.commit_camera_stream_mode(STREAM_KEY, mode);
     assert_eq!(
-        state.camera_control(STREAM_KEY, openlogi_camera::CameraControl::Brightness),
+        state.camera_control(STREAM_KEY, gearport_camera::CameraControl::Brightness),
         Some(42),
         "choosing a mode must not lose a saved control"
     );
 
-    let _ = state.commit_camera_control(STREAM_KEY, openlogi_camera::CameraControl::Contrast, 7);
-    let _ = state.commit_camera_auto(STREAM_KEY, openlogi_camera::AutoToggle::Focus, true);
+    let _ = state.commit_camera_control(STREAM_KEY, gearport_camera::CameraControl::Contrast, 7);
+    let _ = state.commit_camera_auto(STREAM_KEY, gearport_camera::AutoToggle::Focus, true);
     assert_eq!(
         state.camera_stream_mode(STREAM_KEY),
         Some(mode),
@@ -264,7 +264,7 @@ fn enabling_camera_automation_queues_effective_camera_power() {
     assert!(matches!(
         receiver.try_recv(),
         Ok(crate::services::ipc::Command::SetLight(SetLight {
-            command: openlogi_core::hid::LightCommand::Power(true),
+            command: gearport_core::hid::LightCommand::Power(true),
             ..
         }))
     ));

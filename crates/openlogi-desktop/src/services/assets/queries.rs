@@ -20,8 +20,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{AsyncApp, Task};
-use openlogi_assets::AssetRegistry;
-use openlogi_core::config::AssetSourcePreference;
+use gearport_assets::AssetRegistry;
+use gearport_core::config::AssetSourcePreference;
 use swr_core::{
     FetchError, MaybeSend, MaybeSync, QueryHandle, QueryOptions, ReadPolicy, SwrClient,
 };

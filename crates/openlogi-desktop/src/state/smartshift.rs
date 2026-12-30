@@ -2,8 +2,8 @@
 //! swr-backed queries owned by the device-read service.
 
 use gpui::{App, Context};
-use openlogi_core::config::{SMARTSHIFT_AUTO_DISENGAGE_DEFAULT, SmartShift};
-use openlogi_core::hid::{DeviceRoute, SmartShiftAutoDisengage, SmartShiftStatus};
+use gearport_core::config::{SMARTSHIFT_AUTO_DISENGAGE_DEFAULT, SmartShift};
+use gearport_core::hid::{DeviceRoute, SmartShiftAutoDisengage, SmartShiftStatus};
 use tracing::debug;
 
 use super::device_key::DeviceKey;
@@ -238,7 +238,7 @@ impl AppState {
             self.config.edit(|config| {
                 config.set_smartshift(
                     &persistent_key,
-                    openlogi_core::config::SmartShift::from(status),
+                    gearport_core::config::SmartShift::from(status),
                 );
             });
             if !self.persist_and_reload("SmartShift") {

@@ -160,7 +160,7 @@ fn copy_diagnostics_action(
 /// The config-file location row with a reveal-in-file-manager button.
 fn about_config(cx: &App) -> gpui::Div {
     let pal = crate::ui::theme::palette(cx);
-    let path = openlogi_core::paths::config_path()
+    let path = gearport_core::paths::config_path()
         .map_or_else(|_| String::new(), |p| p.display().to_string());
 
     h_flex()
@@ -179,7 +179,7 @@ fn about_config(cx: &App) -> gpui::Div {
                 .child(
                     div()
                         .font_weight(FontWeight::MEDIUM)
-                        .child(openlogi_core::paths::CONFIG_FILE),
+                        .child(gearport_core::paths::CONFIG_FILE),
                 )
                 .child(
                     div()

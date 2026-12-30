@@ -24,8 +24,8 @@ use gpui_kit::component::{
     radio::{Radio, RadioGroup},
     v_flex,
 };
-use openlogi_core::config::{FlowConfig, FlowConfigError, FlowEdge, FlowPeerName};
-use openlogi_ipc::{FlowEdgeOff, FlowLinkState};
+use gearport_core::config::{FlowConfig, FlowConfigError, FlowEdge, FlowPeerName};
+use gearport_ipc::{FlowEdgeOff, FlowLinkState};
 
 use crate::state::{
     AppState, FlowDeviceRow, FlowHealth, FlowHost, FlowIssue, FlowReadiness, StateEvent,
@@ -497,7 +497,7 @@ fn channel_segment(
 ) -> gpui_kit::component::button::ButtonGroup {
     use crate::ui::theme::SelectableStyle as _;
     use gpui_kit::component::Disableable as _;
-    use openlogi_core::config::FlowHostSlot;
+    use gearport_core::config::FlowHostSlot;
 
     let current = device.slot(host);
     let base = match host {

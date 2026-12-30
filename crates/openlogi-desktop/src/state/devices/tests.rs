@@ -1,5 +1,5 @@
-use openlogi_core::config::{Config, DeviceConfig, LinkConfig};
-use openlogi_core::device::{
+use gearport_core::config::{Config, DeviceConfig, LinkConfig};
+use gearport_core::device::{
     DeviceInventory, PairedDevice, RawDeviceAddress, ReceiverInfo, StandaloneDevice,
 };
 
@@ -15,7 +15,7 @@ use super::{
     pick_initial_device,
 };
 use crate::state::inventory::adopt_routes;
-use openlogi_core::hid::{DeviceRoute, Dpi, ReceiverBrand};
+use gearport_core::hid::{DeviceRoute, Dpi, ReceiverBrand};
 
 fn paired_device_no_model_info(slot: u8, wpid: Option<u16>) -> PairedDevice {
     PairedDevice {
@@ -53,7 +53,7 @@ fn direct_inventory(model_info: DeviceModelInfo) -> DeviceInventory {
             unique_id: None,
         },
         paired: vec![PairedDevice {
-            slot: openlogi_core::hid::DIRECT_DEVICE_INDEX,
+            slot: gearport_core::hid::DIRECT_DEVICE_INDEX,
             codename: Some("MX Master 3S".into()),
             wpid: None,
             kind: DeviceKind::Mouse,
@@ -113,7 +113,7 @@ fn cabled_inventory() -> DeviceInventory {
             unique_id: None,
         },
         paired: vec![PairedDevice {
-            slot: openlogi_core::hid::DIRECT_DEVICE_INDEX,
+            slot: gearport_core::hid::DIRECT_DEVICE_INDEX,
             codename: Some("MX Master 3S".into()),
             wpid: None,
             kind: DeviceKind::Mouse,

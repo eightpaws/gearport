@@ -5,7 +5,7 @@ use super::fn_lock::drain;
 use super::*;
 use crate::services::ipc::{Command, ReadPointerSpeed, SetPointerSpeed};
 use crate::state::PointerSpeedLoad;
-use openlogi_core::hid::{DeviceRoute, PointerSpeed};
+use gearport_core::hid::{DeviceRoute, PointerSpeed};
 
 fn speed(raw: u16) -> PointerSpeed {
     PointerSpeed::try_new(raw).expect("a speed in range")

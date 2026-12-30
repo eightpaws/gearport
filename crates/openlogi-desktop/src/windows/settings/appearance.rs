@@ -3,7 +3,7 @@
 use super::language::{LanguageOption, language_select_field};
 use crate::ui::theme::FocusRingStyle as _;
 use gpui::ElementId;
-use openlogi_core::config::AppIcon;
+use gearport_core::config::AppIcon;
 
 use super::{
     ActiveTheme, App, AppState, Appearance, Axis, Button, ButtonGroup, Entity, FluentBuilder, Hsla,
@@ -280,7 +280,7 @@ fn icon_card(icon: AppIcon, selected: bool, accent: Hsla, pal: Palette) -> impl 
 /// translated — the same reasoning as the theme names in the grid above.
 fn icon_label(icon: AppIcon) -> SharedString {
     match icon {
-        AppIcon::Openlogi => "OpenLogi".into(),
+        AppIcon::Gearport => "Gearport".into(),
         AppIcon::Prism => "Prism".into(),
     }
 }

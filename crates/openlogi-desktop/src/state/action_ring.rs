@@ -1,6 +1,6 @@
 //! Actions Ring settings and editor scope for the selected device.
 
-use openlogi_core::binding::{
+use gearport_core::binding::{
     ActionRingConfig, ActionRingIcon, ActionRingLayout, ActionRingSize, ActionRingSlot, RingAction,
 };
 

@@ -5,8 +5,8 @@
 //! slot names the same device its gallery card does, and a leftover slot is
 //! exactly one the device list folded into a card as a stale pairing.
 
-use openlogi_core::device::{DeviceInventory, ReceiverInfo};
-use openlogi_core::hid::{DeviceRoute, ReceiverBrand, ReceiverDescriptor, find_receiver};
+use gearport_core::device::{DeviceInventory, ReceiverInfo};
+use gearport_core::hid::{DeviceRoute, ReceiverBrand, ReceiverDescriptor, find_receiver};
 
 use super::devices::DeviceRecord;
 

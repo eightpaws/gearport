@@ -25,7 +25,7 @@ impl SelectItem for AssetSourceOption {
     fn title(&self) -> SharedString {
         match self.source {
             AssetSourcePreference::Automatic => tr!("assets.automatic_recommended"),
-            AssetSourcePreference::OpenLogi => SharedString::from("OpenLogi"),
+            AssetSourcePreference::Gearport => SharedString::from("Gearport"),
             AssetSourcePreference::Cloudflare => SharedString::from("Cloudflare"),
             AssetSourcePreference::Fastly => SharedString::from("Fastly"),
         }
@@ -39,7 +39,7 @@ impl SelectItem for AssetSourceOption {
 pub(super) fn asset_source_options() -> Vec<AssetSourceOption> {
     [
         AssetSourcePreference::Automatic,
-        AssetSourcePreference::OpenLogi,
+        AssetSourcePreference::Gearport,
         AssetSourcePreference::Cloudflare,
         AssetSourcePreference::Fastly,
     ]

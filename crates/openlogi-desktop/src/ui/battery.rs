@@ -9,7 +9,7 @@ use gpui::{
     RenderOnce, Styled, Window, canvas, point, prelude::FluentBuilder as _, px, quad, rgb, size,
 };
 use gpui_kit::component::h_flex;
-use openlogi_core::device::{BatteryAttention, BatteryInfo, BatteryLevel, BatteryStatus};
+use gearport_core::device::{BatteryAttention, BatteryInfo, BatteryLevel, BatteryStatus};
 
 use super::theme::{self, Palette, Typography as _};
 

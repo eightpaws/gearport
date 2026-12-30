@@ -1,7 +1,7 @@
 //! Named device profiles: the state commit boundary over `Config`'s
 //! `NamedProfile` table.
 
-use openlogi_core::config::{ConfigFile, NamedProfile, ProfileError};
+use gearport_core::config::{ConfigFile, NamedProfile, ProfileError};
 
 use super::*;
 use crate::state::NamedProfileEditError;
@@ -28,7 +28,7 @@ fn state_with_file(
 #[test]
 fn named_profiles_create_assign_rename_and_delete_round_trip_to_disk() {
     let dir = tempfile::tempdir().expect("tempdir");
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let (mut state, receiver) = state_with_file(&path);
     let key = DeviceKey::from(KNOWN_MOUSE_KEY);
 
@@ -149,7 +149,7 @@ fn renaming_keeps_the_profile_contents_and_moves_only_its_assignments() {
 #[test]
 fn creating_and_renaming_refuse_invalid_or_existing_names_without_writing() {
     let dir = tempfile::tempdir().expect("tempdir");
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let (mut state, receiver) = state_with_file(&path);
     let _ = state
         .commit_create_named_profile("Work")

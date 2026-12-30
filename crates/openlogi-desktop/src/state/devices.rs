@@ -3,16 +3,16 @@
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, HashSet};
 
-use openlogi_camera::{Camera, PanTilt};
-use openlogi_core::config::{Config, DeviceConfig, DeviceIdentity, canonical_device_key};
-use openlogi_core::device::{
+use gearport_camera::{Camera, PanTilt};
+use gearport_core::config::{Config, DeviceConfig, DeviceIdentity, canonical_device_key};
+use gearport_core::device::{
     BatteryInfo, Capabilities, DeviceInventory, DeviceKind, DeviceModelInfo, DeviceTransports,
     LightCapabilities, PairedDevice, StandaloneDevice, prettify_codename,
 };
-use openlogi_core::device_order::{
+use gearport_core::device_order::{
     DeviceIdentity as RouteIdentity, DeviceStableId, PhysicalDeviceKey,
 };
-use openlogi_core::hid::{
+use gearport_core::hid::{
     DeviceRoute, KeypadDescriptor, LOGITECH_VENDOR_ID, ReceiverBrand, find_receiver,
 };
 use tracing::debug;
@@ -32,7 +32,7 @@ pub(crate) use presence::{Link, Presence};
 ///
 /// The `kind` / `slot` / `battery` fields and the listed link of
 /// [`Self::presence`] mirror the source
-/// [`PairedDevice`](openlogi_core::device::PairedDevice) so the gallery can
+/// [`PairedDevice`](gearport_core::device::PairedDevice) so the gallery can
 /// render straight from the device list — the list is the single source of
 /// truth for "which devices exist", keeping gallery order aligned with the
 /// active selection in [`super::device_store::DeviceStore`].
@@ -74,7 +74,7 @@ pub struct DeviceRecord {
     /// and for a record with no paired device behind it: a camera, a
     /// standalone device, an offline placeholder, the dev-only demo keyboard.
     ///
-    /// [`PairedDevice::wpid`]: openlogi_core::device::PairedDevice::wpid
+    /// [`PairedDevice::wpid`]: gearport_core::device::PairedDevice::wpid
     pub wpid: Option<u16>,
     pub serial_number: Option<String>,
     pub unit_id: [u8; 4],
@@ -104,7 +104,7 @@ pub struct DeviceRecord {
     /// 1.0, so [`Self::capabilities`] is `None` although it was probed.
     /// `false` for a record with no HID++ device behind it.
     ///
-    /// [`PairedDevice::hidpp10`]: openlogi_core::device::PairedDevice::hidpp10
+    /// [`PairedDevice::hidpp10`]: gearport_core::device::PairedDevice::hidpp10
     pub hidpp10: bool,
     /// Capabilities for standalone non-HID++ controls such as Litra lights.
     pub light_capabilities: Option<LightCapabilities>,
@@ -118,7 +118,7 @@ pub struct DeviceRecord {
     /// snapshots of one route means the device changed a setting itself.
     /// `0` for a record with no HID++ device behind it.
     ///
-    /// [`PairedDevice::settings_revision`]: openlogi_core::device::PairedDevice::settings_revision
+    /// [`PairedDevice::settings_revision`]: gearport_core::device::PairedDevice::settings_revision
     pub settings_revision: u64,
     /// Other slots on this record's receiver that pair the same physical
     /// device and are offline: leftovers from pairing it again, folded into
@@ -410,7 +410,7 @@ pub(super) fn build_device_list(
     let folded_keys = collapse_duplicate_pairings(&mut list, config);
     append_standalone(&mut list, standalone, resolver, config);
     #[cfg(debug_assertions)]
-    if std::env::var_os("OPENLOGI_DEMO_KEYBOARD").is_some() {
+    if std::env::var_os("GEARPORT_DEMO_KEYBOARD").is_some() {
         list.push(demo_keyboard());
     }
     let present_receivers: HashSet<String> = inventories
@@ -602,7 +602,7 @@ fn append_standalone(
         let route = Some(device.route());
         let stable_id = DeviceStableId::from_parts(
             route.as_ref(),
-            openlogi_core::hid::DIRECT_DEVICE_INDEX,
+            gearport_core::hid::DIRECT_DEVICE_INDEX,
             device.serial_number.as_deref(),
             device.unit_id,
         );
@@ -653,7 +653,7 @@ fn append_standalone(
             capabilities: device.capabilities,
             hidpp10: false,
             light_capabilities: device.light_capabilities,
-            slot: openlogi_core::hid::DIRECT_DEVICE_INDEX,
+            slot: gearport_core::hid::DIRECT_DEVICE_INDEX,
             presence: Presence::listed(device.online),
             battery: None,
             settings_revision: 0,
@@ -1000,7 +1000,7 @@ fn device_order_key(record: &DeviceRecord) -> (DeviceStableId, String, String) {
 }
 
 /// Dev-only synthetic keyboard so the keyboard detail panel + lighting controls
-/// render without the hardware. Gated behind the `OPENLOGI_DEMO_KEYBOARD` env
+/// render without the hardware. Gated behind the `GEARPORT_DEMO_KEYBOARD` env
 /// var (debug builds only); `route: None` keeps every hardware write a no-op.
 #[cfg(debug_assertions)]
 fn demo_keyboard() -> DeviceRecord {
@@ -1046,7 +1046,7 @@ fn demo_keyboard() -> DeviceRecord {
 /// where *register* is the Bolt pairing register for receiver-attached
 /// devices and the curated identity registry (`direct_identity_kind`) on the
 /// direct path. The two HID++ sources are already folded into `hid_kind` by
-/// `resolve_device_kind` (`crates/openlogi-device/src/inventory/mappings.rs`);
+/// `resolve_device_kind` (`crates/gearport-device/src/inventory/mappings.rs`);
 /// this applies the final override. Adding a kind source means slotting it
 /// into this one chain — here if it should beat the HID++ sources, in
 /// `resolve_device_kind` otherwise — and updating both docs.
