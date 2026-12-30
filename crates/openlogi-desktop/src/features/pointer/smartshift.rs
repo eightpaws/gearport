@@ -17,10 +17,10 @@ use gpui::{
     Subscription, Window,
 };
 use gpui_kit::component::{Disableable as _, Selectable as _, h_flex, slider::Slider, v_flex};
-use openlogi_core::config::{
+use gearport_core::config::{
     SMARTSHIFT_AUTO_DISENGAGE_DEFAULT, SMARTSHIFT_MIN_AUTO_DISENGAGE, ThumbwheelSensitivity,
 };
-use openlogi_core::hid::{
+use gearport_core::hid::{
     SmartShiftAutoDisengage, SmartShiftMode, SmartShiftStatus, SmartShiftThreshold, TunableTorque,
 };
 
@@ -39,7 +39,7 @@ use crate::ui::theme::{self, Palette};
 /// `0x01`–`0xFE` (0.25 turn/s steps); the slider exposes the usable band
 /// [`SMARTSHIFT_MIN_AUTO_DISENGAGE`]–`50` (≈2–12.5 turn/s, default ~16).
 /// Thresholds below the floor free-spin on everyday scrolling (#317), so the
-/// floor and default are shared with the `openlogi-core` config contract. A device
+/// floor and default are shared with the `gearport-core` config contract. A device
 /// reporting a value outside the band is normalised for display by
 /// [`clamp_threshold`]. The config cannot hold a value below the floor, so
 /// [`AppState::commit_smartshift`] also replaces one on the next write (#2079).
@@ -415,7 +415,7 @@ fn clamp_threshold(value: SmartShiftThreshold) -> SmartShiftThreshold {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::hid::SmartShiftThreshold;
+    use gearport_core::hid::SmartShiftThreshold;
 
     use super::{DEFAULT_THRESHOLD, THRESHOLD_MAX, THRESHOLD_MIN, clamp_threshold};
 
@@ -446,7 +446,7 @@ mod tests {
 
     #[test]
     fn tunable_torque_slider_conversion_and_bounds() {
-        use openlogi_core::hid::TunableTorque;
+        use gearport_core::hid::TunableTorque;
 
         assert_eq!(TunableTorque::from_rounded(0.0), TunableTorque::MIN);
         assert_eq!(TunableTorque::from_rounded(50.4), TunableTorque::DEFAULT);

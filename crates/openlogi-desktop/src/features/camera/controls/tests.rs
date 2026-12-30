@@ -6,8 +6,8 @@ use gpui::{
     VisualTestContext, point, size,
 };
 use gpui_kit::component::Root;
-use openlogi_camera::{AutoState, Camera, CameraState, ControlError};
-use openlogi_core::config::Config;
+use gearport_camera::{AutoState, Camera, CameraState, ControlError};
+use gearport_core::config::Config;
 
 use super::*;
 use crate::services::assets::AssetResolver;

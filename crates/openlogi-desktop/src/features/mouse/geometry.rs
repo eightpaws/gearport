@@ -3,8 +3,8 @@
 //! These functions keep Logitech asset coordinate translation and fallback
 //! label layout separate from the GPUI element tree in `view`.
 
-use openlogi_assets::ImageEntry;
-use openlogi_core::binding::{ButtonId, GamingLayout};
+use gearport_assets::ImageEntry;
+use gearport_core::binding::{ButtonId, GamingLayout};
 
 use super::hotspots::{Hotspot, MOUSE_MODEL_SIZE, MouseControlId};
 use super::leader_lines::{self, Label, Side};
@@ -470,7 +470,7 @@ fn on_fallback(layout: Option<&GamingLayout>, hotspot: &Hotspot) -> bool {
     })
 }
 
-/// Logitech's stable slot vocabulary → OpenLogi's visual control IDs. Intentionally
+/// Logitech's stable slot vocabulary → Gearport's visual control IDs. Intentionally
 /// conservative; unknown names fall through so widening `MouseControlId` later
 /// doesn't break old depots.
 fn map_slot_name(name: &str) -> Option<MouseControlId> {
@@ -509,8 +509,8 @@ fn map_slot_name(name: &str) -> Option<MouseControlId> {
 mod tests {
     use std::path::PathBuf;
 
-    use openlogi_assets::{Assignment, ImageEntry, Metadata, Origin, Point};
-    use openlogi_core::device::DeviceKind;
+    use gearport_assets::{Assignment, ImageEntry, Metadata, Origin, Point};
+    use gearport_core::device::DeviceKind;
 
     use super::*;
     use crate::features::mouse::hotspots::default_hotspots;
@@ -533,7 +533,7 @@ mod tests {
     }
 
     fn g502_asset() -> ResolvedAsset {
-        let metadata: openlogi_assets::Metadata = serde_json::from_str(
+        let metadata: gearport_assets::Metadata = serde_json::from_str(
             r#"{"images":[
               {"key":"device_image","origin":{"width":1391,"height":2700},"assignments":[
                 {"slotId":"g502wireless_g1_m1","marker":{"x":538,"y":614}},
@@ -617,7 +617,7 @@ mod tests {
             side_view: None,
             ..g502_asset()
         };
-        let layout = Some(openlogi_core::binding::GamingButtons::Standard.layout());
+        let layout = Some(gearport_core::binding::GamingButtons::Standard.layout());
         let (w, h) = asset_dimensions_for_png(&asset, 540., 1000.);
         let hotspots = asset_hotspots_for_png(&asset, layout, w, h);
         for button in [ButtonId::MiddleClick, ButtonId::Back, ButtonId::Forward] {
@@ -654,7 +654,7 @@ mod tests {
     /// gets placed hotspots for every other button its layout remaps.
     #[test]
     fn an_undivertable_mouse_without_an_image_keeps_only_what_it_delivers() {
-        use openlogi_core::binding::STANDARD_BUTTONS;
+        use gearport_core::binding::STANDARD_BUTTONS;
         let ids = |layout| -> Vec<_> {
             fallback_hotspots(layout, true)
                 .iter()
@@ -679,7 +679,7 @@ mod tests {
 
     #[test]
     fn an_unverified_gaming_depot_marks_only_the_standard_buttons() {
-        use openlogi_core::binding::STANDARD_BUTTONS;
+        use gearport_core::binding::STANDARD_BUTTONS;
         let asset = g502_asset();
         let (w, h) = asset_dimensions_for_png(&asset, 540., 1000.);
         let mut ids: Vec<_> = asset_hotspots_for_png(&asset, Some(&STANDARD_BUTTONS), w, h)

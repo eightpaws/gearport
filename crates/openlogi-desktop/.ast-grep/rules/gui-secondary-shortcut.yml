@@ -8,7 +8,7 @@ note: |
   with `cmd-`, so Ctrl+W, Ctrl+Q and Ctrl+, did nothing on Linux and Windows.
   Only the macOS-only Hide commands keep `cmd-`.
 files:
-  - crates/openlogi-desktop/src/**/*.rs
+  - crates/gearport-desktop/src/**/*.rs
 ignores:
   - "**/tests.rs"
   - "**/tests/**"

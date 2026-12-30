@@ -5,8 +5,8 @@ use gpui::{
     Subscription, Window, div, prelude::FluentBuilder as _,
 };
 use gpui_kit::component::{Disableable as _, Icon, h_flex, switch::Switch, v_flex};
-use openlogi_core::config::DisableKey;
-use openlogi_core::hid::DisableKeysMask;
+use gearport_core::config::DisableKey;
+use gearport_core::hid::DisableKeysMask;
 
 use crate::state::{
     AppState, ConfigReconciliation, DeviceKey, DisableKeysError, DisableKeysLoad,

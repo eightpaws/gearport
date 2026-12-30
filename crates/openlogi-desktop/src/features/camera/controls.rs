@@ -19,8 +19,8 @@ use gpui::{
     Styled, Subscription, Task, Window, div, px,
 };
 use gpui_kit::component::{WindowExt as _, dialog::DialogButtonProps, input::InputState, v_flex};
-use openlogi_camera::{AutoToggle, CameraControl, ControlRange, PanTilt};
-use openlogi_core::config::CameraControls;
+use gearport_camera::{AutoToggle, CameraControl, ControlRange, PanTilt};
+use gearport_core::config::CameraControls;
 use tracing::debug;
 
 use crate::state::{AppState, StateEvent};
@@ -184,7 +184,7 @@ impl CameraControlsPanel {
     /// A panel whose first read returns `state`, so a layout test can render
     /// the real rows without a camera attached.
     #[cfg(test)]
-    pub(crate) fn reporting(state: openlogi_camera::CameraState, cx: &mut Context<Self>) -> Self {
+    pub(crate) fn reporting(state: gearport_camera::CameraState, cx: &mut Context<Self>) -> Self {
         Self::with_uvc(
             Arc::new(ScriptedRead(std::sync::Mutex::new(Some(state)))),
             cx,
@@ -212,7 +212,7 @@ impl CameraControlsPanel {
     /// The active camera's `(config_key, capture_id)`, if a webcam is selected.
     fn active_camera(cx: &Context<Self>) -> Option<(String, String)> {
         let record = AppState::try_read(cx)?.current_record()?;
-        if !matches!(record.kind, openlogi_core::device::DeviceKind::Camera) {
+        if !matches!(record.kind, gearport_core::device::DeviceKind::Camera) {
             return None;
         }
         Some((record.config_key.clone(), record.capture_id.clone()?))
@@ -800,19 +800,19 @@ impl CameraControlsPanel {
 
 /// One scripted camera read for [`CameraControlsPanel::reporting`].
 #[cfg(test)]
-struct ScriptedRead(std::sync::Mutex<Option<openlogi_camera::CameraState>>);
+struct ScriptedRead(std::sync::Mutex<Option<gearport_camera::CameraState>>);
 
 #[cfg(test)]
 impl hardware::Uvc for ScriptedRead {
     fn read_camera_state(
         &self,
         _uid: &str,
-    ) -> Result<openlogi_camera::CameraState, openlogi_camera::ControlError> {
+    ) -> Result<gearport_camera::CameraState, gearport_camera::ControlError> {
         self.0
             .lock()
             .unwrap()
             .take()
-            .ok_or(openlogi_camera::ControlError::NotFound)
+            .ok_or(gearport_camera::ControlError::NotFound)
     }
 
     fn apply_settings(
@@ -820,7 +820,7 @@ impl hardware::Uvc for ScriptedRead {
         _uid: &str,
         _autos: &[(AutoToggle, bool)],
         _values: &[(CameraControl, i32)],
-    ) -> Result<(), openlogi_camera::ControlError> {
+    ) -> Result<(), gearport_camera::ControlError> {
         Ok(())
     }
 
@@ -829,7 +829,7 @@ impl hardware::Uvc for ScriptedRead {
         _uid: &str,
         _control: CameraControl,
         _value: i32,
-    ) -> Result<(), openlogi_camera::ControlError> {
+    ) -> Result<(), gearport_camera::ControlError> {
         Ok(())
     }
 }

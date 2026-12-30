@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Smoke-test that openlogi-desktop.exe starts up without crashing.
+"""Smoke-test that gearport-desktop.exe starts up without crashing.
 
 Regression guard for the startup stack overflow (0xC00000FD) caused by the
 embedded i18n catalog initializer exceeding Windows' 1 MiB main-thread stack.
 
 Usage:
-    python crates/openlogi-desktop/scripts/smoke-launch.py [path-to-exe] [alive-seconds]
+    python crates/gearport-desktop/scripts/smoke-launch.py [path-to-exe] [alive-seconds]
 
 Exit codes:
     0  process stayed alive for the window (GUI running) or exited cleanly
@@ -17,7 +17,7 @@ import subprocess
 import sys
 import time
 
-DEFAULT_EXE = r"target\debug\openlogi-desktop.exe"
+DEFAULT_EXE = r"target\debug\gearport-desktop.exe"
 STACK_OVERFLOW = 0xC00000FD
 
 

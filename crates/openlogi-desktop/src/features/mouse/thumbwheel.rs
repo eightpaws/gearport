@@ -4,7 +4,7 @@
 //! `ThumbwheelScrollDown` and `ThumbwheelScrollUp` entries. This module only
 //! groups exact pairs into the presets displayed by the mouse diagram.
 
-use openlogi_core::binding::{Action, ButtonId};
+use gearport_core::binding::{Action, ButtonId};
 
 /// What a pair no preset matches shows: each direction's own action, up
 /// first, so a custom pair reads as what it does instead of a bare "Custom".
@@ -165,7 +165,7 @@ impl ThumbwheelPreset {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::binding::{ButtonId, default_binding};
+    use gearport_core::binding::{ButtonId, default_binding};
 
     use super::*;
 

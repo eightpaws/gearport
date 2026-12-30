@@ -14,30 +14,30 @@ use gpui::{
 };
 use gpui_kit::base::{Root, RootPlugin};
 use gpui_kit::component::input;
-use openlogi_core::brand::{APP_NAME, HELP_URL, RELEASES_URL, REPO_URL};
+use gearport_core::brand::{APP_NAME, HELP_URL, RELEASES_URL, REPO_URL};
 use url::Url;
 
 use crate::state::AppState;
 use crate::ui::battery::value_label;
 
 /// Keymap context installed on the main application surface.
-pub(crate) const APP_KEY_CONTEXT: &str = "OpenLogi";
+pub(crate) const APP_KEY_CONTEXT: &str = "Gearport";
 /// Key context of the small task windows (Add Device, update consent), where
 /// Escape answers the way their Cancel / Not now button does.
-pub(crate) const DIALOG_KEY_CONTEXT: &str = "OpenLogiDialog";
+pub(crate) const DIALOG_KEY_CONTEXT: &str = "GearportDialog";
 
 actions!(
-    openlogi,
+    gearport,
     [
         /// Close the focused window.
         CloseWindow,
-        /// Bring all OpenLogi windows to the front.
+        /// Bring all Gearport windows to the front.
         BringAllToFront,
         /// Check for an application update.
         CheckForUpdates,
         /// Dismiss a task window the way its Cancel / Not now button does.
         Dismiss,
-        /// Hide the OpenLogi window (macOS).
+        /// Hide the Gearport window (macOS).
         Hide,
         /// Hide every other application (macOS).
         HideOthers,
@@ -49,13 +49,13 @@ actions!(
         OpenAbout,
         /// Open the Add Device (pairing) window.
         OpenAddDevice,
-        /// Open the user's OpenLogi configuration folder.
+        /// Open the user's Gearport configuration folder.
         OpenConfigFolder,
-        /// Open the OpenLogi help page.
+        /// Open the Gearport help page.
         OpenHelp,
         /// Open the latest release page.
         OpenLatestRelease,
-        /// Open the OpenLogi GitHub repository.
+        /// Open the Gearport GitHub repository.
         OpenRepository,
         /// Open the Settings window.
         OpenSettings,
@@ -181,7 +181,7 @@ fn menus(cx: &App) -> Vec<Menu> {
             name: APP_NAME.into(),
             disabled: false,
             items: vec![
-                MenuItem::action(tr!("about.about_openlogi"), OpenAbout),
+                MenuItem::action(tr!("about.about_gearport"), OpenAbout),
                 MenuItem::action(tr!("updates.check_for_updates_dialog"), CheckForUpdates),
                 MenuItem::separator(),
                 MenuItem::action(tr!("app.settings_dialog"), OpenSettings),
@@ -192,14 +192,14 @@ fn menus(cx: &App) -> Vec<Menu> {
                 #[cfg(target_os = "macos")]
                 MenuItem::separator(),
                 #[cfg(target_os = "macos")]
-                MenuItem::action(tr!("app.hide_openlogi"), Hide),
+                MenuItem::action(tr!("app.hide_gearport"), Hide),
                 #[cfg(target_os = "macos")]
                 MenuItem::action(tr!("app.hide_others"), HideOthers),
                 #[cfg(target_os = "macos")]
                 MenuItem::action(tr!("common.show_all"), ShowAll),
                 #[cfg(target_os = "macos")]
                 MenuItem::separator(),
-                MenuItem::action(tr!("app.quit_openlogi"), Quit),
+                MenuItem::action(tr!("app.quit_gearport"), Quit),
             ],
         },
         Menu {
@@ -225,7 +225,7 @@ fn menus(cx: &App) -> Vec<Menu> {
             disabled: false,
             items: vec![
                 MenuItem::action(tr!("app.settings_dialog"), OpenSettings),
-                MenuItem::action(tr!("about.about_openlogi"), OpenAbout),
+                MenuItem::action(tr!("about.about_gearport"), OpenAbout),
                 MenuItem::separator(),
                 MenuItem::action(tr!("app.open_configuration_folder"), OpenConfigFolder),
             ],
@@ -251,7 +251,7 @@ fn menus(cx: &App) -> Vec<Menu> {
             name: tr!("common.help"),
             disabled: false,
             items: vec![
-                MenuItem::action(tr!("about.openlogi_help"), OpenHelp),
+                MenuItem::action(tr!("about.gearport_help"), OpenHelp),
                 MenuItem::separator(),
                 MenuItem::action(tr!("about.open_github_repository"), OpenRepository),
                 MenuItem::action(tr!("about.latest_release"), OpenLatestRelease),
@@ -305,7 +305,7 @@ pub(crate) fn file_url(path: &std::path::Path) -> Option<String> {
 /// all. Only the menu bar, which has no view to call from, goes through the
 /// action.
 pub(crate) fn open_config_folder(cx: &mut App) {
-    if let Ok(path) = openlogi_core::paths::config_dir()
+    if let Ok(path) = gearport_core::paths::config_dir()
         && let Some(url) = file_url(&path)
     {
         cx.open_url(&url);

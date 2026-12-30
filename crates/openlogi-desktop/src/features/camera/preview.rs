@@ -22,11 +22,11 @@
 //! The choice is saved per camera ([`AppState::commit_camera_stream_mode`]) and
 //! shapes this preview only: other applications choose their own, as the note
 //! under the dropdowns says. A camera on a slow USB link lists fewer modes than
-//! it can deliver, so when [`openlogi_camera::usb_link()`] shows it could run
+//! it can deliver, so when [`gearport_camera::usb_link()`] shows it could run
 //! faster, a notice under the preview says so and what to try. A changed
 //! choice reopens the stream: the old one is dropped, the last frame stays on
 //! screen, and the new one opens after the camera has had
-//! [`openlogi_camera::RELEASE_DELAY`] to let go, on a timer so the UI thread
+//! [`gearport_camera::RELEASE_DELAY`] to let go, on a timer so the UI thread
 //! never waits on the driver.
 //!
 //! When the camera cannot be opened at all the placeholder says why rather than
@@ -45,7 +45,7 @@ use gpui::{
 use gpui_kit::base::Button as BaseButton;
 use gpui_kit::component::v_flex;
 use image::{Frame as ImageFrame, RgbaImage};
-use openlogi_camera::{CameraAuthorization, CaptureError, Frame, StreamMode, StreamModes, UsbLink};
+use gearport_camera::{CameraAuthorization, CaptureError, Frame, StreamMode, StreamModes, UsbLink};
 
 use crate::state::{AppState, StateEvent};
 use crate::ui::theme::{self, Palette, Typography as _};
@@ -113,7 +113,7 @@ enum PreviewLifecycle {
         _repaint_task: Task<()>,
     },
     /// The stream was dropped to change mode and the camera is being given
-    /// [`openlogi_camera::RELEASE_DELAY`] to let go before it reopens. The last
+    /// [`gearport_camera::RELEASE_DELAY`] to let go before it reopens. The last
     /// frame stays on screen meanwhile. Leaving this state cancels the reopen.
     Restarting {
         target: String,
@@ -265,7 +265,7 @@ impl CameraPreview {
     ///
     /// The wait is a timer, not a blocking retry: reopening at once would make
     /// `start_stream` stall the UI thread on the driver's teardown
-    /// ([`openlogi_camera::RELEASE_DELAY`]). The saved mode is read when the
+    /// ([`gearport_camera::RELEASE_DELAY`]). The saved mode is read when the
     /// timer fires, so a second pick during the wait lands too.
     fn restart(&mut self, target: String, cx: &mut Context<Self>) {
         let reopen_target = target.clone();
@@ -421,12 +421,12 @@ impl Render for CameraPreview {
 
         let image = self.current_image.clone();
         let show_placeholder = image.is_none();
-        let capture_supported = !show_placeholder || openlogi_camera::capture_supported();
+        let capture_supported = !show_placeholder || gearport_camera::capture_supported();
         let authorization_undetermined = show_placeholder
             && capture_supported
             && !granted
             && matches!(
-                openlogi_camera::camera_authorization(),
+                gearport_camera::camera_authorization(),
                 CameraAuthorization::Undetermined
             );
         let mode_picker = self.show_modes(window, cx);

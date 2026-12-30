@@ -1,4 +1,4 @@
-# Owner: openlogi-desktop's ui::theme::Palette::text_danger — the theme's
+# Owner: gearport-desktop's ui::theme::Palette::text_danger — the theme's
 # danger hue adjusted to read as text on both the page and a card.
 id: gui-danger-text-owner
 language: rust
@@ -9,7 +9,7 @@ note: |
   theme's danger token. All read below 4.5:1 on the light page, and the token
   also below it on a dark card. See "Single source of truth" in AGENTS.md.
 files:
-  - crates/openlogi-desktop/src/**/*.rs
+  - crates/gearport-desktop/src/**/*.rs
 ignores:
   - "**/tests.rs"
   - "**/tests/**"

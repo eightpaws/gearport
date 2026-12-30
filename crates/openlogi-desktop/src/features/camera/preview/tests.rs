@@ -3,8 +3,8 @@ use std::rc::Rc;
 
 use gpui::{Entity, TestAppContext, VisualTestContext, point, px, size};
 use gpui_kit::component::select::SelectEvent;
-use openlogi_camera::{Camera, CaptureError, UsbSpeed};
-use openlogi_core::config::Config;
+use gearport_camera::{Camera, CaptureError, UsbSpeed};
+use gearport_core::config::Config;
 
 use super::*;
 use crate::services::assets::AssetResolver;
@@ -818,7 +818,7 @@ fn an_unrelated_camera_change_does_not_reopen(cx: &mut TestAppContext) {
 
     cx.update(|cx| {
         AppState::apply(cx, |state| {
-            state.commit_camera_control(&key, openlogi_camera::CameraControl::Brightness, 10)
+            state.commit_camera_control(&key, gearport_camera::CameraControl::Brightness, 10)
         });
     });
     advance(cx, RELEASE_DELAY * 2);

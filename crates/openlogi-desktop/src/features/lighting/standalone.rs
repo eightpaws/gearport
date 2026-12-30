@@ -12,7 +12,7 @@ use gpui::{
     div, hsla, point, prelude::FluentBuilder as _, px, rgb,
 };
 use gpui_kit::component::{Icon, IconName, Selectable as _, h_flex, slider::Slider, v_flex};
-use openlogi_core::{
+use gearport_core::{
     config::LightSettings,
     device::{LightCapabilities, LightValueRange, LightValueUnit},
 };
@@ -423,7 +423,7 @@ fn light_command_status(status: LightCommandStatus, pal: Palette) -> impl IntoEl
 #[cfg(test)]
 mod tests {
     use super::{format_light_value, midpoint};
-    use openlogi_core::device::{LightValueRange, LightValueUnit};
+    use gearport_core::device::{LightValueRange, LightValueUnit};
 
     #[test]
     fn sliders_use_the_advertised_range_and_grid() {

@@ -5,7 +5,7 @@ severity: error
 message: Use ui::status::status_line or retry_line for Disable Keys feedback.
 note: Keep typography and retry interaction consistent with other device panels.
 files:
-  - crates/openlogi-desktop/src/features/keyboard/disable_keys.rs
+  - crates/gearport-desktop/src/features/keyboard/disable_keys.rs
 rule:
   any:
     - pattern: $NODE.text_color($PAL.text_muted)

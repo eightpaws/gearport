@@ -9,7 +9,7 @@
 
 use gpui::{AnyElement, App, IntoElement, ParentElement, Styled, div};
 use gpui_kit::component::{Disableable as _, Selectable as _, h_flex, v_flex};
-use openlogi_core::hid::ReportRate;
+use gearport_core::hid::ReportRate;
 
 use crate::state::{AppState, DeviceKey, ReportRateLoad};
 use crate::ui::components::Pill;

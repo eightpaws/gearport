@@ -1,4 +1,4 @@
-# Owner: openlogi-desktop's ui::theme::PressableStyle::pressable_fill — the one
+# Owner: gearport-desktop's ui::theme::PressableStyle::pressable_fill — the one
 # hover-and-pressed fill pair for bespoke controls, so a press shows before it
 # is released.
 id: gui-press-feedback-owner
@@ -11,9 +11,9 @@ note: |
   press gave no feedback until release while gpui-component's own buttons
   deepened on press. See "Single source of truth" in AGENTS.md.
 files:
-  - crates/openlogi-desktop/src/**/*.rs
+  - crates/gearport-desktop/src/**/*.rs
 ignores:
-  - crates/openlogi-desktop/src/ui/theme.rs
+  - crates/gearport-desktop/src/ui/theme.rs
   - "**/tests.rs"
   - "**/tests/**"
 rule:

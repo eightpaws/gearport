@@ -20,7 +20,7 @@ use gpui_kit::component::{
     h_flex,
     slider::Slider,
 };
-use openlogi_core::hid::ForceSensingInfo;
+use gearport_core::hid::ForceSensingInfo;
 
 use crate::state::{AppState, DeviceKey, ForceSensingLoad};
 use crate::ui::commit_slider::{CommitSlider, SliderRange};
@@ -240,9 +240,9 @@ pub(super) fn force_sensing_row(press_force: PressForce<'_>, pal: Palette) -> An
 mod tests {
     use gpui::{Entity, Modifiers, TestAppContext, VisualTestContext, px, size};
     use gpui_kit::component::slider::{SliderEvent, SliderState};
-    use openlogi_core::binding::ButtonId;
-    use openlogi_core::config::Config;
-    use openlogi_core::hid::ForceSensingInfo;
+    use gearport_core::binding::ButtonId;
+    use gearport_core::config::Config;
+    use gearport_core::hid::ForceSensingInfo;
     use tokio::sync::mpsc::UnboundedReceiver;
 
     use super::super::hotspots::MouseControlId;

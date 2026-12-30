@@ -15,7 +15,7 @@ async fn scripted(executable: &Path, steps: &[(&str, Option<&str>)]) -> Installa
                     "--show",
                     "--showformat=${db:Status-Status}",
                     "--",
-                    "openlogi:amd64"
+                    "gearport:amd64"
                 ]
             );
         } else {
@@ -39,7 +39,7 @@ async fn scripted(executable: &Path, steps: &[(&str, Option<&str>)]) -> Installa
 async fn nix_uses_resolved_store_boundary_and_skips_package_commands() {
     assert_eq!(
         scripted(
-            Path::new("/nix/store/abc-openlogi/bin/openlogi-desktop"),
+            Path::new("/nix/store/abc-gearport/bin/gearport-desktop"),
             &[]
         )
         .await,
@@ -47,7 +47,7 @@ async fn nix_uses_resolved_store_boundary_and_skips_package_commands() {
     );
     assert_eq!(
         scripted(
-            Path::new("/nix/store-backup/openlogi-desktop"),
+            Path::new("/nix/store-backup/gearport-desktop"),
             &[("dpkg-query", None), ("rpm", None), ("pacman", None)]
         )
         .await,
@@ -57,8 +57,8 @@ async fn nix_uses_resolved_store_boundary_and_skips_package_commands() {
 
 #[tokio::test]
 async fn deb_requires_exact_file_ownership_and_installed_status() {
-    let executable = Path::new("/usr/bin/openlogi-desktop");
-    let owned = "openlogi:amd64: /usr/bin/openlogi-desktop";
+    let executable = Path::new("/usr/bin/gearport-desktop");
+    let owned = "gearport:amd64: /usr/bin/gearport-desktop";
     assert_eq!(
         scripted(
             executable,
@@ -86,10 +86,10 @@ async fn deb_requires_exact_file_ownership_and_installed_status() {
         );
     }
     for output in [
-        "openlogi-extra: /usr/bin/openlogi-desktop",
-        "openlogi: /usr/bin/openlogi-desktop-old",
-        "openlogi:amd64, another: /usr/bin/openlogi-desktop",
-        "diversion by openlogi from: /usr/bin/openlogi-desktop",
+        "gearport-extra: /usr/bin/gearport-desktop",
+        "gearport: /usr/bin/gearport-desktop-old",
+        "gearport:amd64, another: /usr/bin/gearport-desktop",
+        "diversion by gearport from: /usr/bin/gearport-desktop",
     ] {
         assert_eq!(
             scripted(
@@ -107,12 +107,12 @@ async fn deb_requires_exact_file_ownership_and_installed_status() {
 }
 
 #[tokio::test]
-async fn rpm_and_arch_require_the_openlogi_package_not_a_similar_name() {
-    let executable = Path::new("/opt/custom path/openlogi-desktop");
+async fn rpm_and_arch_require_the_gearport_package_not_a_similar_name() {
+    let executable = Path::new("/opt/custom path/gearport-desktop");
     assert_eq!(
         scripted(
             executable,
-            &[("dpkg-query", None), ("rpm", Some("openlogi"))]
+            &[("dpkg-query", None), ("rpm", Some("gearport"))]
         )
         .await,
         InstallationSource::LinuxPackage(LinuxPackage::Rpm)
@@ -123,7 +123,7 @@ async fn rpm_and_arch_require_the_openlogi_package_not_a_similar_name() {
             &[
                 ("dpkg-query", None),
                 ("rpm", Some("other")),
-                ("pacman", Some("openlogi"))
+                ("pacman", Some("gearport"))
             ]
         )
         .await,
@@ -134,8 +134,8 @@ async fn rpm_and_arch_require_the_openlogi_package_not_a_similar_name() {
             executable,
             &[
                 ("dpkg-query", None),
-                ("rpm", Some("openlogi-extra")),
-                ("pacman", Some("other\nopenlogi"))
+                ("rpm", Some("gearport-extra")),
+                ("pacman", Some("other\ngearport"))
             ]
         )
         .await,
@@ -153,10 +153,10 @@ async fn missing_query_tool_is_inconclusive() {
 #[tokio::test]
 async fn query_rejects_failure_and_times_out_instead_of_trusting_stdout() {
     let mut success = Command::new("/bin/sh");
-    success.args(["-c", "printf 'openlogi\\n'"]);
-    assert_eq!(query(success).await.as_deref(), Some("openlogi"));
+    success.args(["-c", "printf 'gearport\\n'"]);
+    assert_eq!(query(success).await.as_deref(), Some("gearport"));
     let mut failure = Command::new("/bin/sh");
-    failure.args(["-c", "printf openlogi; exit 1"]);
+    failure.args(["-c", "printf gearport; exit 1"]);
     assert_eq!(query(failure).await, None);
     let temp = tempfile::tempdir().unwrap();
     let pidfile = temp.path().join("pid");

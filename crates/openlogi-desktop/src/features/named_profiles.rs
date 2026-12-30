@@ -1,7 +1,7 @@
 //! Named device profiles on the Device tab: the active device's profile list,
 //! with create, rename, delete, and application assignment.
 //!
-//! The card reads [`openlogi_core::config::NamedProfile`] through
+//! The card reads [`gearport_core::config::NamedProfile`] through
 //! [`AppState`] and routes every edit through the state commit boundary, so
 //! validation, persistence, and the agent reload stay in one place. The
 //! presentation model ([`NamedProfilesModel`]) is plain data so its ordering
@@ -24,8 +24,8 @@ use gpui_kit::component::{
     menu::{DropdownMenu as _, PopupMenu, PopupMenuItem},
     v_flex,
 };
-use openlogi_core::config::{NamedProfile, ProfileError};
-use openlogi_core::hid::Dpi;
+use gearport_core::config::{NamedProfile, ProfileError};
+use gearport_core::hid::Dpi;
 
 use crate::features::profiles::profile_name;
 use crate::state::{AppState, NamedProfileEditError, StateEvents};
@@ -524,11 +524,11 @@ mod tests {
         AppContext as _, Context, IntoElement, ParentElement as _, Render, Styled as _,
         TestAppContext, Window,
     };
-    use openlogi_core::app::ForegroundApp;
-    use openlogi_core::binding::{Action, ButtonId};
-    use openlogi_core::config::{Config, NamedProfile, ProfileError};
-    use openlogi_core::hid::Dpi;
-    use openlogi_ipc::ForegroundApps;
+    use gearport_core::app::ForegroundApp;
+    use gearport_core::binding::{Action, ButtonId};
+    use gearport_core::config::{Config, NamedProfile, ProfileError};
+    use gearport_core::hid::Dpi;
+    use gearport_ipc::ForegroundApps;
 
     use super::{
         NamedProfileEditError, edit_error_text, named_profiles_card, named_profiles_model,

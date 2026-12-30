@@ -12,7 +12,7 @@
 //! depot with control markers shows the keyboard's own HID++ controls on the
 //! photo, each bound per device through [`AppState::commit_binding`] and
 //! diverted by the agent while bound; a keypad whose depot marks its keys,
-//! or whose render is the stock one OpenLogi measured, has its keys drawn on
+//! or whose render is the stock one Gearport measured, has its keys drawn on
 //! the device render itself, the way Options+ shows it; any other keypad
 //! shows its own keycaps drawn from the device model beside the render, bound
 //! the same per-device way; any other markerless device shows the OS-hook F-row,
@@ -40,10 +40,10 @@ use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{
     Selectable as _, h_flex, input::InputState, scroll::ScrollableElement as _, v_flex,
 };
-use openlogi_core::binding::{
+use gearport_core::binding::{
     Action, ActionRingIcon, ButtonId, GKeyProfile, KeypadPage, WorkflowStep,
 };
-use openlogi_core::config::GamingKeyMode;
+use gearport_core::config::GamingKeyMode;
 
 use super::editors::{
     PowerUserKind, text_editor_placeholder, text_editor_seed, workflow_editor_seed,
@@ -63,7 +63,7 @@ use crate::ui::theme::{
     self, ACCENT_BLUE, Palette, PressableStyle as _, SCREEN_PAD, Typography as _,
 };
 use gpui::{Animation, AnimationExt, ease_out_quint};
-use openlogi_core::hid::KeypadDescriptor;
+use gearport_core::hid::KeypadDescriptor;
 
 mod callout_layout;
 mod gaming;
@@ -699,7 +699,7 @@ impl FunctionRowView {
                     self.editor = EditorState::Closed;
                     return EditorOutcome::Refused;
                 }
-                if let Ok(combo) = raw_text.parse::<openlogi_core::binding::KeyCombo>() {
+                if let Ok(combo) = raw_text.parse::<gearport_core::binding::KeyCombo>() {
                     self.editor = EditorState::Closed;
                     EditorOutcome::Commit {
                         target: expected_target.clone(),
@@ -1781,7 +1781,7 @@ fn key_click_target(
 /// has no function of its own and does nothing until something is bound.
 fn unbound_binding(target: &KeyTarget) -> (SharedString, &'static str) {
     match target {
-        // A G-key or M key OpenLogi runs has no onboard action left.
+        // A G-key or M key Gearport runs has no onboard action left.
         KeyTarget::Grid(_) | KeyTarget::GKey(_) | KeyTarget::ModeKey(_) => {
             (tr!("common.off"), action_icon_path(&Action::None))
         }
@@ -1792,7 +1792,7 @@ fn unbound_binding(target: &KeyTarget) -> (SharedString, &'static str) {
 }
 
 /// The panel row that removes a key's assignment: back to its native
-/// function, or — for a G-key or M key OpenLogi runs, which has none left —
+/// function, or — for a G-key or M key Gearport runs, which has none left —
 /// off.
 fn resting_row(target: &KeyTarget) -> (SharedString, &'static str) {
     match target {

@@ -15,7 +15,7 @@ use gpui_kit::component::{
     IconName, Selectable as _, Sizable as _, h_flex, scroll::ScrollableElement as _,
     slider::Slider, switch::Switch, v_flex,
 };
-use openlogi_camera::CameraControl;
+use gearport_camera::CameraControl;
 
 use super::{BUILTIN_PROFILES, CameraControlsPanel, ControlSlider};
 

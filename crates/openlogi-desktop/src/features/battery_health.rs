@@ -1,5 +1,5 @@
 //! The inspector's battery-health block, over
-//! [`openlogi_core::battery_health`].
+//! [`gearport_core::battery_health`].
 //!
 //! The verdict is the core module's: the inspector only presents it. The
 //! inventory carries no terminal voltage or discharge history yet, so a live
@@ -11,8 +11,8 @@ use gpui::{
     prelude::FluentBuilder as _, rgb,
 };
 use gpui_kit::component::v_flex;
-use openlogi_core::battery_health::{BatteryHealth, BatteryHealthVerdict, from_reading};
-use openlogi_core::device::BatteryInfo;
+use gearport_core::battery_health::{BatteryHealth, BatteryHealthVerdict, from_reading};
+use gearport_core::device::BatteryInfo;
 
 use crate::ui::theme::{self, Palette, Typography as _};
 
@@ -117,10 +117,10 @@ pub(crate) fn battery_health_section(health: &BatteryHealth, pal: Palette) -> im
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::battery_health::{
+    use gearport_core::battery_health::{
         BatteryHealthVerdict, CellBand, DischargeSample, HealthSource, evaluate,
     };
-    use openlogi_core::device::{BatteryInfo, BatteryLevel, BatteryStatus};
+    use gearport_core::device::{BatteryInfo, BatteryLevel, BatteryStatus};
 
     use super::{health_of, present};
 

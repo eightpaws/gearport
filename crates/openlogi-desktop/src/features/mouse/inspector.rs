@@ -14,7 +14,7 @@ use gpui_kit::component::{
     Disableable as _, Icon, IconName, Selectable as _, Sizable as _, button::Button, h_flex,
     input::InputState, scroll::ScrollableElement as _, v_flex,
 };
-use openlogi_core::binding::{
+use gearport_core::binding::{
     Action, ButtonId, GamingLayout, GestureDirection, default_binding, default_binding_on,
 };
 
@@ -116,7 +116,7 @@ pub(super) enum ShortcutMode {
 }
 
 impl ShortcutMode {
-    fn action(self, combo: openlogi_core::binding::KeyCombo) -> Action {
+    fn action(self, combo: gearport_core::binding::KeyCombo) -> Action {
         match self {
             Self::Tap => Action::CustomShortcut(combo),
             Self::Hold => Action::HoldShortcut(combo),
@@ -1242,7 +1242,7 @@ fn custom_shortcut_editor(
                         .label(tr!("common.add"))
                         .on_click(move |_, window, cx| {
                             let shortcut = submit_input.read(cx).value().to_string();
-                            match shortcut.parse::<openlogi_core::binding::KeyCombo>() {
+                            match shortcut.parse::<gearport_core::binding::KeyCombo>() {
                                 Ok(combo) => (on_pick)(mode.action(combo), window, cx),
                                 Err(_) => view.update(cx, |view, cx| {
                                     view.edit_picker_drafts(|drafts| {
@@ -1380,7 +1380,7 @@ mod tests {
         let _locale = crate::services::i18n::LOCALE_LOCK.lock().unwrap();
         let (bindings, gesture_maps, held) = (BTreeMap::new(), BTreeMap::new(), BTreeSet::new());
         let mut data = global_profile(&bindings, &gesture_maps, &held);
-        data.layout = Some(&openlogi_core::binding::G502_LIGHTSPEED);
+        data.layout = Some(&gearport_core::binding::G502_LIGHTSPEED);
         assert_eq!(
             button_status(ButtonId::G6, &Action::DpiShift, &data, false),
             tr!("pointer.device_default")

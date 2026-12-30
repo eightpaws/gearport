@@ -1,7 +1,7 @@
 //! Read-only installation ownership of the running GUI, not its download history.
 //!
 //! Detection runs once off the UI thread. A package receipt must identify this
-//! executable (or its enclosing app), not merely another installed OpenLogi.
+//! executable (or its enclosing app), not merely another installed Gearport.
 //! Unmarked copies stay unknown; an app bundle is not proof of a DMG download.
 
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
@@ -28,7 +28,7 @@ mod windows;
 pub enum InstallationSource {
     /// A Homebrew receipt and Caskroom back-link identify this app bundle.
     Homebrew(HomebrewCask),
-    /// The package database owns this executable as part of `openlogi`.
+    /// The package database owns this executable as part of `gearport`.
     LinuxPackage(LinuxPackage),
     /// The resolved executable lives in the Nix store.
     Nix,
@@ -52,9 +52,9 @@ pub enum InstallationSource {
 )]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HomebrewCask {
-    /// `openlogi`, distributed by the official Homebrew cask repository.
+    /// `gearport`, distributed by the official Homebrew cask repository.
     Official,
-    /// `openlogi@latest`, distributed by `aprilnea/tap`.
+    /// `gearport@latest`, distributed by `aprilnea/tap`.
     Latest,
 }
 

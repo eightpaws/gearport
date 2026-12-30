@@ -1,4 +1,4 @@
-# Owner: openlogi-desktop's ui::commit_slider — how a settings slider is built
+# Owner: gearport-desktop's ui::commit_slider — how a settings slider is built
 # and wired: bounds set in the order SliderState tolerates (it panics when
 # min > max, even between two builder calls), one write on release, and the
 # thumb following the committed value but never mid-drag.
@@ -13,9 +13,9 @@ note: |
   failed save while its sibling was not. See "Single source of truth" in
   AGENTS.md.
 files:
-  - crates/openlogi-desktop/src/**/*.rs
+  - crates/gearport-desktop/src/**/*.rs
 ignores:
-  - crates/openlogi-desktop/src/ui/commit_slider.rs
+  - crates/gearport-desktop/src/ui/commit_slider.rs
   - "**/tests.rs"
   - "**/tests/**"
 rule:

@@ -2,11 +2,11 @@ use super::callout_layout::{CalloutLayout, CardRect, callout_layout};
 use super::key_points::{KeyPoint, key_slots, photo_key_shape};
 use super::*;
 use crate::ui::callouts::routes_cross;
-use openlogi_assets::{Assignment, ImageEntry, Metadata, Origin, Point};
-use openlogi_core::binding::{ButtonId, Cid, GridKey};
-use openlogi_core::config::FunctionKey;
-use openlogi_core::device::DeviceKind;
-use openlogi_core::hid::{DeviceRoute, KeypadDescriptor};
+use gearport_assets::{Assignment, ImageEntry, Metadata, Origin, Point};
+use gearport_core::binding::{ButtonId, Cid, GridKey};
+use gearport_core::config::FunctionKey;
+use gearport_core::device::DeviceKind;
+use gearport_core::hid::{DeviceRoute, KeypadDescriptor};
 use std::path::PathBuf;
 
 mod gaming;
@@ -86,7 +86,7 @@ fn fallback_key_positions_cover_the_full_top_row() {
 /// A keypad has no F-row to bind — that row belongs to keyboards, and a
 /// chip of it would write a global binding for a key that exists on neither
 /// the device nor the plane. What a markerless keypad shows is what it has:
-/// its nine grid keys, then the paging controls OpenLogi catalogued.
+/// its nine grid keys, then the paging controls Gearport catalogued.
 #[test]
 fn a_keypad_without_markers_gets_keycaps_not_the_global_f_row() {
     let _locale = crate::services::i18n::LOCALE_LOCK.lock().unwrap();
@@ -159,9 +159,9 @@ fn paging_markers_alone_leave_the_keypad_on_the_keycap_map() {
 }
 
 /// Logi's own keypad depot marks no key, so the stock render carries the
-/// centres OpenLogi measured off it: every key the schematic shows, in the
+/// centres Gearport measured off it: every key the schematic shows, in the
 /// same order and binding the same targets, but on the photo — and on the
-/// keys the OpenLogi-authored markers name, two independent measurements of
+/// keys the Gearport-authored markers name, two independent measurements of
 /// one render.
 #[test]
 fn the_stock_keypad_render_puts_every_key_on_the_photo() {
@@ -207,7 +207,7 @@ fn a_restaged_keypad_render_falls_back_to_the_keycap_map() {
     assert!(matches!(surface, KeySurface::Keypad(_)));
 }
 
-/// The OpenLogi-authored c354 depot marks every key on the front render:
+/// The Gearport-authored c354 depot marks every key on the front render:
 /// the nine grid keys by `_g<index>` (wire order, row-major) and the two
 /// paging controls by their CIDs. Those caps go onto the render — positions
 /// as authored, since keypad markers need no Logitech canvas correction —
@@ -321,7 +321,7 @@ fn control_markers_become_control_slots_in_reading_order() {
 }
 
 /// Keys down the right edge (Home/End/PgUp/PgDn on an MX Mechanical Mini)
-/// follow the top row, and a control OpenLogi has no catalog row for is
+/// follow the top row, and a control Gearport has no catalog row for is
 /// still a key, named by its number.
 #[test]
 fn control_slots_read_row_by_row_and_name_unknown_controls_by_number() {
@@ -757,7 +757,7 @@ fn assert_approx_eq(actual: f32, expected: f32) {
 #[test]
 fn an_open_application_binding_selects_its_power_user_row() {
     let open = Action::OpenApplication(
-        openlogi_core::binding::ApplicationTarget::new("/Applications/Calculator.app", "")
+        gearport_core::binding::ApplicationTarget::new("/Applications/Calculator.app", "")
             .expect("non-empty path"),
     );
     assert!(power_user_selected(
@@ -810,7 +810,7 @@ fn install_state(cx: &mut gpui::TestAppContext) {
         let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
         let state = cx.new(|_| {
             AppState::new(crate::state::Sources::in_memory(
-                openlogi_core::config::Config::ephemeral(),
+                gearport_core::config::Config::ephemeral(),
                 &resolver,
                 commands,
             ))
@@ -1112,7 +1112,7 @@ fn an_unbound_key_reads_as_its_native_function() {
 fn open_application_editor_binds_the_selected_key(cx: &mut gpui::TestAppContext) {
     use crate::services::i18n::LOCALE_LOCK;
     use gpui::{Modifiers, VisualTestContext};
-    use openlogi_core::binding::ApplicationTarget;
+    use gearport_core::binding::ApplicationTarget;
 
     fn click(cx: &mut VisualTestContext, selector: &'static str) {
         let bounds = cx.debug_bounds(selector).expect(selector);
@@ -1389,7 +1389,7 @@ fn editor_refuses_saving_without_target_or_after_key_or_scope_changes(
 /// the paging buttons and F-row keys have no pages and stay as they are.
 #[test]
 fn only_grid_targets_move_to_the_edited_page() {
-    use openlogi_core::binding::{GridSlot, KeypadPage};
+    use gearport_core::binding::{GridSlot, KeypadPage};
     let second = KeypadPage::new(2).unwrap();
 
     assert_eq!(
@@ -1424,7 +1424,7 @@ fn view_with_a_draft_on_page_two(cx: &mut gpui::TestAppContext) -> Entity<Functi
         let resolver = AssetResolver::new();
         let state = cx.new(|_| {
             AppState::new(Sources::in_memory(
-                openlogi_core::config::Config::ephemeral(),
+                gearport_core::config::Config::ephemeral(),
                 &resolver,
                 commands,
             ))

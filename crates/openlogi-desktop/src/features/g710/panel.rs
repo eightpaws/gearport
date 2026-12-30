@@ -20,7 +20,7 @@ use gpui::{
     Context, IntoElement, ParentElement, Render, SharedString, Styled as _, Window, div,
 };
 use gpui_kit::component::{h_flex, slider::Slider, v_flex};
-use openlogi_ipc::{G710CommandError, G710Request, G710Response};
+use gearport_ipc::{G710CommandError, G710Request, G710Response};
 use tokio::sync::oneshot;
 
 use crate::services::ipc::RunG710;

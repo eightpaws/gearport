@@ -9,7 +9,7 @@ use gpui_kit::component::{
     Icon, IconName, Selectable as _, button::Button, h_flex, input::InputState,
     scroll::ScrollableElement as _, v_flex,
 };
-use openlogi_core::binding::{
+use gearport_core::binding::{
     Action, ActionRingEntry, ActionRingIcon, ActionRingSlot, ApplicationTarget, Category, KeyCombo,
     RingAction,
 };
@@ -106,7 +106,7 @@ pub(super) fn action_library(
                     pal,
                 ))
                 // RunAppleScript has no execution path outside macOS
-                // (`openlogi-inject`'s Linux/Windows backends only log a
+                // (`gearport-inject`'s Linux/Windows backends only log a
                 // warning and do nothing) — hide the editor there instead of
                 // letting a binding be saved that silently never fires.
                 .when(cfg!(target_os = "macos"), |library| {

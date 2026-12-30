@@ -15,7 +15,7 @@ use gpui::{
     canvas, img, point, px, size,
 };
 use image::imageops::FilterType;
-use openlogi_assets::DepotManifest;
+use gearport_assets::DepotManifest;
 use tracing::warn;
 
 mod height_device_image {
@@ -396,7 +396,7 @@ pub(super) fn variant_image_for(
 /// any stripped `_ext\d+` stem (e.g. for depots like `pro_keyboard_ext1`).
 pub(super) fn find_variant_in_manifest<'a, F>(
     manifest: &DepotManifest,
-    entry: &'a openlogi_assets::DeviceEntry,
+    entry: &'a gearport_assets::DeviceEntry,
     depot: &'a str,
     ext: u8,
     lookup: F,
@@ -416,7 +416,7 @@ where
 /// Enumerate candidate manifest bases: model IDs, the depot name, any stripped `_ext\d+` stem,
 /// and the bases of products the catalog files under the same depot (`DEPOT_SIBLINGS`).
 pub(super) fn candidate_manifest_bases(
-    entry: &openlogi_assets::DeviceEntry,
+    entry: &gearport_assets::DeviceEntry,
     depot: &str,
 ) -> Vec<String> {
     let mut candidates = Vec::new();

@@ -13,10 +13,10 @@ use gpui_kit::component::{
     scroll::ScrollableElement as _,
     v_flex,
 };
-use openlogi_core::binding::GamingButtons;
-use openlogi_core::brand::APP_NAME;
-use openlogi_core::device::DeviceKind;
-use openlogi_ipc::InventoryHealth;
+use gearport_core::binding::GamingButtons;
+use gearport_core::brand::APP_NAME;
+use gearport_core::device::DeviceKind;
+use gearport_ipc::InventoryHealth;
 use tracing::info;
 
 use self::menu::{APP_KEY_CONTEXT, NavigateBack};
@@ -147,7 +147,7 @@ impl DetailTab {
     /// only useful for pointer-type devices; keyboards get the Keys panel
     /// instead, even when they expose ReprogControls over HID++.
     ///
-    /// [`Capabilities`]: openlogi_core::device::Capabilities
+    /// [`Capabilities`]: gearport_core::device::Capabilities
     fn tabs_for(record: &DeviceRecord) -> Vec<Self> {
         let caps = record.capabilities_or_presumed();
         // Buttons panel is a mouse-model silhouette — only for pointer devices.
@@ -201,7 +201,7 @@ impl DetailTab {
         if caps.haptic_panel || (buttons && can_show_mouse_model && !gaming) || shows_keys_tab {
             tabs.push(Self::ActionsRing);
         }
-        let has_software_scroll = openlogi_hook::SOFTWARE_SCROLL_INVERSION
+        let has_software_scroll = gearport_hook::SOFTWARE_SCROLL_INVERSION
             && record.capabilities.is_some()
             && matches!(record.kind, DeviceKind::Mouse | DeviceKind::Trackball);
         if caps.pointer
@@ -650,7 +650,7 @@ impl AppView {
 
 fn request_accessibility(origin: &ClickEvent, window: &mut Window, cx: &mut App) {
     // Ask the *agent* to fire the prompt (it owns the hook, so the system dialog
-    // must name and authorize openlogi-agent — prompting in the GUI would grant
+    // must name and authorize gearport-agent — prompting in the GUI would grant
     // the wrong binary), then open the System Settings pane so the user can flip
     // the switch, or drag the agent in when its row is missing. Shared by the
     // gate button, the footer, and the Settings window.
@@ -659,7 +659,7 @@ fn request_accessibility(origin: &ClickEvent, window: &mut Window, cx: &mut App)
     }
     #[cfg(target_os = "macos")]
     crate::platform::permission_guide::open(
-        openlogi_permissions::Permission::Accessibility,
+        gearport_permissions::Permission::Accessibility,
         origin,
         window,
         cx,

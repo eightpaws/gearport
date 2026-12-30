@@ -4,8 +4,8 @@ use super::*;
 use crate::services::assets::AssetResolver;
 use crate::services::ipc::Command;
 use crate::state::{ConfigPersistence, DeviceKey, Sources, StateEvent};
-use openlogi_core::binding::{Binding, LongPressBinding};
-use openlogi_core::config::{Config, ConfigFile};
+use gearport_core::binding::{Binding, LongPressBinding};
+use gearport_core::config::{Config, ConfigFile};
 
 const KEY: &str = "unit:4f4c4402";
 const CALCULATOR: ButtonId = ButtonId::control(0x000a);
@@ -45,7 +45,7 @@ fn keyboard_native_row_click_removes_the_persisted_binding(cx: &mut gpui::TestAp
     let _locale = crate::services::i18n::LOCALE_LOCK.lock().unwrap();
     cx.update(gpui_kit::init);
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let (mut config, mut file) = ConfigFile::load_from_path(&path).unwrap();
     config.set_binding(KEY, CALCULATOR, Binding::Single(Action::Copy));
     file.save(&config).unwrap();
@@ -101,7 +101,7 @@ fn keyboard_state(
 #[test]
 fn keyboard_native_removes_the_saved_control_and_reloads_once() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let (config, file) = ConfigFile::load_from_path(&path).unwrap();
     let (mut state, mut receiver) = keyboard_state(config, ConfigPersistence::UserFile(file));
     let target = KeyTarget::Control(CALCULATOR);
@@ -136,7 +136,7 @@ fn keyboard_native_removes_the_saved_control_and_reloads_once() {
 #[test]
 fn keyboard_native_does_not_disguise_explicit_suppression() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let (config, file) = ConfigFile::load_from_path(&path).unwrap();
     let (mut state, _receiver) = keyboard_state(config, ConfigPersistence::UserFile(file));
     let target = KeyTarget::Control(CALCULATOR);
@@ -182,7 +182,7 @@ fn keyboard_native_reselecting_the_current_action_clears_it() {
 #[test]
 fn keyboard_native_removes_the_whole_compound_binding_but_not_other_settings() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let (mut config, mut file) = ConfigFile::load_from_path(&path).unwrap();
     config.set_binding(
         KEY,
@@ -220,7 +220,7 @@ fn keyboard_native_removes_the_whole_compound_binding_but_not_other_settings() {
 fn keyboard_native_in_app_scope_inherits_default_without_clearing_other_scopes() {
     for default in [Some(Action::Copy), Some(Action::None), None] {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+        let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
         let (mut config, mut file) = ConfigFile::load_from_path(&path).unwrap();
         if let Some(action) = &default {
             config.set_binding(KEY, CALCULATOR, Binding::Single(action.clone()));
@@ -303,7 +303,7 @@ fn keyboard_native_failed_save_keeps_assignment_and_does_not_reload() {
 #[test]
 fn keyboard_native_f_key_clear_stays_global_even_with_an_app_profile_open() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let (config, file) = ConfigFile::load_from_path(&path).unwrap();
     let (mut state, _receiver) = keyboard_state(config, ConfigPersistence::UserFile(file));
     let trigger = "f1".parse().unwrap();

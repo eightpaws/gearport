@@ -3,9 +3,9 @@
 //! At render time [`AssetResolver::resolve`] probes (in order):
 //!
 //! 1. The macOS app bundle's `Contents/Resources/assets/` — populated at
-//!    packaging time by `openlogi assets sync` and shipped with every
+//!    packaging time by `gearport assets sync` and shipped with every
 //!    release. Zero network at end-user runtime.
-//! 2. The per-user cache at `~/.local/share/openlogi/assets/` —
+//! 2. The per-user cache at `~/.local/share/gearport/assets/` —
 //!    populated by [`sync::load_registry`] and [`sync::sync_target`] when
 //!    they run (debug builds and the bundle-missing safety net).
 //!
@@ -32,12 +32,12 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use openlogi_assets::http::safe_component_path;
-use openlogi_assets::{
+use gearport_assets::http::safe_component_path;
+use gearport_assets::{
     BUTTONS_RENDER_FILES, DepotManifest, DeviceEntry, FRONT_RENDER_FILES, Index, METADATA_FILES,
     Metadata,
 };
-use openlogi_core::device::{DeviceKind, DeviceModelInfo};
+use gearport_core::device::{DeviceKind, DeviceModelInfo};
 use tracing::{debug, warn};
 use walkdir::WalkDir;
 
@@ -632,7 +632,7 @@ fn resolve_metadata(
 /// returning the depot name + entry without touching the filesystem.
 ///
 /// Match order:
-/// 1. `OPENLOGI_FORCE_DEPOT` env override (dev convenience).
+/// 1. `GEARPORT_FORCE_DEPOT` env override (dev convenience).
 /// 2. Strict `{ext:x}{bolt_pid:04x}` against registry `modelId`.
 /// 3. Suffix match on the bare bolt PID — covers devices like MX
 ///    Master 4 where Logi's registry prefix doesn't line up with HID++
@@ -650,14 +650,14 @@ pub(crate) fn resolve_in_index<'a>(
     model: &DeviceModelInfo,
     codename: Option<&str>,
 ) -> Option<(&'a str, &'a DeviceEntry)> {
-    if let Ok(forced) = std::env::var(openlogi_core::env::FORCE_DEPOT)
+    if let Ok(forced) = std::env::var(gearport_core::env::FORCE_DEPOT)
         && let Some((depot, entry)) = index
             .devices
             .iter()
             .find(|(d, _)| *d == &forced)
             .map(|(d, e)| (d.as_str(), e))
     {
-        debug!(depot, "OPENLOGI_FORCE_DEPOT override active");
+        debug!(depot, "GEARPORT_FORCE_DEPOT override active");
         return Some((depot, entry));
     }
     let strict = strict_candidates(model);

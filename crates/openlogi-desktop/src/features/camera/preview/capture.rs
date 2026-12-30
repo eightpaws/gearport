@@ -4,7 +4,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use openlogi_camera::{CameraStream, CaptureError, Frame, StreamMode, StreamModes, UsbLink};
+use gearport_camera::{CameraStream, CaptureError, Frame, StreamMode, StreamModes, UsbLink};
 
 pub(super) trait Capture {
     fn access_granted(&self) -> bool;
@@ -40,19 +40,19 @@ pub(super) struct SystemCapture;
 
 impl Capture for SystemCapture {
     fn access_granted(&self) -> bool {
-        openlogi_camera::camera_access_granted()
+        gearport_camera::camera_access_granted()
     }
 
     fn release_delay(&self) -> Duration {
-        openlogi_camera::RELEASE_DELAY
+        gearport_camera::RELEASE_DELAY
     }
 
     fn stream_modes(&self, target: &str) -> Result<StreamModes, CaptureError> {
-        openlogi_camera::stream_modes(target)
+        gearport_camera::stream_modes(target)
     }
 
     fn usb_link(&self, target: &str) -> Option<UsbLink> {
-        openlogi_camera::usb_link(target)
+        gearport_camera::usb_link(target)
     }
 
     fn start_stream(
@@ -60,7 +60,7 @@ impl Capture for SystemCapture {
         target: &str,
         mode: Option<StreamMode>,
     ) -> Result<Box<dyn PreviewStream>, CaptureError> {
-        openlogi_camera::start_stream(target, mode)
+        gearport_camera::start_stream(target, mode)
             .map(|stream| Box::new(stream) as Box<dyn PreviewStream>)
     }
 }

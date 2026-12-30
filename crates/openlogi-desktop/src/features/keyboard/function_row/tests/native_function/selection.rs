@@ -7,7 +7,7 @@ const APP: &str = "com.example.Editor";
 fn inspector(cx: &mut gpui::TestAppContext) -> (&mut gpui::VisualTestContext, tempfile::TempDir) {
     cx.update(gpui_kit::init);
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let (mut config, mut file) = ConfigFile::load_from_path(&path).unwrap();
     config.set_binding(KEY, CALCULATOR, Binding::Single(Action::Copy));
     file.save(&config).unwrap();
@@ -73,7 +73,7 @@ fn keyboard_native_inherited_copy_can_be_explicitly_selected_and_cleared(
     let (cx, dir) = inspector(cx);
     click(cx, "panel-action-Copy");
     assert_copy_selection(cx, false);
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     assert_eq!(
         Config::load_from_path(&path)
             .unwrap()

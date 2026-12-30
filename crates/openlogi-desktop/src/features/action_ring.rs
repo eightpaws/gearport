@@ -18,11 +18,11 @@ use gpui_kit::component::{
     tooltip::Tooltip,
     v_flex,
 };
-use openlogi_core::binding::{
+use gearport_core::binding::{
     ActionRingConfig, ActionRingEntry, ActionRingIcon, ActionRingLayout, ActionRingSize,
     ActionRingSlot,
 };
-use openlogi_ui::action_icons::RING_CANCEL_ICON;
+use gearport_ui::action_icons::RING_CANCEL_ICON;
 
 use self::action_icons::action_icon_path;
 use self::editor::{PowerUserInputs, action_library};

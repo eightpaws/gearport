@@ -4,9 +4,9 @@ use gpui::{
     AppContext as _, Entity, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, TestAppContext, point,
     px,
 };
-use openlogi_core::config::{Config, ConfigFile};
-use openlogi_core::device::{Capabilities, DeviceKind};
-use openlogi_core::hid::DisableKeysState;
+use gearport_core::config::{Config, ConfigFile};
+use gearport_core::device::{Capabilities, DeviceKind};
+use gearport_core::hid::DisableKeysState;
 
 use super::*;
 use crate::services::assets::AssetResolver;
@@ -123,7 +123,7 @@ fn general_external_reload_requires_latest_revision_receipt_then_fresh_read(
     cx: &mut TestAppContext,
 ) {
     let directory = tempfile::tempdir().unwrap();
-    let path = directory.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = directory.path().join(gearport_core::paths::CONFIG_FILE);
     let (config, file) = ConfigFile::load_from_path(&path).unwrap();
     let mut receiver = install_keyboard_with_config(cx, config, ConfigPersistence::UserFile(file));
     let _other_requests = answer_initial_read(&mut receiver, cx);
@@ -144,7 +144,7 @@ fn general_external_reload_requires_latest_revision_receipt_then_fresh_read(
     cx.update(|cx| {
         AppState::apply(cx, |state| {
             state.apply_saved_config_reload_result(Ok(
-                openlogi_ipc::SavedConfigVerdict::FileChangedAfterSave,
+                gearport_ipc::SavedConfigVerdict::FileChangedAfterSave,
             ))
         });
     });
@@ -169,7 +169,7 @@ fn general_external_reload_requires_latest_revision_receipt_then_fresh_read(
             Command::ReloadConfig(reload) => {
                 assert_eq!(
                     reload.revision,
-                    openlogi_core::config::ConfigRevision::of(&external_text)
+                    gearport_core::config::ConfigRevision::of(&external_text)
                 );
                 let ConfigReloadContext::Reconciled(id) = reload.contexts[0].context() else {
                     panic!("revision-specific reconciliation");
@@ -199,7 +199,7 @@ fn general_external_reload_requires_latest_revision_receipt_then_fresh_read(
         AppState::apply(cx, |state| {
             state.apply_reconciled_config_reload_result(
                 receipt.expect("reload for R3"),
-                Ok(openlogi_ipc::SavedConfigVerdict::Accepted),
+                Ok(gearport_ipc::SavedConfigVerdict::Accepted),
             )
         });
     });
@@ -246,7 +246,7 @@ fn general_refresh_failure_offers_a_working_reload_retry(cx: &mut TestAppContext
     cx.update(gpui_kit::init);
     cx.update(theme::register_builtin_themes);
     let directory = tempfile::tempdir().unwrap();
-    let path = directory.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = directory.path().join(gearport_core::paths::CONFIG_FILE);
     let (config, file) = ConfigFile::load_from_path(&path).unwrap();
     let mut receiver = install_keyboard_with_config(cx, config, ConfigPersistence::UserFile(file));
     let _other_requests = answer_initial_read(&mut receiver, cx);
@@ -255,7 +255,7 @@ fn general_refresh_failure_offers_a_working_reload_retry(cx: &mut TestAppContext
     cx.update(|cx| {
         AppState::apply(cx, |state| {
             state.apply_saved_config_reload_result(Ok(
-                openlogi_ipc::SavedConfigVerdict::FileChangedAfterSave,
+                gearport_ipc::SavedConfigVerdict::FileChangedAfterSave,
             ))
         });
     });
@@ -291,7 +291,7 @@ fn general_refresh_failure_offers_a_working_reload_retry(cx: &mut TestAppContext
     let reload = reload.expect("the retry requests confirmation of the repaired file");
     assert_eq!(
         reload.revision,
-        openlogi_core::config::ConfigRevision::of(&valid)
+        gearport_core::config::ConfigRevision::of(&valid)
     );
     assert!(matches!(
         reload.contexts[0].context(),
@@ -595,7 +595,7 @@ fn exercise_save_retry(cx: &mut TestAppContext, keypress: Option<&'static str>) 
     cx.update(gpui_kit::init);
     cx.update(theme::register_builtin_themes);
     let directory = tempfile::tempdir().unwrap();
-    let path = directory.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = directory.path().join(gearport_core::paths::CONFIG_FILE);
     Config::default().save_to_path(&path).unwrap();
     let (config, file) = ConfigFile::load_from_path(&path).unwrap();
     let mut receiver = install_keyboard_with_config(cx, config, ConfigPersistence::UserFile(file));
@@ -611,7 +611,7 @@ fn exercise_save_retry(cx: &mut TestAppContext, keypress: Option<&'static str>) 
     let mut external = Config::load_from_path(&path).unwrap();
     external.keyboard.bindings.insert(
         "f1".parse().unwrap(),
-        openlogi_core::binding::Action::TypeText("external binding".into()),
+        gearport_core::binding::Action::TypeText("external binding".into()),
     );
     external.save_to_path(&path).unwrap();
     cx.update(|cx| {
@@ -723,7 +723,7 @@ fn shared_reload_retry_is_inert_offline_and_retries_only_reload(cx: &mut TestApp
         AppState::apply(cx, |state| {
             state.apply_disable_keys_reload_result(
                 reload,
-                Err(openlogi_ipc::ConfigReloadError {
+                Err(gearport_ipc::ConfigReloadError {
                     message: "scripted diagnostic that is not UI copy".into(),
                 }),
             )
@@ -778,7 +778,7 @@ fn shared_read_retry_is_localized_and_restarts_the_failed_read(cx: &mut TestAppC
         while let Ok(command) = receiver.try_recv() {
             if let Command::ReadDisableKeys(read) = command {
                 read.reply
-                    .send(Err(openlogi_core::hid::WriteError::AgentUnavailable))
+                    .send(Err(gearport_core::hid::WriteError::AgentUnavailable))
                     .unwrap();
                 answered = true;
             } else {
@@ -827,7 +827,7 @@ fn unsupported_read_has_localized_status_without_retry(cx: &mut TestAppContext) 
     while let Ok(command) = receiver.try_recv() {
         if let Command::ReadDisableKeys(read) = command {
             read.reply
-                .send(Err(openlogi_core::hid::WriteError::FeatureUnsupported {
+                .send(Err(gearport_core::hid::WriteError::FeatureUnsupported {
                     feature_hex: 0x4521,
                 }))
                 .unwrap();

@@ -13,29 +13,29 @@
 //! Where its depot marks the grid keys — by the `_g<index>` suffix, since
 //! the vendor report that carries their presses names no control ID — the
 //! keys sit on the device render. Logi's own keypad depot marks none of
-//! them, so for the stock MX Creative Keypad render OpenLogi carries the key
+//! them, so for the stock MX Creative Keypad render Gearport carries the key
 //! centres measured off that very render ([`stock_keypad_slots`]) and maps
 //! the keys onto it the same way. Otherwise the known keypad shows its own
 //! keys, the LCD grid keys and paging buttons, as the keycap layout the
 //! device model describes ([`KeyTarget::Grid`]). Either way every key binds
 //! per device like any control. Those keys are the keypad's identity fact
-//! ([`DeviceRoute::keypad`](openlogi_core::hid::DeviceRoute::keypad)): a
+//! ([`DeviceRoute::keypad`](gearport_core::hid::DeviceRoute::keypad)): a
 //! number pad that is not that keypad has none of them, and is drawn from
 //! its own markers like a keyboard.
 //!
 //! The G913 and G915 depot marks only its G-keys, on a canvas other than the
-//! render it ships, so for that render OpenLogi carries the Esc, F-row, M-key
+//! render it ships, so for that render Gearport carries the Esc, F-row, M-key
 //! and G-key centres measured off it ([`g913_slots`]). Its G1–G5 and M keys
-//! show once the user lets OpenLogi run them ([`GamingKeys`]): until then the
+//! show once the user lets Gearport run them ([`GamingKeys`]): until then the
 //! keyboard's onboard actions own them and there is nothing here to bind.
 
 use std::collections::HashSet;
 
-use openlogi_core::binding::{
+use gearport_core::binding::{
     ButtonId, Cid, GKey, GKeyProfile, GKeySlot, GridKey, GridSlot, KeypadPage, ModeKey,
 };
-use openlogi_core::config::{FunctionKey, GamingKeyMode, KeyModifiers, KeyTrigger};
-use openlogi_core::hid::KeypadDescriptor;
+use gearport_core::config::{FunctionKey, GamingKeyMode, KeyModifiers, KeyTrigger};
+use gearport_core::hid::KeypadDescriptor;
 
 use crate::services::assets::ResolvedAsset;
 use crate::state::GamingKeys;
@@ -161,7 +161,7 @@ pub(crate) enum StoredAs<'a> {
     Global(&'a KeyTrigger),
 }
 
-/// A control's localized name; one OpenLogi has no catalog row for is the
+/// A control's localized name; one Gearport has no catalog row for is the
 /// generic word plus its number, `Control 0x01f3`.
 fn control_legend(button: ButtonId) -> String {
     let name = rust_i18n::t!(button.translation_key());
@@ -203,7 +203,7 @@ impl KeySurface {
 /// Which keys the tab shows, and where. A depot with control markers is
 /// the keyboard's own answer (photo path); the known `keypad` goes on
 /// its render when the depot marks its grid or the render is the stock one
-/// OpenLogi measured, else onto the device-model keycap map; any other
+/// Gearport measured, else onto the device-model keycap map; any other
 /// markerless device falls back to the OS-hook F-row, which is genuinely
 /// that device's remappable surface only because a full keyboard really has
 /// that row.
@@ -276,7 +276,7 @@ pub(super) fn shows_g_keys(asset: &ResolvedAsset) -> bool {
 }
 
 /// The G913 render's keys: Esc and F1–F12 always, plus the gaming cluster
-/// while OpenLogi runs it — M1–M3 when the keyboard reports them, MR only as
+/// while Gearport runs it — M1–M3 when the keyboard reports them, MR only as
 /// a key of its own in nine-key mode (otherwise it keeps recording macros on
 /// the keyboard), and G1–G5 down the left edge. Centres were measured on the
 /// render ([`G913_RENDER`]) and, for the G-keys, taken from the depot's own
@@ -387,7 +387,7 @@ fn keycap_point(col: usize, row: usize) -> KeyPoint {
 
 /// The keypad's keys in physical reading order: the nine LCD keys
 /// row-major, then left and right paging under the first two grid columns
-/// as they sit on the chassis. Their identities are the ones OpenLogi
+/// as they sit on the chassis. Their identities are the ones Gearport
 /// binds by — grid positions, and the two controls catalogued for the
 /// keypad's paging feature — placed by `grid_point(row, col)` and
 /// `paging_point(col)`.
@@ -516,7 +516,7 @@ pub(super) fn photo_key_shape(target: &KeyTarget, render_w: f32) -> KeyShape {
 
 /// The MX Creative Keypad's keys on its stock render, or `None` when
 /// `asset` is not that render. Logi's depot marks none of the keypad's keys
-/// — Options+ lays them out itself — so OpenLogi carries their centres,
+/// — Options+ lays them out itself — so Gearport carries their centres,
 /// measured off the render the tab shows, the way a marked depot would
 /// place them.
 #[expect(
@@ -557,7 +557,7 @@ fn marker_slots(asset: &ResolvedAsset, keypad: Option<&KeypadDescriptor>) -> Vec
     // physical row differ by well under a band.
     const ROW_BAND: f32 = 0.06;
     // The canvas correction exists for Logitech-authored keyboard markers.
-    // A keypad depot is OpenLogi's own — its markers are authored against
+    // A keypad depot is Gearport's own — its markers are authored against
     // the render the photo shows, so their centres land as authored.
     let canvas_calibrated = keypad.is_none();
     let mut seen_controls = HashSet::new();

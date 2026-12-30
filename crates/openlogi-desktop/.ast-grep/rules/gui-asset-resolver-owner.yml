@@ -1,4 +1,4 @@
-# Owner: openlogi-desktop's runtime — the one AssetResolver the device list is
+# Owner: gearport-desktop's runtime — the one AssetResolver the device list is
 # resolved against, and the only place that replaces it when the files on disk
 # change. services/diagnostics.rs builds its own on purpose: a report states
 # what is on disk at the moment it is copied. Tests build theirs freely.
@@ -12,11 +12,11 @@ note: |
   download lands. Startup once built three. See "Single source of truth" in
   AGENTS.md.
 files:
-  - crates/openlogi-desktop/src/**/*.rs
+  - crates/gearport-desktop/src/**/*.rs
 ignores:
-  - crates/openlogi-desktop/src/runtime.rs
-  - crates/openlogi-desktop/src/services/assets.rs
-  - crates/openlogi-desktop/src/services/diagnostics.rs
+  - crates/gearport-desktop/src/runtime.rs
+  - crates/gearport-desktop/src/services/assets.rs
+  - crates/gearport-desktop/src/services/diagnostics.rs
   - "**/tests.rs"
   - "**/tests/**"
 rule:
