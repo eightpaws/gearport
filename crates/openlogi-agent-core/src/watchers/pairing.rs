@@ -2,7 +2,7 @@
 //!
 //! Unlike the polling watchers, this one is event-driven: it idles until the
 //! "Add device" window sends [`PairingControl::Start`], then runs a single
-//! [`openlogi_hid::run_pairing`] session — forwarding the user's device pick
+//! [`gearport_hid::run_pairing`] session — forwarding the user's device pick
 //! and cancel into it — and streams [`PairingSessionEvent`]s back to the agent.
 //! When the session ends it returns to idle, ready for the next open.
 //!
@@ -13,7 +13,7 @@
 
 use std::future::Future;
 
-use openlogi_hid::{
+use gearport_hid::{
     DiscoveredDevice, PairingCommand, PairingError, PairingEvent, ReceiverSelector,
 };
 use tokio::sync::mpsc;
@@ -93,7 +93,7 @@ pub fn spawn_with_hardware(
     let (ctrl_tx, ctrl_rx) = mpsc::unbounded_channel();
     let (evt_tx, evt_rx) = mpsc::unbounded_channel();
 
-    let started = openlogi_core::worker::spawn("openlogi-pairing-watcher", move |runtime| {
+    let started = gearport_core::worker::spawn("gearport-pairing-watcher", move |runtime| {
         runtime.block_on(run(ctrl_rx, evt_tx, hardware));
     });
     if let Err(error) = started {

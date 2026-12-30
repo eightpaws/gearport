@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use openlogi_hid::DeviceRoute;
+use gearport_hid::DeviceRoute;
 use tokio::time::Instant;
 
 use super::super::retry::{RETRY_DELAY, RetryBackoff};

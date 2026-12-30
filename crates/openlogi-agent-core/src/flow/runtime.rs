@@ -12,20 +12,20 @@ use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use openlogi_core::config::{FlowConfig, FlowPeer};
-use openlogi_flow::discovery::{
+use gearport_core::config::{FlowConfig, FlowPeer};
+use gearport_flow::discovery::{
     CandidateSource, DEFAULT_PORT, DiscoveryError, ManualCandidateSource, MdnsAdvertiser,
     MdnsCandidateSource, MdnsRecord,
 };
-use openlogi_flow::frame::Envelope;
-use openlogi_flow::generated as proto;
-use openlogi_flow::negotiation::{PROTOCOL_MAX, PROTOCOL_MIN};
-use openlogi_flow::sas::PublicKey;
-use openlogi_flow::session::{
+use gearport_flow::frame::Envelope;
+use gearport_flow::generated as proto;
+use gearport_flow::negotiation::{PROTOCOL_MAX, PROTOCOL_MIN};
+use gearport_flow::sas::PublicKey;
+use gearport_flow::session::{
     LinkState, PeerConfig, SessionManager, SessionManagerError, SessionPolicy, TrustedInitialState,
     TrustedStateProvider,
 };
-use openlogi_flow::transport::{
+use gearport_flow::transport::{
     FlowEndpoint, IncomingRpc, MachineIdentity, PeerTrust, TransportError,
 };
 use thiserror::Error;
@@ -419,7 +419,7 @@ pub(super) fn machine_name() -> String {
     let host = gethostname::gethostname().to_string_lossy().into_owned();
     let name = host.strip_suffix(".local").unwrap_or(&host).trim();
     if name.is_empty() {
-        "OpenLogi".to_owned()
+        "Gearport".to_owned()
     } else {
         name.to_owned()
     }

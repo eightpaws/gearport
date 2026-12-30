@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use openlogi_core::config::Config;
-use openlogi_core::device::LockKey;
-use openlogi_ipc::{LockKeyChange, LockKeyObservation};
+use gearport_core::config::Config;
+use gearport_core::device::LockKey;
+use gearport_ipc::{LockKeyChange, LockKeyObservation};
 
 use crate::observable::ObservableState;
 use crate::orchestrator::Orchestrator;

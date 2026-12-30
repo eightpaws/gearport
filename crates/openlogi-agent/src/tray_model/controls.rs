@@ -6,18 +6,18 @@
 //! data. A submenu shows the last reading it has — kept between openings — so
 //! it opens at once, and the tray rebuilds it when a fresh one lands.
 //!
-//! DPI, the wheel and whether OpenLogi manages a device are saved in
+//! DPI, the wheel and whether Gearport manages a device are saved in
 //! `config.toml`, so they change offline too: the agent writes them when the
 //! device reconnects. Everything else is only on the device, and greys out
 //! while it is offline or until it has been read.
 
-use openlogi_agent_core::orchestrator::SettingError;
-use openlogi_core::brand::DeeplinkCommand;
-use openlogi_core::config::{
+use gearport_agent_core::orchestrator::SettingError;
+use gearport_core::brand::DeeplinkCommand;
+use gearport_core::config::{
     ConfigError, DeviceEditError, DisableKey, SMARTSHIFT_AUTO_DISENGAGE_DEFAULT, SmartShift,
 };
-use openlogi_core::device::LightCapabilities;
-use openlogi_core::hid::{
+use gearport_core::device::LightCapabilities;
+use gearport_core::hid::{
     BacklightChange, BacklightState, DisableKeysMask, DisableKeysState, Dpi, LightCommand,
     SidetoneLevel, SmartShiftAutoDisengage, SmartShiftMode, SmartShiftStatus, WriteError,
 };
@@ -57,7 +57,7 @@ pub struct Controls {
     pub wheel: bool,
     /// The wheel the config saved for the device's current link.
     pub saved_wheel: Option<SmartShiftStatus>,
-    /// Whether OpenLogi manages the device, for a mouse or keyboard.
+    /// Whether Gearport manages the device, for a mouse or keyboard.
     pub managed: Option<bool>,
     /// Whether the keyboard has Fn lock.
     pub fn_lock: bool,
@@ -343,7 +343,7 @@ pub enum Change {
     Dpi(Dpi),
     /// Set the SmartShift wheel and save it.
     Wheel(SmartShiftStatus),
-    /// Have OpenLogi manage the device, or leave it native, and save it.
+    /// Have Gearport manage the device, or leave it native, and save it.
     Managed(bool),
     /// Set Fn lock and save it.
     FnLock(bool),
@@ -543,7 +543,7 @@ impl DeviceRow {
         ];
         if let Some(managed) = self.controls.managed {
             groups.push(vec![Entry::Choice {
-                title: t!("tray.managed_by_openlogi").into_owned(),
+                title: t!("tray.managed_by_gearport").into_owned(),
                 checked: managed,
                 change: self.saved(Change::Managed(!managed)),
             }]);

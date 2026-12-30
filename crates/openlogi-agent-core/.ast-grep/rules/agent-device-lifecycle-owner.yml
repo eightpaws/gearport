@@ -9,8 +9,8 @@ note: |
   a unit ID or serial, while stable-ID-only retries transferred to replacements.
   Retirement and retry planning must share the lifecycle decision.
 files:
-  - crates/openlogi-agent-core/src/orchestrator.rs
-  - crates/openlogi-agent-core/src/orchestrator/**/*.rs
+  - crates/gearport-agent-core/src/orchestrator.rs
+  - crates/gearport-agent-core/src/orchestrator/**/*.rs
 rule:
   all:
     - any:

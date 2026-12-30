@@ -14,8 +14,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use openlogi_core::brand;
-use openlogi_ipc::RUN_ENV;
+use gearport_core::brand;
+use gearport_ipc::RUN_ENV;
 use succession::eviction::{self, AnonymousOutcome, Policy};
 use succession::supervision::{Event, Supervisor};
 use succession::{Role, Run};
@@ -27,14 +27,14 @@ pub fn spawn() {
         warn!("Actions Ring overlay binary not found — overlay disabled");
         return;
     };
-    let Ok(directory) = openlogi_core::paths::config_dir() else {
+    let Ok(directory) = gearport_core::paths::config_dir() else {
         warn!("could not resolve the config directory — overlay disabled");
         return;
     };
     let mine = Run::mint();
     let mut supervisor = Supervisor::new(Role::new(directory, "overlay"), mine);
     let result = std::thread::Builder::new()
-        .name("openlogi-overlay-supervisor".into())
+        .name("gearport-overlay-supervisor".into())
         .spawn(move || {
             let mut spawn = move || {
                 Command::new(&binary)
@@ -79,7 +79,7 @@ pub fn evict_on_quit() {
 
     use succession::Occupancy;
 
-    let Ok(directory) = openlogi_core::paths::config_dir() else {
+    let Ok(directory) = gearport_core::paths::config_dir() else {
         return;
     };
     let Ok(Occupancy::HeldBy(record)) = Role::new(directory, "overlay").occupancy() else {
@@ -234,8 +234,8 @@ fn bundled_overlay_images(_executable: &Path) -> Vec<PathBuf> {
 
 fn overlay_binary_path() -> Option<PathBuf> {
     // The Windows MSI installs the overlay beside the agent as
-    // `gearport-overlay.exe` (packaging/windows/OpenLogi.wxs); a dev build
-    // in the cargo target dir still has `openlogi-overlay.exe`, which
+    // `gearport-overlay.exe` (packaging/windows/Gearport.wxs); a dev build
+    // in the cargo target dir still has `gearport-overlay.exe`, which
     // `overlay_images` (brand::Helper::Overlay) resolves. Prefer the
     // install name, then fall back.
     if let Some(directory) = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf)) {
@@ -270,10 +270,10 @@ mod tests {
     #[cfg(target_os = "macos")]
     fn eviction_candidates_include_images_that_are_no_longer_installed() {
         let agent = Path::new(
-            "/Applications/OpenLogi.app/Contents/Library/LoginItems/OpenLogi Agent.app/Contents/MacOS/openlogi-agent",
+            "/Applications/Gearport.app/Contents/Library/LoginItems/Gearport Agent.app/Contents/MacOS/gearport-agent",
         );
         let legacy = Path::new(
-            "/Applications/OpenLogi.app/Contents/Library/LoginItems/OpenLogiOverlay.app/Contents/MacOS/openlogi-overlay",
+            "/Applications/Gearport.app/Contents/Library/LoginItems/GearportOverlay.app/Contents/MacOS/gearport-overlay",
         );
         assert!(
             !legacy.exists(),
@@ -290,20 +290,20 @@ mod tests {
     #[test]
     fn path_search_returns_none_for_an_impossible_name() {
         assert_eq!(
-            find_on_path("openlogi-overlay-this-file-does-not-exist"),
+            find_on_path("gearport-overlay-this-file-does-not-exist"),
             None
         );
     }
 
     #[test]
     fn nested_overlay_path_has_expected_layout() {
-        let outer = Path::new("/Applications/OpenLogi.app");
+        let outer = Path::new("/Applications/Gearport.app");
         assert_eq!(
             outer.join(
-                "Contents/Library/LoginItems/OpenLogi Overlay.app/Contents/MacOS/openlogi-overlay"
+                "Contents/Library/LoginItems/Gearport Overlay.app/Contents/MacOS/gearport-overlay"
             ),
             Path::new(
-                "/Applications/OpenLogi.app/Contents/Library/LoginItems/OpenLogi Overlay.app/Contents/MacOS/openlogi-overlay"
+                "/Applications/Gearport.app/Contents/Library/LoginItems/Gearport Overlay.app/Contents/MacOS/gearport-overlay"
             )
         );
     }

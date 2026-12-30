@@ -22,8 +22,8 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
-use openlogi_core::binding::GridKey;
-use openlogi_hid::{DeviceRoute, HidppOperation, KeyDisplay, KeyImageJpeg, write_key_image_on};
+use gearport_core::binding::GridKey;
+use gearport_hid::{DeviceRoute, HidppOperation, KeyDisplay, KeyImageJpeg, write_key_image_on};
 use tokio::sync::{oneshot, watch};
 use tokio::time::Instant;
 use tracing::{debug, warn};
@@ -259,7 +259,7 @@ impl Tiles {
 #[must_use]
 pub fn spawn(specs: &SharedKeyDisplaySpecs, access: DeviceAccess) -> WatcherHandle {
     let specs = specs.clone();
-    WatcherHandle::spawn("openlogi-key-display-watcher", move |shutdown| {
+    WatcherHandle::spawn("gearport-key-display-watcher", move |shutdown| {
         manage(specs, access, shutdown)
     })
 }

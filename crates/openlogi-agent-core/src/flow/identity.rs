@@ -10,7 +10,7 @@ use std::io::{self, Write as _};
 use std::path::Path;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use openlogi_flow::transport::{IdentityError, MachineIdentity};
+use gearport_flow::transport::{IdentityError, MachineIdentity};
 use thiserror::Error;
 
 const FILE_NAME: &str = "flow-identity.pk8";
@@ -23,7 +23,7 @@ static STAGED: AtomicU32 = AtomicU32::new(0);
 pub(crate) enum IdentityLoadError {
     /// No data directory to keep the identity in.
     #[error("no data directory for the Flow identity")]
-    Paths(#[from] openlogi_core::paths::PathsError),
+    Paths(#[from] gearport_core::paths::PathsError),
     /// Reading or writing the identity file failed.
     #[error("Flow identity file I/O failed")]
     Io(#[from] io::Error),
@@ -34,7 +34,7 @@ pub(crate) enum IdentityLoadError {
 
 /// Load the identity from the data directory, creating it on first use.
 pub(crate) fn load() -> Result<MachineIdentity, IdentityLoadError> {
-    load_at(&openlogi_core::paths::data_dir()?.join(FILE_NAME))
+    load_at(&gearport_core::paths::data_dir()?.join(FILE_NAME))
 }
 
 fn load_at(path: &Path) -> Result<MachineIdentity, IdentityLoadError> {

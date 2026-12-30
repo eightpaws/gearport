@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use openlogi_agent_core::orchestrator::{Orchestrator, SharedHandles};
-use openlogi_hid::{BacklightChange, BacklightState, DeviceRoute, WriteError};
+use gearport_agent_core::orchestrator::{Orchestrator, SharedHandles};
+use gearport_hid::{BacklightChange, BacklightState, DeviceRoute, WriteError};
 use tokio::sync::Mutex;
 
 /// Keep the ordered hardware attempt and its settings invalidation together,

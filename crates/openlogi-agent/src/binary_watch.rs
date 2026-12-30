@@ -194,7 +194,7 @@ pub fn spawn(requests: ShutdownRequestSender) {
     // its path disappearing says nothing about whether the app is installed.
     let mut watch = Watch::new(!is_translocated(&path));
     let spawn_result = std::thread::Builder::new()
-        .name("openlogi-binary-watch".into())
+        .name("gearport-binary-watch".into())
         .spawn(move || {
             loop {
                 std::thread::sleep(BINARY_CHECK_PERIOD);
@@ -366,10 +366,10 @@ mod tests {
         use std::path::Path;
 
         assert!(is_translocated(Path::new(
-            "/private/var/folders/ab/xy/T/AppTranslocation/1E5A/d/OpenLogi.app/Contents/MacOS/openlogi-agent"
+            "/private/var/folders/ab/xy/T/AppTranslocation/1E5A/d/Gearport.app/Contents/MacOS/gearport-agent"
         )));
         assert!(!is_translocated(Path::new(
-            "/Applications/OpenLogi.app/Contents/Library/LoginItems/OpenLogiAgent.app/Contents/MacOS/openlogi-agent"
+            "/Applications/Gearport.app/Contents/Library/LoginItems/GearportAgent.app/Contents/MacOS/gearport-agent"
         )));
     }
 }

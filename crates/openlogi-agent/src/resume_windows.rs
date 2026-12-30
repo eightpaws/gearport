@@ -20,7 +20,7 @@
 
 use std::ffi::c_void;
 
-use openlogi_hid::DeviceIoSignal;
+use gearport_hid::DeviceIoSignal;
 use tracing::{info, warn};
 use windows_sys::Win32::System::Power::{
     DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS, RegisterSuspendResumeNotification,
@@ -96,7 +96,7 @@ unsafe extern "system" fn on_power_event(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use openlogi_hid::device_io_channel;
+    use gearport_hid::device_io_channel;
     use windows_sys::Win32::UI::WindowsAndMessaging::PBT_APMSUSPEND;
 
     #[test]

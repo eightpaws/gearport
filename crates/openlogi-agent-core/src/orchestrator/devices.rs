@@ -5,11 +5,11 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use openlogi_core::config::{Config, DeviceConfig, ScrollResolution};
-use openlogi_core::device::{DeviceInventory, StandaloneDevice};
-use openlogi_core::device_order::{DeviceIdentity, DeviceStableId};
-use openlogi_hid::session::gesture::MainWheelDivert;
-use openlogi_hid::{DIRECT_DEVICE_INDEX, DeviceRoute, Dpi, LeadCookie, ReportRate};
+use gearport_core::config::{Config, DeviceConfig, ScrollResolution};
+use gearport_core::device::{DeviceInventory, StandaloneDevice};
+use gearport_core::device_order::{DeviceIdentity, DeviceStableId};
+use gearport_hid::session::gesture::MainWheelDivert;
+use gearport_hid::{DIRECT_DEVICE_INDEX, DeviceRoute, Dpi, LeadCookie, ReportRate};
 
 use super::AgentDevice;
 use crate::hardware::WheelModeChange;
@@ -45,7 +45,7 @@ pub(super) fn configured_wheel_mode(
         .is_some_and(|capabilities| capabilities.scroll_inversion)
         .then(|| {
             let software_can_replace =
-                openlogi_hook::SOFTWARE_SCROLL_INVERSION && os_mouse_hook_available;
+                gearport_hook::SOFTWARE_SCROLL_INVERSION && os_mouse_hook_available;
             let is_selected = selected_key == Some(dev.config_key.as_str());
             if software_can_replace && is_selected {
                 Some(false)
@@ -168,10 +168,10 @@ pub(super) fn changed_force_sensing(
 }
 
 /// How precision mode sets `dev`'s speed, with the value saved for it, or
-/// `None` when OpenLogi does not set its speed. A mouse with sensor DPI is a
+/// `None` when Gearport does not set its speed. A mouse with sensor DPI is a
 /// DPI mouse; [`Capabilities::pointer_scaling`] is never set on one.
 ///
-/// [`Capabilities::pointer_scaling`]: openlogi_core::device::Capabilities::pointer_scaling
+/// [`Capabilities::pointer_scaling`]: gearport_core::device::Capabilities::pointer_scaling
 pub(super) fn saved_speed(config: &Config, dev: &AgentDevice) -> Option<SavedSpeed> {
     let caps = dev.capabilities?;
     if caps.pointer {
@@ -380,9 +380,9 @@ pub(super) fn host_switch_links(config: &Config, devices: &[AgentDevice]) -> Vec
 /// The `ChangeHost` cookie writes for one linked pointing device.
 ///
 /// Logi Options+ moves a pointing device after a keyboard only when the
-/// device's cookies name that keyboard. OpenLogi writes them for the links in
+/// device's cookies name that keyboard. Gearport writes them for the links in
 /// its config, so that Options+ on the keyboard's other hosts moves the same
-/// devices. OpenLogi itself follows its config and never reads the cookies.
+/// devices. Gearport itself follows its config and never reads the cookies.
 ///
 /// The clears run first. A link that moves from one keyboard to another is
 /// therefore not refused because the old keyboard's byte is still there.
@@ -513,7 +513,7 @@ impl CookiePlan {
         }
     }
 
-    /// The writes for `follower` when OpenLogi can write to it again: the
+    /// The writes for `follower` when Gearport can write to it again: the
     /// clears that `state` holds for it, then a link for each keyboard that
     /// `pairs` links to it. A held clear for a keyboard that is linked again
     /// is dropped.
@@ -562,7 +562,7 @@ fn lead_cookie(devices: &[AgentDevice], keyboard: &str) -> Option<LeadCookie> {
     preferred_device(devices, keyboard).and_then(|device| LeadCookie::for_unit_id(device.unit_id))
 }
 
-/// The route of `follower` when OpenLogi can write to it now: it is enabled,
+/// The route of `follower` when Gearport can write to it now: it is enabled,
 /// online, and has a route.
 fn writable_follower(
     config: &Config,

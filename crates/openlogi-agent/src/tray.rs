@@ -4,7 +4,7 @@
 //! shows what needs attention, every device, the current application and Flow
 //! ([`TrayMenu`] decides which rows and what they say), then GUI-directed
 //! actions ("Show Main Window", Settings, About, Check for Updates) and "Quit
-//! OpenLogi"; the GitHub/help links live in the GUI's own menu bar, not here.
+//! Gearport"; the GitHub/help links live in the GUI's own menu bar, not here.
 //! Clicks fire on the main thread's AppKit run loop.
 //!
 //! The menu is rebuilt every time it is about to open, from the agent's
@@ -22,7 +22,7 @@
 //! thread, refreshed each time the menu opens; the scan reads metadata only, so
 //! the agent never asks for the Camera permission.
 //!
-//! GUI-directed actions open [`DeeplinkCommand`] `openlogi://` URLs which macOS
+//! GUI-directed actions open [`DeeplinkCommand`] `gearport://` URLs which macOS
 //! delivers to the GUI via Apple Events — works for both cold start (app
 //! launched then URL delivered) and warm reactivation (URL delivered to the
 //! running app).
@@ -37,9 +37,9 @@
 //! exit as the menu's Quit so firmware capture is restored before the process
 //! is gone. Without a delegate, `NSApplication` answers `terminate:` with a
 //! bare `exit()` that skips restore entirely. Both exits take a running GUI
-//! with them ([`quit_gui`]): the agent is OpenLogi's lifetime — the GUI is
+//! with them ([`quit_gui`]): the agent is Gearport's lifetime — the GUI is
 //! on-demand and the menu-bar item can be hidden, so a quit addressed to the
-//! agent is the user quitting OpenLogi — and a GUI left behind would answer
+//! agent is the user quitting Gearport — and a GUI left behind would answer
 //! the lost socket by starting the agent again.
 //!
 //! macOS-only. AppKit objects are `Retained<T>` (no #99-style leaks); the run
@@ -68,13 +68,13 @@ use objc2_app_kit::{
     NSWorkspaceSessionDidResignActiveNotification,
 };
 use objc2_foundation::{NSNotification, NSObjectProtocol, NSString};
-use openlogi_agent_core::observable::ObservableState;
-use openlogi_agent_core::orchestrator::{SettingError, SharedHandles};
-use openlogi_core::brand::{self, DeeplinkCommand};
-use openlogi_core::config::{AppIcon, Config};
-use openlogi_core::device::{BatteryAttention, BatteryInfo, DeviceKind};
-use openlogi_hid::{DeviceIoSignal, DeviceRoute, WriteError};
-use openlogi_ipc::Observation;
+use gearport_agent_core::observable::ObservableState;
+use gearport_agent_core::orchestrator::{SettingError, SharedHandles};
+use gearport_core::brand::{self, DeeplinkCommand};
+use gearport_core::config::{AppIcon, Config};
+use gearport_core::device::{BatteryAttention, BatteryInfo, DeviceKind};
+use gearport_hid::{DeviceIoSignal, DeviceRoute, WriteError};
+use gearport_ipc::Observation;
 use rust_i18n::t;
 use tokio::sync::watch;
 use tracing::{debug, info, warn};
@@ -145,7 +145,7 @@ thread_local! {
 /// hand-drawn silhouettes rather than renders of the Icon Composer documents.
 const fn glyph(icon: AppIcon) -> &'static [u8] {
     match icon {
-        AppIcon::Openlogi => include_bytes!("../assets/tray-icon@2x.png"),
+        AppIcon::Gearport => include_bytes!("../assets/tray-icon@2x.png"),
         AppIcon::Prism => include_bytes!("../assets/tray-icon-prism@2x.png"),
     }
 }
@@ -158,7 +158,7 @@ fn draw_icon(state: &TrayState, mtm: MainThreadMarker) {
         mtm,
         glyph(state.icon),
         ATTENTION.get(),
-        "OpenLogi",
+        "Gearport",
     );
 }
 
@@ -247,7 +247,7 @@ define_class!(
     // does not implement `Drop`.
     #[unsafe(super(NSObject))]
     #[ivars = SessionTargetIvars]
-    #[name = "OpenLogiAgentWorkspaceSessionTarget"]
+    #[name = "GearportAgentWorkspaceSessionTarget"]
     struct SessionTarget;
 
     impl SessionTarget {
@@ -301,12 +301,12 @@ define_class!(
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
     #[ivars = MenuTargetIvars]
-    #[name = "OpenLogiAgentMenuTarget"]
+    #[name = "GearportAgentMenuTarget"]
     struct MenuTarget;
 
     impl MenuTarget {
-        #[unsafe(method(openOpenLogi:))]
-        fn open_openlogi(&self, _sender: Option<&AnyObject>) {
+        #[unsafe(method(openGearport:))]
+        fn open_gearport(&self, _sender: Option<&AnyObject>) {
             open_command(&DeeplinkCommand::Show);
         }
 
@@ -330,8 +330,8 @@ define_class!(
             self.perform(sender.tag());
         }
 
-        #[unsafe(method(quitOpenLogi:))]
-        fn quit_openlogi(&self, _sender: Option<&AnyObject>) {
+        #[unsafe(method(quitGearport:))]
+        fn quit_gearport(&self, _sender: Option<&AnyObject>) {
             exit_gracefully("menu-bar Quit");
         }
     }
@@ -408,9 +408,9 @@ impl MenuTarget {
             .and_then(|index| self.ivars().actions.borrow().get(index).cloned());
         match action {
             Some(Action::Open(command)) => open_command(&command),
-            Some(Action::Pane(permission)) => openlogi_permissions::open_pane(match permission {
-                Permission::Accessibility => openlogi_permissions::Permission::Accessibility,
-                Permission::InputMonitoring => openlogi_permissions::Permission::InputMonitoring,
+            Some(Action::Pane(permission)) => gearport_permissions::open_pane(match permission {
+                Permission::Accessibility => gearport_permissions::Permission::Accessibility,
+                Permission::InputMonitoring => gearport_permissions::Permission::InputMonitoring,
             }),
             Some(Action::ShowLogs) => show_logs(),
             Some(Action::Change(device, change)) => self.change(device, change),
@@ -603,8 +603,8 @@ fn scan_cameras(runtime: &tokio::runtime::Handle) {
         return;
     }
     runtime.spawn_blocking(|| {
-        let cameras = openlogi_camera::enumerate_cameras();
-        let in_use = openlogi_camera::cameras_in_use();
+        let cameras = gearport_camera::enumerate_cameras();
+        let in_use = gearport_camera::cameras_in_use();
         let seen: Vec<SeenCamera> = cameras
             .into_iter()
             .map(|camera| SeenCamera {
@@ -637,7 +637,7 @@ define_class!(
     // not implement `Drop`.
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "OpenLogiAgentAppDelegate"]
+    #[name = "GearportAgentAppDelegate"]
     struct AppDelegate;
 
     unsafe impl NSObjectProtocol for AppDelegate {}
@@ -673,7 +673,7 @@ fn open_url(url: &str) {
     }
 }
 
-/// Route a GUI-directed [`DeeplinkCommand`] through the `openlogi://` scheme.
+/// Route a GUI-directed [`DeeplinkCommand`] through the `gearport://` scheme.
 /// macOS launches the GUI (cold start) or hands the URL to the running app.
 fn open_command(command: &DeeplinkCommand) {
     open_url(&command.to_url());
@@ -681,7 +681,7 @@ fn open_command(command: &DeeplinkCommand) {
 
 /// Show the directory the agent's logs are written to in Finder.
 fn show_logs() {
-    match openlogi_core::paths::state_dir() {
+    match gearport_core::paths::state_dir() {
         Ok(dir) => match opener::open(&dir) {
             Ok(()) => info!(dir = %dir.display(), "menu-bar — showing logs"),
             Err(e) => warn!(error = %e, dir = %dir.display(), "could not show logs"),
@@ -696,7 +696,7 @@ fn show_logs() {
 ///
 /// The one exit for every deliberate termination of *this process* — the
 /// menu's Quit and AppKit's `terminate:` alike — and each of them ends
-/// OpenLogi, not one of its processes (see the module docs). A GUI that is
+/// Gearport, not one of its processes (see the module docs). A GUI that is
 /// already quitting — at logout every app receives its own `terminate:` — is
 /// merely asked twice.
 ///
@@ -710,7 +710,7 @@ fn exit_gracefully(trigger: &str) -> ! {
     shutdown::request_tray_quit(requests.as_ref(), 0)
 }
 
-/// Ask every running OpenLogi GUI (release or dev bundle) to quit: a quit
+/// Ask every running Gearport GUI (release or dev bundle) to quit: a quit
 /// Apple Event straight to each process, as `osascript`'s `quit app` sends
 /// one. Only running instances are addressed, so nothing is launched just to
 /// be quit (a cold start would flash a window — on first run the
@@ -780,7 +780,7 @@ pub fn run_app_loop(
     let _session = install_session_observer(Arc::clone(&gate));
     // Before `run()`: AppKit remaps the probes for the keyboard layout only
     // once the loop has turned with them in the main menu.
-    openlogi_inject::prepare_menu_shortcuts(mtm);
+    gearport_inject::prepare_menu_shortcuts(mtm);
     // `TRAY` keeps the status item (which retains its menu) and the target
     // the menu and its items only weakly reference alive past `run()`.
     if show_in_menu_bar {
@@ -945,7 +945,7 @@ fn add_window_items(menu: &NSMenu, target: &MenuTarget, model: &TrayMenu) {
     let show = status_item::new_action_item(
         mtm,
         &rust_i18n::t!("app.show_main_window"),
-        sel!(openOpenLogi:),
+        sel!(openGearport:),
         target,
         "m",
     );
@@ -968,7 +968,7 @@ fn add_window_items(menu: &NSMenu, target: &MenuTarget, model: &TrayMenu) {
     menu.addItem(&settings);
     let about = status_item::new_action_item(
         mtm,
-        &rust_i18n::t!("about.about_openlogi"),
+        &rust_i18n::t!("about.about_gearport"),
         sel!(openAbout:),
         target,
         "",
@@ -992,14 +992,14 @@ fn add_window_items(menu: &NSMenu, target: &MenuTarget, model: &TrayMenu) {
 
     let quit = status_item::new_action_item(
         mtm,
-        &rust_i18n::t!("app.quit_openlogi"),
-        sel!(quitOpenLogi:),
+        &rust_i18n::t!("app.quit_gearport"),
+        sel!(quitGearport:),
         target,
         "q",
     );
     if let Some(image) = NSImage::imageWithSystemSymbolName_accessibilityDescription(
         &NSString::from_str("xmark.square"),
-        Some(&NSString::from_str(&rust_i18n::t!("app.quit_openlogi"))),
+        Some(&NSString::from_str(&rust_i18n::t!("app.quit_gearport"))),
     ) {
         image.setTemplate(true);
         quit.setImage(Some(&image));
@@ -1269,7 +1269,7 @@ fn flow_item(target: &MenuTarget, flow: &FlowRow, title: &str) -> Retained<NSMen
 mod tests {
     use super::*;
     use crate::activity_macos::PowerState;
-    use openlogi_hid::device_io_channel;
+    use gearport_hid::device_io_channel;
 
     #[test]
     fn a_session_switch_closes_the_gate_and_the_switch_back_reopens_it() {

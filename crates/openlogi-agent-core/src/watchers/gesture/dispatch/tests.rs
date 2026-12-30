@@ -1,4 +1,4 @@
-use openlogi_hid::thumbwheel::WheelResolution;
+use gearport_hid::thumbwheel::WheelResolution;
 
 use super::wheel::{ScrollScale, WheelOutput, WheelRotation};
 use super::*;
@@ -115,7 +115,7 @@ fn vertical(delta: ScrollDelta) -> f64 {
 }
 
 /// A diverted main wheel turned away from the user scrolls up, as the native
-/// wheel does with neither OpenLogi's inversion nor natural scrolling on, and
+/// wheel does with neither Gearport's inversion nor natural scrolling on, and
 /// a high-resolution report moves its share of a notch.
 #[test]
 fn a_diverted_main_wheel_scrolls_up_away_from_the_user() {
@@ -126,7 +126,7 @@ fn a_diverted_main_wheel_scrolls_up_away_from_the_user() {
 }
 
 /// macOS reverses the wheel's own events for natural scrolling but not the
-/// ones OpenLogi posts in their place, and the wheel's invert bit is off
+/// ones Gearport posts in their place, and the wheel's invert bit is off
 /// while diverted: each reverses the scroll once, and both together cancel.
 #[test]
 fn inversion_and_natural_scrolling_each_reverse_a_diverted_main_wheel() {
@@ -146,22 +146,22 @@ fn inversion_and_natural_scrolling_each_reverse_a_diverted_main_wheel() {
 
 #[test]
 fn shifted_presses_use_the_gshift_layer_and_fall_back_to_normal() {
-    let mut config = openlogi_core::config::Config::default();
+    let mut config = gearport_core::config::Config::default();
     config.set_binding("g502", ButtonId::G8, Binding::Single(Action::Copy));
     config.set_gshift_binding("g502", ButtonId::G8, Some(Action::Paste));
     let plan = crate::capture_plan::plan_for_device(
         &config,
         crate::capture_plan::PlanDevice {
-            physical_key: openlogi_core::device_order::PhysicalDeviceKey::parse(
+            physical_key: gearport_core::device_order::PhysicalDeviceKey::parse(
                 "receiver:cafe:slot:1",
             )
             .expect("physical key"),
             config_key: "g502",
-            route: openlogi_hid::DeviceRoute::Bolt {
+            route: gearport_hid::DeviceRoute::Bolt {
                 receiver_uid: "cafe".into(),
                 slot: 1,
             },
-            layout: Some(&openlogi_core::binding::G502_LIGHTSPEED),
+            layout: Some(&gearport_core::binding::G502_LIGHTSPEED),
         },
         None,
         0,

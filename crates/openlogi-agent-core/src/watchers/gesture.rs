@@ -1,6 +1,6 @@
 //! Background HID++ control-capture watcher, one session per online device.
 //!
-//! Runs [`openlogi_hid::run_capture_session`] concurrently for every device in
+//! Runs [`gearport_hid::run_capture_session`] concurrently for every device in
 //! the shared capture-plan list (not just the GUI's selection), restarts a
 //! session when its device's plan — route, diverted controls, thumb-wheel
 //! arming — changes, and dispatches each captured input against the binding
@@ -9,8 +9,8 @@
 //! - a gesture swipe through the gesture binding map,
 //! - a DPI/ModeShift or thumb-wheel-tap press through the button binding map,
 //! - thumb-wheel rotation through the
-//!   [`ThumbwheelScrollUp`](openlogi_core::binding::ButtonId::ThumbwheelScrollUp) /
-//!   [`ThumbwheelScrollDown`](openlogi_core::binding::ButtonId::ThumbwheelScrollDown)
+//!   [`ThumbwheelScrollUp`](gearport_core::binding::ButtonId::ThumbwheelScrollUp) /
+//!   [`ThumbwheelScrollDown`](gearport_core::binding::ButtonId::ThumbwheelScrollDown)
 //!   bindings — either re-synthesised as continuous, sensitivity-scaled scroll
 //!   or accumulated into a custom action,
 //!
@@ -25,11 +25,11 @@ mod dispatch;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use openlogi_core::binding::ButtonId;
-use openlogi_core::config::MomentumParams;
-use openlogi_core::device_order::PhysicalDeviceKey;
-use openlogi_core::scroll::ScrollDelta;
-use openlogi_hid::{
+use gearport_core::binding::ButtonId;
+use gearport_core::config::MomentumParams;
+use gearport_core::device_order::PhysicalDeviceKey;
+use gearport_core::scroll::ScrollDelta;
+use gearport_hid::{
     CaptureHost, CaptureSessionOutcome, CaptureSessionStop, CapturedInput, DeviceRoute,
     PendingCaptureRestore, run_capture_session,
 };
@@ -85,7 +85,7 @@ impl GestureOutputs {
         if !self.scroll.try_hidpp_scroll(session, delta) {
             // HID++ diversion consumed the physical input already, so direct
             // synthesis is this source's fail-open path.
-            openlogi_inject::post_scroll(delta);
+            gearport_inject::post_scroll(delta);
         }
     }
 
@@ -100,7 +100,7 @@ impl GestureOutputs {
         if let Err(direct) = self.scroll.try_hidpp_wheel_scroll(session, delta, momentum) {
             // As for `post_scroll`: the wheel no longer scrolls by itself.
             // `direct` is already scaled by the wheel's sensitivity.
-            openlogi_inject::post_scroll(direct);
+            gearport_inject::post_scroll(direct);
         }
     }
 }
@@ -116,7 +116,7 @@ pub fn spawn(
 ) -> WatcherHandle {
     let plans = capture_plans.clone();
     let receiver_requests = access.receiver_access.subscribe_requests();
-    WatcherHandle::spawn("openlogi-gesture-watcher", move |shutdown| {
+    WatcherHandle::spawn("gearport-gesture-watcher", move |shutdown| {
         manage(GestureManagerContext {
             capture_plans: plans,
             access,
@@ -387,7 +387,7 @@ fn acquire_session_lease(
 /// Retry owed restores. `routes` is the latest physical-device publication; `None` keeps each token on its current route.
 async fn retry_pending_restores(
     slots: &mut HashMap<PhysicalDeviceKey, GestureSlot>,
-    registry: &openlogi_hid::ChannelRegistry,
+    registry: &gearport_hid::ChannelRegistry,
     routes: Option<&CapturePublication>,
     now: Instant,
 ) {

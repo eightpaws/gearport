@@ -5,9 +5,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, mpsc};
 use std::thread;
 
-use openlogi_core::config::LightSettings;
-use openlogi_core::device::LightCapabilities;
-use openlogi_hid::{
+use gearport_core::config::LightSettings;
+use gearport_core::device::LightCapabilities;
+use gearport_hid::{
     DeviceRoute, HidppOperation, LightCommand, WriteError, commands_for_light_settings,
     litra_model_for_route,
 };
@@ -107,7 +107,7 @@ fn light_worker(key: &str, target: DeviceRoute) -> Option<LightWorkerHandle> {
     let worker_generation = Arc::clone(&generation);
     let worker_key = key.to_string();
     if let Err(error) = thread::Builder::new()
-        .name(format!("openlogi-light-{}", key.replace(':', "-")))
+        .name(format!("gearport-light-{}", key.replace(':', "-")))
         .spawn(move || light_worker_loop(target, receiver, worker_generation))
     {
         warn!(route = %worker_key, error = %error, "could not spawn light worker");
@@ -139,7 +139,7 @@ fn light_worker_loop(
     receiver: mpsc::Receiver<LightApplyRequest>,
     generation: Arc<AtomicU64>,
 ) {
-    let rt = match openlogi_core::worker::runtime() {
+    let rt = match gearport_core::worker::runtime() {
         Ok(rt) => rt,
         Err(error) => {
             warn!(route = %target, error = %error, "light worker runtime init failed");
@@ -256,11 +256,11 @@ fn light_write_lock(route: &DeviceRoute) -> LightWriteLock {
 mod tests {
     use super::*;
 
-    use openlogi_hid::replay::{
+    use gearport_hid::replay::{
         ChannelConnection, NodePresence, OpenOutcome, RawWriterAvailability, ReplayBackend,
         ReplayNode, ReplayTopology,
     };
-    use openlogi_hid::{NodeId, NodeInfo, device_io_channel};
+    use gearport_hid::{NodeId, NodeInfo, device_io_channel};
 
     const PRODUCT_ID: u16 = 0xc900;
     const USAGE_PAGE: u16 = 0xff43;

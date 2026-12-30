@@ -12,10 +12,10 @@ use std::future::pending;
 use std::time::{Instant, SystemTime};
 
 use futures_lite::StreamExt as _;
-use openlogi_core::device::{DeviceInventory, StandaloneDevice};
-use openlogi_hid::inventory::events::{BacklightUpdate, HidppEventSource, LockKeyUpdate};
-use openlogi_hid::{ChannelRegistry, DeviceIoGate};
-use openlogi_ipc::LockKeyChange;
+use gearport_core::device::{DeviceInventory, StandaloneDevice};
+use gearport_hid::inventory::events::{BacklightUpdate, HidppEventSource, LockKeyUpdate};
+use gearport_hid::{ChannelRegistry, DeviceIoGate};
+use gearport_ipc::LockKeyChange;
 use tokio::sync::{mpsc, watch};
 use tracing::{debug, info, warn};
 
@@ -184,7 +184,7 @@ impl WatchState {
     fn classify_parts(
         &mut self,
         inventories: Vec<DeviceInventory>,
-        standalone: Result<Vec<StandaloneDevice>, openlogi_hid::InventoryError>,
+        standalone: Result<Vec<StandaloneDevice>, gearport_hid::InventoryError>,
         hid_open_failures: bool,
         confirms_volatile_settings: bool,
     ) -> InventoryEvent {
@@ -212,7 +212,7 @@ impl WatchState {
     /// - `Ok(snapshot)` — a completed enumeration (an empty one included: that's
     ///   a genuine disconnect) — is forwarded so the agent's device set tracks
     ///   reality. A transient per-node probe miss never reaches here as an empty
-    ///   `Ok`: `openlogi_hid`'s `NodeLedger` replays the node's last inventory
+    ///   `Ok`: `gearport_hid`'s `NodeLedger` replays the node's last inventory
     ///   (#218/#222).
     /// - `Err(..)` means enumeration itself failed (OS-level HID enumerate
     ///   error): emit nothing, so the agent keeps its last good device set and
@@ -222,7 +222,7 @@ impl WatchState {
     ///   retrying and a later success recovers.
     fn classify(
         &mut self,
-        result: Result<(Vec<DeviceInventory>, Vec<StandaloneDevice>), openlogi_hid::InventoryError>,
+        result: Result<(Vec<DeviceInventory>, Vec<StandaloneDevice>), gearport_hid::InventoryError>,
     ) -> Option<InventoryEvent> {
         match result {
             Ok((inventories, standalone)) => {
@@ -315,7 +315,7 @@ fn spawn_inner(registry: Option<ChannelRegistry>, hardware: HardwareContext) -> 
     let worker_tx = event_tx.clone();
     let (refresh_tx, refresh_rx) = mpsc::channel(1);
     let (rescan_tx, rescan_rx) = mpsc::channel(1);
-    let started = openlogi_core::worker::spawn("openlogi-inventory-watcher", move |runtime| {
+    let started = gearport_core::worker::spawn("gearport-inventory-watcher", move |runtime| {
         runtime.block_on(run_watcher(
             worker_tx, refresh_rx, rescan_rx, registry, hardware,
         ));
@@ -347,7 +347,7 @@ async fn run_watcher(
     // The listener is attached to each inventory-owned channel before its
     // first probe. Lifecycle hints use a bounded queue; backlight readings
     // retain the latest value independently of slow inventory scans.
-    let (event_notifier, mut hid_events) = openlogi_hid::inventory::events::event_channel();
+    let (event_notifier, mut hid_events) = gearport_hid::inventory::events::event_channel();
     let backlight_events = hid_events.backlights();
     let lock_key_events = hid_events.take_lock_keys();
     let mut enumerator = hardware.enumerator().with_event_notifier(event_notifier);
@@ -459,11 +459,11 @@ struct InventoryWorker {
     events: mpsc::UnboundedSender<InventoryEvent>,
     refresh_requests: mpsc::Receiver<RefreshRequest>,
     rescans: mpsc::Receiver<()>,
-    enumerator: openlogi_hid::inventory::Enumerator,
+    enumerator: gearport_hid::inventory::Enumerator,
     hardware: HardwareContext,
     state: WatchState,
-    hotplug: Option<openlogi_hid::backend::HotplugStream>,
-    hid_events: openlogi_hid::inventory::events::EventReceiver,
+    hotplug: Option<gearport_hid::backend::HotplugStream>,
+    hid_events: gearport_hid::inventory::events::EventReceiver,
     schedule: Schedule,
     wake_detector: WakeDetector,
     device_io: DeviceIoGate,
@@ -553,7 +553,7 @@ impl InventoryWorker {
     async fn complete_enumeration(
         &mut self,
         trigger: ReconcileTrigger,
-        result: Result<Vec<DeviceInventory>, openlogi_hid::InventoryError>,
+        result: Result<Vec<DeviceInventory>, gearport_hid::InventoryError>,
         started: Instant,
     ) -> bool {
         let (event, outcome, replaced) = match result {
@@ -711,8 +711,8 @@ impl InventoryWorker {
 mod tests {
     use std::assert_matches;
 
-    use openlogi_core::device::{DeviceKind, RawDeviceAddress, StandaloneDevice};
-    use openlogi_hid::{BackendError, InventoryError};
+    use gearport_core::device::{DeviceKind, RawDeviceAddress, StandaloneDevice};
+    use gearport_hid::{BackendError, InventoryError};
 
     use super::{INITIAL_FAILURE_LIMIT, InventoryEvent, WatchState};
 
@@ -837,10 +837,10 @@ mod tests {
     mod lock_keys {
         use std::time::Duration;
 
-        use openlogi_core::device::LockKey;
-        use openlogi_hid::device_io_channel;
-        use openlogi_hid::inventory::events::LockKeyUpdate;
-        use openlogi_ipc::LockKeyChange;
+        use gearport_core::device::LockKey;
+        use gearport_hid::device_io_channel;
+        use gearport_hid::inventory::events::LockKeyUpdate;
+        use gearport_ipc::LockKeyChange;
         use tokio::sync::mpsc;
 
         use super::super::{InventoryEvent, forward_lock_keys};

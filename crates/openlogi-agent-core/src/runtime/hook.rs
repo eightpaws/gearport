@@ -12,12 +12,12 @@ use std::sync::{Arc, RwLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use openlogi_core::binding::{
+use gearport_core::binding::{
     Action, Binding, ButtonId, GestureDirection, SwipeAccumulator, default_binding,
 };
-use openlogi_core::config::KeyTrigger;
-use openlogi_hid::DeviceRoute;
-use openlogi_hook::{
+use gearport_core::config::KeyTrigger;
+use gearport_hid::DeviceRoute;
+use gearport_hook::{
     EventDevice, EventDisposition, Hook, HookEvent, KeyEvent, MouseEvent, source_is_remappable,
 };
 use tracing::{debug, info, warn};
@@ -155,7 +155,7 @@ const HOLD_STALE_AFTER: Duration = Duration::from_secs(10);
 
 /// A gesture button's (Middle/Back/Forward) press held for a swipe. The swipe
 /// detection itself is the hold's own [`SwipeAccumulator`], which commits a
-/// swipe *mid-motion* like the HID++ gesture-button path in `openlogi-hid`; a
+/// swipe *mid-motion* like the HID++ gesture-button path in `gearport-hid`; a
 /// hold that never commits a direction is a plain click, fired on release.
 /// The accumulator begins and ends with the hold that owns it.
 #[derive(Debug)]
@@ -446,7 +446,7 @@ type QueuedAction = (Action, ActionDispatchTarget, PressControl);
 fn spawn_action_worker(dispatcher: ActionDispatcher) -> mpsc::SyncSender<QueuedAction> {
     let (tx, rx) = mpsc::sync_channel::<QueuedAction>(64);
     let _ = thread::Builder::new()
-        .name("openlogi-action".into())
+        .name("gearport-action".into())
         .spawn(move || {
             while let Ok((action, target, control)) = rx.recv() {
                 log_bound_action(&control, &action);
@@ -760,7 +760,7 @@ pub fn start(
                     &invalidated_sources,
                     &hooks,
                     &dispatcher,
-                    openlogi_hook::frontmost_safari_pid,
+                    gearport_hook::frontmost_safari_pid,
                 ),
                 MouseEvent::Moved { delta_x, delta_y } => {
                     flow.moved();

@@ -15,7 +15,7 @@ use std::io;
 use std::sync::{Arc, Mutex, PoisonError, RwLock, mpsc};
 use std::time::{Duration, Instant};
 
-use openlogi_core::binding::{Action, Binding, ButtonId, Effect};
+use gearport_core::binding::{Action, Binding, ButtonId, Effect};
 use tracing::{debug, info, warn};
 
 use self::button::{
@@ -30,7 +30,7 @@ use crate::hardware::{
 };
 use crate::pointer_speed::{PrecisionPress, Restore, ShiftRestore, SpeedPlace, SpeedWrite};
 use crate::{DpiCycleState, DpiCycles, PointerSpeeds};
-use openlogi_hid::{DeviceRoute, Dpi};
+use gearport_hid::{DeviceRoute, Dpi};
 
 /// Wait for a runtime worker's next command, or until its earliest deadline.
 ///
@@ -115,7 +115,7 @@ pub(crate) enum ActionDispatchTarget {
     /// unidentified target retain the frontmost Safari captured with the
     /// press, as focused mode does.
     Pointer {
-        target: openlogi_hook::PointerTarget,
+        target: gearport_hook::PointerTarget,
         focus: FocusBinding,
         fallback_safari_pid: Option<i32>,
     },
@@ -123,7 +123,7 @@ pub(crate) enum ActionDispatchTarget {
 
 impl ActionDispatchTarget {
     fn capture() -> Self {
-        Self::for_pointer(None, openlogi_hook::frontmost_safari_pid)
+        Self::for_pointer(None, gearport_hook::frontmost_safari_pid)
     }
 
     fn for_pointer(
@@ -134,7 +134,7 @@ impl ActionDispatchTarget {
         // Safari navigation where focus is at the press.
         let safari_pid = press
             .is_none_or(|press| {
-                press.target == openlogi_hook::PointerTarget::Unavailable
+                press.target == gearport_hook::PointerTarget::Unavailable
                     || press.focus == FocusBinding::Shared
             })
             .then(capture_safari_pid)
@@ -160,12 +160,12 @@ struct HeldShortcuts {
 
 /// The synthetic output one accepted press keeps down.
 enum HeldOutput {
-    Chord(openlogi_inject::HeldChord),
+    Chord(gearport_inject::HeldChord),
     /// A button remapped to a mouse click holds that click for as long as it
     /// is pressed, so dragging with it works like the native button.
     Mouse(
         #[expect(dead_code, reason = "owned only so dropping it releases the button")]
-        openlogi_inject::HeldMouseButton,
+        gearport_inject::HeldMouseButton,
     ),
 }
 
@@ -179,22 +179,22 @@ fn holds_output(action: &Action) -> bool {
 impl HeldOutput {
     fn replace(
         &mut self,
-        combo: &openlogi_core::binding::KeyCombo,
-        keys: openlogi_core::binding::HeldKeys,
+        combo: &gearport_core::binding::KeyCombo,
+        keys: gearport_core::binding::HeldKeys,
     ) {
         match self {
             Self::Chord(chord) => chord.replace(combo, keys),
             held @ Self::Mouse(_) => {
-                *held = Self::Chord(openlogi_inject::press_hold(combo, keys));
+                *held = Self::Chord(gearport_inject::press_hold(combo, keys));
             }
         }
     }
 
-    fn replace_modifier(&mut self, mods: openlogi_core::binding::BareModifiers) {
+    fn replace_modifier(&mut self, mods: gearport_core::binding::BareModifiers) {
         match self {
             Self::Chord(chord) => chord.replace_modifier(mods),
             held @ Self::Mouse(_) => {
-                *held = Self::Chord(openlogi_inject::press_hold_modifier(mods));
+                *held = Self::Chord(gearport_inject::press_hold_modifier(mods));
             }
         }
     }
@@ -208,7 +208,7 @@ impl HeldShortcuts {
                     held.get_mut().replace_modifier(mods);
                 }
                 std::collections::hash_map::Entry::Vacant(slot) => {
-                    slot.insert(HeldOutput::Chord(openlogi_inject::press_hold_modifier(
+                    slot.insert(HeldOutput::Chord(gearport_inject::press_hold_modifier(
                         mods,
                     )));
                 }
@@ -221,13 +221,13 @@ impl HeldShortcuts {
                     held.get_mut().replace(combo, keys);
                 }
                 std::collections::hash_map::Entry::Vacant(slot) => {
-                    slot.insert(HeldOutput::Chord(openlogi_inject::press_hold(combo, keys)));
+                    slot.insert(HeldOutput::Chord(gearport_inject::press_hold(combo, keys)));
                 }
             }
             return true;
         }
         if let Effect::Click(button) = action.effect()
-            && let Some(held) = openlogi_inject::press_mouse_hold(button)
+            && let Some(held) = gearport_inject::press_mouse_hold(button)
         {
             self.by_press.insert(press.clone(), HeldOutput::Mouse(held));
             return true;
@@ -251,7 +251,7 @@ struct ActionExecutor {
 /// The request the agent handles itself for `action` pressed on
 /// `device_key`, or `None` for an action the executor runs.
 ///
-/// The ring is drawn by OpenLogi at the cursor and acts on no window, so no
+/// The ring is drawn by Gearport at the cursor and acts on no window, so no
 /// pointer target gates it. It must not: while the ring is showing, the
 /// pointer is over the ring's own floating window, which classifies as
 /// `PointerTarget::Unavailable`, and a gated second trigger press could never
@@ -419,7 +419,7 @@ impl ActionExecutor {
         }
     }
 
-    /// [`Self::step_dpi`] for a mouse whose DPI OpenLogi never set: its
+    /// [`Self::step_dpi`] for a mouse whose DPI Gearport never set: its
     /// preset index says nothing about where it is, so the write reads the
     /// mouse first and steps from that. `false` when the DPI is known, or
     /// there is no preset or mouse to step, so the plain step runs.
@@ -438,7 +438,7 @@ impl ActionExecutor {
         } else {
             DpiCycleState::step_down_from
         };
-        info!("DPI preset step on a DPI OpenLogi never set → reading the mouse first");
+        info!("DPI preset step on a DPI Gearport never set → reading the mouse first");
         let SpeedPlace {
             route,
             ticket,
@@ -549,8 +549,8 @@ impl ActionExecutor {
                     if dispatch_browser_navigation(
                         action,
                         target,
-                        openlogi_inject::ax_navigate_browser,
-                        || openlogi_inject::execute(action),
+                        gearport_inject::ax_navigate_browser,
+                        || gearport_inject::execute(action),
                     ) {
                         browser_nav_debounce_commit(reservation);
                     } else {
@@ -562,7 +562,7 @@ impl ActionExecutor {
                 None
             }
             other => {
-                openlogi_inject::execute(other);
+                gearport_inject::execute(other);
                 None
             }
         };
@@ -616,7 +616,7 @@ fn log_bound_action(control: &PressControl, action: &Action) {
 /// Held DPI-shift presses per device.
 ///
 /// Releasing the last one returns to the DPI config or an action last set, so
-/// a preset picked during the hold stays. When OpenLogi never set one, it
+/// a preset picked during the hold stays. When Gearport never set one, it
 /// returns to the DPI read from the mouse before the shift.
 #[derive(Default)]
 struct HeldDpiShifts {
@@ -891,7 +891,7 @@ impl ActionDispatcher {
         self.executor.dispatch_to(
             action,
             device_key,
-            ActionDispatchTarget::for_pointer(pointer, openlogi_hook::frontmost_safari_pid),
+            ActionDispatchTarget::for_pointer(pointer, gearport_hook::frontmost_safari_pid),
         );
     }
 
@@ -899,7 +899,7 @@ impl ActionDispatcher {
     /// callback. The returned token uniquely identifies this accepted press.
     pub(crate) fn try_hook_button_down(
         &self,
-        device: Option<&openlogi_hook::EventDevice>,
+        device: Option<&gearport_hook::EventDevice>,
         button: ButtonId,
         binding: Option<&Binding>,
         target: ActionDispatchTarget,
@@ -911,7 +911,7 @@ impl ActionDispatcher {
     /// Queue one OS-hook up edge from `device` without blocking the callback.
     pub(crate) fn try_hook_button_up(
         &self,
-        device: Option<&openlogi_hook::EventDevice>,
+        device: Option<&gearport_hook::EventDevice>,
         button: ButtonId,
     ) -> bool {
         self.buttons.try_hook_up(device, button)
@@ -953,7 +953,7 @@ impl ActionDispatcher {
 
     /// Cancel every active press owned by the current OS-hook callback thread.
     /// This is the terminal edge for
-    /// [`openlogi_hook::MouseEvent::CaptureInterrupted`].
+    /// [`gearport_hook::MouseEvent::CaptureInterrupted`].
     pub(crate) fn cancel_hook_thread_buttons(&self) {
         self.buttons.cancel_hook_thread();
     }
@@ -970,7 +970,7 @@ impl ActionDispatcher {
             session,
             button,
             binding,
-            ActionDispatchTarget::for_pointer(pointer, openlogi_hook::frontmost_safari_pid),
+            ActionDispatchTarget::for_pointer(pointer, gearport_hook::frontmost_safari_pid),
         )
     }
 
@@ -992,7 +992,7 @@ impl ActionDispatcher {
             session,
             button,
             binding,
-            ActionDispatchTarget::for_pointer(pointer, openlogi_hook::frontmost_safari_pid),
+            ActionDispatchTarget::for_pointer(pointer, gearport_hook::frontmost_safari_pid),
         );
     }
 
@@ -1017,7 +1017,7 @@ impl ActionDispatcher {
     /// End only pointer-scoped presses when the hovered window changes.
     /// Keyboard and explicitly focus-scoped holds keep their own lifecycles.
     /// Preserve presses already admitted against the newly published target.
-    pub fn cancel_pointer_buttons_except(&self, current: openlogi_hook::PointerTarget) {
+    pub fn cancel_pointer_buttons_except(&self, current: gearport_hook::PointerTarget) {
         self.buttons.cancel_pointer_except(current);
     }
 
@@ -1118,21 +1118,21 @@ fn dispatch_browser_navigation(
 mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    use openlogi_core::binding::MouseButton;
+    use gearport_core::binding::MouseButton;
 
     use super::*;
 
     static BROWSER_NAV_TEST_LOCK: Mutex<()> = Mutex::new(());
 
     fn executor_with(pointer_speeds: Arc<PointerSpeeds>) -> ActionExecutor {
-        let (_signal, device_io) = openlogi_hid::device_io_channel();
+        let (_signal, device_io) = gearport_hid::device_io_channel();
         let (requests, _requests_rx) = tokio::sync::mpsc::unbounded_channel();
         ActionExecutor {
             dpi_cycle: Arc::default(),
             pointer_speeds,
             access: DeviceAccess {
-                channel: openlogi_hid::CaptureChannelSlot::default(),
-                registry: openlogi_hid::ChannelRegistry::default(),
+                channel: gearport_hid::CaptureChannelSlot::default(),
+                registry: gearport_hid::ChannelRegistry::default(),
                 receiver_access: crate::receiver_access::ReceiverAccess::default(),
                 device_io,
                 transport_turns: crate::hardware::TransportTurns::default(),
@@ -1152,7 +1152,7 @@ mod tests {
             None,
             [crate::pointer_speed::SpeedMouse {
                 key: "ergo".to_string(),
-                route: openlogi_core::hid::DeviceRoute::Unifying {
+                route: gearport_core::hid::DeviceRoute::Unifying {
                     receiver_uid: "UNIFYING".to_string(),
                     slot: 1,
                 },
@@ -1174,7 +1174,7 @@ mod tests {
     /// take the press: the mouse has no DPI to write them to.
     #[test]
     fn cycle_dpi_presets_prefers_precision_mode_over_saved_presets() {
-        let route = openlogi_core::hid::DeviceRoute::Unifying {
+        let route = gearport_core::hid::DeviceRoute::Unifying {
             receiver_uid: "UNIFYING".to_string(),
             slot: 1,
         };
@@ -1193,8 +1193,8 @@ mod tests {
             "ergo".to_string(),
             DpiCycleState {
                 presets: vec![
-                    openlogi_core::hid::Dpi::new(800),
-                    openlogi_core::hid::Dpi::new(1600),
+                    gearport_core::hid::Dpi::new(800),
+                    gearport_core::hid::Dpi::new(1600),
                 ],
                 index: 0,
                 target: Some(route),
@@ -1216,7 +1216,7 @@ mod tests {
     /// preset press ends precision mode: the mouse leaves the lowest DPI.
     #[test]
     fn a_dpi_mouse_cycles_its_presets_and_a_preset_ends_precision_mode() {
-        let route = openlogi_core::hid::DeviceRoute::Unifying {
+        let route = gearport_core::hid::DeviceRoute::Unifying {
             receiver_uid: "UNIFYING".to_string(),
             slot: 2,
         };
@@ -1235,8 +1235,8 @@ mod tests {
             "master".to_string(),
             DpiCycleState {
                 presets: vec![
-                    openlogi_core::hid::Dpi::new(800),
-                    openlogi_core::hid::Dpi::new(1600),
+                    gearport_core::hid::Dpi::new(800),
+                    gearport_core::hid::Dpi::new(1600),
                 ],
                 index: 0,
                 target: Some(route),
@@ -1263,14 +1263,14 @@ mod tests {
         // The second press that toggles the ring closed lands on the ring's
         // own overlay window, which the pointer hit test reports as
         // unavailable.
-        let (_signal, device_io) = openlogi_hid::device_io_channel();
+        let (_signal, device_io) = gearport_hid::device_io_channel();
         let (requests, mut ring_rx) = tokio::sync::mpsc::unbounded_channel();
         let executor = ActionExecutor {
             dpi_cycle: Arc::default(),
             pointer_speeds: Arc::default(),
             access: DeviceAccess {
-                channel: openlogi_hid::CaptureChannelSlot::default(),
-                registry: openlogi_hid::ChannelRegistry::default(),
+                channel: gearport_hid::CaptureChannelSlot::default(),
+                registry: gearport_hid::ChannelRegistry::default(),
                 receiver_access: crate::receiver_access::ReceiverAccess::default(),
                 device_io,
                 transport_turns: crate::hardware::TransportTurns::default(),
@@ -1283,7 +1283,7 @@ mod tests {
             Some("mouse"),
             ActionDispatchTarget::for_pointer(
                 Some(PointerPress::distinct(
-                    openlogi_hook::PointerTarget::Unavailable,
+                    gearport_hook::PointerTarget::Unavailable,
                 )),
                 || None,
             ),
@@ -1302,14 +1302,14 @@ mod tests {
     /// release was seen must not choose.
     #[test]
     fn a_ring_trigger_reports_its_release_unless_canceled() {
-        let (_signal, device_io) = openlogi_hid::device_io_channel();
+        let (_signal, device_io) = gearport_hid::device_io_channel();
         let (requests, mut received) = tokio::sync::mpsc::unbounded_channel();
         let mut runtime = ActionRuntime::new(
             Arc::default(),
             Arc::default(),
             DeviceAccess {
-                channel: openlogi_hid::CaptureChannelSlot::default(),
-                registry: openlogi_hid::ChannelRegistry::default(),
+                channel: gearport_hid::CaptureChannelSlot::default(),
+                registry: gearport_hid::ChannelRegistry::default(),
                 receiver_access: crate::receiver_access::ReceiverAccess::default(),
                 device_io,
                 transport_turns: crate::hardware::TransportTurns::default(),
@@ -1347,14 +1347,14 @@ mod tests {
     /// the ring — no pointer target gates them: the press acts on the keypad.
     #[test]
     fn page_actions_reach_the_agent_as_page_turns() {
-        let (_signal, device_io) = openlogi_hid::device_io_channel();
+        let (_signal, device_io) = gearport_hid::device_io_channel();
         let (requests, mut received) = tokio::sync::mpsc::unbounded_channel();
         let executor = ActionExecutor {
             dpi_cycle: Arc::default(),
             pointer_speeds: Arc::default(),
             access: DeviceAccess {
-                channel: openlogi_hid::CaptureChannelSlot::default(),
-                registry: openlogi_hid::ChannelRegistry::default(),
+                channel: gearport_hid::CaptureChannelSlot::default(),
+                registry: gearport_hid::ChannelRegistry::default(),
                 receiver_access: crate::receiver_access::ReceiverAccess::default(),
                 device_io,
                 transport_turns: crate::hardware::TransportTurns::default(),
@@ -1364,7 +1364,7 @@ mod tests {
         let unavailable = || {
             ActionDispatchTarget::for_pointer(
                 Some(PointerPress::distinct(
-                    openlogi_hook::PointerTarget::Unavailable,
+                    gearport_hook::PointerTarget::Unavailable,
                 )),
                 || None,
             )
@@ -1395,7 +1395,7 @@ mod tests {
 
     #[test]
     fn overlapping_mouse_holds_release_with_their_last_owner() {
-        let recorder = openlogi_inject::record_mouse_edges();
+        let recorder = gearport_inject::record_mouse_edges();
         let mut held = HeldShortcuts::default();
         let forward = PressToken::hook_for_test(1, ButtonId::Forward);
         let wheel = PressToken::hook_for_test(2, ButtonId::MiddleClick);
@@ -1404,27 +1404,27 @@ mod tests {
         assert!(held.start(&wheel, &Action::MiddleClick));
         assert_eq!(
             recorder.edges(),
-            vec![openlogi_inject::MouseEdge::Down(MouseButton::Middle)]
+            vec![gearport_inject::MouseEdge::Down(MouseButton::Middle)]
         );
 
         held.end(&forward);
         assert_eq!(
             recorder.edges(),
-            vec![openlogi_inject::MouseEdge::Down(MouseButton::Middle)]
+            vec![gearport_inject::MouseEdge::Down(MouseButton::Middle)]
         );
         held.end(&wheel);
         assert_eq!(
             recorder.edges(),
             vec![
-                openlogi_inject::MouseEdge::Down(MouseButton::Middle),
-                openlogi_inject::MouseEdge::Up(MouseButton::Middle),
+                gearport_inject::MouseEdge::Down(MouseButton::Middle),
+                gearport_inject::MouseEdge::Up(MouseButton::Middle),
             ]
         );
     }
 
     #[test]
     fn replacing_a_held_mouse_click_releases_the_button_it_replaces() {
-        let recorder = openlogi_inject::record_mouse_edges();
+        let recorder = gearport_inject::record_mouse_edges();
         let mut held = HeldShortcuts::default();
         let press = PressToken::hook_for_test(1, ButtonId::Forward);
 
@@ -1434,19 +1434,19 @@ mod tests {
         assert_eq!(
             recorder.edges(),
             vec![
-                openlogi_inject::MouseEdge::Down(MouseButton::Middle),
-                openlogi_inject::MouseEdge::Down(MouseButton::Left),
-                openlogi_inject::MouseEdge::Up(MouseButton::Middle),
+                gearport_inject::MouseEdge::Down(MouseButton::Middle),
+                gearport_inject::MouseEdge::Down(MouseButton::Left),
+                gearport_inject::MouseEdge::Up(MouseButton::Middle),
             ]
         );
         held.end(&press);
         assert_eq!(
             recorder.edges(),
             vec![
-                openlogi_inject::MouseEdge::Down(MouseButton::Middle),
-                openlogi_inject::MouseEdge::Down(MouseButton::Left),
-                openlogi_inject::MouseEdge::Up(MouseButton::Middle),
-                openlogi_inject::MouseEdge::Up(MouseButton::Left),
+                gearport_inject::MouseEdge::Down(MouseButton::Middle),
+                gearport_inject::MouseEdge::Down(MouseButton::Left),
+                gearport_inject::MouseEdge::Up(MouseButton::Middle),
+                gearport_inject::MouseEdge::Up(MouseButton::Left),
             ]
         );
     }
@@ -1455,7 +1455,7 @@ mod tests {
     /// too, which is the path shutdown and unwinding take.
     #[test]
     fn releasing_or_dropping_a_held_mouse_click_posts_the_up_edge() {
-        let recorder = openlogi_inject::record_mouse_edges();
+        let recorder = gearport_inject::record_mouse_edges();
         let press = PressToken::hook_for_test(1, ButtonId::Forward);
         let mut held = HeldShortcuts::default();
 
@@ -1469,10 +1469,10 @@ mod tests {
         assert_eq!(
             recorder.edges(),
             vec![
-                openlogi_inject::MouseEdge::Down(MouseButton::Middle),
-                openlogi_inject::MouseEdge::Up(MouseButton::Middle),
-                openlogi_inject::MouseEdge::Down(MouseButton::Middle),
-                openlogi_inject::MouseEdge::Up(MouseButton::Middle),
+                gearport_inject::MouseEdge::Down(MouseButton::Middle),
+                gearport_inject::MouseEdge::Up(MouseButton::Middle),
+                gearport_inject::MouseEdge::Down(MouseButton::Middle),
+                gearport_inject::MouseEdge::Up(MouseButton::Middle),
             ]
         );
     }
@@ -1563,7 +1563,7 @@ mod tests {
         }
     }
 
-    /// A preset step on a mouse whose DPI OpenLogi never set reads the
+    /// A preset step on a mouse whose DPI Gearport never set reads the
     /// mouse before it writes, and is announced the same way.
     #[tokio::test]
     async fn a_dpi_step_from_the_mouse_reading_is_announced() {
@@ -1624,7 +1624,7 @@ mod tests {
         }
     }
 
-    /// A preset step reads the mouse first only while OpenLogi never set its
+    /// A preset step reads the mouse first only while Gearport never set its
     /// DPI; once it did, the index is where the mouse is.
     #[test]
     fn a_dpi_step_reads_the_mouse_only_while_its_dpi_is_unknown() {

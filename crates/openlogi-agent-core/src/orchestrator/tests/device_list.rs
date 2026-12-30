@@ -18,9 +18,9 @@ fn raw_light_dev(key: &str) -> AgentDevice {
         unit_id: [0; 4],
         capabilities: None,
         kind: DeviceKind::Light,
-        light_capabilities: Some(openlogi_core::device::LightCapabilities {
+        light_capabilities: Some(gearport_core::device::LightCapabilities {
             power: true,
-            ..openlogi_core::device::LightCapabilities::default()
+            ..gearport_core::device::LightCapabilities::default()
         }),
         online: true,
         settings_revision: 0,
@@ -139,9 +139,9 @@ fn build_devices_skips_transient_zero_unit_direct_identity() {
 
 #[test]
 fn build_devices_keeps_serial_backed_standalone_lights_beside_hidpp_devices() {
-    let light_capabilities = openlogi_core::device::LightCapabilities {
+    let light_capabilities = gearport_core::device::LightCapabilities {
         power: true,
-        ..openlogi_core::device::LightCapabilities::default()
+        ..gearport_core::device::LightCapabilities::default()
     };
     let standalone = StandaloneDevice {
         address: RawDeviceAddress {
@@ -304,7 +304,7 @@ fn host_switch_link(keyboard: &str, mouse: &str) -> Config {
 #[test]
 fn a_waking_mouse_gets_its_cookie_plan_on_the_refresh_that_sees_it() {
     let (keyboard, mouse) = ("unit:01000000", "unit:02000000");
-    let byte = openlogi_hid::LeadCookie::for_unit_id([1, 0, 0, 0]).expect("a non-zero byte");
+    let byte = gearport_hid::LeadCookie::for_unit_id([1, 0, 0, 0]).expect("a non-zero byte");
     let mut orchestrator = orchestrator(host_switch_link(keyboard, mouse));
     orchestrator.follower_cookies().requeue(mouse, [byte]);
     let inventory = |mouse_online| {
@@ -325,7 +325,7 @@ fn a_waking_mouse_gets_its_cookie_plan_on_the_refresh_that_sees_it() {
 #[test]
 fn a_link_removed_after_the_keyboard_left_is_still_cleared() {
     let (keyboard, mouse) = ("unit:01000000", "unit:02000000");
-    let byte = openlogi_hid::LeadCookie::for_unit_id([1, 0, 0, 0]).expect("a non-zero byte");
+    let byte = gearport_hid::LeadCookie::for_unit_id([1, 0, 0, 0]).expect("a non-zero byte");
     let mut orchestrator = orchestrator(host_switch_link(keyboard, mouse));
     let mouse_inventory = direct_inventory_state(0xb034, None, [2, 0, 0, 0], true);
     orchestrator.refresh_inventory(

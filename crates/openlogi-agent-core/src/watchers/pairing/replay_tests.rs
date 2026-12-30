@@ -3,14 +3,14 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use openlogi_fixture::{
+use gearport_fixture::{
     CassetteExchange, FIXTURE_SCHEMA_VERSION, HidCassette, ReportSupport, RequestMatch,
 };
-use openlogi_hid::replay::{
+use gearport_hid::replay::{
     ChannelConnection, NodePresence, OpenOutcome, RawWriterAvailability, ReplayBackend,
     ReplayChannel, ReplayNode, ReplayTopology,
 };
-use openlogi_hid::{
+use gearport_hid::{
     NodeId, NodeInfo, PairingError, PairingEvent, ReceiverSelector, device_io_channel,
 };
 

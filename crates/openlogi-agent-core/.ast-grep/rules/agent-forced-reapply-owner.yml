@@ -14,8 +14,8 @@ note: |
   coalescing (largest budget wins, a pending resume keeps its rearm) or splits
   the refresh's two decisions again. See "Single source of truth" in AGENTS.md.
 files:
-  - crates/openlogi-agent-core/src/orchestrator.rs
-  - crates/openlogi-agent-core/src/orchestrator/**/*.rs
+  - crates/gearport-agent-core/src/orchestrator.rs
+  - crates/gearport-agent-core/src/orchestrator/**/*.rs
 rule:
   all:
     - any:

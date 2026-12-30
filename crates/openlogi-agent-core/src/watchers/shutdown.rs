@@ -72,7 +72,7 @@ impl WatcherHandle {
     where
         F: Future<Output = ManagerCompletion>,
     {
-        Self::spawn_with(openlogi_core::worker::spawn, name, manage)
+        Self::spawn_with(gearport_core::worker::spawn, name, manage)
     }
 
     /// [`Self::spawn`] with the step that starts the worker thread injected.
@@ -137,7 +137,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_spawned_manager_is_asked_to_stop_and_acknowledges() {
-        let handle = WatcherHandle::spawn("openlogi-test-watcher", |stop| async move {
+        let handle = WatcherHandle::spawn("gearport-test-watcher", |stop| async move {
             match stop.await {
                 Ok(()) => ManagerCompletion::Graceful,
                 Err(_) => ManagerCompletion::Unexpected,
@@ -151,7 +151,7 @@ mod tests {
     async fn a_worker_that_never_started_is_not_reported_as_stopped() {
         let handle = WatcherHandle::spawn_with(
             |_name, _body| Err(io::Error::other("no thread for the worker")),
-            "openlogi-test-watcher",
+            "gearport-test-watcher",
             |_stop| async { ManagerCompletion::Graceful },
         );
 

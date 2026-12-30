@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use openlogi_hid::{
+use gearport_hid::{
     ChannelPool, ChannelRegistry, DeviceIoGate, DeviceRoute, HostSwitchFollowUp,
     HostSwitchRestoreOutcome, HostSwitchStopReason, PendingHostSwitchRestore,
     run_host_switch_session, switch_linked_hosts,
@@ -129,7 +129,7 @@ pub fn spawn(
     let links = links.clone();
     let switch_requests = linked.subscribe();
     let receiver_requests = receiver_access.subscribe_requests();
-    WatcherHandle::spawn("openlogi-host-switch-watcher", move |shutdown| {
+    WatcherHandle::spawn("gearport-host-switch-watcher", move |shutdown| {
         manage(HostSwitchManagerContext {
             links,
             switch_requests,
@@ -1268,10 +1268,10 @@ mod tests {
     async fn completed_session_releases_receiver_lease_before_manager_acknowledgement() {
         let access = ReceiverAccess::default();
         let registry = ChannelRegistry::default();
-        let (_signal, gate) = openlogi_hid::device_io_channel();
+        let (_signal, gate) = gearport_hid::device_io_channel();
         let (events, mut received) = mpsc::unbounded_channel();
         let services = SessionServices {
-            channel_pool: openlogi_hid::channel_pool(),
+            channel_pool: gearport_hid::channel_pool(),
             registry,
             receiver_access: access.clone(),
             device_io: gate,
@@ -1336,10 +1336,10 @@ mod tests {
     }
 
     fn services() -> SessionServices {
-        let (_signal, gate) = openlogi_hid::device_io_channel();
+        let (_signal, gate) = gearport_hid::device_io_channel();
         let (events, _received) = mpsc::unbounded_channel();
         SessionServices {
-            channel_pool: openlogi_hid::channel_pool(),
+            channel_pool: gearport_hid::channel_pool(),
             registry: ChannelRegistry::default(),
             receiver_access: ReceiverAccess::default(),
             device_io: gate,

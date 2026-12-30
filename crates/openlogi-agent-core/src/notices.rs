@@ -12,9 +12,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use openlogi_core::config::AppSettings;
-use openlogi_core::device::{BatteryInfo, BatteryLevel, BatteryStatus};
-use openlogi_ipc::{Generation, Notice, NoticeKind, NoticeObservation, OBSERVE_HOLD};
+use gearport_core::config::AppSettings;
+use gearport_core::device::{BatteryInfo, BatteryLevel, BatteryStatus};
+use gearport_ipc::{Generation, Notice, NoticeKind, NoticeObservation, OBSERVE_HOLD};
 use tokio::sync::watch;
 use tokio::time::Instant;
 
@@ -77,7 +77,7 @@ impl NoticeBoard {
         self.publish(&posted, Locale::Set(language));
     }
 
-    /// Serve one [`Agent::observe_notices`](openlogi_ipc::Agent::observe_notices):
+    /// Serve one [`Agent::observe_notices`](gearport_ipc::Agent::observe_notices):
     /// answer once the notices differ from generation `since`, including when
     /// one ends, or with the unchanged notices after [`OBSERVE_HOLD`].
     pub async fn observe(&self, since: Generation) -> NoticeObservation {

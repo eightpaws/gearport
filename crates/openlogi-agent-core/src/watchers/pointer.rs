@@ -8,11 +8,11 @@ use std::time::Duration;
 use std::time::Instant;
 
 #[cfg(any(target_os = "windows", target_os = "macos"))]
-use openlogi_core::app::ForegroundApp;
+use gearport_core::app::ForegroundApp;
 #[cfg(any(target_os = "windows", target_os = "macos"))]
-use openlogi_core::brand;
-use openlogi_core::config::MouseProfileTarget;
-use openlogi_hook::{PointerContext, PointerTarget};
+use gearport_core::brand;
+use gearport_core::config::MouseProfileTarget;
+use gearport_hook::{PointerContext, PointerTarget};
 use tokio::sync::watch;
 use tracing::warn;
 
@@ -45,7 +45,7 @@ static WATCHER: Mutex<Option<Thread>> = Mutex::new(None);
 /// [`set_profile_target`] says mouse profiles follow focus.
 #[must_use]
 pub fn spawn() -> watch::Receiver<PointerContext> {
-    let supported = openlogi_hook::pointer_context_supported();
+    let supported = gearport_hook::pointer_context_supported();
     let (tx, rx) = watch::channel(PointerContext {
         app: None,
         target: if supported {
@@ -58,7 +58,7 @@ pub fn spawn() -> watch::Receiver<PointerContext> {
         return rx;
     }
     let spawned = thread::Builder::new()
-        .name("openlogi-pointer-context".into())
+        .name("gearport-pointer-context".into())
         .spawn(move || run(&tx, &FOLLOWING));
     if let Err(error) = spawned {
         warn!(%error, "could not start pointer context watcher — pointer context remains unidentified");
@@ -99,7 +99,7 @@ fn run(tx: &watch::Sender<PointerContext>, following: &AtomicBool) {
             thread::park_timeout(IDLE_RECHECK);
             continue;
         }
-        let current = openlogi_hook::pointer_context();
+        let current = gearport_hook::pointer_context();
         #[cfg(any(target_os = "windows", target_os = "macos"))]
         let surface = Surface::of(&current);
         tx.send_if_modified(|previous| {
@@ -238,12 +238,12 @@ mod tests {
             display_name: stem.to_owned(),
         };
         assert!(is_overlay(&app(
-            r"c:\users\me\appdata\local\programs\openlogi\openlogi-overlay.exe",
-            "openlogi-overlay",
+            r"c:\users\me\appdata\local\programs\gearport\gearport-overlay.exe",
+            "gearport-overlay",
         )));
         assert!(!is_overlay(&app(
-            r"c:\users\me\appdata\local\programs\openlogi\openlogi.exe",
-            "OpenLogi",
+            r"c:\users\me\appdata\local\programs\gearport\gearport.exe",
+            "Gearport",
         )));
     }
 }

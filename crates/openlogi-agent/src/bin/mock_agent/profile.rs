@@ -1,5 +1,5 @@
-use openlogi_device::{DeviceRoute, LightCommand, WriteError};
-use openlogi_fixture::{
+use gearport_device::{DeviceRoute, LightCommand, WriteError};
+use gearport_fixture::{
     CANONICAL_DEVICE_PROFILE_JSON, DeviceProfile, ProfileDeviceSettings, ProfileSetting,
     ProfileSupport,
 };

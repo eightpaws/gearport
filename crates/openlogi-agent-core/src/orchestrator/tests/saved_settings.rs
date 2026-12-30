@@ -6,12 +6,12 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use openlogi_core::config::{ConfigError, DisableKey, SmartShift, WheelMode};
-use openlogi_core::hid::{
+use gearport_core::config::{ConfigError, DisableKey, SmartShift, WheelMode};
+use gearport_core::hid::{
     DisableKeysMask, SmartShiftAutoDisengage, SmartShiftMode, SmartShiftStatus,
 };
-use openlogi_hid::{HidppOperation, WriteError};
-use openlogi_ipc::ConfigReloadError;
+use gearport_hid::{HidppOperation, WriteError};
+use gearport_ipc::ConfigReloadError;
 use tokio::sync::Mutex;
 
 use super::*;
@@ -103,7 +103,7 @@ impl Agent {
             .await
             .device(&self.route)
             .run(HidppOperation::ReadDpiCapabilities, |channel| async move {
-                openlogi_hid::get_dpi_info_on(&channel).await
+                gearport_hid::get_dpi_info_on(&channel).await
             })
             .await
             .unwrap()
@@ -114,7 +114,7 @@ impl Agent {
 #[tokio::test]
 async fn an_online_dpi_is_written_saved_and_reloaded() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let agent = Agent::new(&path, true);
     publish_dpi_mouse(
         &agent.shared().await.channel_registry,
@@ -145,7 +145,7 @@ async fn an_online_dpi_is_written_saved_and_reloaded() {
 #[tokio::test]
 async fn a_refused_dpi_is_not_saved() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let agent = Agent::new(&path, true);
     publish_dpi_mouse(
         &agent.shared().await.channel_registry,
@@ -171,7 +171,7 @@ async fn a_refused_dpi_is_not_saved() {
 #[tokio::test]
 async fn a_file_changed_after_it_was_read_is_not_overwritten() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let agent = Agent::new(&path, true);
     let external = "schema_version = 11\nselected_device = \"external\"\n";
     let writer = path.clone();
@@ -206,7 +206,7 @@ async fn a_file_changed_after_it_was_read_is_not_overwritten() {
 #[tokio::test]
 async fn an_offline_device_is_only_saved() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let agent = Agent::new(&path, false);
     let wheel = SmartShiftStatus {
         mode: SmartShiftMode::Free,
@@ -249,7 +249,7 @@ async fn an_offline_device_is_only_saved() {
 #[tokio::test]
 async fn an_offline_keyboards_fn_lock_and_disabled_keys_are_only_saved() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let agent = Agent::new(&path, false);
     let unknown = DisableKeysMask::from_bits_retain(0x80);
 
@@ -282,7 +282,7 @@ async fn an_offline_keyboards_fn_lock_and_disabled_keys_are_only_saved() {
 async fn a_replaced_receiver_slot_refuses_an_old_menu_action() {
     tokio::time::timeout(std::time::Duration::from_secs(10), async {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+        let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
         let agent = Agent::new(&path, true);
         let unit = publish_dpi_mouse(
             &agent.shared().await.channel_registry,
@@ -336,7 +336,7 @@ async fn a_replaced_receiver_slot_refuses_an_old_menu_action() {
 #[tokio::test]
 async fn a_disabled_key_change_keeps_a_key_this_version_does_not_know() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let agent = Agent::new(&path, true);
     let shared = agent.shared().await;
     let keyboard = super::disabled_keys::Keyboard::publish_on(&shared, agent.route.clone()).await;
@@ -368,7 +368,7 @@ async fn a_disabled_key_change_keeps_a_key_this_version_does_not_know() {
 /// A keyboard at `route` in `registry` with `0x40a2` Fn inversion, which
 /// keeps the state written and starts with Fn lock off. Counts its writes.
 async fn publish_fn_lock_keyboard(
-    registry: &openlogi_hid::ChannelRegistry,
+    registry: &gearport_hid::ChannelRegistry,
     route: DeviceRoute,
 ) -> Arc<AtomicUsize> {
     const FN_INVERSION: u8 = 5;
@@ -376,7 +376,7 @@ async fn publish_fn_lock_keyboard(
     let counted = Arc::clone(&writes);
     // Inversion on: the bare F-keys run their special functions.
     let inversion = std::sync::Mutex::new(1u8);
-    openlogi_device::test_support::publish_scripted_channel(
+    gearport_device::test_support::publish_scripted_channel(
         registry,
         "fn-lock-keyboard",
         route,
@@ -415,7 +415,7 @@ async fn publish_fn_lock_keyboard(
 #[tokio::test]
 async fn a_superseded_fn_lock_is_not_saved() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let agent = Agent::new(&path, true);
     let shared = agent.shared().await;
     let writes = publish_fn_lock_keyboard(&shared.channel_registry, agent.route.clone()).await;
@@ -465,7 +465,7 @@ async fn a_superseded_fn_lock_is_not_saved() {
 #[tokio::test]
 async fn an_unknown_route_changes_nothing() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let agent = Agent::new(&path, true);
     let before = std::fs::read_to_string(&path).unwrap();
     let elsewhere = DeviceRoute::Bolt {

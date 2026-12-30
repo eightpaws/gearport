@@ -3,15 +3,15 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use openlogi_core::config::{
+use gearport_core::config::{
     FlowConfig, FlowConfigParts, FlowDevice, FlowHostSlot, FlowPeer, FlowPeerName, FlowPublicKey,
 };
-use openlogi_core::device::DeviceKind;
-use openlogi_core::device_order::PhysicalDeviceKey;
-use openlogi_flow::generated as proto;
-use openlogi_flow::identity::CanonicalDeviceIdentifier;
-use openlogi_hid::replay::{ReplayBackend, ReplayTopology};
-use openlogi_hid::{ChannelPool, DeviceIoSignal, DeviceRoute, device_io_channel};
+use gearport_core::device::DeviceKind;
+use gearport_core::device_order::PhysicalDeviceKey;
+use gearport_flow::generated as proto;
+use gearport_flow::identity::CanonicalDeviceIdentifier;
+use gearport_hid::replay::{ReplayBackend, ReplayTopology};
+use gearport_hid::{ChannelPool, DeviceIoSignal, DeviceRoute, device_io_channel};
 
 use super::devices::InventoryDevice;
 use super::runtime::FlowHardware;

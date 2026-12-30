@@ -96,7 +96,7 @@ mod tests {
         // A quit cannot cut the wait short, so the restore after it needs the
         // rest of the exit deadline.
         assert!(
-            openlogi_hid::HELD_KEY_RELEASE_TIMEOUT * 2 <= STOP_TIMEOUT,
+            gearport_hid::HELD_KEY_RELEASE_TIMEOUT * 2 <= STOP_TIMEOUT,
             "the held-key wait takes at most half of the exit deadline"
         );
     }

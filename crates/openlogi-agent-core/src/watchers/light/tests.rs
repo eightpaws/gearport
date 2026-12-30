@@ -3,10 +3,10 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use openlogi_hid::replay::{
+use gearport_hid::replay::{
     NodePresence, OpenOutcome, RawWriterAvailability, ReplayBackend, ReplayNode, ReplayTopology,
 };
-use openlogi_hid::{
+use gearport_hid::{
     DeviceRoute, LITRA_GLOW_PRODUCT_ID, LitraModel, NodeId, NodeInfo, device_io_channel,
 };
 use tokio::sync::{mpsc, oneshot, watch};

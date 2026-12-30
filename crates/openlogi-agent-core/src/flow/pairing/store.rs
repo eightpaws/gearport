@@ -1,6 +1,6 @@
 //! Saving a paired computer as a `[[flow.peers]]` entry.
 //!
-//! The save goes through [`ConfigEdit`], as `openlogi api --save` and the
+//! The save goes through [`ConfigEdit`], as `gearport api --save` and the
 //! agent's own device settings do: it refuses to overwrite a file that
 //! changed since it was read, so a conflict reads the file again and merges
 //! the peer into it.
@@ -8,11 +8,11 @@
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
-use openlogi_core::config::{
+use gearport_core::config::{
     ConfigEdit, ConfigError, FlowConfig, FlowConfigError, FlowPeer, FlowPeerName, FlowPublicKey,
 };
-use openlogi_flow::pairing::{PeerKeyStore, PersistPeerKeyError};
-use openlogi_flow::sas::PublicKey;
+use gearport_flow::pairing::{PeerKeyStore, PersistPeerKeyError};
+use gearport_flow::sas::PublicKey;
 use thiserror::Error;
 
 /// How many times a save reads the file again after another writer changed
@@ -186,14 +186,14 @@ impl PeerKeyStore for ConfigPeerStore {
 }
 
 fn user_config_path() -> Result<PathBuf, PersistPeerKeyError> {
-    openlogi_core::paths::config_path().map_err(|error| PersistPeerKeyError::new(error.to_string()))
+    gearport_core::paths::config_path().map_err(|error| PersistPeerKeyError::new(error.to_string()))
 }
 
 #[cfg(test)]
 mod tests {
     use std::fs;
 
-    use openlogi_core::config::{Config, FlowPublicKey};
+    use gearport_core::config::{Config, FlowPublicKey};
 
     use super::{PairedPeer, address_hint, save_peer};
 
@@ -211,7 +211,7 @@ mod tests {
     #[test]
     fn paired_computers_are_merged_into_the_existing_config() {
         let dir = tempfile::tempdir().expect("temporary directory");
-        let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+        let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
         let mut seed = Config::default();
         seed.app_settings.language = Some("de".to_owned());
         seed.save_to_path(&path).expect("seed the config");

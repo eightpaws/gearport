@@ -9,12 +9,12 @@ note: |
   Only the ordered foreground and background writers may call the device setters.
   The write-through variants keep native completion ownership in the same owner.
 files:
-  - crates/openlogi-agent-core/**/*.rs
-  - crates/openlogi-agent/**/*.rs
+  - crates/gearport-agent-core/**/*.rs
+  - crates/gearport-agent/**/*.rs
 ignores:
-  - crates/openlogi-agent-core/src/hardware.rs
-  - crates/openlogi-agent-core/src/hardware/disable_keys.rs
-  - crates/openlogi-agent-core/src/orchestrator.rs
+  - crates/gearport-agent-core/src/hardware.rs
+  - crates/gearport-agent-core/src/hardware/disable_keys.rs
+  - crates/gearport-agent-core/src/orchestrator.rs
 rule:
   all:
     - kind: call_expression

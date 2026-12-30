@@ -1,4 +1,4 @@
-# Owner: openlogi_agent_core::watchers::capture_manager::run — the select loop
+# Owner: gearport_agent_core::watchers::capture_manager::run — the select loop
 # of the gesture and keyboard capture managers: what it waits on, in which
 # biased order, and which closed source ends the manager how. The managers
 # keep their own state machines behind CaptureManager.
@@ -10,10 +10,10 @@ note: |
   gesture::manage and keyboard::manage were the same 82-line select loop. See
   "Single source of truth" in AGENTS.md.
 files:
-  - crates/openlogi-agent-core/src/watchers/gesture.rs
-  - crates/openlogi-agent-core/src/watchers/gesture/**/*.rs
-  - crates/openlogi-agent-core/src/watchers/keyboard.rs
-  - crates/openlogi-agent-core/src/watchers/keyboard/**/*.rs
+  - crates/gearport-agent-core/src/watchers/gesture.rs
+  - crates/gearport-agent-core/src/watchers/gesture/**/*.rs
+  - crates/gearport-agent-core/src/watchers/keyboard.rs
+  - crates/gearport-agent-core/src/watchers/keyboard/**/*.rs
 ignores:
   - "**/tests.rs"
   - "**/tests/**"

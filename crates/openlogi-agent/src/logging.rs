@@ -16,12 +16,12 @@ const MAX_LOG_FILES: usize = 7;
 /// Install the agent's tracing subscriber and panic hook.
 ///
 /// Always logs to stderr (visible in a foreground run), and additionally to a
-/// daily-rotated `agent.<date>.log` under [`openlogi_core::paths::state_dir`]
+/// daily-rotated `agent.<date>.log` under [`gearport_core::paths::state_dir`]
 /// — launchd gives the agent's stderr no destination, so without the file a
 /// launchd-run agent cannot be diagnosed at all (#336). If the file cannot be
 /// opened the agent falls back to stderr only and says so.
 pub(crate) fn init() {
-    let filter = openlogi_core::logging::env_filter();
+    let filter = gearport_core::logging::env_filter();
     let (file_layer, file_error) = match file_appender() {
         Ok(appender) => (
             Some(
@@ -47,7 +47,7 @@ pub(crate) fn init() {
 /// A daily-rotated appender in the app state directory, capped at
 /// [`MAX_LOG_FILES`] files.
 fn file_appender() -> io::Result<RollingFileAppender> {
-    let dir = openlogi_core::paths::state_dir().map_err(io::Error::other)?;
+    let dir = gearport_core::paths::state_dir().map_err(io::Error::other)?;
     std::fs::create_dir_all(&dir)?;
     build_appender(&dir)
 }

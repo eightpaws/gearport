@@ -8,7 +8,7 @@
 //! streams cannot be mixed with wheel ticks.
 //!
 //! With momentum scrolling on
-//! ([`MomentumScrolling`](openlogi_core::config::MomentumScrolling)), a
+//! ([`MomentumScrolling`](gearport_core::config::MomentumScrolling)), a
 //! smoothed main wheel tracks velocity: its free-spin detector tells ratchet
 //! scrolling from a SmartShift free spin, active input updates a smoothly
 //! followed speed target, and quiet input uses the configured coast curve.
@@ -30,9 +30,9 @@ use std::collections::hash_map::Entry;
 use std::thread::{self, ThreadId};
 use std::time::{Duration, Instant};
 
-use openlogi_core::config::MomentumParams;
-use openlogi_core::scroll::ScrollDelta;
-use openlogi_inject::SmoothScrollPhase;
+use gearport_core::config::MomentumParams;
+use gearport_core::scroll::ScrollDelta;
+use gearport_inject::SmoothScrollPhase;
 
 use self::free_spin::{FreeSpinDetector, WheelPhase};
 use self::reverse_lock::{Admit, ReverseLock};
@@ -107,7 +107,7 @@ impl WheelDelta {
     }
 
     fn post(self) {
-        openlogi_inject::post_scroll(self.into());
+        gearport_inject::post_scroll(self.into());
     }
 }
 
@@ -213,7 +213,7 @@ impl ScrollFrame {
             // dividing by `per_tick` would cancel the distance slider out.
             // Native applications still choose how far a wheel tick moves.
             FrameUnit::Pixels { .. } => self.delta.scale(
-                f64::from(openlogi_core::config::MomentumScrolling::default().pixels_per_notch)
+                f64::from(gearport_core::config::MomentumScrolling::default().pixels_per_notch)
                     .recip(),
             ),
         }
@@ -221,7 +221,7 @@ impl ScrollFrame {
 
     fn post(self) {
         if self.kind == FrameKind::Phased {
-            openlogi_inject::post_phased_scroll(self.delta.into(), self.phase);
+            gearport_inject::post_phased_scroll(self.delta.into(), self.phase);
             return;
         }
         let delta = match self.unit {
@@ -231,7 +231,7 @@ impl ScrollFrame {
             #[cfg(not(target_os = "macos"))]
             FrameUnit::Pixels { .. } => self.wheel_delta().into(),
         };
-        openlogi_inject::post_smooth_scroll(delta, self.phase);
+        gearport_inject::post_smooth_scroll(delta, self.phase);
     }
 }
 

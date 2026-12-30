@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use openlogi_hid::{ChannelRegistry, DeviceRoute};
+use gearport_hid::{ChannelRegistry, DeviceRoute};
 
 /// The HID++ `0x0003` unit ID a scripted device reports unless a test
 /// changes it.
@@ -52,7 +52,7 @@ pub(crate) async fn publish_dpi_mouse(
     const INVALID_ARGUMENT: u8 = 2;
     let unit = Arc::new(Mutex::new(UNIT));
     let current = Mutex::new(800u16);
-    openlogi_device::test_support::publish_scripted_channel(
+    gearport_device::test_support::publish_scripted_channel(
         registry,
         "dpi-mouse",
         route,

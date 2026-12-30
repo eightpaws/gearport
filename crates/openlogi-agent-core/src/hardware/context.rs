@@ -2,12 +2,12 @@
 
 use std::sync::Arc;
 
-use openlogi_core::device::{LightState, StandaloneDevice};
-use openlogi_core::hid::{LightCommand, PairingError, WriteError};
-use openlogi_hid::backend::{HidBackend, HotplugStream};
-use openlogi_hid::inventory::persist::ProbeCacheStore;
-use openlogi_hid::pairing::ReceiverIdentityCache;
-use openlogi_hid::{
+use gearport_core::device::{LightState, StandaloneDevice};
+use gearport_core::hid::{LightCommand, PairingError, WriteError};
+use gearport_hid::backend::{HidBackend, HotplugStream};
+use gearport_hid::inventory::persist::ProbeCacheStore;
+use gearport_hid::pairing::ReceiverIdentityCache;
+use gearport_hid::{
     ChannelPool, DeviceIoGate, DeviceRoute, Enumerator, FileProbeCacheStore, InventoryError,
     LightWatch, LitraModel, PairingCommand, PairingEvent, ReceiverSelector,
 };
@@ -35,8 +35,8 @@ impl HardwareContext {
         let probe_cache = FileProbeCacheStore::in_data_dir()
             .map(|store| Arc::new(store) as Arc<dyn ProbeCacheStore>);
         Self::from_parts(
-            openlogi_hid::host::backend(),
-            openlogi_hid::host::device_io_gate(),
+            gearport_hid::host::backend(),
+            gearport_hid::host::device_io_gate(),
             probe_cache,
         )
     }
@@ -82,8 +82,8 @@ impl HardwareContext {
     pub(crate) fn set_light_in_background(
         &self,
         target: Option<DeviceRoute>,
-        light: &openlogi_core::config::LightSettings,
-        capabilities: openlogi_core::device::LightCapabilities,
+        light: &gearport_core::config::LightSettings,
+        capabilities: gearport_core::device::LightCapabilities,
     ) {
         super::light::set_light_in_background(self, target, light, capabilities);
     }
@@ -98,13 +98,13 @@ impl HardwareContext {
     }
 
     pub(crate) fn watch_hotplug(&self) -> Result<HotplugStream, InventoryError> {
-        openlogi_hid::inventory::hotplug::watch_hotplug(&*self.backend)
+        gearport_hid::inventory::hotplug::watch_hotplug(&*self.backend)
     }
 
     pub(crate) async fn enumerate_standalone(
         &self,
     ) -> Result<Vec<StandaloneDevice>, InventoryError> {
-        openlogi_hid::inventory::standalone::enumerate_standalone(&*self.backend).await
+        gearport_hid::inventory::standalone::enumerate_standalone(&*self.backend).await
     }
 
     pub(crate) async fn run_pairing(
@@ -113,7 +113,7 @@ impl HardwareContext {
         commands: mpsc::UnboundedReceiver<PairingCommand>,
         events: mpsc::UnboundedSender<PairingEvent>,
     ) -> Result<(), PairingError> {
-        openlogi_hid::pairing::run_pairing_with_inventory(
+        gearport_hid::pairing::run_pairing_with_inventory(
             &*self.backend,
             target,
             commands,
@@ -125,7 +125,7 @@ impl HardwareContext {
 
     /// Remove the device `route` reaches from its receiver's pairing table.
     pub async fn unpair(&self, route: &DeviceRoute) -> Result<(), PairingError> {
-        openlogi_hid::pairing::unpair(&*self.backend, route).await
+        gearport_hid::pairing::unpair(&*self.backend, route).await
     }
 
     pub(super) async fn apply_litra(
@@ -134,7 +134,7 @@ impl HardwareContext {
         model: LitraModel,
         command: LightCommand,
     ) -> Result<Option<LightState>, WriteError> {
-        openlogi_hid::write::apply_litra(&*self.backend, route, model, command).await
+        gearport_hid::write::apply_litra(&*self.backend, route, model, command).await
     }
 
     /// Watch the Litra `route` reaches for changes made on the light itself
@@ -144,7 +144,7 @@ impl HardwareContext {
         route: &DeviceRoute,
         model: LitraModel,
     ) -> Result<Option<LightWatch>, WriteError> {
-        openlogi_hid::write::watch_litra(&*self.backend, route, model).await
+        gearport_hid::write::watch_litra(&*self.backend, route, model).await
     }
 
     fn from_parts(

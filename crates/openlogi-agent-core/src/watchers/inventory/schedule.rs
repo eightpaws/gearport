@@ -2,8 +2,8 @@
 
 use std::time::{Duration, Instant, SystemTime};
 
-use openlogi_hid::inventory::PROBE_CACHE_FRESHNESS;
-use openlogi_hid::inventory::events::HidppEventSource;
+use gearport_hid::inventory::PROBE_CACHE_FRESHNESS;
+use gearport_hid::inventory::events::HidppEventSource;
 
 /// A bounded repair/confirmation retry delay. This keeps the old two-second
 /// cadence only while an explicit lifecycle contract still needs it.
@@ -497,15 +497,15 @@ mod tests {
         let late_by_margin = due + RECOVERY_WAKE_MARGIN;
         assert_eq!(late_by_margin, started + PROBE_CACHE_FRESHNESS);
         assert!(
-            !openlogi_hid::inventory::probe_cache_is_stale(started, on_time),
+            !gearport_hid::inventory::probe_cache_is_stale(started, on_time),
             "an on-time recovery wake must hit the probe cache"
         );
         assert!(
-            !openlogi_hid::inventory::probe_cache_is_stale(started, late_by_margin),
+            !gearport_hid::inventory::probe_cache_is_stale(started, late_by_margin),
             "a wake late by the whole margin must still hit the probe cache"
         );
         assert!(
-            openlogi_hid::inventory::probe_cache_is_stale(
+            gearport_hid::inventory::probe_cache_is_stale(
                 started,
                 late_by_margin + Duration::from_nanos(1),
             ),

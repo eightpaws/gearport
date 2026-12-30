@@ -165,7 +165,7 @@ fn receiver_inventory(unit_id: [u8; 4]) -> DeviceInventory {
 
 #[test]
 fn receiver_replacement_and_removal_retire_scoped_recovery_and_late_requests() {
-    use openlogi_hid::DisableKeysMask;
+    use gearport_hid::DisableKeysMask;
 
     for replacement in [None, Some(receiver_inventory([5, 6, 7, 8]))] {
         let mut orchestrator = orchestrator(Config::default());
@@ -215,7 +215,7 @@ fn receiver_replacement_and_removal_retire_scoped_recovery_and_late_requests() {
 
 #[test]
 fn receiver_identity_enrichment_preserves_requests_and_scoped_recovery() {
-    use openlogi_hid::DisableKeysMask;
+    use gearport_hid::DisableKeysMask;
 
     let mut orchestrator = orchestrator(Config::default());
     let mut inventory = receiver_inventory([0; 4]);
@@ -512,7 +512,7 @@ fn plan_reapply_skips_a_followup_that_went_offline() {
 
 #[test]
 fn confirmation_budget_survives_config_key_adoption() {
-    use openlogi_core::device_order::PhysicalDeviceKey;
+    use gearport_core::device_order::PhysicalDeviceKey;
 
     let legacy = "receiver:aa00:slot:1";
     let mut config = Config::default();

@@ -4,7 +4,7 @@ use super::*;
 fn no_argument_mode_uses_the_canonical_profile_with_demo_time() {
     let state = state_from_args(std::iter::empty()).expect("no-argument mock state");
     let canonical: DeviceProfile =
-        serde_json::from_str(openlogi_fixture::CANONICAL_DEVICE_PROFILE_JSON)
+        serde_json::from_str(gearport_fixture::CANONICAL_DEVICE_PROFILE_JSON)
             .expect("canonical profile parses");
 
     assert_eq!(state.profile, canonical);
@@ -106,7 +106,7 @@ fn fixture_argument_and_file_boundary_load_a_validated_profile() {
     let directory = tempfile::tempdir().expect("temporary fixture directory");
     let path = directory.path().join("profile.json");
     let profile = built_in_profile().expect("built-in profile should construct");
-    fs::write(&path, openlogi_fixture::CANONICAL_DEVICE_PROFILE_JSON)
+    fs::write(&path, gearport_fixture::CANONICAL_DEVICE_PROFILE_JSON)
         .expect("fixture file should be writable");
 
     let parsed =
@@ -205,26 +205,26 @@ async fn profile_backed_wheel_and_backlight_reads_return_exact_values() {
     assert_eq!(
         wheel,
         ScrollWheelMode {
-            resolution: openlogi_core::config::ScrollResolution::High,
+            resolution: gearport_core::config::ScrollResolution::High,
             inverted: false,
-            target: openlogi_hid::ScrollReportingTarget::Native,
+            target: gearport_hid::ScrollReportingTarget::Native,
         }
     );
 
     let expected = BacklightState {
         enabled: true,
-        mode: openlogi_hid::BacklightMode::PermanentManual,
-        status: openlogi_hid::BacklightStatus::PermanentManual,
+        mode: gearport_hid::BacklightMode::PermanentManual,
+        status: gearport_hid::BacklightStatus::PermanentManual,
         current_level: 3,
         nb_levels: 8,
         power_save: true,
         duration: Some(
-            openlogi_hid::BacklightDuration::try_from(30).expect("30 seconds is a valid timer"),
+            gearport_hid::BacklightDuration::try_from(30).expect("30 seconds is a valid timer"),
         ),
-        controls: openlogi_hid::BacklightControls::AUTOMATIC
-            | openlogi_hid::BacklightControls::LEVEL
-            | openlogi_hid::BacklightControls::POWER_SAVE
-            | openlogi_hid::BacklightControls::DURATION,
+        controls: gearport_hid::BacklightControls::AUTOMATIC
+            | gearport_hid::BacklightControls::LEVEL
+            | gearport_hid::BacklightControls::POWER_SAVE
+            | gearport_hid::BacklightControls::DURATION,
     };
     let agent = MockAgent::new(test_state_with_backlight(ProfileSetting::Supported(
         expected,
@@ -242,14 +242,14 @@ async fn profile_backed_wheel_and_backlight_reads_return_exact_values() {
 async fn backlight_changes_are_kept_and_unoffered_ones_refused() {
     let manual = BacklightState {
         enabled: true,
-        mode: openlogi_hid::BacklightMode::PermanentManual,
-        status: openlogi_hid::BacklightStatus::PermanentManual,
+        mode: gearport_hid::BacklightMode::PermanentManual,
+        status: gearport_hid::BacklightStatus::PermanentManual,
         current_level: 3,
         nb_levels: 8,
         power_save: true,
         duration: None,
-        controls: openlogi_hid::BacklightControls::AUTOMATIC
-            | openlogi_hid::BacklightControls::POWER_SAVE,
+        controls: gearport_hid::BacklightControls::AUTOMATIC
+            | gearport_hid::BacklightControls::POWER_SAVE,
     };
     let agent = MockAgent::new(test_state_with_backlight(ProfileSetting::Supported(manual)));
     let automatic = agent
@@ -643,7 +643,7 @@ mod flow_pairing;
 
 /// The built-in profile, with the mouse slot offering `hosts` as its
 /// Easy-Switch channels.
-fn test_state_with_easy_switch(hosts: openlogi_core::hid::EasySwitchHosts) -> State {
+fn test_state_with_easy_switch(hosts: gearport_core::hid::EasySwitchHosts) -> State {
     let mut profile = built_in_profile().expect("built-in profile should construct");
     profile
         .inventories
@@ -660,7 +660,7 @@ fn test_state_with_easy_switch(hosts: openlogi_core::hid::EasySwitchHosts) -> St
 
 #[tokio::test]
 async fn easy_switch_names_are_kept_and_rejected_renames_change_nothing() {
-    use openlogi_core::hid::{EasySwitchHosts, EasySwitchSlot, HostConnection};
+    use gearport_core::hid::{EasySwitchHosts, EasySwitchSlot, HostConnection};
 
     let slot = |index, name: Option<&str>| EasySwitchSlot {
         index,

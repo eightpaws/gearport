@@ -19,9 +19,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use openlogi_agent_core::flow::{PairedPeer, save_peer};
-use openlogi_core::config::{ConfigFile, FlowPublicKey};
-use openlogi_ipc::{
+use gearport_agent_core::flow::{PairedPeer, save_peer};
+use gearport_core::config::{ConfigFile, FlowPublicKey};
+use gearport_ipc::{
     FlowEdgeOff, FlowIdentity, FlowLinkState, FlowPairTarget, FlowPairingCommandError,
     FlowPairingFailure, FlowPairingPeer, FlowPairingPhase, FlowPeerStatus, FlowPlatform,
     FlowStatus,
@@ -30,7 +30,7 @@ use openlogi_ipc::{
 use super::MockAgent;
 
 /// This computer's scripted Flow identity.
-const MACHINE_NAME: &str = "OpenLogi Mock";
+const MACHINE_NAME: &str = "Gearport Mock";
 const MACHINE_KEY: [u8; 32] = [0x4f; 32];
 /// The computers with pairing open nearby, in the order they appear, and
 /// how long after pairing opens each does.
@@ -179,7 +179,7 @@ impl MockFlow {
     fn config_path(&self) -> Result<PathBuf, String> {
         match &self.config {
             Some(path) => Ok(path.clone()),
-            None => openlogi_core::paths::config_path().map_err(|error| error.to_string()),
+            None => gearport_core::paths::config_path().map_err(|error| error.to_string()),
         }
     }
 

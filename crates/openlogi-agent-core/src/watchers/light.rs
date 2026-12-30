@@ -10,8 +10,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use openlogi_core::device::LightState;
-use openlogi_hid::{DeviceRoute, LightChange, LitraModel};
+use gearport_core::device::LightState;
+use gearport_hid::{DeviceRoute, LightChange, LitraModel};
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 use tracing::debug;
@@ -57,7 +57,7 @@ pub fn spawn(
     events: mpsc::UnboundedSender<LightEvent>,
 ) -> WatcherHandle {
     let lights = lights.clone();
-    WatcherHandle::spawn("openlogi-light-watcher", move |shutdown| {
+    WatcherHandle::spawn("gearport-light-watcher", move |shutdown| {
         manage(hardware, lights, events, shutdown)
     })
 }

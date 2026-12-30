@@ -14,8 +14,8 @@ use std::sync::mpsc;
 use std::thread::{self, JoinHandle, ThreadId};
 use std::time::{Duration, Instant};
 
-use openlogi_core::binding::{Action, Binding, ButtonId, LONG_PRESS_THRESHOLD};
-use openlogi_hook::EventDevice;
+use gearport_core::binding::{Action, Binding, ButtonId, LONG_PRESS_THRESHOLD};
+use gearport_hook::EventDevice;
 use tracing::warn;
 
 use super::ActionDispatchTarget;
@@ -374,7 +374,7 @@ enum ButtonCommand {
     CancelHookThread(ThreadId),
     CancelGKeys(ButtonSource),
     CancelHooks,
-    CancelPointerExcept(openlogi_hook::PointerTarget),
+    CancelPointerExcept(gearport_hook::PointerTarget),
     Wake,
 }
 
@@ -444,7 +444,7 @@ impl ButtonState {
         self.active.drain().map(|(_, press)| press).collect()
     }
 
-    fn cancel_pointer_except(&mut self, current: openlogi_hook::PointerTarget) -> Vec<ActivePress> {
+    fn cancel_pointer_except(&mut self, current: gearport_hook::PointerTarget) -> Vec<ActivePress> {
         // A lifecycle-only press (a gesture hold) holds no output, and its own
         // swipe may be what changed the hovered window (Next Desktop). Follow
         // the pointer instead of canceling, so one hold can chain swipes; the
@@ -587,7 +587,7 @@ impl ButtonInputHandle {
         self.try_command(ButtonCommand::CancelHooks);
     }
 
-    pub(crate) fn cancel_pointer_except(&self, current: openlogi_hook::PointerTarget) {
+    pub(crate) fn cancel_pointer_except(&self, current: gearport_hook::PointerTarget) {
         self.try_command(ButtonCommand::CancelPointerExcept(current));
     }
 
@@ -789,7 +789,7 @@ impl ButtonRuntimeOwner {
             next_press: Arc::new(AtomicU64::new(1)),
         };
         let worker = thread::Builder::new()
-            .name("openlogi-buttons".into())
+            .name("gearport-buttons".into())
             .spawn(move || run_worker(&event_rx, &shutdown_rx, &generation, &mut on_event))?;
         Ok(Self {
             input,

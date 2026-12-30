@@ -1,7 +1,7 @@
 //! The control console's commands, parsed as a developer types them and
 //! applied through the mock as a client would then see them.
 
-use openlogi_ipc::{AgentClient, FlowEdgeOff, FlowLinkState};
+use gearport_ipc::{AgentClient, FlowEdgeOff, FlowLinkState};
 
 use super::super::control::{Command, Fault, parse};
 use super::super::flow::FlowCommand;

@@ -1,6 +1,6 @@
 //! Changing a device's saved settings from inside the agent, with the effect
 //! a change in the settings app has: the DPI, the SmartShift wheel, Fn lock,
-//! the disabled keys, a standalone light, and whether OpenLogi manages the
+//! the disabled keys, a standalone light, and whether Gearport manages the
 //! device.
 //!
 //! An online device takes a change first, so a value it refuses is never
@@ -14,10 +14,10 @@ use std::future::Future;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use openlogi_core::config::{ConfigError, DeviceEdit, DeviceEditError, DeviceSetting};
-use openlogi_core::device_order::DeviceIdentity;
-use openlogi_hid::{DeviceRoute, DisableKeysMask, Dpi, LightCommand, SmartShiftStatus, WriteError};
-use openlogi_ipc::ConfigReloadError;
+use gearport_core::config::{ConfigError, DeviceEdit, DeviceEditError, DeviceSetting};
+use gearport_core::device_order::DeviceIdentity;
+use gearport_hid::{DeviceRoute, DisableKeysMask, Dpi, LightCommand, SmartShiftStatus, WriteError};
+use gearport_ipc::ConfigReloadError;
 use thiserror::Error;
 use tokio::sync::Mutex;
 
@@ -129,7 +129,7 @@ impl<R: ConfigReload> DeviceSettings<R> {
         self.save(edit).await
     }
 
-    /// Set whether OpenLogi manages `device` and save it. The reload puts it
+    /// Set whether Gearport manages `device` and save it. The reload puts it
     /// into effect: a device no longer managed is left native.
     pub async fn set_enabled(
         &self,
@@ -267,7 +267,7 @@ impl<R: ConfigReload> DeviceSettings<R> {
         let edit = on_disk(move || {
             let path = match path {
                 Some(path) => path,
-                None => openlogi_core::paths::config_path().map_err(ConfigError::from)?,
+                None => gearport_core::paths::config_path().map_err(ConfigError::from)?,
             };
             // An offline probe reads no identity, as for the reapply.
             let mut edit = DeviceEdit::load(&path, &stable, online.then_some(&identity))?;

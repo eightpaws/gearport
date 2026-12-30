@@ -7,10 +7,10 @@
 use std::io::{BufRead as _, Write as _};
 use std::time::Duration;
 
-use openlogi_core::config::AppSettings;
-use openlogi_core::device::{BatteryInfo, BatteryStatus, LockKey};
-use openlogi_hid::{DeviceRoute, WriteError};
-use openlogi_ipc::{LockKeyChange, NoticeKind};
+use gearport_core::config::AppSettings;
+use gearport_core::device::{BatteryInfo, BatteryStatus, LockKey};
+use gearport_hid::{DeviceRoute, WriteError};
+use gearport_ipc::{LockKeyChange, NoticeKind};
 use tokio::sync::mpsc;
 use tracing::{info, warn};
 

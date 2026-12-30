@@ -27,23 +27,23 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use futures::StreamExt as _;
-use openlogi_agent_core::action_ring::ActionRingRelease;
-use openlogi_agent_core::backlight_overlay::BacklightOverlayManager;
-use openlogi_agent_core::event_monitor::EventMonitor;
-use openlogi_agent_core::observable::ObservableState;
-use openlogi_agent_core::orchestrator::{Orchestrator, SharedHandles};
-use openlogi_agent_core::runtime::{ActionRequest, hook};
-use openlogi_agent_core::watchers::foreground_app::ForegroundUpdate;
-use openlogi_agent_core::watchers::input_monitoring::InputMonitoring;
-use openlogi_agent_core::watchers::inventory::{InventoryEvent, InventoryRefresh};
-use openlogi_agent_core::watchers::light::LightEvent;
-use openlogi_core::config::Config;
-use openlogi_hook::Hook;
+use gearport_agent_core::action_ring::ActionRingRelease;
+use gearport_agent_core::backlight_overlay::BacklightOverlayManager;
+use gearport_agent_core::event_monitor::EventMonitor;
+use gearport_agent_core::observable::ObservableState;
+use gearport_agent_core::orchestrator::{Orchestrator, SharedHandles};
+use gearport_agent_core::runtime::{ActionRequest, hook};
+use gearport_agent_core::watchers::foreground_app::ForegroundUpdate;
+use gearport_agent_core::watchers::input_monitoring::InputMonitoring;
+use gearport_agent_core::watchers::inventory::{InventoryEvent, InventoryRefresh};
+use gearport_agent_core::watchers::light::LightEvent;
+use gearport_core::config::Config;
+use gearport_hook::Hook;
 use tokio::sync::Mutex;
 use tracing::{debug, info, warn};
 
 #[cfg(target_os = "macos")]
-use openlogi_ipc::ClientKind;
+use gearport_ipc::ClientKind;
 
 use self::transition::{Replacement, WatcherFleet};
 use crate::shutdown::{self, ShutdownRequest, ShutdownRequests, ShutdownSignals};
@@ -304,7 +304,7 @@ struct Running {
     /// The pointer context held back while the ring was showing, applied when
     /// it closes. The watcher publishes only transitions, so a pointer that
     /// left the ring for another unidentifiable surface sends nothing more.
-    held_pointer: Option<openlogi_hook::PointerContext>,
+    held_pointer: Option<gearport_hook::PointerContext>,
     /// The virtual HID keyboard synthesized keys type through, when this
     /// platform and build have one; without it macOS posts them as
     /// `CGEvent`s. The exit path releases it only after the action workers
@@ -330,7 +330,7 @@ impl Armed {
         let (mut watchers, inventory_refresh) = startup::spawn_state_watchers(&running.shared);
         let mut ring = running.inputs.ring.subscribe();
 
-        info!("openlogi-agent started");
+        info!("gearport-agent started");
         loop {
             tokio::select! {
                 biased;
@@ -496,13 +496,13 @@ impl Running {
                 #[cfg(target_os = "macos")]
                 warn!("secure-input watcher channel closed — reporting Secure Event Input as off");
                 self.observable
-                    .set_secure_input(openlogi_ipc::SecureInput::Off);
+                    .set_secure_input(gearport_ipc::SecureInput::Off);
             }
-            WatcherEvent::Lost(Watcher::Pointer) if openlogi_hook::pointer_context_supported() => {
+            WatcherEvent::Lost(Watcher::Pointer) if gearport_hook::pointer_context_supported() => {
                 warn!("pointer watcher channel closed — using an unidentified pointer context");
-                self.apply_pointer_context(openlogi_hook::PointerContext {
+                self.apply_pointer_context(gearport_hook::PointerContext {
                     app: None,
-                    target: openlogi_hook::PointerTarget::Unavailable,
+                    target: gearport_hook::PointerTarget::Unavailable,
                 })
                 .await;
             }
@@ -578,15 +578,15 @@ impl Running {
     /// window. On macOS that window classifies as `PointerTarget::Unavailable`;
     /// on Windows it takes clicks, so it resolves to an ordinary window owned
     /// by the ring helper process, and only
-    /// [`openlogi_agent_core::watchers::pointer::is_overlay`] recognizes it
+    /// [`gearport_agent_core::watchers::pointer::is_overlay`] recognizes it
     /// (#2701). Publishing either context would rebuild the bindings without
     /// the per-app profile, so a ring bound only in that app's profile would
     /// hear its second trigger press as the button's global action and never
     /// close. The ring belongs to the app it was opened over; its window is
     /// not a profile change.
-    fn pointer_is_over_the_ring(&self, context: &openlogi_hook::PointerContext) -> bool {
+    fn pointer_is_over_the_ring(&self, context: &gearport_hook::PointerContext) -> bool {
         self.inputs.ring.is_showing()
-            && (context.target == openlogi_hook::PointerTarget::Unavailable
+            && (context.target == gearport_hook::PointerTarget::Unavailable
                 || pointer_context_is_overlay_window(context))
     }
 
@@ -604,7 +604,7 @@ impl Running {
         }
     }
 
-    async fn apply_pointer_context(&mut self, context: openlogi_hook::PointerContext) {
+    async fn apply_pointer_context(&mut self, context: gearport_hook::PointerContext) {
         // Anything newer supersedes what the ring held back.
         self.held_pointer = None;
         let current = context.target;
@@ -883,10 +883,10 @@ async fn request_input_monitoring_and_schedule_relaunch() -> bool {
     // System Settings for the user to grant, and no HID++ device is ever
     // discovered. Wait for the blocking consent dialog before starting the
     // inventory so it cannot cache the pre-grant access state.
-    if !openlogi_hid::permissions::has_access() {
+    if !gearport_hid::permissions::has_access() {
         let access_after_prompt = tokio::task::spawn_blocking(|| {
-            openlogi_hid::permissions::request_access();
-            openlogi_hid::permissions::has_access()
+            gearport_hid::permissions::request_access();
+            gearport_hid::permissions::has_access()
         })
         .await;
         match access_after_prompt {
@@ -904,26 +904,26 @@ async fn request_input_monitoring_and_schedule_relaunch() -> bool {
 /// Windows ring window takes clicks, so its owner process shows up under the
 /// pointer instead of [`PointerTarget::Unavailable`] (#2701). The name match
 /// itself lives with the watcher that already relies on it —
-/// `openlogi_agent_core::watchers::pointer::is_overlay` — and stays the single
+/// `gearport_agent_core::watchers::pointer::is_overlay` — and stays the single
 /// owner of "this window belongs to the ring".
 #[cfg(target_os = "windows")]
-fn pointer_context_is_overlay_window(context: &openlogi_hook::PointerContext) -> bool {
-    use openlogi_agent_core::watchers::pointer::is_overlay;
+fn pointer_context_is_overlay_window(context: &gearport_hook::PointerContext) -> bool {
+    use gearport_agent_core::watchers::pointer::is_overlay;
     context.app.as_ref().is_some_and(is_overlay)
 }
 
 /// On every other platform the ring window reports as
 /// [`PointerTarget::Unavailable`], so no context names it.
 #[cfg(not(target_os = "windows"))]
-fn pointer_context_is_overlay_window(_context: &openlogi_hook::PointerContext) -> bool {
+fn pointer_context_is_overlay_window(_context: &gearport_hook::PointerContext) -> bool {
     false
 }
 
 #[cfg(test)]
 mod ring_guard_tests {
     use super::*;
-    use openlogi_core::app::ForegroundApp;
-    use openlogi_hook::{PointerContext, PointerTarget};
+    use gearport_core::app::ForegroundApp;
+    use gearport_hook::{PointerContext, PointerTarget};
 
     fn window_context(app: Option<ForegroundApp>) -> PointerContext {
         PointerContext {
@@ -936,15 +936,15 @@ mod ring_guard_tests {
     }
 
     /// The overlay binary ships under one name on every build, dev included
-    /// (`[[bin]]` in `openlogi-overlay/Cargo.toml`), and Windows reports the
+    /// (`[[bin]]` in `gearport-overlay/Cargo.toml`), and Windows reports the
     /// image stem as the display name.
     #[test]
     #[cfg(target_os = "windows")]
     fn the_ring_helpers_own_window_is_the_ring() {
         assert!(pointer_context_is_overlay_window(&window_context(Some(
             ForegroundApp {
-                id: r"c:\users\me\appdata\local\programs\openlogi\openlogi-overlay.exe".to_owned(),
-                display_name: "openlogi-overlay".to_owned(),
+                id: r"c:\users\me\appdata\local\programs\gearport\gearport-overlay.exe".to_owned(),
+                display_name: "gearport-overlay".to_owned(),
             },
         ))));
         assert!(!pointer_context_is_overlay_window(&window_context(None)));
@@ -955,12 +955,12 @@ mod ring_guard_tests {
     fn another_windows_app_is_not_the_ring() {
         for (id, display_name) in [
             (
-                r"c:\users\me\appdata\local\programs\openlogi\openlogi.exe",
-                "openlogi",
+                r"c:\users\me\appdata\local\programs\gearport\gearport.exe",
+                "gearport",
             ),
             (
-                r"c:\program files\openlogi\agent\openlogi-agent.exe",
-                "openlogi-agent",
+                r"c:\program files\gearport\agent\gearport-agent.exe",
+                "gearport-agent",
             ),
             (r"c:\program files\taskmgr.exe", "taskmgr"),
         ] {

@@ -2,8 +2,8 @@
 
 use std::collections::BTreeSet;
 
-use openlogi_core::device_order::PhysicalDeviceKey;
-use openlogi_hid::reprog_controls::BACK_CIDS;
+use gearport_core::device_order::PhysicalDeviceKey;
+use gearport_hid::reprog_controls::BACK_CIDS;
 
 use super::*;
 use crate::runtime::PointerSelection;
@@ -113,12 +113,12 @@ fn desktop_switches_follow_the_animation_setting() {
     let mut settings = Config::default().app_settings;
     assert_eq!(
         desktop_switch(&settings),
-        openlogi_inject::DesktopSwitch::Animated
+        gearport_inject::DesktopSwitch::Animated
     );
     settings.animate_desktop_switch = false;
     assert_eq!(
         desktop_switch(&settings),
-        openlogi_inject::DesktopSwitch::Instant
+        gearport_inject::DesktopSwitch::Instant
     );
 }
 
@@ -192,7 +192,7 @@ fn published_plans_divert_the_main_wheel_only_while_the_hook_runs() {
     orch.rebuild();
     assert_eq!(
         main_wheel(&orch),
-        Some(openlogi_hid::session::gesture::MainWheelDivert {
+        Some(gearport_hid::session::gesture::MainWheelDivert {
             resolution: None,
             inverted: None,
             high_resolution: false,
@@ -210,7 +210,7 @@ fn app_switch_republishes_capture_plans() {
     // binding maps and divert sets are per-app effective — or every
     // diverted button keeps firing the previous app's actions.
     let mut config = Config::default();
-    config.app_settings.mouse_profile_target = openlogi_core::config::MouseProfileTarget::Focused;
+    config.app_settings.mouse_profile_target = gearport_core::config::MouseProfileTarget::Focused;
     config.set_per_app_binding(
         "a",
         "com.example.editor",
@@ -247,7 +247,7 @@ fn app_switch_cancels_held_buttons_only_when_a_per_app_override_is_involved() {
 
 #[test]
 fn pointer_profiles_switch_to_desktop_without_changing_keyboard_focus() {
-    use openlogi_hook::{PointerContext, PointerTarget};
+    use gearport_hook::{PointerContext, PointerTarget};
 
     let mut config = Config::default();
     config.set_binding(
@@ -302,7 +302,7 @@ fn pointer_profiles_switch_to_desktop_without_changing_keyboard_focus() {
     assert_eq!(orch.current_app.as_deref(), Some("browser"));
 
     // The explicit option takes effect immediately without moving the pointer.
-    config.app_settings.mouse_profile_target = openlogi_core::config::MouseProfileTarget::Focused;
+    config.app_settings.mouse_profile_target = gearport_core::config::MouseProfileTarget::Focused;
     orch.reload_config(config);
     assert_eq!(published_back_binding(&orch), Some(Action::BrowserBack));
     assert_eq!(
@@ -313,7 +313,7 @@ fn pointer_profiles_switch_to_desktop_without_changing_keyboard_focus() {
 
 #[test]
 fn pointer_selection_names_the_buttons_bound_unlike_the_focused_app() {
-    use openlogi_hook::{PointerContext, PointerTarget};
+    use gearport_hook::{PointerContext, PointerTarget};
 
     use crate::runtime::FocusBinding;
     // #2214: over the desktop or an unfocused window, a press sends its
@@ -371,7 +371,7 @@ fn pointer_selection_names_the_buttons_bound_unlike_the_focused_app() {
 
 #[test]
 fn unidentified_pointer_context_uses_the_focused_profile_never_the_desktop() {
-    use openlogi_hook::{PointerContext, PointerTarget};
+    use gearport_hook::{PointerContext, PointerTarget};
     let mut config = Config::default();
     config.set_binding(
         "a",
@@ -443,7 +443,7 @@ fn unidentified_pointer_context_uses_the_focused_profile_never_the_desktop() {
 
 #[test]
 fn unidentified_pointer_context_without_a_focused_app_uses_the_global_bindings() {
-    use openlogi_hook::{PointerContext, PointerTarget};
+    use gearport_hook::{PointerContext, PointerTarget};
     // Before the foreground watcher publishes an app there is no focused
     // profile to fall back on. The global bindings then apply, exactly as
     // `mouse_profile_target = "focused"` applies them in the same state, and
@@ -479,7 +479,7 @@ fn unidentified_pointer_context_without_a_focused_app_uses_the_global_bindings()
     );
 
     let mut config = Config::default();
-    config.app_settings.mouse_profile_target = openlogi_core::config::MouseProfileTarget::Focused;
+    config.app_settings.mouse_profile_target = gearport_core::config::MouseProfileTarget::Focused;
     bindings(&mut config);
     let mut orch = orchestrator(config);
     orch.devices = vec![dev("a", 1, true)];
@@ -968,7 +968,7 @@ fn two_mouse_hidpp_plans_are_device_scoped_while_hook_fallback_is_selected_devic
 /// that nor clear a key the keyboard session diverts while it arms.
 #[test]
 fn a_keyboards_gesture_capture_ignores_the_keys_its_keyboard_session_diverts() {
-    let key = ButtonId::Control(openlogi_core::binding::Cid::RIGHT_PAGING);
+    let key = ButtonId::Control(gearport_core::binding::Cid::RIGHT_PAGING);
     let mut config = Config::default();
     config.set_per_app_binding("keyboard", "editor", key, Some(Action::Undo));
     let mut orch = orchestrator(config);

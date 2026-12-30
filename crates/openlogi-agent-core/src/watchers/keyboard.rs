@@ -1,6 +1,6 @@
 //! Background HID++ key-capture watcher, one session per bound keyboard.
 //!
-//! Runs [`openlogi_hid::run_keyboard_capture_session`] on a dedicated thread
+//! Runs [`gearport_hid::run_keyboard_capture_session`] on a dedicated thread
 //! for every keyboard-family device the orchestrator publishes in
 //! [`SharedKeyboardSpecs`] — an MX Keys and an MX Creative Keypad, or two
 //! keypads, capture side by side — restarts a device's session when its route
@@ -16,10 +16,10 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Weak};
 
-use openlogi_core::binding::{Binding, ButtonId, GKeyProfile};
-use openlogi_core::bindings::{GamingPress, gaming_press};
-use openlogi_core::config::GamingKeyMode;
-use openlogi_hid::{
+use gearport_core::binding::{Binding, ButtonId, GKeyProfile};
+use gearport_core::bindings::{GamingPress, gaming_press};
+use gearport_core::config::GamingKeyMode;
+use gearport_hid::{
     CaptureHost, CaptureSessionOutcome, CaptureSessionStop, CapturedInput, DeviceRoute,
     GamingWanted, KeyboardWanted, PendingCaptureRestore, run_keyboard_capture_session,
 };
@@ -182,7 +182,7 @@ pub fn spawn(
 ) -> WatcherHandle {
     let specs = specs.clone();
     let receiver_requests = access.receiver_access.subscribe_requests();
-    WatcherHandle::spawn("openlogi-keyboard-watcher", move |shutdown| {
+    WatcherHandle::spawn("gearport-keyboard-watcher", move |shutdown| {
         manage(KeyboardManagerContext {
             specs,
             access,
@@ -403,7 +403,7 @@ fn acquire_session_lease(
 /// Retry every restore owed and due by `now`, each on its own route.
 async fn retry_pending_restores(
     slots: &mut HashMap<DeviceRoute, KeyboardSlot>,
-    registry: &openlogi_hid::ChannelRegistry,
+    registry: &gearport_hid::ChannelRegistry,
     now: tokio::time::Instant,
 ) {
     let due: Vec<_> = slots

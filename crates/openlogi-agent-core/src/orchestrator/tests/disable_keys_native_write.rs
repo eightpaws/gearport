@@ -2,9 +2,9 @@
 
 use super::*;
 use crate::orchestrator::SharedHandles;
-use openlogi_core::hid::DisableKeysMask;
-use openlogi_device::test_support::publish_scripted_channel;
-use openlogi_fixture::RequestMatch;
+use gearport_core::hid::DisableKeysMask;
+use gearport_device::test_support::publish_scripted_channel;
+use gearport_fixture::RequestMatch;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -12,7 +12,7 @@ use std::time::Duration;
 struct Keyboard {
     route: DeviceRoute,
     writes: Arc<Mutex<Vec<u8>>>,
-    reports: openlogi_device::replay::ReplayChannelHandle,
+    reports: gearport_device::replay::ReplayChannelHandle,
 }
 
 // Readback repeats the same query header: consume a released first barrier
@@ -74,12 +74,12 @@ impl Keyboard {
         }
     }
 
-    fn hold_set_write(&self, value: u8) -> openlogi_device::replay::ReplayWriteBarrier {
+    fn hold_set_write(&self, value: u8) -> gearport_device::replay::ReplayWriteBarrier {
         self.reports
             .hold_next_write_completion(RequestMatch::Hidpp20, &[0x10, 0xff, 5, 0x20, value, 0, 0])
     }
 
-    fn hold_stage(&self, stage: usize) -> openlogi_device::replay::ReplayWriteBarrier {
+    fn hold_stage(&self, stage: usize) -> gearport_device::replay::ReplayWriteBarrier {
         let (report, readback) = TRANSACTION_REPORTS[stage];
         if readback {
             self.reports

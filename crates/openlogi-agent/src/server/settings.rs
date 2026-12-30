@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use openlogi_agent_core::orchestrator::{ConfigReload, DeviceSettings};
-use openlogi_ipc::ConfigReloadError;
+use gearport_agent_core::orchestrator::{ConfigReload, DeviceSettings};
+use gearport_ipc::ConfigReloadError;
 
 use super::AgentServer;
 

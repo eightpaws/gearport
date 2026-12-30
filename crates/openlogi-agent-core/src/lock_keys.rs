@@ -7,8 +7,8 @@
 
 use std::time::Duration;
 
-use openlogi_core::config::AppSettings;
-use openlogi_ipc::{Generation, LockKeyChange, LockKeyObservation, OBSERVE_HOLD};
+use gearport_core::config::AppSettings;
+use gearport_ipc::{Generation, LockKeyChange, LockKeyObservation, OBSERVE_HOLD};
 use tokio::sync::watch;
 
 /// How long the indicator shows one change: the backlight indicator's time.

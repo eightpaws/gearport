@@ -14,21 +14,21 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 
-use openlogi_core::app::ForegroundApp;
-use openlogi_core::binding::{
+use gearport_core::app::ForegroundApp;
+use gearport_core::binding::{
     ActionRingIcon, Binding, ButtonId, GamingButtons, GamingLayout, GridKey, KeypadPage, ModeKey,
 };
-use openlogi_core::bindings::{bindings_on_page, button_bindings_for, oshook_gestures_for};
-use openlogi_core::config::{
+use gearport_core::bindings::{bindings_on_page, button_bindings_for, oshook_gestures_for};
+use gearport_core::config::{
     AppSettings, Config, ConfigRevision, GKeyOwner, GamingKeyMode, LightSettings,
     MouseProfileTarget, canonical_device_key,
 };
-use openlogi_core::device::{
+use gearport_core::device::{
     BatteryInfo, Capabilities, ChangedOnLight, DeviceInventory, DeviceKind, LightCapabilities,
     LightState, StandaloneDevice, prettify_codename,
 };
-use openlogi_core::device_order::{DeviceIdentity, DeviceStableId, PhysicalDeviceKey};
-use openlogi_hid::{
+use gearport_core::device_order::{DeviceIdentity, DeviceStableId, PhysicalDeviceKey};
+use gearport_hid::{
     BacklightChange, BacklightState, CaptureChannelSlot, ChannelPool, ChannelRegistry,
     DeviceIoGate, DeviceRoute, DisableKeysMask, Dpi, DpiInfo, EasySwitchHosts, FnLockState,
     ForceSensingInfo, GamingWanted, HidppOperation, HostOs, PointerSpeed, ReportRate,
@@ -36,8 +36,8 @@ use openlogi_hid::{
     is_reserved_keyboard_control, key_display_for,
 };
 #[cfg(test)]
-use openlogi_ipc::ChosenLight;
-use openlogi_ipc::{InventoryHealth, LockKeyChange, NoticeKind, SavedConfig};
+use gearport_ipc::ChosenLight;
+use gearport_ipc::{InventoryHealth, LockKeyChange, NoticeKind, SavedConfig};
 use tokio::sync::watch;
 use tracing::{debug, info, warn};
 
@@ -89,7 +89,7 @@ use devices::{
 /// The minimal per-device facts the agent needs: the config key (binding /
 /// preset lookup), the HID++ route (DPI/SmartShift writes + capture target), and
 /// the identity fields the canonical ordering keys on (so the no-selection
-/// fallback agrees with the GUI carousel — see [`openlogi_core::device_order`]).
+/// fallback agrees with the GUI carousel — see [`gearport_core::device_order`]).
 struct AgentDevice {
     config_key: String,
     model_key: String,
@@ -107,7 +107,7 @@ struct AgentDevice {
     /// transition is a reconnect — the device may have power-cycled, so its
     /// volatile settings need re-applying (#189).
     online: bool,
-    /// [`PairedDevice::settings_revision`](openlogi_core::device::PairedDevice::settings_revision):
+    /// [`PairedDevice::settings_revision`](gearport_core::device::PairedDevice::settings_revision):
     /// it moves when the device reports a setting changed on it. Comparable
     /// only between snapshots of the same route.
     settings_revision: u64,
@@ -295,7 +295,7 @@ impl SharedHandles {
     pub async fn read_fn_lock(&self, route: &DeviceRoute) -> Result<FnLockState, WriteError> {
         self.keyboard_device(route)
             .run(HidppOperation::ReadFnLock, |c| async move {
-                openlogi_hid::get_fn_lock_on(&c).await
+                gearport_hid::get_fn_lock_on(&c).await
             })
             .await
     }
@@ -304,7 +304,7 @@ impl SharedHandles {
     pub async fn read_backlight(&self, route: &DeviceRoute) -> Result<BacklightState, WriteError> {
         self.device(route)
             .run(HidppOperation::ReadBacklight, |c| async move {
-                openlogi_hid::get_backlight_on(&c).await
+                gearport_hid::get_backlight_on(&c).await
             })
             .await
     }
@@ -313,7 +313,7 @@ impl SharedHandles {
     pub async fn read_sidetone(&self, route: &DeviceRoute) -> Result<SidetoneLevel, WriteError> {
         self.device(route)
             .run(HidppOperation::ReadSidetone, |c| async move {
-                openlogi_hid::get_sidetone_on(&c).await
+                gearport_hid::get_sidetone_on(&c).await
             })
             .await
     }
@@ -322,7 +322,7 @@ impl SharedHandles {
     pub async fn read_dpi(&self, route: &DeviceRoute) -> Result<DpiInfo, WriteError> {
         self.device(route)
             .run(HidppOperation::ReadDpiCapabilities, |c| async move {
-                openlogi_hid::get_dpi_info_on(&c).await
+                gearport_hid::get_dpi_info_on(&c).await
             })
             .await
     }
@@ -334,7 +334,7 @@ impl SharedHandles {
     ) -> Result<SmartShiftStatus, WriteError> {
         self.device(route)
             .run(HidppOperation::ReadSmartShift, |c| async move {
-                openlogi_hid::get_smartshift_status_on(&c).await
+                gearport_hid::get_smartshift_status_on(&c).await
             })
             .await
     }
@@ -355,7 +355,7 @@ impl SharedHandles {
             .run_in_turn(
                 HidppOperation::WriteFnLock,
                 &ticket,
-                |c| async move { openlogi_hid::set_fn_lock_on(&c, fn_lock).await },
+                |c| async move { gearport_hid::set_fn_lock_on(&c, fn_lock).await },
                 |_| async {
                     Err(WriteError::WriteSuperseded {
                         operation: HidppOperation::WriteFnLock,
@@ -382,8 +382,8 @@ impl SharedHandles {
             .run_in_turn(
                 HidppOperation::WriteReportRate,
                 &ticket,
-                |c| async move { openlogi_hid::set_report_rate_on(&c, rate).await },
-                |c| async move { openlogi_hid::get_report_rate_info_on(&c).await },
+                |c| async move { gearport_hid::set_report_rate_on(&c, rate).await },
+                |c| async move { gearport_hid::get_report_rate_info_on(&c).await },
             )
             .await
     }
@@ -415,14 +415,14 @@ impl SharedHandles {
                 &ticket,
                 |c| async move {
                     let started = tokio::time::Instant::now();
-                    let applied = openlogi_hid::set_pointer_speed_on(&c, speed).await?;
+                    let applied = gearport_hid::set_pointer_speed_on(&c, speed).await?;
                     if let Some(restore) = restore {
                         show_precision_led(&c, false, started).await;
                         speeds.restored(&restore);
                     }
                     Ok(applied)
                 },
-                |c| async move { openlogi_hid::get_pointer_speed_on(&c).await },
+                |c| async move { gearport_hid::get_pointer_speed_on(&c).await },
             )
             .await
     }
@@ -443,8 +443,8 @@ impl SharedHandles {
             .run_in_turn(
                 HidppOperation::WriteForceSensing,
                 &ticket,
-                |c| async move { openlogi_hid::set_force_sensing_on(&c, force).await },
-                |c| async move { openlogi_hid::get_force_sensing_on(&c).await },
+                |c| async move { gearport_hid::set_force_sensing_on(&c, force).await },
+                |c| async move { gearport_hid::get_force_sensing_on(&c).await },
             )
             .await
     }
@@ -463,8 +463,8 @@ impl SharedHandles {
             .run_in_turn(
                 HidppOperation::WriteSidetone,
                 &ticket,
-                |c| async move { openlogi_hid::set_sidetone_on(&c, level).await },
-                |c| async move { openlogi_hid::get_sidetone_on(&c).await },
+                |c| async move { gearport_hid::set_sidetone_on(&c, level).await },
+                |c| async move { gearport_hid::get_sidetone_on(&c).await },
             )
             .await
     }
@@ -494,7 +494,7 @@ impl SharedHandles {
                 &ticket,
                 |c| async move {
                     let started = tokio::time::Instant::now();
-                    openlogi_hid::set_dpi_on(&c, dpi).await?;
+                    gearport_hid::set_dpi_on(&c, dpi).await?;
                     if let Some(restore) = restore {
                         show_precision_led(&c, false, started).await;
                         speeds.restored(&restore);
@@ -527,7 +527,7 @@ impl SharedHandles {
     ) -> Result<(), WriteError> {
         self.device(route)
             .run(HidppOperation::WriteSmartShift, |c| async move {
-                openlogi_hid::set_smartshift_on(&c, status).await
+                gearport_hid::set_smartshift_on(&c, status).await
             })
             .await
     }
@@ -552,7 +552,7 @@ impl SharedHandles {
                 .run_in_order(
                     HidppOperation::WriteBacklight,
                     ticket,
-                    move |c| async move { openlogi_hid::update_backlight_on(&c, change).await },
+                    move |c| async move { gearport_hid::update_backlight_on(&c, change).await },
                 )
                 .await
         }
@@ -572,7 +572,7 @@ impl SharedHandles {
         let ticket = self.host_name_order.request(route);
         self.device(route)
             .run_in_order(HidppOperation::RenameHost, ticket, move |c| async move {
-                openlogi_hid::rename_easy_switch_host_on(&c, slot, &name).await
+                gearport_hid::rename_easy_switch_host_on(&c, slot, &name).await
             })
             .await
     }
@@ -584,7 +584,7 @@ impl SharedHandles {
         &self,
         route: &DeviceRoute,
         desired: DisableKeysMask,
-    ) -> Result<openlogi_hid::DisableKeysState, WriteError> {
+    ) -> Result<gearport_hid::DisableKeysState, WriteError> {
         let refresh = Arc::clone(&self.inventory_refresh);
         let pending = self
             .disabled_keys_order
@@ -606,12 +606,12 @@ impl SharedHandles {
     pub async fn read_disable_keys(
         &self,
         route: &DeviceRoute,
-    ) -> Result<openlogi_hid::DisableKeysState, WriteError> {
+    ) -> Result<gearport_hid::DisableKeysState, WriteError> {
         let reservation = self.disabled_keys_order.reserve(route);
         reservation.wait().await;
         self.keyboard_device(route)
             .run(HidppOperation::ReadDisableKeys, |channel| async move {
-                openlogi_hid::get_disable_keys_on(&channel).await
+                gearport_hid::get_disable_keys_on(&channel).await
             })
             .await
     }
@@ -670,7 +670,7 @@ pub struct Orchestrator {
     devices: Vec<AgentDevice>,
     current: usize,
     current_app: Option<String>,
-    pointer_context: openlogi_hook::PointerContext,
+    pointer_context: gearport_hook::PointerContext,
     /// The latest inventory snapshot, kept so the IPC server can answer the
     /// GUI's `inventory()` polls without re-enumerating (the agent owns all
     /// device I/O). The enum keeps "nothing checked yet" and "enumeration
@@ -700,7 +700,7 @@ pub struct Orchestrator {
     /// settings that are unrelated to the manual request.
     disabled_keys_recovery: BTreeMap<DeviceStableId, u8>,
     /// Agent-owned settings changes on each route, added to the published
-    /// [`PairedDevice::settings_revision`](openlogi_core::device::PairedDevice::settings_revision).
+    /// [`PairedDevice::settings_revision`](gearport_core::device::PairedDevice::settings_revision).
     /// Disable Keys recovery and backlight writes can change the keyboard,
     /// and a DPI action the mouse, without a firmware broadcast, so clients
     /// need this move to read again.
@@ -886,7 +886,7 @@ impl Orchestrator {
         let (key_display_specs_tx, key_display_specs) = watch::channel(Arc::new(Vec::new()));
         let (host_switch_links_tx, host_switch_links) = watch::channel(Arc::new(Vec::new()));
         let (watched_lights_tx, watched_lights) = watch::channel(Arc::new(Vec::new()));
-        openlogi_inject::set_desktop_switch(desktop_switch(&config.app_settings));
+        gearport_inject::set_desktop_switch(desktop_switch(&config.app_settings));
         let receiver_access = ReceiverAccess::default();
         let flow = FlowController::new(
             &config.flow,
@@ -937,9 +937,9 @@ impl Orchestrator {
             devices: Vec::new(),
             current: 0,
             current_app: None,
-            pointer_context: openlogi_hook::PointerContext {
+            pointer_context: gearport_hook::PointerContext {
                 app: None,
-                target: openlogi_hook::PointerTarget::Unavailable,
+                target: gearport_hook::PointerTarget::Unavailable,
             },
             inventory: InventoryState::Pending,
             forced_reapply: ForcedReapply::default(),
@@ -1004,14 +1004,14 @@ impl Orchestrator {
     /// identified target, whose profile they were not resolved against. With
     /// no focused application there is no such profile and the global bindings
     /// apply, as focused mode applies them in the same state.
-    fn mouse_context(&self) -> (Option<&str>, Option<openlogi_hook::PointerTarget>) {
+    fn mouse_context(&self) -> (Option<&str>, Option<gearport_hook::PointerTarget>) {
         let target = self.pointer_context.target;
         if self.config.app_settings.mouse_profile_target == MouseProfileTarget::Focused
-            || target == openlogi_hook::PointerTarget::Unsupported
+            || target == gearport_hook::PointerTarget::Unsupported
         {
             return (self.current_app.as_deref(), None);
         }
-        let app = if target == openlogi_hook::PointerTarget::Unavailable {
+        let app = if target == gearport_hook::PointerTarget::Unavailable {
             self.current_app.as_deref()
         } else {
             self.pointer_context.app.as_ref().map(|app| app.id.as_str())
@@ -1026,7 +1026,7 @@ impl Orchestrator {
         &self,
         key: Option<&str>,
         app: Option<&str>,
-        target: Option<openlogi_hook::PointerTarget>,
+        target: Option<gearport_hook::PointerTarget>,
     ) -> Option<PointerSelection> {
         target.map(|target| {
             let unlike_focus =
@@ -1044,7 +1044,7 @@ impl Orchestrator {
         let key = selected.map(|device| device.config_key.as_str());
         // A disabled selected device gets empty maps: the OS hook then passes
         // its events through untouched instead of applying remaps to a device
-        // the user asked OpenLogi to leave alone.
+        // the user asked Gearport to leave alone.
         if key.is_some_and(|k| !self.config.device_enabled(k)) {
             return HookMaps::default();
         }
@@ -1130,7 +1130,7 @@ impl Orchestrator {
     /// [`ButtonId::Control`] in a keyboard's effective bindings names the
     /// `0x1b04` control to divert, and its capture session arms whichever of
     /// those the device's own control table reports as divertable. No fixed key
-    /// table sits in between, so a keyboard OpenLogi has never seen is
+    /// table sits in between, so a keyboard Gearport has never seen is
     /// remappable the day it ships. [`ButtonId::Grid`] bindings join the same
     /// session as the observed keypad grid keys — same binding gate, no
     /// firmware writes.
@@ -1202,7 +1202,7 @@ impl Orchestrator {
                 warn!(
                     cid = format_args!("{cid:#06x}"),
                     key = %chosen.dev.config_key,
-                    "binding names a control OpenLogi never diverts as a key — left native"
+                    "binding names a control Gearport never diverts as a key — left native"
                 );
             }
             specs.push(KeyboardSpec {
@@ -1332,7 +1332,7 @@ impl Orchestrator {
     /// off, so the hook stops transforming as soon as the setting is withdrawn.
     fn publish_scroll_inversion(&self, key: Option<&str>) {
         let wanted = self.os_mouse_hook_available
-            && openlogi_hook::SOFTWARE_SCROLL_INVERSION
+            && gearport_hook::SOFTWARE_SCROLL_INVERSION
             && key.is_some_and(|key| {
                 if !self.config.device_enabled(key) {
                     return false;
@@ -1347,7 +1347,7 @@ impl Orchestrator {
                     })
             });
         #[cfg(not(test))]
-        openlogi_hook::set_scroll_inversion(wanted);
+        gearport_hook::set_scroll_inversion(wanted);
         // Parallel unit tests each observe their own hook publication.
         #[cfg(test)]
         self.published_scroll_inversion
@@ -1505,7 +1505,7 @@ impl Orchestrator {
         guard.by_key = by_key;
     }
 
-    /// Publish every online, enabled mouse whose speed OpenLogi sets, for
+    /// Publish every online, enabled mouse whose speed Gearport sets, for
     /// the precision button. The precision mode of each mouse is kept.
     fn publish_pointer_speeds(&self, selected: Option<&str>) {
         self.shared
@@ -1513,7 +1513,7 @@ impl Orchestrator {
             .publish(selected, self.speed_mice());
     }
 
-    /// Every online, enabled mouse whose speed OpenLogi sets, with how it
+    /// Every online, enabled mouse whose speed Gearport sets, with how it
     /// sets it and the value saved for it.
     fn speed_mice(&self) -> impl Iterator<Item = SpeedMouse> + '_ {
         self.devices
@@ -1534,7 +1534,7 @@ impl Orchestrator {
     /// every control the keyboard spec names, so those are released from the
     /// keyboard's own plan here: a hand-edited `Back = …` on a K380 would
     /// otherwise have both sessions divert the multiplatform Back key
-    /// (`0x00bd`, a [`BACK_CIDS`](openlogi_hid::reprog_controls::BACK_CIDS)
+    /// (`0x00bd`, a [`BACK_CIDS`](gearport_hid::reprog_controls::BACK_CIDS)
     /// member), each reading the other's diverted state back as "original".
     ///
     /// Disabled devices are omitted from the plans so capture leaves them
@@ -1982,7 +1982,7 @@ impl Orchestrator {
             report_rate: configured_report_rate(&self.config, dev),
             smartshift: device
                 .and_then(|d| d.effective_smartshift(&route_key))
-                .map(openlogi_hid::SmartShiftStatus::from),
+                .map(gearport_hid::SmartShiftStatus::from),
         };
         // The saved DPI goes out with the speed write on a DPI mouse.
         let written_dpi = settings
@@ -2353,7 +2353,7 @@ impl Orchestrator {
     /// Publish a pointer-window change separately from keyboard focus. The
     /// target travels in the same snapshot as its effective mouse bindings.
     /// Returns whether pointer-scoped presses must be canceled.
-    pub fn set_pointer_context(&mut self, context: openlogi_hook::PointerContext) -> bool {
+    pub fn set_pointer_context(&mut self, context: gearport_hook::PointerContext) -> bool {
         if self.pointer_context == context {
             return false;
         }
@@ -2426,7 +2426,7 @@ impl Orchestrator {
             self.config.app_settings.smooth_scroll,
             self.config.app_settings.vertical_scroll_sensitivity,
         );
-        openlogi_inject::set_desktop_switch(desktop_switch(&self.config.app_settings));
+        gearport_inject::set_desktop_switch(desktop_switch(&self.config.app_settings));
         self.observable
             .set_launch_at_login(self.config.app_settings.launch_at_login);
         let retained_overrides: HashSet<String> = self
@@ -2639,11 +2639,11 @@ struct LightWrite {
 }
 
 /// How Previous and Next Desktop switch under `settings`.
-fn desktop_switch(settings: &AppSettings) -> openlogi_inject::DesktopSwitch {
+fn desktop_switch(settings: &AppSettings) -> gearport_inject::DesktopSwitch {
     if settings.animate_desktop_switch {
-        openlogi_inject::DesktopSwitch::Animated
+        gearport_inject::DesktopSwitch::Animated
     } else {
-        openlogi_inject::DesktopSwitch::Instant
+        gearport_inject::DesktopSwitch::Instant
     }
 }
 
@@ -2714,7 +2714,7 @@ fn key_face(binding: Option<&Binding>) -> KeyFace {
 /// Which of `bindings` the keyboard capture session takes over.
 ///
 /// A control is diverted whenever it is stored at all, even as
-/// [`Action::None`](openlogi_core::binding::Action::None) (which means
+/// [`Action::None`](gearport_core::binding::Action::None) (which means
 /// "suppress this key," not "leave native"):
 /// `button_bindings_for` seeds no default for a [`ButtonId::Control`], so
 /// presence here is always an explicit user choice (#1747). A keypad grid key
@@ -2735,7 +2735,7 @@ fn keyboard_divert_set(bindings: &BTreeMap<ButtonId, Binding>) -> KeyboardDivert
             }
             continue;
         }
-        let Some(cid) = button.cid().map(openlogi_core::binding::Cid::raw) else {
+        let Some(cid) = button.cid().map(gearport_core::binding::Cid::raw) else {
             continue;
         };
         if is_reserved_keyboard_control(cid) {
@@ -2748,15 +2748,15 @@ fn keyboard_divert_set(bindings: &BTreeMap<ButtonId, Binding>) -> KeyboardDivert
 }
 
 /// What `dev`'s capture session does with a G-series gaming cluster: nothing
-/// until the user hands G1–G5 to OpenLogi on this device, then the whole
+/// until the user hands G1–G5 to Gearport on this device, then the whole
 /// `0x8010` row, plus M1–M3 when the device has them, plus MR in
 /// [`GamingKeyMode::NineButtons`]. Bound or not, every G-key is then
-/// OpenLogi's, so the takeover is an explicit per-device choice.
+/// Gearport's, so the takeover is an explicit per-device choice.
 fn gaming_wanted(config: &Config, dev: &AgentDevice) -> GamingWanted {
     let Some(capabilities) = dev.capabilities.as_ref().filter(|c| c.g_keys) else {
         return GamingWanted::default();
     };
-    if config.g_key_owner(&dev.config_key) != GKeyOwner::OpenLogi {
+    if config.g_key_owner(&dev.config_key) != GKeyOwner::Gearport {
         return GamingWanted::default();
     }
     let nine_buttons = config.gaming_key_mode(&dev.config_key) == GamingKeyMode::NineButtons;

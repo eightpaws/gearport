@@ -1,17 +1,17 @@
-use openlogi_core::app::ForegroundApp;
-use openlogi_core::binding::{Action, ButtonId};
-use openlogi_core::brand::DeeplinkCommand;
-use openlogi_core::config::{
+use gearport_core::app::ForegroundApp;
+use gearport_core::binding::{Action, ButtonId};
+use gearport_core::brand::DeeplinkCommand;
+use gearport_core::config::{
     Config, ConfigRevision, FlowPeerName, FlowPublicKey, KeyModifiers, KeyTrigger,
 };
-use openlogi_core::device::{
+use gearport_core::device::{
     BatteryInfo, BatteryLevel, BatteryStatus, ChangedOnLight, DeviceInventory, DeviceKind,
     DeviceModelInfo, DeviceTransports, LightCapabilities, LightState, LightValueRange,
     LightValueUnit, PairedDevice, RawDeviceAddress, ReceiverInfo, StandaloneDevice,
 };
-use openlogi_core::diagnostics::ConnectionKind;
-use openlogi_core::hid::DIRECT_DEVICE_INDEX;
-use openlogi_ipc::{
+use gearport_core::diagnostics::ConnectionKind;
+use gearport_core::hid::DIRECT_DEVICE_INDEX;
+use gearport_ipc::{
     AgentSnapshot, AgentStatus, FlowLinkState, FlowPeerStatus, FlowStatus, ForegroundApps,
     InventoryHealth, ObservedLight, SecureInput, VirtualKeyboardStatus,
 };
@@ -212,7 +212,7 @@ fn a_device_row_takes_the_users_name_and_links_the_device_itself() {
     assert_eq!(row.state, DeviceState::Battery(discharging(62)));
     assert_eq!(
         row.settings.to_url(),
-        "openlogi://open-device/unit:4f4c4401",
+        "gearport://open-device/unit:4f4c4401",
         "the link names the unit, not the receiver slot it sits in"
     );
 
@@ -485,10 +485,10 @@ fn the_app_row_counts_the_buttons_its_profile_overrides() {
 }
 
 #[test]
-fn while_openlogi_is_in_front_the_app_row_is_the_one_the_user_came_from() {
+fn while_gearport_is_in_front_the_app_row_is_the_one_the_user_came_from() {
     let mut snapshot = snapshot();
     snapshot.foreground = ForegroundApps {
-        current: Some(app(openlogi_core::brand::APP_ID, "OpenLogi")),
+        current: Some(app(gearport_core::brand::APP_ID, "Gearport")),
         recent: vec![app("com.apple.Safari", "Safari")],
     };
     let row = TrayMenu::new(&snapshot, &Config::default())
@@ -561,23 +561,23 @@ fn the_battery_glyph_fills_to_the_nearest_quarter() {
 mod controls {
     //! What a device's submenu offers to change, and when it greys out.
 
-    use openlogi_agent_core::orchestrator::SettingError;
-    use openlogi_core::config::{
+    use gearport_agent_core::orchestrator::SettingError;
+    use gearport_core::config::{
         Config, ConfigError, DeviceEditError, SMARTSHIFT_AUTO_DISENGAGE_DEFAULT, SmartShift,
         WheelMode,
     };
-    use openlogi_core::device::{
+    use gearport_core::device::{
         Capabilities, ChangedOnLight, DeviceKind, LightCapabilities, LightState, LightValueRange,
         LightValueUnit, PairedDevice, RawDeviceAddress, StandaloneDevice,
     };
-    use openlogi_core::device_order::{DeviceStableId, PhysicalDeviceKey};
-    use openlogi_core::hid::{
+    use gearport_core::device_order::{DeviceStableId, PhysicalDeviceKey};
+    use gearport_core::hid::{
         BacklightChange, BacklightControls, BacklightMode, BacklightState, BacklightStatus,
         DeviceRoute, DisableKeysMask, DisableKeysState, Dpi, LightCommand, SidetoneLevel,
         SmartShiftAutoDisengage, SmartShiftMode, SmartShiftStatus, SmartShiftThreshold,
         TunableTorque, WriteError,
     };
-    use openlogi_ipc::{AgentSnapshot, ObservedLight};
+    use gearport_ipc::{AgentSnapshot, ObservedLight};
 
     use super::super::{
         CameraRow, Change, DeviceMemory, DeviceRow, Entry, Failure, Read, Reading, Reads,
@@ -1250,7 +1250,7 @@ mod controls {
     #[test]
     fn a_change_that_did_not_take_says_why_once() {
         let conflict = SettingError::NotSaved(ConfigError::Conflict {
-            path: openlogi_core::paths::CONFIG_FILE.into(),
+            path: gearport_core::paths::CONFIG_FILE.into(),
         });
         assert_eq!(Failure::of(&conflict), Failure::Conflict);
         assert_eq!(
@@ -1303,11 +1303,11 @@ mod controls {
         );
         assert_eq!(
             rows[0].preview.to_url(),
-            "openlogi://preview-camera/camera:046d:082d:serial:ab12"
+            "gearport://preview-camera/camera:046d:082d:serial:ab12"
         );
         assert_eq!(
             rows[1].settings.to_url(),
-            "openlogi://open-camera/camera:046d:0893"
+            "gearport://open-camera/camera:046d:0893"
         );
     }
 }

@@ -13,23 +13,23 @@ use std::sync::{Arc, PoisonError};
 use std::time::{Duration, Instant};
 
 use futures::StreamExt as _;
-use openlogi_agent_core::action_ring::{ActionRingActivation, ActionRingManager};
-use openlogi_agent_core::backlight_overlay::BacklightOverlayManager;
-use openlogi_agent_core::event_monitor::SharedEventMonitor;
-use openlogi_agent_core::observable::ObservableState;
-use openlogi_agent_core::orchestrator::{self, Orchestrator, SharedHandles};
-use openlogi_agent_core::runtime::ActionDispatcher;
-use openlogi_core::binding::ActionRingSlot;
-use openlogi_core::config::{ConfigFile, ConfigRevision, Lighting};
-use openlogi_core::device::DeviceInventory;
-use openlogi_hid::{
+use gearport_agent_core::action_ring::{ActionRingActivation, ActionRingManager};
+use gearport_agent_core::backlight_overlay::BacklightOverlayManager;
+use gearport_agent_core::event_monitor::SharedEventMonitor;
+use gearport_agent_core::observable::ObservableState;
+use gearport_agent_core::orchestrator::{self, Orchestrator, SharedHandles};
+use gearport_agent_core::runtime::ActionDispatcher;
+use gearport_core::binding::ActionRingSlot;
+use gearport_core::config::{ConfigFile, ConfigRevision, Lighting};
+use gearport_core::device::DeviceInventory;
+use gearport_hid::{
     BacklightChange, BacklightState, DeviceRoute, Dpi, DpiInfo, EasySwitchHosts, FnLockState,
     ForceSensingInfo, HapticRestore, HapticRestoreOutcome, HapticWaveform, HidppOperation,
     LightCommand, OnboardState, PointerSpeed, ReceiverSelector, ReportRate, ReportRateInfo,
     ScrollWheelMode, SidetoneLevel, SmartShiftStatus, WriteError,
 };
-use openlogi_ipc::transport;
-use openlogi_ipc::{
+use gearport_ipc::transport;
+use gearport_ipc::{
     ActionRingCommandError, ActionRingInvocation, Agent, AgentSnapshot, AgentStatus,
     BacklightObservation, ClientKind, ConfigReloadError, FlowIdentity, FlowPairTarget,
     FlowPairingCommandError, G710CommandError, G710Request, G710Response, Generation,
@@ -45,7 +45,7 @@ use crate::pairing::PairingManager;
 // Brings `Listener::accept` into scope for the concrete listener `transport::bind`
 // returns; `as _` keeps it anonymous (method resolution only).
 use interprocess::local_socket::traits::tokio::Listener as _;
-use openlogi_hook::Hook;
+use gearport_hook::Hook;
 use tarpc::context::Context;
 use tarpc::server::{BaseChannel, Channel as _};
 use tokio::sync::Mutex;
@@ -151,7 +151,7 @@ impl AgentServer {
                 // And the interface language: re-resolve the process locale.
                 // Both tray menus rebuild each time they open and pick it up
                 // alone.
-                openlogi_core::locale::activate(language.as_deref());
+                gearport_core::locale::activate(language.as_deref());
                 Ok(revision)
             }
             Err(error) => {
@@ -249,7 +249,7 @@ impl Agent for AgentServer {
         self.shared
             .device(&route)
             .run(HidppOperation::ReadWheelMode, |c| async move {
-                openlogi_hid::get_scroll_wheel_mode_on(&c).await
+                gearport_hid::get_scroll_wheel_mode_on(&c).await
             })
             .await
     }
@@ -270,7 +270,7 @@ impl Agent for AgentServer {
         self,
         _: Context,
         route: DeviceRoute,
-    ) -> Result<openlogi_hid::DisableKeysState, WriteError> {
+    ) -> Result<gearport_hid::DisableKeysState, WriteError> {
         self.shared.read_disable_keys(&route).await
     }
 
@@ -287,8 +287,8 @@ impl Agent for AgentServer {
         self,
         _: Context,
         route: DeviceRoute,
-        desired: openlogi_hid::DisableKeysMask,
-    ) -> Result<openlogi_hid::DisableKeysState, WriteError> {
+        desired: gearport_hid::DisableKeysMask,
+    ) -> Result<gearport_hid::DisableKeysState, WriteError> {
         self.shared.set_disable_keys(&route, desired).await
     }
 
@@ -300,7 +300,7 @@ impl Agent for AgentServer {
         self.shared
             .device(&route)
             .run(HidppOperation::ReadOnboard, |c| async move {
-                openlogi_hid::get_onboard_on(&c).await
+                gearport_hid::get_onboard_on(&c).await
             })
             .await
     }
@@ -336,7 +336,7 @@ impl Agent for AgentServer {
         self.shared
             .device(&route)
             .run(HidppOperation::ReadReportRate, |c| async move {
-                openlogi_hid::get_report_rate_info_on(&c).await
+                gearport_hid::get_report_rate_info_on(&c).await
             })
             .await
     }
@@ -356,7 +356,7 @@ impl Agent for AgentServer {
         self.shared
             .device(&route)
             .run(HidppOperation::ReadPointerScaling, |c| async move {
-                openlogi_hid::get_pointer_speed_on(&c).await
+                gearport_hid::get_pointer_speed_on(&c).await
             })
             .await
     }
@@ -376,7 +376,7 @@ impl Agent for AgentServer {
         self.shared
             .device(&route)
             .run(HidppOperation::ReadForceSensing, |c| async move {
-                openlogi_hid::get_force_sensing_on(&c).await
+                gearport_hid::get_force_sensing_on(&c).await
             })
             .await
     }
@@ -405,7 +405,7 @@ impl Agent for AgentServer {
         self.shared
             .device(&route)
             .run(HidppOperation::ReadHosts, |c| async move {
-                openlogi_hid::get_easy_switch_hosts_on(&c).await
+                gearport_hid::get_easy_switch_hosts_on(&c).await
             })
             .await
     }
@@ -426,7 +426,7 @@ impl Agent for AgentServer {
         self.shared
             .device(&route)
             .run(HidppOperation::ChangeHost, |c| async move {
-                let changed = openlogi_hid::switch_host_on(&c, host).await?;
+                let changed = gearport_hid::switch_host_on(&c, host).await?;
                 info!(%route, host, changed, "switch_host");
                 Ok(())
             })
@@ -604,7 +604,7 @@ impl Agent for AgentServer {
 
     async fn run_migrate(self, _: Context, request: MigrateRequest) -> MigrateResponse {
         let is_commit = matches!(request, MigrateRequest::Commit { .. });
-        let response = match tokio::task::spawn_blocking(move || openlogi_agent_core::migrate::execute(request))
+        let response = match tokio::task::spawn_blocking(move || gearport_agent_core::migrate::execute(request))
             .await
         {
             Ok(response) => response,
@@ -629,7 +629,7 @@ impl Agent for AgentServer {
     }
 
     async fn run_g710(self, _: Context, request: G710Request) -> G710Response {
-        match tokio::task::spawn_blocking(move || openlogi_agent_core::g710::execute(request)).await
+        match tokio::task::spawn_blocking(move || gearport_agent_core::g710::execute(request)).await
         {
             Ok(response) => response,
             Err(error) => G710Response {
@@ -643,7 +643,7 @@ impl Agent for AgentServer {
     }
 
     async fn run_guard(self, _: Context, request: GuardRequest) -> GuardResponse {
-        match tokio::task::spawn_blocking(move || openlogi_agent_core::guard::execute(request)).await
+        match tokio::task::spawn_blocking(move || gearport_agent_core::guard::execute(request)).await
         {
             Ok(response) => response,
             Err(error) => GuardResponse {
@@ -781,7 +781,7 @@ async fn arm_firmware_haptics(
             shared
                 .device(route)
                 .run(HidppOperation::PlayHaptic, |c| async move {
-                    openlogi_hid::ensure_haptics_armed_on(&c).await
+                    gearport_hid::ensure_haptics_armed_on(&c).await
                 }),
         )
         .await
@@ -814,7 +814,7 @@ enum RestoreAttempt {
     Unreached,
 }
 
-/// Hand the engine that `restore` proves OpenLogi turned on back to off,
+/// Hand the engine that `restore` proves Gearport turned on back to off,
 /// within [`RESTORE_BUDGET`].
 async fn restore_firmware_haptics(
     shared: &SharedHandles,
@@ -826,7 +826,7 @@ async fn restore_firmware_haptics(
         shared
             .device(route)
             .run(HidppOperation::PlayHaptic, |c| async move {
-                openlogi_hid::restore_haptics_on(&c, restore).await
+                gearport_hid::restore_haptics_on(&c, restore).await
             }),
     )
     .await
@@ -886,7 +886,7 @@ async fn play_within_budget(
             shared
                 .device(route)
                 .run(HidppOperation::PlayHaptic, |c| async move {
-                    openlogi_hid::play_haptic_on(&c, waveform).await
+                    gearport_hid::play_haptic_on(&c, waveform).await
                 }),
         )
         .await
@@ -1226,9 +1226,9 @@ mod tests {
         haptic_restore, is_worth_retrying,
     };
     use super::{DeviceRoute, ObservableState, Orchestrator, saved_config_verdict};
-    use openlogi_core::config::{Config, ConfigFile};
-    use openlogi_device::test_support::publish_scripted_channel;
-    use openlogi_ipc::{SavedConfig, SavedConfigVerdict};
+    use gearport_core::config::{Config, ConfigFile};
+    use gearport_device::test_support::publish_scripted_channel;
+    use gearport_ipc::{SavedConfig, SavedConfigVerdict};
     use std::sync::{Arc, PoisonError};
     use std::time::{Duration, Instant};
 
@@ -1259,7 +1259,7 @@ mod tests {
     #[test]
     fn a_file_edit_after_save_is_reported_by_its_verdict() {
         let directory = tempfile::tempdir().expect("temporary config directory");
-        let path = directory.path().join(openlogi_core::paths::CONFIG_FILE);
+        let path = directory.path().join(gearport_core::paths::CONFIG_FILE);
         Config::default()
             .save_to_path(&path)
             .expect("seed config file");
@@ -1377,9 +1377,9 @@ mod tests {
     /// [`super::FINISH_BUDGET`].
     #[tokio::test]
     async fn an_exit_with_nothing_owed_answers_at_once() {
-        let shared = openlogi_agent_core::orchestrator::Orchestrator::new(
-            openlogi_core::config::Config::default(),
-            std::sync::Arc::new(openlogi_agent_core::observable::ObservableState::new(
+        let shared = gearport_agent_core::orchestrator::Orchestrator::new(
+            gearport_core::config::Config::default(),
+            std::sync::Arc::new(gearport_agent_core::observable::ObservableState::new(
                 "test".to_owned(),
             )),
         )
@@ -1387,7 +1387,7 @@ mod tests {
         let player = super::RingHapticPlayer::spawn(shared);
         player.begin_session(
             1,
-            Some(openlogi_hid::DeviceRoute::Direct {
+            Some(gearport_hid::DeviceRoute::Direct {
                 vendor_id: 0x046d,
                 product_id: 0xb042,
             }),

@@ -28,9 +28,9 @@
 #[cfg(unix)]
 use std::time::Duration;
 
-use openlogi_core::single_instance::InstanceGuard;
+use gearport_core::single_instance::InstanceGuard;
 #[cfg(unix)]
-use openlogi_core::single_instance::{self, InstanceError, Role};
+use gearport_core::single_instance::{self, InstanceError, Role};
 use tracing::info;
 #[cfg(unix)]
 use tracing::warn;
@@ -57,11 +57,11 @@ pub fn try_replace_stale() -> Option<InstanceGuard> {
 
 #[cfg(unix)]
 fn replace_stale() -> Option<InstanceGuard> {
-    use openlogi_ipc::client::{self, ProtocolSkew};
+    use gearport_ipc::client::{self, ProtocolSkew};
     use std::ffi::OsStr;
     use sysinfo::{Pid, ProcessesToUpdate, Signal, System};
 
-    let rt = openlogi_core::worker::runtime().ok()?;
+    let rt = gearport_core::worker::runtime().ok()?;
     // The probe carries the shared handshake deadline: a holder that cannot
     // answer within it is wedged in a way we cannot reason about, so it is
     // left alone like an unreachable one.
@@ -80,7 +80,7 @@ fn replace_stale() -> Option<InstanceGuard> {
     system.refresh_processes(ProcessesToUpdate::All, true);
     let own_pid = Pid::from_u32(std::process::id());
     let stale_agents = system
-        .processes_by_exact_name(OsStr::new(openlogi_core::brand::Helper::Agent.executable()))
+        .processes_by_exact_name(OsStr::new(gearport_core::brand::Helper::Agent.executable()))
         .filter(|process| process.pid() != own_pid);
 
     let mut found = false;

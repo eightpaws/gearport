@@ -1,8 +1,8 @@
 use super::*;
 
-use openlogi_agent_core::receiver_access::{ExclusiveAccessReason, ReceiverAccess};
-use openlogi_hid::PairingError;
-use openlogi_hid::pairing::BoltDeviceKind;
+use gearport_agent_core::receiver_access::{ExclusiveAccessReason, ReceiverAccess};
+use gearport_hid::PairingError;
+use gearport_hid::pairing::BoltDeviceKind;
 
 fn lease() -> ExclusiveReceiverLease {
     futures::executor::block_on(

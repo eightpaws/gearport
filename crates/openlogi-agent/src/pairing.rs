@@ -16,14 +16,14 @@ use std::sync::Arc;
 use std::sync::Mutex as StdMutex;
 use std::time::Duration;
 
-use openlogi_agent_core::observable::ObservableState;
-use openlogi_agent_core::orchestrator::SharedHandles;
-use openlogi_agent_core::receiver_access::{ExclusiveAccessReason, ExclusiveReceiverLease};
-use openlogi_agent_core::watchers::pairing::{
+use gearport_agent_core::observable::ObservableState;
+use gearport_agent_core::orchestrator::SharedHandles;
+use gearport_agent_core::receiver_access::{ExclusiveAccessReason, ExclusiveReceiverLease};
+use gearport_agent_core::watchers::pairing::{
     self, PairingControl, PairingSessionEvent, PairingSessionId,
 };
-use openlogi_hid::{DeviceRoute, ReceiverSelector};
-use openlogi_ipc::{PairingCommandError, PairingFailure, PairingUpdate};
+use gearport_hid::{DeviceRoute, ReceiverSelector};
+use gearport_ipc::{PairingCommandError, PairingFailure, PairingUpdate};
 use tokio::sync::{Mutex, mpsc};
 use tracing::{info, warn};
 

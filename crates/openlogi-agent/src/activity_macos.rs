@@ -41,7 +41,7 @@ use dispatch2::{DispatchQueue, DispatchQueueAttr, DispatchRetained};
 use objc2_core_foundation::{CFBoolean, CFString, CFType};
 use objc2_core_graphics::CGSessionCopyCurrentDictionary;
 use objc2_io_kit::{IOReturn, kIOReturnSuccess};
-use openlogi_hid::DeviceIoSignal;
+use gearport_hid::DeviceIoSignal;
 use tracing::{debug, error, info, warn};
 
 /// The system power states that matter to hardware access.
@@ -231,7 +231,7 @@ pub fn connect(gate: &Arc<ActivityGate>) -> Option<PowerConnection> {
 impl PowerConnection {
     fn open(gate: Arc<ActivityGate>) -> Result<Self, IOReturn> {
         let mut connection: ffi::Connection = std::ptr::null();
-        let name = CFString::from_static_str("openlogi-agent");
+        let name = CFString::from_static_str("gearport-agent");
         // SAFETY: `name` is a live CFString and `connection` a valid
         // out-pointer; powerd copies the name for its own logging.
         let status = unsafe {
@@ -256,7 +256,7 @@ impl PowerConnection {
         // SAFETY: a plain read of powerd's current capability set.
         let capabilities = unsafe { ffi::IOPMConnectionGetSystemCapabilities() };
         gate.set_power(PowerState::from_capabilities(capabilities));
-        let queue = DispatchQueue::new("org.openlogi.agent.power", DispatchQueueAttr::SERIAL);
+        let queue = DispatchQueue::new("org.gearport.agent.power", DispatchQueueAttr::SERIAL);
         // SAFETY: both handles are live; the queue is retained by the
         // returned value for as long as the connection can deliver to it.
         unsafe { ffi::IOPMConnectionSetDispatchQueue(connection, &queue) };
@@ -377,7 +377,7 @@ mod ffi {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use openlogi_hid::device_io_channel;
+    use gearport_hid::device_io_channel;
 
     /// `pmset -g log` renders these as `[CDNP]` (DarkWake) and `[CDNVA]`
     /// (FullWake); the letters are the same bits.
@@ -403,7 +403,7 @@ mod tests {
         );
     }
 
-    fn awake_on_console() -> (Arc<ActivityGate>, openlogi_hid::DeviceIoGate) {
+    fn awake_on_console() -> (Arc<ActivityGate>, gearport_hid::DeviceIoGate) {
         let (signal, io) = device_io_channel();
         let gate = ActivityGate::new(signal);
         gate.set_power(PowerState::FullWake);

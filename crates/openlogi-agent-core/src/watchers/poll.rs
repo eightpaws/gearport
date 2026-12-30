@@ -204,7 +204,7 @@ mod tests {
     fn the_first_sample_is_reported_and_then_only_changes() {
         let samples = Mutex::new(vec![false, true, true, true, false].into_iter());
         let mut rx = Poll {
-            name: "openlogi-test-watcher",
+            name: "gearport-test-watcher",
             heartbeat: Duration::from_millis(1),
             degrades: "the test learns nothing",
         }
@@ -226,7 +226,7 @@ mod tests {
     #[test]
     fn the_first_sample_is_the_start_and_later_ones_are_wakes() {
         let mut rx = Poll {
-            name: "openlogi-test-watcher",
+            name: "gearport-test-watcher",
             heartbeat: Duration::from_millis(1),
             degrades: "the test learns nothing",
         }
@@ -254,7 +254,7 @@ mod tests {
         let reads = Arc::new(AtomicUsize::new(0));
         let counter = Arc::clone(&reads);
         let rx = Poll {
-            name: "openlogi-test-watcher",
+            name: "gearport-test-watcher",
             heartbeat: Duration::from_millis(1),
             degrades: "the test learns nothing",
         }

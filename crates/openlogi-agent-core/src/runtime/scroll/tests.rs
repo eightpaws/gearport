@@ -3,7 +3,7 @@
 
 use std::ops::{Deref, DerefMut};
 
-use openlogi_core::config::{GlideShape, MomentumParams, MomentumScrolling};
+use gearport_core::config::{GlideShape, MomentumParams, MomentumScrolling};
 
 use super::*;
 

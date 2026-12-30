@@ -1,8 +1,8 @@
 use std::time::Duration;
 
-use openlogi_core::config::AppSettings;
-use openlogi_core::device::LockKey;
-use openlogi_ipc::{LockKeyChange, OBSERVE_HOLD};
+use gearport_core::config::AppSettings;
+use gearport_core::device::LockKey;
+use gearport_ipc::{LockKeyChange, OBSERVE_HOLD};
 
 use super::{DISPLAY_LIFETIME, LockKeyIndicator};
 

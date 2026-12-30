@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::orchestrator::LightWrite;
-use openlogi_core::device::{LightValueRange, LightValueUnit};
+use gearport_core::device::{LightValueRange, LightValueUnit};
 
 const KEY: &str = "raw:046d:c900:ff43:0202:serial:glow";
 

@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use openlogi_hook::Hook;
+use gearport_hook::Hook;
 use tokio::sync::{mpsc, oneshot};
 use tracing::info;
 #[cfg(unix)]

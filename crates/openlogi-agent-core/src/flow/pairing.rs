@@ -30,23 +30,23 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use openlogi_core::config::{FlowPeerName, FlowPublicKey};
-use openlogi_flow::discovery::{
+use gearport_core::config::{FlowPeerName, FlowPublicKey};
+use gearport_flow::discovery::{
     CandidateSource as _, ManualCandidateSource, MdnsAdvertiser, MdnsRecord, PAIRING_PORT,
     PairingAdvert, PairingBrowser, PairingCandidate,
 };
-use openlogi_flow::frame::{Envelope, FrameKind, InboundRole};
-use openlogi_flow::generated as proto;
-use openlogi_flow::negotiation::{PROTOCOL_MAX, PROTOCOL_MIN};
-use openlogi_flow::pairing::{
+use gearport_flow::frame::{Envelope, FrameKind, InboundRole};
+use gearport_flow::generated as proto;
+use gearport_flow::negotiation::{PROTOCOL_MAX, PROTOCOL_MIN};
+use gearport_flow::pairing::{
     PairingAbortReason, PairingError, PairingSession, PairingState, PersistPeerKeyError,
 };
-use openlogi_flow::sas::{PairingNonce, PublicKey};
-use openlogi_flow::transport::{
+use gearport_flow::sas::{PairingNonce, PublicKey};
+use gearport_flow::transport::{
     FlowConnection, FlowEndpoint, IncomingConnection, IncomingRpc, MachineIdentity,
     NotificationEvent, PeerTrust, RpcEvent, TransportError, error_envelope, message_envelope,
 };
-use openlogi_ipc::{
+use gearport_ipc::{
     FlowIdentity, FlowPairTarget, FlowPairingCommandError, FlowPairingFailure, FlowPairingPeer,
     FlowPairingPhase, FlowPlatform,
 };
@@ -1353,7 +1353,7 @@ const fn expected_answer(call: Call) -> FrameKind {
 /// How long a code stays valid, from the responder's `timeout_ms`.
 fn code_timeout(timeout_ms: u32) -> Duration {
     if timeout_ms == 0 {
-        openlogi_flow::pairing::DEFAULT_PAIRING_TIMEOUT
+        gearport_flow::pairing::DEFAULT_PAIRING_TIMEOUT
     } else {
         Duration::from_millis(u64::from(timeout_ms))
     }

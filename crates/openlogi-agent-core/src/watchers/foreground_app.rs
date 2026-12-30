@@ -4,7 +4,7 @@ use std::sync::mpsc::RecvTimeoutError;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use openlogi_core::app::ForegroundApp;
+use gearport_core::app::ForegroundApp;
 use tokio::sync::mpsc;
 use tracing::{debug, warn};
 
@@ -105,7 +105,7 @@ impl ForegroundChanges {
 fn spawn_native() -> mpsc::UnboundedReceiver<ForegroundUpdate> {
     let (tx, rx) = mpsc::unbounded_channel();
     let spawned = thread::Builder::new()
-        .name("openlogi-app-watcher".into())
+        .name("gearport-app-watcher".into())
         .spawn(move || {
             let mut changes = ForegroundChanges::default();
             let mut recovery_deadline = Instant::now();
@@ -115,7 +115,7 @@ fn spawn_native() -> mpsc::UnboundedReceiver<ForegroundUpdate> {
                 // changed", so capacity one preserves all semantics while
                 // bounding native bursts before this worker can coalesce them.
                 let (native_tx, native_rx) = std::sync::mpsc::sync_channel(1);
-                let observer = match openlogi_hook::watch_frontmost_application_changes(move || {
+                let observer = match gearport_hook::watch_frontmost_application_changes(move || {
                     let _ = native_tx.try_send(());
                 }) {
                     Ok(observer) => observer,
@@ -200,7 +200,7 @@ fn publish_current(
     tx: &mpsc::UnboundedSender<ForegroundUpdate>,
     changes: &mut ForegroundChanges,
 ) -> bool {
-    publish(tx, changes, openlogi_hook::frontmost_application())
+    publish(tx, changes, gearport_hook::frontmost_application())
 }
 
 fn publish(

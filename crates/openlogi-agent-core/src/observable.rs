@@ -21,12 +21,12 @@
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use openlogi_core::app::ForegroundApp;
-use openlogi_core::brand::is_openlogi_foreground_id;
-use openlogi_core::config::ConfigRevision;
-use openlogi_core::device::{DeviceInventory, StandaloneDevice};
-use openlogi_hook::Hook;
-use openlogi_ipc::{
+use gearport_core::app::ForegroundApp;
+use gearport_core::brand::is_gearport_foreground_id;
+use gearport_core::config::ConfigRevision;
+use gearport_core::device::{DeviceInventory, StandaloneDevice};
+use gearport_hook::Hook;
+use gearport_ipc::{
     AgentSnapshot, AgentStatus, FlowEdgeOff, FlowPairingPhase, FlowPeerStatus, FlowStatus,
     ForegroundApps, Generation, InventoryHealth, OBSERVE_HOLD, Observation, ObservedLight,
     PROTOCOL_VERSION, PairingPhase, RECENT_APPS, SecureInput, VirtualKeyboardStatus,
@@ -101,7 +101,7 @@ impl ObservableState {
                     inventory: InventoryHealth::Scanning,
                     protocol_version: PROTOCOL_VERSION,
                     agent_version,
-                    input_monitoring_granted: openlogi_hid::permissions::has_access(),
+                    input_monitoring_granted: gearport_hid::permissions::has_access(),
                     hid_open_failures: false,
                     secure_input: SecureInput::Off,
                     // macOS has no device until the agent arms.
@@ -165,7 +165,7 @@ impl ObservableState {
         self.tx.subscribe()
     }
 
-    /// Serve one [`Agent::observe`](openlogi_ipc::Agent::observe): wait until
+    /// Serve one [`Agent::observe`](gearport_ipc::Agent::observe): wait until
     /// the state differs from `since`, then answer with all of it. With nothing
     /// to report the hold elapses and the caller gets the unchanged state, which
     /// is how it learns the agent is still alive.
@@ -405,9 +405,9 @@ impl ObservableState {
     /// Publish which application is frontmost, as observed by
     /// [`watchers::foreground_app`](crate::watchers::foreground_app).
     ///
-    /// `current` mirrors the matcher exactly, OpenLogi's own processes
+    /// `current` mirrors the matcher exactly, Gearport's own processes
     /// included; the recent list filters them out, because a per-app profile
-    /// for OpenLogi is never what a user means. The list grows only here, so a
+    /// for Gearport is never what a user means. The list grows only here, so a
     /// client that reconnects mid-session inherits whatever the agent has seen
     /// since it started rather than an empty picker.
     pub fn set_foreground(&self, app: Option<ForegroundApp>) {
@@ -416,7 +416,7 @@ impl ObservableState {
                 return false;
             }
             if let Some(app) = &app
-                && !is_openlogi_foreground_id(&app.id)
+                && !is_gearport_foreground_id(&app.id)
             {
                 let recent = &mut snapshot.foreground.recent;
                 recent.retain(|seen| seen.id != app.id);
@@ -432,11 +432,11 @@ impl ObservableState {
 #[cfg(test)]
 mod tests {
     use super::ObservableState;
-    use openlogi_core::app::ForegroundApp;
-    use openlogi_core::brand::APP_ID;
-    use openlogi_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
-    use openlogi_hid::DIRECT_DEVICE_INDEX;
-    use openlogi_ipc::{FlowEdgeOff, InventoryHealth, RECENT_APPS, VirtualKeyboardStatus};
+    use gearport_core::app::ForegroundApp;
+    use gearport_core::brand::APP_ID;
+    use gearport_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
+    use gearport_hid::DIRECT_DEVICE_INDEX;
+    use gearport_ipc::{FlowEdgeOff, InventoryHealth, RECENT_APPS, VirtualKeyboardStatus};
     use std::sync::Arc;
     use std::time::Duration;
 
@@ -498,7 +498,7 @@ mod tests {
     fn our_own_windows_never_become_a_profile_target() {
         let state = state();
         front(&state, "com.apple.Safari");
-        // The user clicked over to OpenLogi to edit Safari's profile: the
+        // The user clicked over to Gearport to edit Safari's profile: the
         // matcher must see the switch, but the picker must still offer Safari.
         front(&state, APP_ID);
 

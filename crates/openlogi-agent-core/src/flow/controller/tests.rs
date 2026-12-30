@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use openlogi_core::config::{FlowConfig, FlowPublicKey};
-use openlogi_ipc::{FlowLinkState, FlowStatus};
+use gearport_core::config::{FlowConfig, FlowPublicKey};
+use gearport_ipc::{FlowLinkState, FlowStatus};
 
 use super::{FlowController, FlowInput};
 use crate::flow::test_support::{MOUSE, config_with_key, no_hardware, record};
@@ -93,7 +93,7 @@ async fn equal_updates_wake_nobody() {
     let mut changed = config.clone();
     changed.require_modifier = true;
     controller.update_config(&changed);
-    let mouse = record(MOUSE, openlogi_core::device::DeviceKind::Mouse, 0x0a, true);
+    let mouse = record(MOUSE, gearport_core::device::DeviceKind::Mouse, 0x0a, true);
     controller.update_devices(vec![mouse.clone()]);
     assert!(configs.has_changed().expect("the controller lives"));
     assert!(inventories.has_changed().expect("the controller lives"));
