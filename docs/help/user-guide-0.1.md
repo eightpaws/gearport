@@ -6,7 +6,7 @@ Logitech G HUB / Logitech Gaming Software, отключение вендорск
 ресиверы, обновление и диагностика.
 
 Все команды ниже работают из каталога, где установлен `gearport`
-(CLI) или `openlogi` (это тот же инструмент под другим именем).
+(CLI) или `gearport` (это тот же инструмент под другим именем).
 Подробности по каждому флагу - в [docs/USAGE.md](../USAGE.md).
 
 ## 1. Первый запуск
@@ -47,8 +47,8 @@ Logitech G HUB / Logitech Gaming Software, отключение вендорск
 
 1. Подключение: приёмник Bolt или Unifying в USB-порт, по проводу или
    по Bluetooth - как привычно.
-2. Проверка: `openlogi devices` - должен показать мышь (категория,
-   подключение, заряд). `openlogi list` - краткий список устройств.
+2. Проверка: `gearport devices` - должен показать мышь (категория,
+   подключение, заряд). `gearport list` - краткий список устройств.
 3. Панель мыши в приложении:
    - вкладка `Pointer` - чувствительность и скорость указателя;
    - вкладка `Buttons` - назначение кнопок (редактор кнопок);
@@ -58,24 +58,24 @@ Logitech G HUB / Logitech Gaming Software, отключение вендорск
    CLI:
 
    ```bat
-   openlogi api dpi --device "$ID" --set 1600       -- записать
-   openlogi api dpi --device "$ID" --set 1600 --save -- записать и сохранить в config.toml
+   gearport api dpi --device "$ID" --set 1600       -- записать
+   gearport api dpi --device "$ID" --set 1600 --save -- записать и сохранить в config.toml
    ```
 
-   `$ID` - точный id из `openlogi api devices`; не придумывайте его.
+   `$ID` - точный id из `gearport api devices`; не придумывайте его.
    Значение должно быть из списка поддерживаемых (`supported`);
    незаметного округления нет. Для G502 X Lightspeed по умолчанию
    1600.
 5. SmartShift (колесо):
 
    ```bat
-   openlogi api smartshift --device "$ID" --mode ratchet --auto-disengage 255
+   gearport api smartshift --device "$ID" --mode ratchet --auto-disengage 255
    ```
 
    Режим `free` - свободное вращение, `ratchet` - фиксация;
    `255` - постоянный рatchet (авто-растормаживание выключено);
    `--auto-disengage 255` нужен явно, одного `--mode ratchet` мало.
-6. Частота опроса: `openlogi api report-rate --device "$ID" --set 1000
+6. Частота опроса: `gearport api report-rate --device "$ID" --set 1000
    --save` - только из списка `supported` для текущего подключения.
 7. Пишется всё в память устройства, а не только в файл: после
    переподключения значение остаётся.
@@ -183,7 +183,7 @@ CLI-команда LGS-конвертации - волна 56 (w12). В прил
 - откат: обычный `gearport migrate rollback` по
   `.gearport/manifest.json`;
 - запись в настоящие конфиг-каталоги (G HUB, Logitech,
-  `~/.config/gearport`, `~/.config/openlogi`) отклоняется до записи.
+  `~/.config/gearport`, `~/.config/gearport`) отклоняется до записи.
 
 ## 5. Отключение и возврат вендорского софта
 
@@ -249,22 +249,22 @@ gearport receiver unpair              -- отвязка
 
 ## 8. Диагностика
 
-- `openlogi devices` - полная таблица: приёмники, спаренные,
+- `gearport devices` - полная таблица: приёмники, спаренные,
   автономные, камеры; `--json` для машин.
-- `openlogi diag dpi` - запись, чтение, сверка и откат (дымовой
+- `gearport diag dpi` - запись, чтение, сверка и откат (дымовой
   тест).
-- `openlogi diag smartshift` - вкл/выкл и вернуть.
-- `openlogi diag pointer-speed` - тест масштабирования указателя,
+- `gearport diag smartshift` - вкл/выкл и вернуть.
+- `gearport diag pointer-speed` - тест масштабирования указателя,
   с попыткой вернуть прежнее.
-- `openlogi diag mouse-buttons` - какие слоты шлёт каждая кнопка
+- `gearport diag mouse-buttons` - какие слоты шлёт каждая кнопка
   G-серии.
-- `openlogi backlight` - подсветка клавиатуры (HID++ 0x1982):
+- `gearport backlight` - подсветка клавиатуры (HID++ 0x1982):
   `off`, `on`, `level 3`, `auto on`, `battery-saving on`.
-- `openlogi advice запрос` (или `help`) - ответы по устройствам из
+- `gearport advice запрос` (или `help`) - ответы по устройствам из
   встроенной базы: `g502x`, `g710`, `c547`, `common`, `vid:pid`,
   подстрока.
 - Если кнопка или колесо замерли после удаления приложения:
-  `openlogi diag controls --reset` - снимает diversion, который
+  `gearport diag controls --reset` - снимает diversion, который
   устройство держит в RAM через перезапуски.
 
 Подробности:

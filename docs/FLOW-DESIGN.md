@@ -10,9 +10,9 @@ on. Durable decisions graduate into [DECISIONS.md](DECISIONS.md).
 The peer protocol itself is specified normatively in
 [FLOW-PROTOCOL.md](FLOW-PROTOCOL.md) (framing, stream binding, state
 machines, evolution rules) with the message schema in
-[`flow.v1.proto`](../crates/openlogi-flow/proto/flow.v1.proto). The normative
+[`flow.v1.proto`](../crates/gearport-flow/proto/flow.v1.proto). The normative
 specification remains in `docs/`; the schema lives with its code generator in
-`openlogi-flow`.
+`gearport-flow`.
 
 ## What Flow is
 
@@ -32,15 +32,15 @@ coordination and clipboard transfer. That distinction is the product:
 - the radio link (receiver or Bluetooth) does what it already does; software
   only chooses *which* link is live.
 
-OpenLogi Flow is the same model, between machines running OpenLogi.
+Gearport Flow is the same model, between machines running Gearport.
 
 ### Goals
 
 - Edge-of-screen handoff of a mouse (and linked keyboard) between two or three
-  machines running OpenLogi, across macOS / Windows / Linux.
+  machines running Gearport, across macOS / Windows / Linux.
 - Peer discovery, pairing, and transport that are LAN-only, encrypted, and
   mutually authenticated — no account, no cloud, no telemetry, consistent with
-  the rest of OpenLogi.
+  the rest of Gearport.
 - Clipboard sync (text first, files later) over the same peer link.
 - Keyboard-follows-mouse via the existing host-switch link machinery.
 
@@ -49,12 +49,12 @@ OpenLogi Flow is the same model, between machines running OpenLogi.
 - **Interoperability with Logi Options+ Flow.** See
   [Options+ protocol compatibility](#options-protocol-compatibility) — the
   protocol is undocumented, encrypted, partly cloud-dependent, and a moving
-  target. Both machines must run OpenLogi.
+  target. Both machines must run Gearport.
 - Input forwarding to machines that have no channel paired (that is a software
   KVM, a different product).
 - Rendezvous or relay infrastructure of any kind, vendor or self-hosted.
   Options+ uploads node info to `datapipeline.logitech.io` ("NodeStore") as a
-  discovery assist; OpenLogi will never phone a vendor endpoint, and it also
+  discovery assist; Gearport will never phone a vendor endpoint, and it also
   does not ship its own server. Machines that cannot see each other's
   broadcasts are connected by the user's own network — see
   [Non-LAN connectivity](#non-lan-connectivity-bring-your-own-network).
@@ -114,32 +114,32 @@ forwarder — a different model — but the best reference for the platform laye
 **Local Easy-Switch synchronizers**
 ([LogiKMSwitch](https://github.com/Larry57/LogiKMSwitch),
 [Lunaar](https://github.com/NSHenry/Lunaar)) prove the observe-one-device,
-switch-the-others pattern that OpenLogi's existing host-switch link already
+switch-the-others pattern that Gearport's existing host-switch link already
 implements.
 
 **[Options+ agent IPC reverse engineering](https://github.com/saimanish1/logitech-ipc-protocol/blob/master/logi-options-ipc-reverse-engineering.md)**:
 Options+ internally drives `ChangeHost` through its agent over a protobuf IPC
 (`logi.protocol.devices.ChangeHost`), and macOS kernel policy blocks raw HID
 access to Bluetooth input devices for everyone — confirming that Bluetooth
-device switching must be executed by the resident agent, which OpenLogi's
+device switching must be executed by the resident agent, which Gearport's
 architecture already guarantees (the agent owns all device I/O).
 
 ## Building blocks already in the tree
 
 | Piece | Where | State |
 |---|---|---|
-| `ChangeHost` (`0x1814`), fire-and-forget `set_current_host` | `crates/openlogi-hidpp/src/feature/change_host.rs` | done |
-| `HostsInfo` (`0x1815`) host slots/names | `crates/openlogi-hidpp/src/feature/hosts_info.rs` | done |
-| Keyboard→pointer host-switch links (keyboard-follow) | `crates/openlogi-device/src/session/host_switch.rs`, `crates/openlogi-agent-core/src/watchers/host_switch.rs` | done |
-| Global cursor position + mouse event stream | `crates/openlogi-hook` | done |
-| Pointer probe: cursor position, modifiers, display bounds, entry-point warp | `crates/openlogi-hook/src/probe.rs` | done |
-| Versioned local IPC with observation cells | `crates/openlogi-ipc`, `crates/openlogi-agent-core/src/observable.rs` | done |
+| `ChangeHost` (`0x1814`), fire-and-forget `set_current_host` | `crates/gearport-hidpp/src/feature/change_host.rs` | done |
+| `HostsInfo` (`0x1815`) host slots/names | `crates/gearport-hidpp/src/feature/hosts_info.rs` | done |
+| Keyboard→pointer host-switch links (keyboard-follow) | `crates/gearport-device/src/session/host_switch.rs`, `crates/gearport-agent-core/src/watchers/host_switch.rs` | done |
+| Global cursor position + mouse event stream | `crates/gearport-hook` | done |
+| Pointer probe: cursor position, modifiers, display bounds, entry-point warp | `crates/gearport-hook/src/probe.rs` | done |
+| Versioned local IPC with observation cells | `crates/gearport-ipc`, `crates/gearport-agent-core/src/observable.rs` | done |
 
 What is missing is the network layer and the orchestration on top.
 
 ## Architecture
 
-Two machines, each running the standard OpenLogi agent. The GUI stays a pure
+Two machines, each running the standard Gearport agent. The GUI stays a pure
 IPC client; nothing about the three-process model changes.
 
 ```
@@ -155,14 +155,14 @@ IPC client; nothing about the three-process model changes.
 
 | Component | Crate | Responsibility |
 |---|---|---|
-| Peer networking | `openlogi-flow` (new) | Discovery, pairing, encrypted transport, peer message protocol. Pure network — knows no HID, no hook. |
-| Flow orchestration | `openlogi-agent-core/src/flow/` (new) | Edge detection, device↔channel mapping, the handoff state machine, keyboard-follow linkage. Bridges `openlogi-flow` to device I/O and the hook. |
-| Config | `openlogi-core` | `[flow]` TOML section: enabled, peer trust store reference, edge layout. |
-| IPC surface | `openlogi-ipc` | Appended RPCs + snapshot fields for status, pairing, layout (see [IPC integration](#ipc-integration)). |
-| GUI | `openlogi-desktop` | Settings page: discovered peers, pairing confirmation, screen-arrangement editor. |
+| Peer networking | `gearport-flow` (new) | Discovery, pairing, encrypted transport, peer message protocol. Pure network — knows no HID, no hook. |
+| Flow orchestration | `gearport-agent-core/src/flow/` (new) | Edge detection, device↔channel mapping, the handoff state machine, keyboard-follow linkage. Bridges `gearport-flow` to device I/O and the hook. |
+| Config | `gearport-core` | `[flow]` TOML section: enabled, peer trust store reference, edge layout. |
+| IPC surface | `gearport-ipc` | Appended RPCs + snapshot fields for status, pairing, layout (see [IPC integration](#ipc-integration)). |
+| GUI | `gearport-desktop` | Settings page: discovered peers, pairing confirmation, screen-arrangement editor. |
 
-`openlogi-flow` and `openlogi-ipc` must not depend on each other; all
-conversion happens in `openlogi-agent-core`. The GUI never speaks the peer
+`gearport-flow` and `gearport-ipc` must not depend on each other; all
+conversion happens in `gearport-agent-core`. The GUI never speaks the peer
 protocol.
 
 ### Device↔channel mapping
@@ -191,7 +191,7 @@ Therefore:
    notification (`0x41`, link established) or the transport-level equivalent
    for Bluetooth/direct devices — not by assuming the switch worked.
 3. On arrival, the receiver warps the cursor to the entry point
-   (`openlogi-inject`) and sends `HandoffComplete`.
+   (`gearport-inject`) and sends `HandoffComplete`.
 4. If the sender gets no `HandoffComplete` within the deadline it surfaces a
    diagnostic; recovery paths are the device's own enhanced-host-switch
    fallback cookie (`0x1814` capability bit), the user pressing an Easy-Switch
@@ -210,7 +210,7 @@ atomically in one bundle — a version mismatch is transient by construction, so
 "strict equal or refuse" is the whole contract. None of that holds across two
 machines: version skew is the *normal* state. The peer protocol therefore
 shares neither the encoding, nor the version philosophy, nor any serde types
-with `openlogi-ipc`/`openlogi-core`. Duplicating a few field definitions is
+with `gearport-ipc`/`gearport-core`. Duplicating a few field definitions is
 cheaper than turning every innocent core-type edit into a cross-machine
 compatibility hazard that no golden test covers.
 
@@ -231,7 +231,7 @@ compatibility hazard that no golden test covers.
   (FLOW-PROTOCOL.md §Pairing). On confirmation each side persists the other's
   key. The code authorizes the pinning, it is not key material.
 - Discovery: mDNS (`mdns-sd` crate — pure Rust, no Avahi/Bonjour daemon
-  dependency), service `_openlogi-flow._udp.local`, TXT records carrying
+  dependency), service `_gearport-flow._udp.local`, TXT records carrying
   instance id and supported protocol range so incompatible peers are filtered
   before any connection attempt. Internally, discovery is a *list of candidate
   sources* (mDNS and manually configured addresses, tried concurrently), each
@@ -242,7 +242,7 @@ compatibility hazard that no golden test covers.
 - The alternative considered and kept as fallback: TCP + Noise (`snow`).
   Smaller dependency footprint, but hand-rolled framing/rekey/replay
   protection, a second connection to avoid HOL blocking, and no migration.
-  Migration between the two later touches only `openlogi-flow` internals.
+  Migration between the two later touches only `gearport-flow` internals.
 
 ### Encoding: protobuf (`buffa`)
 
@@ -277,7 +277,7 @@ already committed to:
 - The accepted risk: buffa is pre-1.0 (breaking changes on minor versions)
   and young (2026), versus prost's decade of production use. The wire format
   is standard protobuf either way, so the codec is swappable: churn or a
-  forced migration is contained inside `openlogi-flow`'s generated-code
+  forced migration is contained inside `gearport-flow`'s generated-code
   layer, and the crate pins `buffa = "0.x"` to a minor version.
 
 `buffa`/`buffa-build` will be the workspace's first codegen dependency; this
@@ -289,7 +289,7 @@ corroborating, not binding.)
 
 Three layers, the outer ones frozen forever (normative details:
 [FLOW-PROTOCOL.md](FLOW-PROTOCOL.md); message schema:
-[`flow.v1.proto`](../crates/openlogi-flow/proto/flow.v1.proto)):
+[`flow.v1.proto`](../crates/gearport-flow/proto/flow.v1.proto)):
 
 ```
 ┌─ layer 0: envelope (frozen; any version can decode) ─────────────┐
@@ -331,7 +331,7 @@ handoff-with-ack, clipboard fetch). QUIC provides the RPC primitive directly —
 close. Correlation (the stream), cancellation (stream reset), and concurrency
 (independent streams) come free. Fire-and-forget state notices ride
 unidirectional streams; heartbeats ride datagrams; bulk clipboard/file data
-gets its own streams. `openlogi-flow` needs a thin `call<Req, Resp>()` helper,
+gets its own streams. `gearport-flow` needs a thin `call<Req, Resp>()` helper,
 not an RPC framework. tarpc specifically is not reused here: its generated
 request enum hides message layout inside a macro, while the peer contract
 must be explicit (the `.proto` file) to keep the gating discipline auditable,
@@ -351,7 +351,7 @@ fine. Genuinely remote machines are out of reach of the device and therefore
 out of scope: that product is remote control / software KVM, a non-goal
 above.
 
-The stance: OpenLogi does not build or ship rendezvous/relay infrastructure
+The stance: Gearport does not build or ship rendezvous/relay infrastructure
 for this. The same philosophy that makes config sync the user's business
 (plain TOML, sync it with whatever you already use) applies to connectivity:
 **users who need cross-segment reach bring their own network** — WireGuard,
@@ -403,7 +403,7 @@ append methods/fields, regenerate the golden tests.
   Searching, Found, Connecting, ShowingCode, WaitingForPeer, Paired, Failed }`
   following the `PairingPhase` "state, not stream" precedent (agent-restart
   self-healing comes with it).
-- Pairing runs on its own endpoint (UDP 42425, mDNS `_openlogi-pair._udp`)
+- Pairing runs on its own endpoint (UDP 42425, mDNS `_gearport-pair._udp`)
   only while the GUI keeps it open. It trusts no key, so the runtime's
   endpoint never admits an unknown one. The agent saves the paired key in
   `config.toml` itself (DECISIONS.md, 2026-11) and reloads it, so the new peer
@@ -417,9 +417,9 @@ append methods/fields, regenerate the golden tests.
 ## Edge detection
 
 Edge detection runs on a dedicated pointer thread
-(`openlogi-agent-core/src/flow/pointer.rs`). The OS hook callback only wakes
+(`gearport-agent-core/src/flow/pointer.rs`). The OS hook callback only wakes
 the thread, so the callback never blocks. On each wake the thread samples one
-pointer state through `openlogi-hook`'s `PointerProbe` and feeds the edge
+pointer state through `gearport-hook`'s `PointerProbe` and feeds the edge
 detector, which reports "crossed edge E at normalized position t".
 
 - Geometry is **per-display exposed-edge segments**, never the union bounding
@@ -447,7 +447,7 @@ detector, which reports "crossed edge E at normalized position t".
 
 ## Agent runtime
 
-`FlowController` (`openlogi-agent-core/src/flow/controller.rs`) lives in the
+`FlowController` (`gearport-agent-core/src/flow/controller.rs`) lives in the
 agent's shared handles. The orchestrator pushes the `[flow]` section and the
 device inventory to it after every configuration or inventory change; equal
 values wake nobody. Once the agent arms, a supervisor runs at most one
@@ -501,8 +501,8 @@ key = "unit:0f1e2d3c"              # existing device identity key
 peer_channels = { self = 0, "work-laptop" = 1 }
 ```
 
-`openlogi-core` validates this section when the configuration loads
-(`crates/openlogi-core/src/config/flow.rs`); the commented section in
+`gearport-core` validates this section when the configuration loads
+(`crates/gearport-core/src/config/flow.rs`); the commented section in
 `docs/config.example.toml` is the reference.
 
 ## Milestones (demo-first)
@@ -510,9 +510,9 @@ peer_channels = { self = 0, "work-laptop" = 1 }
 1. **Software-initiated host switch.** IPC `switch_host(route, host)` + a CLI
    diag command, reusing `ChangeHostFeature`. Proof: command the device away,
    Easy-Switch it back. Device-side only, no network.
-2. **Peer link.** `openlogi-flow`: discovery, pairing (code confirmation),
+2. **Peer link.** `gearport-flow`: discovery, pairing (code confirmation),
    encrypted session, Hello negotiation, device-mapping exchange. Proof:
-   `openlogi flow peers` lists the other machine with a verified identity.
+   `gearport flow peers` lists the other machine with a verified identity.
 3. **Edge handoff, macOS first.** Edge detect → `Handoff` → switch → arrival
    evidence → cursor warp → `HandoffComplete`, with the timeout diagnostics.
    First end-to-end Flow demo.
@@ -537,14 +537,14 @@ Considered and **rejected** as a goal, for now:
   and repeatedly, and each breakage restarts the RE work.
 - **Legal and positioning risk.** RE of an encrypted proprietary protocol for
   a shipping competitor-adjacent product is a different legal posture than
-  implementing published HID++ specs (which is what the rest of OpenLogi
-  does). It also drags OpenLogi toward Logitech's cloud endpoints, against the
+  implementing published HID++ specs (which is what the rest of Gearport
+  does). It also drags Gearport toward Logitech's cloud endpoints, against the
   no-account/no-telemetry stance.
-- **The payoff is thin.** The only won scenario is a mixed fleet (OpenLogi on
+- **The payoff is thin.** The only won scenario is a mixed fleet (Gearport on
   one machine, Options+ on another). The hardware-level story already works
   there: the device is just paired to both machines, Easy-Switch keys and
-  OpenLogi's own host switching keep functioning. Only the automatic
-  edge-crossing handshake is lost, and installing OpenLogi on the second
+  Gearport's own host switching keep functioning. Only the automatic
+  edge-crossing handshake is lost, and installing Gearport on the second
   machine restores it.
 
 Revisit only if the protocol is ever publicly documented or a maintained

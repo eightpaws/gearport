@@ -2,13 +2,13 @@
 
 Companion to [FLOW-DESIGN.md](FLOW-DESIGN.md), which records *why* this
 protocol looks the way it does (transport choice, encoding choice, BYON,
-no-relay). This document is the *what*: the normative contract two OpenLogi
+no-relay). This document is the *what*: the normative contract two Gearport
 agents implement. The authoritative message schema is
-[`flow.v1.proto`](../crates/openlogi-flow/proto/flow.v1.proto); this file
+[`flow.v1.proto`](../crates/gearport-flow/proto/flow.v1.proto); this file
 defines everything protobuf cannot express — framing, stream binding, state
 machines, canonical byte forms, timeouts, and the evolution rules.
 
-The schema lives under `crates/openlogi-flow/proto/` so code generation and
+The schema lives under `crates/gearport-flow/proto/` so code generation and
 the wire contract cannot drift apart. This normative specification remains in
 `docs/`; edits to either are reviewed against the evolution rules at the
 bottom.
@@ -77,7 +77,7 @@ Every stream payload and datagram is a sequence of frames:
   makes new notifications backward-deployable); as a request on a bi-stream,
   answer `Error UNSUPPORTED_KIND`. Decode never desyncs: the envelope always
   says how much to skip.
-- Payloads are protobuf (`openlogi.flow.v1`); a payload that fails to decode
+- Payloads are protobuf (`gearport.flow.v1`); a payload that fails to decode
   as its kind's message is `Error INVALID` / frame-drop by the same
   notification-vs-request rule.
 
@@ -144,7 +144,7 @@ A (initiator)                       B (responder)
   fresh for each ceremony. They are separate from the `Hello` session
   nonces.
 - **Commitment**: `PairStart.nonce_commitment =
-  SHA-256("openlogi-flow-pair-commit-v1" ‖ pkA ‖ pkB ‖ nA)` (32 bytes),
+  SHA-256("gearport-flow-pair-commit-v1" ‖ pkA ‖ pkB ‖ nA)` (32 bytes),
   with `pkA` = initiator key and `pkB` = responder key. B answers a
   commitment of any other length with `Error INVALID`. If `PairReveal.nonce`
   does not open the commitment, B answers `Error INVALID` and aborts with
@@ -159,7 +159,7 @@ A (initiator)                       B (responder)
   **sent and received** a `PairConfirm`; it persists the peer's key and
   answers/expects `PairOutcome{PAIRED}`.
 - **Code derivation (SAS)**: both sides compute
-  `HKDF-SHA256(salt = hA ‖ hB, ikm = pkA ‖ pkB ‖ nA ‖ nB, info = "openlogi-flow-sas-v1")`,
+  `HKDF-SHA256(salt = hA ‖ hB, ikm = pkA ‖ pkB ‖ nA ‖ nB, info = "gearport-flow-sas-v1")`,
   take the first 4 output bytes as a big-endian integer, `mod 1_000_000`,
   and render the result as 6 digits. `pk` = the 32-byte Ed25519 keys, `n` =
   the pairing nonces, and `h` = SHA-256 of each side's encoded `Hello`
@@ -269,7 +269,7 @@ IDLE ──edge trigger──► REQUESTED ──Accept──► SWITCHING ─�
 ### Windows wheel direction after handoff
 
 On a mouse with native scroll inversion, Windows can deliver wheel input as
-soon as the radio reconnects. OpenLogi restores the receiving host's saved
+soon as the radio reconnects. Gearport restores the receiving host's saved
 direction through HID++ `0x2121`. If you scroll immediately, the first
 notch can go the opposite way before the mouse accepts that setting.
 Flow keeps the setting per device and allows wheel input during this interval.
@@ -277,7 +277,7 @@ The Windows low-level mouse hook reports a wheel delta without a source mouse
 identifier. [Windows mouse hook event fields](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-msllhookstruct)
 
 For diagnosis, compare the receiving agent's `Flow handoff armed` timestamp
-with the wheel-mode readback. With `openlogi_device::write::hires_wheel=debug`
+with the wheel-mode readback. With `gearport_device::write::hires_wheel=debug`
 enabled, `wheel mode written and verified` records the applied setting and
 `wheel mode already set` records a matching read. `HandoffResult` reports
 which devices arrived. Settings can finish applying afterward.
@@ -297,7 +297,7 @@ rendering, X11/Wayland are lazy by construction).
   transfer; `ChunkEnd.sha256` (when present) covers the assembled bytes from
   the requested offset.
 - Files (`CLIPBOARD_FILES`): the announce lists mime
-  `application/x-openlogi-files`; its fetched payload decodes as `FileList`;
+  `application/x-gearport-files`; its fetched payload decodes as `FileList`;
   each file then streams via `FileFetch{sequence, file_index, offset}` with
   the identical bulk shape. `relative_path` must be relative, `/`-separated,
   free of `..` — the receiver rejects violations and places files under its

@@ -1,7 +1,7 @@
 # Issue #2435 scrolling evidence
 
-This is follow-up evidence for [#2435](https://github.com/AprilNEA/OpenLogi/issues/2435)
-and the merged catch/settle fix [#2437](https://github.com/AprilNEA/OpenLogi/pull/2437).
+This is follow-up evidence for [#2435](https://github.com/AprilNEA/Gearport/issues/2435)
+and the merged catch/settle fix [#2437](https://github.com/AprilNEA/Gearport/pull/2437).
 All rates are aggregated into 100 ms bins. Wheel reports measure wheel movement,
 not finger force or intent directly.
 

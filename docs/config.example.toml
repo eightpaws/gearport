@@ -1,4 +1,4 @@
-# OpenLogi configuration example. Copy only the sections you need.
+# Gearport configuration example. Copy only the sections you need.
 schema_version = 11
 selected_device = "receiver:aabbccdd:slot:1"
 
@@ -19,8 +19,8 @@ thumbwheel_sensitivity = 14
 appearance = "system"
 ui_scale = "normal"
 device_view_mode = "grid"
-# macOS only: "openlogi" (the signed icon) or "prism".
-app_icon = "openlogi"
+# macOS only: "gearport" (the signed icon) or "prism".
+app_icon = "gearport"
 # macOS only: Previous / Next Desktop slide like a three-finger swipe (default
 # true); false switches at once.
 animate_desktop_switch = true
@@ -127,7 +127,7 @@ host_switch_targets = ["receiver:aabbccdd:slot:1"]
 fn_lock = false
 
 # Keyboard keys are named by their HID++ control: a catalog name such as
-# `KeyScreenCapture`, or `control:0x<cid>` for any control `openlogi diag
+# `KeyScreenCapture`, or `control:0x<cid>` for any control `gearport diag
 # controls` lists as divertable. An unlisted key keeps its firmware function.
 [devices."receiver:aabbccdd:slot:2".bindings]
 KeySearch = "MissionControl"
@@ -135,11 +135,11 @@ KeyScreenCapture = "Sleep"
 KeyCalculator = { OpenApplication = { path = "/System/Applications/Calculator.app", display_name = "Calculator" } }
 "control:0x01f3" = { CustomShortcut = "Cmd+Shift+4" }
 
-# A G-series keyboard's G-keys are OpenLogi's only once the device opts in;
+# A G-series keyboard's G-keys are Gearport's only once the device opts in;
 # M1–M3 then switch G1–G5 between profiles ("profiles"), or every key above
 # the row is a key of its own ("nine_buttons").
 [devices."serial:G915EXAMPLE"]
-g_key_owner = "openlogi"
+g_key_owner = "gearport"
 gaming_key_mode = "profiles"
 
 [devices."serial:G915EXAMPLE".bindings]
@@ -185,7 +185,7 @@ dpi = 800
 f1 = "MissionControl"
 "shift+command+f5" = "ShowDesktop"
 # Application aliases: one name for an application across platforms. Each
-# platform field takes the identifiers OpenLogi reports there, one string or an
+# platform field takes the identifiers Gearport reports there, one string or an
 # array of them. Windows identifiers are lower-case paths or `exe:<filename>`.
 [apps.chrome]
 name = "Google Chrome"

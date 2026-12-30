@@ -1,24 +1,24 @@
 > [!WARNING]
-> **OpenLogi は現在活発に開発中**であり、まだ安定していません —— 機能や設定は今後も変わる可能性があります。リポジトリに **Star** ⭐ と **Watch** 👀 を付けて、新しいリリースの通知を受け取りましょう。
+> **Gearport は現在活発に開発中**であり、まだ安定していません —— 機能や設定は今後も変わる可能性があります。リポジトリに **Star** ⭐ と **Watch** 👀 を付けて、新しいリリースの通知を受け取りましょう。
 
 <p align="center">
-    <img src="https://assets.openlogi.org/brand/openlogi-icon.png" width="138" alt="OpenLogi"/>
+    <img src="https://assets.gearport.org/brand/gearport-icon.png" width="138" alt="Gearport"/>
 </p>
 
-<h1 align="center">OpenLogi</h1>
+<h1 align="center">Gearport</h1>
 <p align="center"><strong>⚡️ Rust 製のネイティブでローカルファーストな Logitech Options+ 代替 🦀<br/>HID++ と UVC で Logitech のマウス・キーボード・ウェブカメラの能力を最大限に引き出す</strong></p>
 
 
 <div align="center">
-    <a href="https://github.com/AprilNEA/OpenLogi/releases/latest" target="_blank">
-    <img alt="GitHub release" src="https://img.shields.io/github/v/release/AprilNEA/OpenLogi?style=flat"></a>
-    <a href="https://github.com/AprilNEA/OpenLogi/releases" target="_blank">
-    <img alt="GitHub downloads" src="https://img.shields.io/github/downloads/AprilNEA/OpenLogi/total.svg?style=flat"></a>
-    <a href="https://github.com/AprilNEA/OpenLogi/commits" target="_blank">
-    <img alt="GitHub commit" src="https://img.shields.io/github/commit-activity/m/AprilNEA/OpenLogi?style=flat"></a>
+    <a href="https://github.com/AprilNEA/Gearport/releases/latest" target="_blank">
+    <img alt="GitHub release" src="https://img.shields.io/github/v/release/AprilNEA/Gearport?style=flat"></a>
+    <a href="https://github.com/AprilNEA/Gearport/releases" target="_blank">
+    <img alt="GitHub downloads" src="https://img.shields.io/github/downloads/AprilNEA/Gearport/total.svg?style=flat"></a>
+    <a href="https://github.com/AprilNEA/Gearport/commits" target="_blank">
+    <img alt="GitHub commit" src="https://img.shields.io/github/commit-activity/m/AprilNEA/Gearport?style=flat"></a>
     <a href="#ライセンス">
     <img alt="License" src="https://img.shields.io/badge/license-MIT%2FApache--2.0-blue?style=flat"></a>
-    <img alt="Hits" src="https://hits.aprilnea.com/hits?url=https://github.com/aprilnea/openlogi">
+    <img alt="Hits" src="https://hits.aprilnea.com/hits?url=https://github.com/aprilnea/gearport">
 </div>
 
 <div align="center">
@@ -53,16 +53,16 @@
 
 <p align="center">
     <a href="https://trendshift.io/repositories/42303" target="_blank">
-    <img src="https://trendshift.io/api/badge/repositories/42303" alt="AprilNEA%2FOpenLogi | Trendshift" width="250" height="55"/></a>
-    <a href="https://www.producthunt.com/products/openlogi?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-openlogi" target="_blank" rel="noopener noreferrer">
+    <img src="https://trendshift.io/api/badge/repositories/42303" alt="AprilNEA%2FGearport | Trendshift" width="250" height="55"/></a>
+    <a href="https://www.producthunt.com/products/gearport?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-gearport" target="_blank" rel="noopener noreferrer">
     <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=openlogi&amp;theme=dark&amp;period=daily">
-        <source media="(prefers-color-scheme: light)" srcset="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=openlogi&amp;theme=light&amp;period=daily">
-        <img alt="OpenLogi - A local-first alternative to Logitech Options+ | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=openlogi&amp;theme=light&amp;period=daily">
+        <source media="(prefers-color-scheme: dark)" srcset="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=gearport&amp;theme=dark&amp;period=daily">
+        <source media="(prefers-color-scheme: light)" srcset="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=gearport&amp;theme=light&amp;period=daily">
+        <img alt="Gearport - A local-first alternative to Logitech Options+ | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=gearport&amp;theme=light&amp;period=daily">
     </picture></a>
 </p>
 
-> **Options+ にうんざり？OpenLogi をどうぞ。**
+> **Options+ にうんざり？Gearport をどうぞ。**
 
 macOS、Linux、Windows に対応。
 
@@ -70,10 +70,10 @@ macOS、Linux、Windows に対応。
 
 ## Options+ を超えて
 
-OpenLogi にできて Options+ にできないこと：
+Gearport にできて Options+ にできないこと：
 
 - **軽量なまま。** ネイティブ Rust + GPUI。
-- **Linux で動く。** Linux は OpenLogi のファーストクラスプラットフォームです。
+- **Linux で動く。** Linux は Gearport のファーストクラスプラットフォームです。
 - **対応ボタンでジェスチャー。** 対応するコントロールにジェスチャー操作を割り当てられ、ジェスチャーを完全にオフにもできます。
 - **設定がプレーンテキスト。** すべてが 1 つの TOML ファイルに収まり、好きな方法でマシン間を同期できます。
 - **スクリプトで叩ける。** GUI に加えて本物の CLI も。DPI、SmartShift、Fn Lock、レポートレートを操作する JSON の[自動化 API](USAGE.md#automation-api) と、ハードウェア診断を備えています。
@@ -81,7 +81,7 @@ OpenLogi にできて Options+ にできないこと：
 ## 機能一覧
 
 <p align="center">
-    <img src="https://assets.openlogi.org/screenshots/macos/light/devices-grid.png" width="860" alt="6 台の Logitech デバイス（マウス、キーボード、Litra ライト）が並ぶ OpenLogi のデバイス一覧">
+    <img src="https://assets.gearport.org/screenshots/macos/light/devices-grid.png" width="860" alt="6 台の Logitech デバイス（マウス、キーボード、Litra ライト）が並ぶ Gearport のデバイス一覧">
 </p>
 
 ### デバイス
@@ -92,7 +92,7 @@ OpenLogi にできて Options+ にできないこと：
 
 <table>
     <tr>
-        <td width="50%"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/easy-switch.png" width="400" alt="ペアリング済みのコンピューター 3 台を一覧表示する Easy-Switch カード"></td>
+        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/easy-switch.png" width="400" alt="ペアリング済みのコンピューター 3 台を一覧表示する Easy-Switch カード"></td>
         <td width="50%"><b>Easy-Switch</b><ul><li>各チャンネルにペアリングされたコンピューターを、OS と接続方式つきで確認</li><li>対応デバイスではチャンネル名を変更可能</li></ul></td>
     </tr>
 </table>
@@ -101,15 +101,15 @@ OpenLogi にできて Options+ にできないこと：
 
 <table>
     <tr>
-        <td width="50%"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/buttons.png" width="400" alt="MX Master 4 のボタン割り当て画面。ジェスチャーボタンのインスペクターを表示中"></td>
+        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/buttons.png" width="400" alt="MX Master 4 のボタン割り当て画面。ジェスチャーボタンのインスペクターを表示中"></td>
         <td width="50%"><b>あらゆるボタンを再マッピング</b><ul><li>組み込みアクションカタログ、カスタムショートカット、テキスト入力、複数ステップのワークフロー</li><li>タップと長押しで別々のアクション、ボタンを離すと解除される長押しトーク用のキーコンボ</li><li>ミドルクリック、戻る / 進む、DPI / モードシフト、ジェスチャーボタン、触覚パネルでのジェスチャー</li></ul></td>
     </tr>
     <tr>
-        <td width="50%"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/actions-ring.png" width="400" alt="カーソルを囲む 8 スロットの Actions Ring エディター"></td>
+        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/actions-ring.png" width="400" alt="カーソルを囲む 8 スロットの Actions Ring エディター"></td>
         <td width="50%"><b>Actions Ring</b><ul><li>カーソルの周りにリング状に並ぶ 8 つのアクション</li><li>アプリごとに独自のレイアウト</li></ul></td>
     </tr>
     <tr>
-        <td width="50%"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/keys.png" width="400" alt="3 つのキーを Launchpad、画面ロック、スクリーンショットに割り当てた MX Keys S"></td>
+        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/keys.png" width="400" alt="3 つのキーを Launchpad、画面ロック、スクリーンショットに割り当てた MX Keys S"></td>
         <td width="50%"><b>キーボードのキー</b><ul><li>メディア、絵文字、スクリーンショットなどの専用キーをマウスボタンと同じように割り当て</li><li>キーを 1 つだけデバイスの既定値に戻すことも、列全体をリセットすることも可能</li></ul></td>
     </tr>
 </table>
@@ -120,15 +120,15 @@ OpenLogi にできて Options+ にできないこと：
 
 <table>
     <tr>
-        <td width="50%"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/dpi.png" width="400" alt="DPI スライダーのあるポインター調整カード"></td>
+        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/dpi.png" width="400" alt="DPI スライダーのあるポインター調整カード"></td>
         <td width="50%"><b>ポインター</b><ul><li>DPI プリセットと、サイクル / プリセット指定アクション</li><li>ポインタ速度とレポートレート</li><li>精密モード：ボタン 1 つでマウスを最低速度に切り替え、もう一度押すと元に戻る</li></ul></td>
     </tr>
     <tr>
-        <td width="50%"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/smartshift.png" width="400" alt="ホイールモード、切り替え感度、スクロールの重さを設定する SmartShift カード"></td>
+        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/smartshift.png" width="400" alt="ホイールモード、切り替え感度、スクロールの重さを設定する SmartShift カード"></td>
         <td width="50%"><b>SmartShift</b><ul><li>ホイールモードと切り替え感度</li><li>SmartShift Enhanced 対応マウスではスクロールの重さも調整</li><li>常時ラチェットのスイッチ</li></ul></td>
     </tr>
     <tr>
-        <td colspan="2"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/scrolling.png" width="820" alt="スクロール反転、ホイール解像度、スムーズホイールを設定するスクロールカード"><br><b>スクロール</b><ul><li>デバイスごとのスクロール反転（ネイティブまたはソフトウェア）</li><li>ホイール解像度とスムーズホイールスクロール</li><li>サムホイールのないマウスでも、戻る / 進むを押しながらホイールを回すと横スクロール</li></ul></td>
+        <td colspan="2"><img src="https://assets.gearport.org/screenshots/macos/light/cards/scrolling.png" width="820" alt="スクロール反転、ホイール解像度、スムーズホイールを設定するスクロールカード"><br><b>スクロール</b><ul><li>デバイスごとのスクロール反転（ネイティブまたはソフトウェア）</li><li>ホイール解像度とスムーズホイールスクロール</li><li>サムホイールのないマウスでも、戻る / 進むを押しながらホイールを回すと横スクロール</li></ul></td>
     </tr>
 </table>
 
@@ -136,11 +136,11 @@ OpenLogi にできて Options+ にできないこと：
 
 <table>
     <tr>
-        <td width="50%"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/keys-backlight.png" width="400" alt="MX Keys S のキーとバックライトのカード"></td>
+        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/keys-backlight.png" width="400" alt="MX Keys S のキーとバックライトのカード"></td>
         <td width="50%"><b>キーボード</b><ul><li>Fn Lock と、ホスト OS のレイアウトを維持するマルチプラットフォームキーボード</li><li>バックライトの明るさ、明るさの自動調整、省電力、キーの点灯時間</li><li>バックライトの明るさを変更時に画面に表示</li><li>対応キーボードでの静的 RGB</li></ul></td>
     </tr>
     <tr>
-        <td width="50%"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/litra.png" width="400" alt="明るさと色温度を設定する Litra Glow のライトパネル"></td>
+        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/litra.png" width="400" alt="明るさと色温度を設定する Litra Glow のライトパネル"></td>
         <td width="50%"><b>Litra ライト</b><ul><li>電源、明るさ、色温度</li><li>必要ならカメラの使用に連動して点灯</li><li>ライト本体で行った変更を保持</li></ul></td>
     </tr>
 </table>
@@ -160,7 +160,7 @@ OpenLogi にできて Options+ にできないこと：
 | --- | --- | --- | --- |
 | マウスボタンの再マッピングとジェスチャー | ✓ | ✓ | ✓ |
 | キーボードの F キー再マッピング | ✓ | ✓ | — |
-| アプリごとのプロファイル | ✓ | ✓ | X11、wlroots（sway、Hyprland）、GNOME（[コンパニオン拡張機能](../crates/openlogi-hook/gnome-shell-extension/README.md)が必要）、KDE Plasma（[コンパニオンスクリプト](../crates/openlogi-hook/kwin-script/README.md)が必要） |
+| アプリごとのプロファイル | ✓ | ✓ | X11、wlroots（sway、Hyprland）、GNOME（[コンパニオン拡張機能](../crates/gearport-hook/gnome-shell-extension/README.md)が必要）、KDE Plasma（[コンパニオンスクリプト](../crates/gearport-hook/kwin-script/README.md)が必要） |
 | マウスのプロファイルがポインター下のウィンドウに追従 | ✓ | ✓ | X11 のみ |
 | メディアキー | ネイティブ | ネイティブ | D-Bus MPRIS |
 | ウィンドウマネージャー操作（デスクトップ、Mission Control など） | ネイティブ | ネイティブの同等機能 | GNOME、KDE (KWin)、Hyprland。macOS 専用の一部操作は何もしない |
@@ -184,39 +184,39 @@ OpenLogi にできて Options+ にできないこと：
 ### macOS
 
 <p>
-    <a href="https://openlogi.org/download/mac-arm64"><img src="https://assets.openlogi.org/brand/buttons/download-macos-arm64.png" width="260" alt="Mac 版をダウンロード：Apple silicon（.dmg）"></a>
+    <a href="https://gearport.org/download/mac-arm64"><img src="https://assets.gearport.org/brand/buttons/download-macos-arm64.png" width="260" alt="Mac 版をダウンロード：Apple silicon（.dmg）"></a>
     &nbsp;
-    <a href="https://openlogi.org/download/mac-x64"><img src="https://assets.openlogi.org/brand/buttons/download-macos-x64.png" width="260" alt="Mac 版をダウンロード：Intel（.dmg）"></a>
+    <a href="https://gearport.org/download/mac-x64"><img src="https://assets.gearport.org/brand/buttons/download-macos-x64.png" width="260" alt="Mac 版をダウンロード：Intel（.dmg）"></a>
 </p>
 
 または Homebrew で：
 
 ```sh
-brew install --cask openlogi
+brew install --cask gearport
 ```
 
-OpenLogi を開き、macOS に求められたら **アクセシビリティ** と **入力監視** を許可してください。以降、OpenLogi は Sparkle で自動的に更新されます。
+Gearport を開き、macOS に求められたら **アクセシビリティ** と **入力監視** を許可してください。以降、Gearport は Sparkle で自動的に更新されます。
 
 ### Linux
 
 <p>
-    <a href="https://openlogi.org/download/linux"><img src="https://assets.openlogi.org/brand/buttons/download-linux-deb.png" width="260" alt="Linux 版をダウンロード：Debian、Ubuntu（.deb）"></a>
+    <a href="https://gearport.org/download/linux"><img src="https://assets.gearport.org/brand/buttons/download-linux-deb.png" width="260" alt="Linux 版をダウンロード：Debian、Ubuntu（.deb）"></a>
     &nbsp;
-    <a href="https://openlogi.org/download/linux-rpm"><img src="https://assets.openlogi.org/brand/buttons/download-linux-rpm.png" width="260" alt="Linux 版をダウンロード：Fedora、SUSE（.rpm）"></a>
+    <a href="https://gearport.org/download/linux-rpm"><img src="https://assets.gearport.org/brand/buttons/download-linux-rpm.png" width="260" alt="Linux 版をダウンロード：Fedora、SUSE（.rpm）"></a>
     &nbsp;
-    <a href="https://openlogi.org/download/linux-arch"><img src="https://assets.openlogi.org/brand/buttons/download-linux-arch.png" width="260" alt="Linux 版をダウンロード：Arch（.pkg.tar.zst）"></a>
+    <a href="https://gearport.org/download/linux-arch"><img src="https://assets.gearport.org/brand/buttons/download-linux-arch.png" width="260" alt="Linux 版をダウンロード：Arch（.pkg.tar.zst）"></a>
 </p>
 
 または、1 つのコマンドでディストリビューションに合ったパッケージをインストールできます。スクリプトは minisign 署名を検証し、agent を起動します。事前に `minisign` をインストールしてください：
 
 ```sh
-curl -fsSL https://github.com/AprilNEA/OpenLogi/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/AprilNEA/Gearport/releases/latest/download/install.sh | sh
 ```
 
-Arch Linux では、AUR パッケージ [`openlogi`](https://aur.archlinux.org/packages/openlogi) がリリースをソースからビルドします:
+Arch Linux では、AUR パッケージ [`gearport`](https://aur.archlinux.org/packages/gearport) がリリースをソースからビルドします:
 
 ```sh
-yay -S openlogi
+yay -S gearport
 ```
 
 実行前にスクリプトを確認する方法や、AUR パッケージ、Flatpak、NixOS、systemd のないディストリビューションについては [INSTALL-linux.md](INSTALL-linux.md) を参照してください。
@@ -224,9 +224,9 @@ yay -S openlogi
 ### Windows
 
 <p>
-    <a href="https://openlogi.org/download/windows"><img src="https://assets.openlogi.org/brand/buttons/download-windows-msi.png" width="260" alt="Windows 版をダウンロード：インストーラー（.msi）"></a>
+    <a href="https://gearport.org/download/windows"><img src="https://assets.gearport.org/brand/buttons/download-windows-msi.png" width="260" alt="Windows 版をダウンロード：インストーラー（.msi）"></a>
     &nbsp;
-    <a href="https://openlogi.org/download/windows-zip"><img src="https://assets.openlogi.org/brand/buttons/download-windows-zip.png" width="260" alt="Windows 版をダウンロード：ポータブル（.zip）"></a>
+    <a href="https://gearport.org/download/windows-zip"><img src="https://assets.gearport.org/brand/buttons/download-windows-zip.png" width="260" alt="Windows 版をダウンロード：ポータブル（.zip）"></a>
 </p>
 
 ## 使い方（CLI）
@@ -245,8 +245,8 @@ yay -S openlogi
 
 ### コントリビューター
 
-<a href="https://github.com/AprilNEA/OpenLogi/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=AprilNEA/OpenLogi" alt="コントリビューター">
+<a href="https://github.com/AprilNEA/Gearport/graphs/contributors">
+    <img src="https://contrib.rocks/image?repo=AprilNEA/Gearport" alt="コントリビューター">
 </a>
 
 ロゴとアプリアイコンのデザインは [@kubai087](https://github.com/kubai087) によるものです。
@@ -258,7 +258,7 @@ yay -S openlogi
 
 ### インフラストラクチャ
 
-<a href="https://namespace.so/github-actions?utm_source=oss&utm_campaign=openlogi" target="_blank" rel="noopener noreferrer">
+<a href="https://namespace.so/github-actions?utm_source=oss&utm_campaign=gearport" target="_blank" rel="noopener noreferrer">
     <img src="https://namespace.so/oss/badge.svg" alt="CI powered by Namespace" height="32">
 </a>
 
@@ -271,7 +271,7 @@ yay -S openlogi
 
 ### ロゴとブランドアセット
 
-OpenLogi のロゴとアプリアイコン —— [`design/`](../design/) 配下のブランドアセット —— は © 2026 AprilNEA が全権利を留保しており、上記の MIT/Apache ライセンスの対象外です。[`design/LICENSE`](../design/LICENSE) を参照してください。コードをフォークしても OpenLogi の名称・ロゴ・アイコンの使用権は付与されません。事前の書面による許可なく、ご自身のプロジェクト、フォーク、配布物を表すために使用しないでください。
+Gearport のロゴとアプリアイコン —— [`design/`](../design/) 配下のブランドアセット —— は © 2026 AprilNEA が全権利を留保しており、上記の MIT/Apache ライセンスの対象外です。[`design/LICENSE`](../design/LICENSE) を参照してください。コードをフォークしても Gearport の名称・ロゴ・アイコンの使用権は付与されません。事前の書面による許可なく、ご自身のプロジェクト、フォーク、配布物を表すために使用しないでください。
 
 ---
 

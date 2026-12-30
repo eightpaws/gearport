@@ -1,6 +1,6 @@
 # Usage (CLI)
 
-The `openlogi` command-line tool. For install and configuration, see the
+The `gearport` command-line tool. For install and configuration, see the
 [README](../README.md).
 
 Русскоязычное пошаговое руководство для владельца (первый запуск,
@@ -51,10 +51,10 @@ For the desktop app's Add Device flow, see [wireless pairing](PAIRING.md).
 
 ## Gearport 0.2 (Windows)
 
-The `gearport` binary (crate `openlogi-cli`, `[[bin]] name = "gearport"`)
-carries the same command set as `openlogi`; `openlogi` is a thin wrapper
+The `gearport` binary (crate `gearport-cli`, `[[bin]] name = "gearport"`)
+carries the same command set as `gearport`; `gearport` is a thin wrapper
 over the same crate. 0.2 additions and changes, verified against
-`crates/openlogi-cli/src/cmd.rs` (detailed docs: `README-GEARPORT.md`,
+`crates/gearport-cli/src/cmd.rs` (detailed docs: `README-GEARPORT.md`,
 `docs/reports/acceptance-0.2.md`):
 
 - `gearport guard status|apply|rollback` - anti-autoinstall registry
@@ -89,7 +89,7 @@ over the same crate. 0.2 additions and changes, verified against
   `topic`, `q`, `a`, `steps`, `source`, `updated`, `hits`. No
   network; no match is an error.
 - `gearport receiver pair/unpair` now offers `--dry-run` (packet
-  preview) and `--confirm` (live session through `openlogi-device::pairing`)
+  preview) and `--confirm` (live session through `gearport-device::pairing`)
   as mutually exclusive modes; without either the command fails with a
   nonzero exit code. A receiver held by `lghub_agent` yields a clear
   error.
@@ -141,7 +141,7 @@ gearport light describe temperature --kelvin 4600 --device Glow
 - `light detect` never opens a device: with `--vid`/`--pid` it is a
   table lookup (`--vid` requires `--pid`, and vice versa); without
   arguments it walks the host's standalone inventory. The verdict comes
-  from `openlogi-device-registry::category` — the single owner of the
+  from `gearport-device-registry::category` — the single owner of the
   decision: `illumination` (HID++ `0x1990`) for Litra, `dry-run`
   (identity confirmed, no HID++ read/write) for the Keypad. An
   unknown pair gets no verdict.
@@ -175,7 +175,7 @@ not a HID++ feature. Nothing here writes to the keypad: detection only.
 ### Limitation: Litra writes are not confirmed on real hardware
 
 The CLI write path exists and the driver is implemented
-(`openlogi-device`'s `0x1990 Illumination` + raw fallback), but the
+(`gearport-device`'s `0x1990 Illumination` + raw fallback), but the
 repository has no USB capture of a Litra and nothing on a real light
 was ever read back. The behaviour is verified against scripted lights
 only (`docs/DECISIONS.md`, 2026-10). Treat `light on/off/brightness/
@@ -185,7 +185,7 @@ temperature` as unproven on real devices until a live run confirms it.
 
 Two surfaces, one library (`gearport-legacy`):
 
-- `openlogi diag legacy --fixture PATH` - a read-only decode of a
+- `gearport diag legacy --fixture PATH` - a read-only decode of a
   recorded G710+ raw-HID session through the production
   `gearport-legacy` decoders, printed as a per-step summary. It
   never touches a device.
@@ -216,65 +216,65 @@ both families). When the receiver family does not publish a fixed slot count,
 the page lists only the occupied slots. A device on a direct USB or Bluetooth
 link does not appear here — it has no receiver behind it.
 
-`openlogi list` remains the CLI view of receiver slots; the Settings page is the
+`gearport list` remains the CLI view of receiver slots; the Settings page is the
 same inventory in the GUI.
 
 ```sh
-openlogi list                 # paired devices: slot, codename, kind, online, battery
-openlogi assets sync          # pre-fetch device renders from the fastest available mirror
-openlogi diag features        # dump every HID++ feature the active device reports
-openlogi diag controls        # dump reprogrammable controls, their current reporting, and capability flags
-openlogi diag controls --reset # land every control back on native reporting (quit the agent first)
-openlogi diag hidpp --feature 0x1b05 --call 0   # call one HID++ 2.0 feature function with raw parameters
-openlogi diag mouse-buttons   # print the 0x8110 slot each G-series mouse button sends
-openlogi diag zones --device G515   # light each 0x8081 keyboard zone alone and record its key
-openlogi diag dpi             # read → write → read-back → restore DPI (smoke test)
-openlogi diag pointer-speed             # test 0x2205 pointer scaling and attempt to restore it
-openlogi diag smartshift                # toggle SmartShift and restore (smoke test)
-openlogi diag smartshift --torque 60    # set scrolling force / feedback intensity (1-100%)
-openlogi diag lighting ff0000           # solid colour for a wired RGB keyboard (any RRGGBB hex)
-openlogi diag host-switch --device "MX Master 3S" --host 1   # move a device to Easy-Switch channel 2
+gearport list                 # paired devices: slot, codename, kind, online, battery
+gearport assets sync          # pre-fetch device renders from the fastest available mirror
+gearport diag features        # dump every HID++ feature the active device reports
+gearport diag controls        # dump reprogrammable controls, their current reporting, and capability flags
+gearport diag controls --reset # land every control back on native reporting (quit the agent first)
+gearport diag hidpp --feature 0x1b05 --call 0   # call one HID++ 2.0 feature function with raw parameters
+gearport diag mouse-buttons   # print the 0x8110 slot each G-series mouse button sends
+gearport diag zones --device G515   # light each 0x8081 keyboard zone alone and record its key
+gearport diag dpi             # read → write → read-back → restore DPI (smoke test)
+gearport diag pointer-speed             # test 0x2205 pointer scaling and attempt to restore it
+gearport diag smartshift                # toggle SmartShift and restore (smoke test)
+gearport diag smartshift --torque 60    # set scrolling force / feedback intensity (1-100%)
+gearport diag lighting ff0000           # solid colour for a wired RGB keyboard (any RRGGBB hex)
+gearport diag host-switch --device "MX Master 3S" --host 1   # move a device to Easy-Switch channel 2
 ```
 
-Running `openlogi` with no subcommand defaults to `list`. Set
-`OPENLOGI_LOG=debug` for verbose tracing in the CLI, GUI, or agent.
+Running `gearport` with no subcommand defaults to `list`. Set
+`GEARPORT_LOG=debug` for verbose tracing in the CLI, GUI, or agent.
 
-`openlogi diag pointer-speed` temporarily changes the selected device's pointer scaling. The command attempts to restore and verify the original scaling even when the test write fails. `--device NAME` selects a device; `--target RAW` sets the temporary 8.8 fixed-point value (`256` is 1×). By default, the command halves the current value, or doubles it when the raw value is `1`. Firmware may accept extreme values without clipping. A restoration error means the original speed could not be confirmed.
+`gearport diag pointer-speed` temporarily changes the selected device's pointer scaling. The command attempts to restore and verify the original scaling even when the test write fails. `--device NAME` selects a device; `--target RAW` sets the temporary 8.8 fixed-point value (`256` is 1×). By default, the command halves the current value, or doubles it when the raw value is `1`. Firmware may accept extreme values without clipping. A restoration error means the original speed could not be confirmed.
 
-`openlogi diag mouse-buttons` starts the HID++ `0x8110` button spy of a G-series mouse and prints the held slots on every press and release, with the G number G HUB shows for each slot. This is the slot order a new model's button layout needs. In onboard mode the active profile drives the buttons, and a button it leaves unbound may report nothing, so the command puts a mouse with `0x8100` in host mode for the watch, where every slot reports and each slot sends the HID button the printed mapping gives it (`0` sends nothing). It listens for `--duration SECS` (default 60), then stops the spy and restores onboard mode. Ctrl-C skips the restore; switch the mouse off and on to leave host mode. The command refuses to run while the OpenLogi agent runs, and keeps the agent from starting until it exits, because the agent arms host mode itself. It also refuses a mouse already in host mode, or one whose mode it cannot read, because G HUB or another program owns the spy then. A mouse left in host mode by an interrupted watch, or by a program that quit without restoring it, leaves host mode only when it is switched off and on.
+`gearport diag mouse-buttons` starts the HID++ `0x8110` button spy of a G-series mouse and prints the held slots on every press and release, with the G number G HUB shows for each slot. This is the slot order a new model's button layout needs. In onboard mode the active profile drives the buttons, and a button it leaves unbound may report nothing, so the command puts a mouse with `0x8100` in host mode for the watch, where every slot reports and each slot sends the HID button the printed mapping gives it (`0` sends nothing). It listens for `--duration SECS` (default 60), then stops the spy and restores onboard mode. Ctrl-C skips the restore; switch the mouse off and on to leave host mode. The command refuses to run while the Gearport agent runs, and keeps the agent from starting until it exits, because the agent arms host mode itself. It also refuses a mouse already in host mode, or one whose mode it cannot read, because G HUB or another program owns the spy then. A mouse left in host mode by an interrupted watch, or by a program that quit without restoring it, leaves host mode only when it is switched off and on.
 
-`openlogi diag hidpp` calls one HID++ 2.0 feature of a device, by feature id, and prints what each call answers: the 16-byte response, or the error the feature returned. `--call "FN HEX"` gives the function number (0–15) and up to sixteen hex parameter bytes, missing bytes zero; repeat it for several calls, sent in order over one connection. A call that gets no answer stops the rest, after the answers before it are printed. Without `--call`, calls are asked for one per line until `:q`. `--device NAME` selects a device; otherwise the first online device that offers the feature is used. The command does not know what a function does, and a call can change the device as easily as read it, so it is for learning undocumented features. It refuses to run while the OpenLogi agent runs, and keeps the agent from starting until it exits.
+`gearport diag hidpp` calls one HID++ 2.0 feature of a device, by feature id, and prints what each call answers: the 16-byte response, or the error the feature returned. `--call "FN HEX"` gives the function number (0–15) and up to sixteen hex parameter bytes, missing bytes zero; repeat it for several calls, sent in order over one connection. A call that gets no answer stops the rest, after the answers before it are printed. Without `--call`, calls are asked for one per line until `:q`. `--device NAME` selects a device; otherwise the first online device that offers the feature is used. The command does not know what a function does, and a call can change the device as easily as read it, so it is for learning undocumented features. It refuses to run while the Gearport agent runs, and keeps the agent from starting until it exits.
 
-`openlogi diag zones` lights each HID++ `0x8081` zone of a keyboard alone, in zone-id order, and asks which key lit. Type the key and press Enter; Enter alone records that nothing visible lit, `:b` goes back one zone, and `:q` or the end of input stops; any other answer, a single `q` or `<` included, is a key label. The answers go to `--output FILE` (default `zones.tsv`) as tab-separated zone ids and keys, saved after every answer; a destination that cannot be written stops the walk at the first answer. `--color RRGGBB` sets the lit colour (default white). With an `0x8071` effect engine the walk takes software control of the lighting and hands it back at the end, so the keyboard returns to its own effect. Ctrl-C skips the hand-back; switch the keyboard off and on, or reconnect it, to return it to its own effect, or stop with `:q` instead. The command refuses to run while the OpenLogi agent runs, and keeps the agent from starting until it exits.
+`gearport diag zones` lights each HID++ `0x8081` zone of a keyboard alone, in zone-id order, and asks which key lit. Type the key and press Enter; Enter alone records that nothing visible lit, `:b` goes back one zone, and `:q` or the end of input stops; any other answer, a single `q` or `<` included, is a key label. The answers go to `--output FILE` (default `zones.tsv`) as tab-separated zone ids and keys, saved after every answer; a destination that cannot be written stops the walk at the first answer. `--color RRGGBB` sets the lit colour (default white). With an `0x8071` effect engine the walk takes software control of the lighting and hands it back at the end, so the keyboard returns to its own effect. Ctrl-C skips the hand-back; switch the keyboard off and on, or reconnect it, to return it to its own effect, or stop with `:q` instead. The command refuses to run while the Gearport agent runs, and keeps the agent from starting until it exits.
 
-`openlogi diag host-switch` asks the running agent to move one device to another Easy-Switch channel through HID++ `0x1814`. `--host` is zero-based, so `--host 1` is channel 2. `--device NAME` must match exactly one online device; a unique exact name wins over longer matches. The agent refuses a channel the device does not have and a channel the device reports as unpaired, before anything is written. Success means the agent sent the switch. It does not confirm that the device arrived, because the device then leaves this computer's radio link.
+`gearport diag host-switch` asks the running agent to move one device to another Easy-Switch channel through HID++ `0x1814`. `--host` is zero-based, so `--host 1` is channel 2. `--device NAME` must match exactly one online device; a unique exact name wins over longer matches. The agent refuses a channel the device does not have and a channel the device reports as unpaired, before anything is written. Success means the agent sent the switch. It does not confirm that the device arrived, because the device then leaves this computer's radio link.
 
-A pointer or button that stays dead after OpenLogi was killed or uninstalled
+A pointer or button that stays dead after Gearport was killed or uninstalled
 (the device keeps its HID++ diversion bits in RAM, across hosts) is recovered
-by `openlogi diag controls --reset`: it prints which controls were still
+by `gearport diag controls --reset`: it prints which controls were still
 diverted, releases them, and reads the table back. It refuses to run while the
-OpenLogi agent runs, and keeps the agent from starting until it exits. A
+Gearport agent runs, and keeps the agent from starting until it exits. A
 running agent heals the same state itself when it next arms a mouse; on a
 keyboard, only the reset does. On Linux the reset leaves the diversion that the
 kernel itself puts on the Bluetooth Signature M650's Back and Forward.
 
 ## Keyboard backlight
 
-`openlogi backlight` reads and changes the white HID++ Backlight2 (`0x1982`)
+`gearport backlight` reads and changes the white HID++ Backlight2 (`0x1982`)
 backlight, for example on MX Keys. It requires a running, protocol-compatible
-OpenLogi agent. Start OpenLogi normally and use the same `OPENLOGI_PROFILE` for
+Gearport agent. Start Gearport normally and use the same `GEARPORT_PROFILE` for
 the app and CLI. The command uses the agent's inventory and existing channel;
 it never opens HID directly, starts the agent, or falls back to diagnostics.
 It does not arm a dormant agent's input stack.
 
 ```sh
-openlogi backlight                         # status, no write
-openlogi backlight --device "MX Keys" status
-openlogi backlight --device "MX Keys" off
-openlogi backlight --device "MX Keys" on
-openlogi backlight --device "MX Keys" auto on
-openlogi backlight --device "MX Keys" level 3
-openlogi backlight --device "MX Keys" battery-saving on
+gearport backlight                         # status, no write
+gearport backlight --device "MX Keys" status
+gearport backlight --device "MX Keys" off
+gearport backlight --device "MX Keys" on
+gearport backlight --device "MX Keys" auto on
+gearport backlight --device "MX Keys" level 3
+gearport backlight --device "MX Keys" battery-saving on
 ```
 
 `--device NAME` is a case-insensitive name substring, not the automation API's
@@ -311,33 +311,33 @@ an otherwise mode-preserving change would return it to automatic mode.
 
 ## Automation API
 
-`openlogi api` is the JSON interface for launchers such as Raycast and local
-scripts. It requires a running, protocol-compatible OpenLogi agent. It never
+`gearport api` is the JSON interface for launchers such as Raycast and local
+scripts. It requires a running, protocol-compatible Gearport agent. It never
 opens hardware directly, starts the agent, or falls back to diagnostic commands.
-Start OpenLogi normally before using it. Existing human-readable commands are
+Start Gearport normally before using it. Existing human-readable commands are
 unchanged.
 
 ```sh
-openlogi api status
-openlogi api devices
-openlogi api reload
+gearport api status
+gearport api devices
+gearport api reload
 # Copy an exact, non-null id from api devices; quote it as one argument.
-openlogi api dpi --device "$DEVICE_ID"
-openlogi api dpi --device "$DEVICE_ID" --set 1200
-openlogi api dpi --device "$DEVICE_ID" --set 1200 --save
-openlogi api smartshift --device "$DEVICE_ID"
-openlogi api smartshift --device "$DEVICE_ID" --mode free
-openlogi api smartshift --device "$DEVICE_ID" --mode ratchet --auto-disengage 255
-openlogi api fn-lock --device "$DEVICE_ID"
-openlogi api fn-lock --device "$DEVICE_ID" --set on
-openlogi api os-layout --device "$DEVICE_ID" --set off --save
-openlogi api report-rate --device "$DEVICE_ID"
-openlogi api report-rate --device "$DEVICE_ID" --set 1000 --save
-openlogi api easy-switch --device "$DEVICE_ID"
-openlogi api easy-switch --device "$DEVICE_ID" --channel 2 --name "Work laptop"
+gearport api dpi --device "$DEVICE_ID"
+gearport api dpi --device "$DEVICE_ID" --set 1200
+gearport api dpi --device "$DEVICE_ID" --set 1200 --save
+gearport api smartshift --device "$DEVICE_ID"
+gearport api smartshift --device "$DEVICE_ID" --mode free
+gearport api smartshift --device "$DEVICE_ID" --mode ratchet --auto-disengage 255
+gearport api fn-lock --device "$DEVICE_ID"
+gearport api fn-lock --device "$DEVICE_ID" --set on
+gearport api os-layout --device "$DEVICE_ID" --set off --save
+gearport api report-rate --device "$DEVICE_ID"
+gearport api report-rate --device "$DEVICE_ID" --set 1000 --save
+gearport api easy-switch --device "$DEVICE_ID"
+gearport api easy-switch --device "$DEVICE_ID" --channel 2 --name "Work laptop"
 ```
 
-Run `openlogi api reload` after editing `config.toml` outside OpenLogi to ask
+Run `gearport api reload` after editing `config.toml` outside Gearport to ask
 the running agent to load the file again. The command takes no device ID and
 does not write the file. Use it without `--save`.
 
@@ -445,7 +445,7 @@ returns `readback_mismatch`. A device without `0x1815` returns
 
 The desktop app shows the same channels in an Easy-Switch card on the Device
 tab and renames a paired channel under the same name rules. Neither the CLI
-nor the app renames a channel on its own: unlike Logi Options+, OpenLogi does
+nor the app renames a channel on its own: unlike Logi Options+, Gearport does
 not write this computer's name or OS onto the current channel when it starts.
 
 Hardware writes, file persistence, and reload are separate steps, not an atomic
@@ -487,16 +487,16 @@ Stable error codes: `agent_unavailable`, `handshake_failed`, `version_mismatch`,
 `readback_mismatch`, `device_error`, `identity_unavailable`, `link_override`,
 `config_error`, `config_conflict`, `config_busy`, `config_save_failed`,
 `config_reload_failed`, and `config_reload_unknown`. A protocol mismatch requires matching
-OpenLogi CLI and agent builds; it never triggers direct-hardware fallback.
+Gearport CLI and agent builds; it never triggers direct-hardware fallback.
 
 ## Asset synchronization
 
-Asset synchronization probes `assets.openlogi.org`, the Cloudflare Pages alias
+Asset synchronization probes `assets.gearport.org`, the Cloudflare Pages alias
 of the `0.1` asset release line, and the newest `0.1.x` npm release on jsDelivr
 concurrently. The first mirror with a valid catalog supplies every file for that
-synchronization run. On jsDelivr, OpenLogi also asks `data.jsdelivr.com` for the
+synchronization run. On jsDelivr, Gearport also asks `data.jsdelivr.com` for the
 newest release and waits at most one second for the answer. With the answer,
 jsDelivr trails a new asset release by up to about an hour; without it, by up
 to 12 hours.
-Set `OPENLOGI_ASSETS` or pass `openlogi assets sync --base <URL>` to use one
+Set `GEARPORT_ASSETS` or pass `gearport assets sync --base <URL>` to use one
 uniform asset origin instead of automatic mirror selection.
