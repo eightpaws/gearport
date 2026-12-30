@@ -204,7 +204,7 @@ mod tests {
             let take: Vec<GKeyMapping> = entries.iter().take(count).copied().collect();
             encode_gkey_mapping(&take).expect("1..=6 entries encode");
         }
-        assert!(encode_gkey_mapping(&entries).is_err());
+        encode_gkey_mapping(&entries).unwrap_err();
     }
 
     /// Feature 8 cache heuristics (g710-code-review.md E4): the feature 6
