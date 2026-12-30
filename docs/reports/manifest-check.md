@@ -36,14 +36,14 @@ directory, no version to check).
 ## Not covered (honest scope)
 
 - MSI internal layout (component names, folder tree, UpgradeCode): that is
-  `scripts\check-wxs-0.1.0.ps1` (w9) territory.
+  `scripts\check-wxs-0.1.1.ps1` (w9) territory.
 - Installed-version checks on a live machine: that is
-  `scripts\acceptance-0.1.0.ps1` territory.
+  `scripts\acceptance-0.1.1.ps1` territory.
 - The overlay binary is staged by `publish-release.cmd` after
   `build-release.cmd` and is not in `MANIFEST.txt` records; it is only
   existence-checked, not hash-verified against the manifest.
 
-## Verification log (actual runs, this worktree)
+## Verification log (historical: wave56 runs against the then-current 0.1.0 dist)
 
 Syntax check (PowerShell parser, no execution):
 
@@ -95,4 +95,4 @@ dist" asks for.
     powershell -ExecutionPolicy Bypass -File scripts\check-release-manifest.ps1
 
     :: target a specific dist directory and/or version
-    powershell -ExecutionPolicy Bypass -File scripts\check-release-manifest.ps1 -Dist D:\work\gearport\dist -Version 0.1.0
+    powershell -ExecutionPolicy Bypass -File scripts\check-release-manifest.ps1 -Dist D:\work\gearport\dist -Version 0.1.1
