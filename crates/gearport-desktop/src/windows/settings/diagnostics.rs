@@ -223,9 +223,10 @@ pub(super) fn diagnostics_page() -> SettingPage {
 #[cfg(target_os = "windows")]
 fn config_path_field(cx: &mut App) -> gpui::Div {
     let pal = crate::ui::theme::palette(cx);
-    let path = gearport_core::paths::config_path()
-        .map(|path| path.display().to_string())
-        .unwrap_or_else(|_| String::from(tr!("common.unavailable")));
+    let path = gearport_core::paths::config_path().map_or_else(
+        |_| String::from(tr!("common.unavailable")),
+        |path| path.display().to_string(),
+    );
     div()
         .text_body()
         .text_color(pal.text_muted)
