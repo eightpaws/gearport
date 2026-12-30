@@ -8,21 +8,18 @@
 //! their own `confirm`: the agent refuses any write whose `confirm` is
 //! `false`, and this panel's writes confirm up front.
 //!
-//! The controls are the device's own state: brightness is one button
-//! ([`SliderState`] at 0x00..=0x0F) which sends the whole nibble, the four
-//! M-LED bits and GameMode send their nibble/flag the moment they are
-//! pressed. Backup reads the pre-state; Rollback reads the snapshot the
-//! agent keeps (`G710Request::Backup`), which is the honest restore path
-//! until the write session can carry its own rollback.
-//!
-//! Rollback has no request of its own. The pre-state that a write session
-//! restores is read through `Backup`, and the agent reports whether a write
-//! rolled its steps back in that session's own answer.
+//! The controls are the device's own state: brightness is a write-on-release
+//! slider (backlight 0x00..=0x0F, one step per unit) which sends the whole
+//! nibble, the four M-LED bits and GameMode send their nibble/flag the
+//! moment they are pressed. Backup reads the pre-state the write session
+//! restores; the agent reports whether a write rolled its steps back in
+//! that session's own answer. There is no rollback request, so the button
+//! that reads the pre-state is labelled as the snapshot it is.
 
 use gpui::{
     Context, IntoElement, ParentElement, Render, SharedString, Styled as _, Window, div,
 };
-use gpui_kit::component::{h_flex, v_flex};
+use gpui_kit::component::{h_flex, slider::Slider, v_flex};
 use openlogi_ipc::{G710CommandError, G710Request, G710Response};
 use tokio::sync::oneshot;
 
@@ -30,7 +27,13 @@ use crate::services::ipc::RunG710;
 use crate::state::g710::{G710Issue, G710Report, issue_of};
 use crate::state::AppState;
 use crate::ui::components::control_button;
+use crate::ui::commit_slider::{CommitSlider, SliderRange};
 use crate::ui::theme::Typography as _;
+
+/// The backlight nibble boundary, as one step of the slider.
+const MAX_BRIGHTNESS: u8 = 0x0f;
+/// The brightness a fresh panel rests on.
+const DEFAULT_BRIGHTNESS: u8 = 8;
 
 /// Why a request could not be dispatched at all.
 #[derive(Clone, Debug, PartialEq)]
@@ -50,6 +53,8 @@ pub struct G710Panel {
     game_mode: bool,
     /// The backlight brightness the agent last reported or was sent.
     brightness: u8,
+    /// The backlight slider: 0..=15, one step per unit, written on release.
+    slider: Option<CommitSlider<u8>>,
 }
 
 impl Default for G710Panel {
@@ -58,15 +63,37 @@ impl Default for G710Panel {
             last_response: None,
             led_bits: 0x0f,
             game_mode: false,
-            brightness: 8,
+            brightness: DEFAULT_BRIGHTNESS,
+            slider: None,
         }
     }
 }
 
 impl G710Panel {
     /// A fresh panel: no answer recorded yet.
-    pub fn new(_cx: &mut Context<Self>) -> Self {
-        Self::default()
+    pub fn new(cx: &mut Context<Self>) -> Self {
+        let slider = CommitSlider::new(
+            SliderRange::new(0_u8, MAX_BRIGHTNESS),
+            DEFAULT_BRIGHTNESS,
+            cx,
+            move |panel: &mut Self, value, cx| {
+                panel.brightness = value;
+                let _ = panel.send(
+                    G710Request::Backlight {
+                        brightness: value,
+                        confirm: true,
+                    },
+                    cx,
+                );
+            },
+        );
+        Self {
+            last_response: None,
+            led_bits: 0x0f,
+            game_mode: false,
+            brightness: DEFAULT_BRIGHTNESS,
+            slider: Some(slider),
+        }
     }
 
     /// Send one request to the agent. The answer lands in
@@ -113,7 +140,7 @@ impl G710Panel {
                 if let Some(leds) = report.leds.as_deref() {
                     let bit = u8::from_str_radix(leds.trim_start_matches("0x"), 16).ok();
                     if let Some(bit) = bit {
-                        self.led_bits = bit & 0x0f;
+                        self.led_bits = (bit >> 4) & 0x0f;
                     }
                 }
                 if let Some(mode) = report.game_mode.as_deref() {
@@ -164,17 +191,6 @@ impl G710Panel {
             }))
     }
 
-    /// Step the brightness by one and send the new nibble.
-    fn step_brightness(&mut self, up: bool, cx: &mut Context<Self>) {
-        let next = if up {
-            self.brightness.saturating_add(1).min(15)
-        } else {
-            self.brightness.saturating_sub(1)
-        };
-        self.brightness = next;
-        let _ = self.send(G710Request::Backlight { brightness: next, confirm: true }, cx);
-    }
-
     /// The game-mode control: press it to flip the state and send it.
     fn game_mode_button(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let request = G710Request::GameMode { on: !self.game_mode, confirm: true };
@@ -184,7 +200,7 @@ impl G710Panel {
 }
 
 impl Render for G710Panel {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         v_flex()
             .w_full()
             .gap_3()
@@ -206,31 +222,21 @@ impl Render for G710Panel {
                     ))
                     .child(send_button(
                         "g710-rollback",
-                        tr!("g710.rollback"),
+                        tr!("g710.backup"),
                         G710Request::Backup,
                         cx,
                     )),
             )
-            // Brightness: minus, current value, plus; each press sends the nibble.
+            // Brightness: write-on-release slider, 0..=15, commits the nibble.
             .child(
                 h_flex()
                     .gap_2()
                     .items_center()
-                    .child(
-                        control_button("g710-brightness-down")
-                            .label(tr!("g710.brightness_down"))
-                            .on_click(cx.listener(|panel, _, _, cx| panel.step_brightness(false, cx))),
-                    )
-                    .child(div().text_body().child(SharedString::from(format!(
-                        "{}: {}",
-                        tr!("g710.brightness"),
-                        self.brightness
-                    ))))
-                    .child(
-                        control_button("g710-brightness-up")
-                            .label(tr!("g710.brightness_up"))
-                            .on_click(cx.listener(|panel, _, _, cx| panel.step_brightness(true, cx))),
-                    ),
+                    .child(div().text_body().child(tr!("g710.brightness")))
+                    .children(self.slider.as_ref().map(|slider| {
+                        slider.sync(self.brightness, window, cx);
+                        Slider::new(slider.slider()).horizontal()
+                    })),
             )
             // LED bits: M1, M2, M3, M-R.
             .child(
@@ -353,10 +359,10 @@ mod tests {
         let mut panel = G710Panel::default();
         panel.finish(&G710Response {
             ok: true,
-            json: r#"{"kind":"gearport-g710-status","leds":"8"}"#.to_string(),
+            json: r#"{"kind":"gearport-g710-status","leds":"80"}"#.to_string(),
             error: None,
         });
-        assert_eq!(panel.led_bits, 0x08);
+        assert_eq!(panel.led_bits, 0x08, "high nibble 8 is LED M1");
     }
 
     #[test]
