@@ -5,11 +5,12 @@ rem ============================================================================
 rem  build-release.cmd - release build of the shipping binaries, staged to
 rem  dist\ with a SHA-256 manifest.
 rem
-rem  Builds through D:\work\gearport\cargo-msvc.cmd (VsDevCmd +
-rem  RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc). That wrapper does not
-rem  set its own directory, so this script cds to the worktree root
-rem  (%~dp0..) first: the release always lays down THIS checkout, never the
-rem  main tree - same rule as scripts\ci-check.cmd and
+rem  Builds through this checkout's own cargo-msvc.cmd (VsDevCmd +
+rem  RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc), resolved relative to
+rem  the script directory so the script works from any worktree. That
+rem  wrapper does not set its own directory, so this script cds to the
+rem  worktree root (%~dp0..) first: the release always lays down THIS
+rem  checkout, never the main tree - same rule as scripts\ci-check.cmd and
 rem  scripts\demo-dry-run.cmd. The toolchain line in the manifest comes from
 rem  the wrapper's own `cargo --version`, so it is read, not restated.
 rem
@@ -37,9 +38,10 @@ rem  Exit codes: 0 = released artifacts staged and smoke-tested,
 rem  1 = build, staging, or smoke test failed.
 rem ============================================================================
 
-cd /d "%~dp0.."
+set "SCRIPT_DIR=%~dp0"
+cd /d "%SCRIPT_DIR%.."
 
-set MSVC=D:\work\gearport\cargo-msvc.cmd
+set "MSVC=%SCRIPT_DIR%..\cargo-msvc.cmd"
 set RELEASE_DIR=target\release
 set DIST=dist
 set MANIFEST=%DIST%\MANIFEST.txt

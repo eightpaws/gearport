@@ -34,7 +34,9 @@ rem   - --push requires the current branch to be develop; the push is an
 rem     explicit refs/heads/develop:refs/heads/develop, never a feature
 rem     branch's HEAD;
 rem   - pushing and the GitHub Release run only after the release build, the
-rem     MSI and the local tag have all succeeded.
+rem     MSI and the local tag have all succeeded;
+rem   - the tag is never forced: if v<version> already exists locally or on
+rem     origin, the script errors before anything is built.
 rem ============================================================================
 
 cd /d "%~dp0.."
@@ -107,6 +109,23 @@ if errorlevel 1 (
     exit /b 1
 )
 
+rem == tag:begin =============================================================
+rem The tag must not already exist: a forced tag would silently replace an
+rem already-published release, so both a local and a remote v<version> are a
+rem hard error, caught before any build starts.
+git rev-parse -q --verify "refs/tags/%TAG%" >nul 2>&1
+if not errorlevel 1 (
+    echo error: tag %TAG% already exists locally - refusing to move it
+    exit /b 1
+)
+set "REMOTE_TAG="
+for /f "usebackq delims=" %%T in (`git ls-remote --tags origin "refs/tags/%TAG%"`) do set "REMOTE_TAG=%%T"
+if defined REMOTE_TAG (
+    echo error: tag %TAG% already exists on origin - refusing to move it
+    exit /b 1
+)
+rem == tag:end ===============================================================
+
 echo [1/5] release build
 call scripts\build-release.cmd
 if errorlevel 1 exit /b 1
@@ -119,7 +138,7 @@ call scripts\package-msi.cmd
 if errorlevel 1 exit /b 1
 
 echo [3/5] local tag %TAG%
-git tag -f -a %TAG% -m "Gearport %VERSION%"
+git tag -a %TAG% -m "Gearport %VERSION%"
 if errorlevel 1 exit /b 1
 
 if "%DO_PUSH%"=="0" (
