@@ -11,8 +11,8 @@
 # каталог логов (по умолчанию %TEMP%).
 [CmdletBinding()]
 param(
-    [string]$DesktopExe = "target/release/openlogi-desktop.exe",
-    [string]$AgentExe = "target/release/openlogi-agent.exe",
+    [string]$DesktopExe = "target/release/gearport-desktop.exe",
+    [string]$AgentExe = "target/release/gearport-agent.exe",
     [int]$IdleSeconds = 60
 )
 
@@ -85,18 +85,18 @@ for ($i = 0; $i -lt $IdleSeconds; $i++) {
     Start-Sleep -Seconds 1
     $idle += [pscustomobject]@{
         sample = "idle_$i"
-        desktop_working_set_bytes = (Get-ProcessStats "openlogi-desktop").working_set_bytes
-        desktop_private_bytes = (Get-ProcessStats "openlogi-desktop").private_bytes
-        desktop_cpu_seconds = (Get-ProcessStats "openlogi-desktop").cpu_seconds
-        agent_working_set_bytes = (Get-ProcessStats "openlogi-agent").working_set_bytes
-        agent_private_bytes = (Get-ProcessStats "openlogi-agent").private_bytes
-        agent_cpu_seconds = (Get-ProcessStats "openlogi-agent").cpu_seconds
+        desktop_working_set_bytes = (Get-ProcessStats "gearport-desktop").working_set_bytes
+        desktop_private_bytes = (Get-ProcessStats "gearport-desktop").private_bytes
+        desktop_cpu_seconds = (Get-ProcessStats "gearport-desktop").cpu_seconds
+        agent_working_set_bytes = (Get-ProcessStats "gearport-agent").working_set_bytes
+        agent_private_bytes = (Get-ProcessStats "gearport-agent").private_bytes
+        agent_cpu_seconds = (Get-ProcessStats "gearport-agent").cpu_seconds
     }
 }
 
 # -- итог ----------------------------------------------------------------------
-$desktopStats = Get-ProcessStats "openlogi-desktop"
-$agentStats = Get-ProcessStats "openlogi-agent"
+$desktopStats = Get-ProcessStats "gearport-desktop"
+$agentStats = Get-ProcessStats "gearport-agent"
 $rows = @()
 if ($desktopStats) {
     $rows += [pscustomobject]@{ sample = "desktop_final" } + $desktopStats

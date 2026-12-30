@@ -14,8 +14,8 @@ rem  scripts\demo-dry-run.cmd. The toolchain line in the manifest comes from
 rem  the wrapper's own `cargo --version`, so it is read, not restated.
 rem
 rem  Two artifacts, one per requested package:
-rem    gearport.exe           openlogi-cli, bin `gearport`
-rem    openlogi-desktop.exe   openlogi-desktop, the GPUI settings app
+rem    gearport.exe           gearport-cli, bin `gearport`
+rem    gearport-desktop.exe   gearport-desktop, the GPUI settings app
 rem
 rem  dist\MANIFEST.txt records, per artifact, its byte size and SHA-256, so a
 rem  copied binary can be checked back against the tree it came from. The
@@ -27,7 +27,7 @@ rem  The manifest carries no machine-local data (hostname, checkout paths):
 rem  it is meant to travel with the binaries outward, not disclose the build
 rem  host (wave19-review MEDIUM-1).
 rem
-rem  The smoke test runs the staged GUI under OPENLOGI_PROFILE=dev from a
+rem  The smoke test runs the staged GUI under GEARPORT_PROFILE=dev from a
 rem  bare scratch copy, so a running installed Gearport (production profile,
 rem  its own lock directory) can never end it (wave55 W6).
 rem
@@ -45,9 +45,9 @@ set DIST=dist
 set MANIFEST=%DIST%\MANIFEST.txt
 set FAIL=0
 
-echo [1/4] cargo build --release -p openlogi-cli -p openlogi-desktop -p openlogi-agent
+echo [1/4] cargo build --release -p gearport-cli -p gearport-desktop -p gearport-agent
 echo       in %CD%
-call "%MSVC%" build --release -p openlogi-cli -p openlogi-desktop -p openlogi-agent
+call "%MSVC%" build --release -p gearport-cli -p gearport-desktop -p gearport-agent
 if errorlevel 1 (
     echo build-release FAILED: cargo build --release is red.
     exit /b 1
@@ -63,7 +63,7 @@ if not exist "%DIST%" mkdir "%DIST%"
 rem Stale staged binaries are removed first: the manifest must only vouch for
 rem what THIS build produced.
 del /q "%DIST%\*.exe" >nul 2>&1
-for %%N in (gearport openlogi-desktop openlogi-agent) do (
+for %%N in (gearport gearport-desktop gearport-agent) do (
     if exist "%RELEASE_DIR%\%%N.exe" (
         copy /y "%RELEASE_DIR%\%%N.exe" "%DIST%\" >nul
         echo       staged %%N.exe
@@ -74,28 +74,28 @@ for %%N in (gearport openlogi-desktop openlogi-agent) do (
 )
 if "!FAIL!"=="1" exit /b 1
 
-echo [3/4] smoke test: openlogi-desktop.exe (start, wait 8 s, must stay alive)
+echo [3/4] smoke test: gearport-desktop.exe (start, wait 8 s, must stay alive)
 rem The release GUI binary must not ship untested: wave 18 saw a stack
 rem overflow on a plain launch (72h-H-w1). The smoke must also survive an
 rem installed Gearport that is already running (wave55 W6). Two isolations
 rem make that true:
-rem   - OPENLOGI_PROFILE=dev moves the GUI's single-instance lock and config
-rem     under ~/.config/openlogi-dev, away from the production app's
+rem   - GEARPORT_PROFILE=dev moves the GUI's single-instance lock and config
+rem     under ~/.config/gearport-dev, away from the production app's
 rem     ~/.config/gearport, so the running installed Gearport cannot end the
 rem     smoke;
 rem   - the staged exe is copied to a bare scratch directory, so the GUI
-rem     finds no openlogi-agent.exe beside it and cannot spawn a dev agent
+rem     finds no gearport-agent.exe beside it and cannot spawn a dev agent
 rem     that would contend with the installed one.
 rem Only the smoke process is terminated; nothing else on the system is
 rem touched.
-set "SMOKE_EXE=%CD%\%DIST%\openlogi-desktop.exe"
+set "SMOKE_EXE=%CD%\%DIST%\gearport-desktop.exe"
 if not exist "%SMOKE_EXE%" (
     echo build-release FAILED: %SMOKE_EXE% is missing.
     exit /b 1
 )
-tasklist /nh /fi "imagename eq openlogi-desktop.exe" 2>nul | findstr /i "openlogi-desktop" >nul
+tasklist /nh /fi "imagename eq gearport-desktop.exe" 2>nul | findstr /i "gearport-desktop" >nul
 if not errorlevel 1 (
-    echo build-release FAILED: openlogi-desktop.exe is already running;
+    echo build-release FAILED: gearport-desktop.exe is already running;
     echo another instance would hold the single-instance lock the smoke needs.
     exit /b 1
 )
@@ -107,9 +107,9 @@ if errorlevel 1 (
     echo build-release FAILED: cannot stage the smoke copy in %SMOKE_DIR%.
     exit /b 1
 )
-set "SMOKE_RUN=%SMOKE_DIR%\openlogi-desktop.exe"
+set "SMOKE_RUN=%SMOKE_DIR%\gearport-desktop.exe"
 set "SMOKE=undefined"
-for /f "usebackq tokens=* delims=" %%S in (`powershell -NoProfile -NoLogo -Command "$ErrorActionPreference='Stop'; $env:OPENLOGI_PROFILE='dev'; $p = Start-Process -FilePath $env:SMOKE_RUN -PassThru; if ($p.WaitForExit(8000)) { Write-Output ('CRASHED code=' + $p.ExitCode) } else { Write-Output 'ALIVE' }; Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue"`) do set "SMOKE=%%S"
+for /f "usebackq tokens=* delims=" %%S in (`powershell -NoProfile -NoLogo -Command "$ErrorActionPreference='Stop'; $env:GEARPORT_PROFILE='dev'; $p = Start-Process -FilePath $env:SMOKE_RUN -PassThru; if ($p.WaitForExit(8000)) { Write-Output ('CRASHED code=' + $p.ExitCode) } else { Write-Output 'ALIVE' }; Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue"`) do set "SMOKE=%%S"
 rmdir /s /q "%SMOKE_DIR%" >nul 2>&1
 if not "!SMOKE!"=="ALIVE" (
     echo build-release FAILED: smoke test: !SMOKE!
@@ -138,7 +138,7 @@ for /f "tokens=3 delims= " %%V in ('findstr /b /c:"version = " Cargo.toml') do s
 >> "%MANIFEST%" echo version:   %VERSION%
 >> "%MANIFEST%" echo toolchain: %TOOLCHAIN%
 >> "%MANIFEST%" echo profile:   release (workspace lto=fat, codegen-units=1)
->> "%MANIFEST%" echo built:     -p openlogi-cli -p openlogi-desktop -p openlogi-agent
+>> "%MANIFEST%" echo built:     -p gearport-cli -p gearport-desktop -p gearport-agent
 >> "%MANIFEST%" echo (no host/checkout paths: the manifest travels with the binaries)
 >> "%MANIFEST%" echo(
 >> "%MANIFEST%" echo format: name size_bytes sha256

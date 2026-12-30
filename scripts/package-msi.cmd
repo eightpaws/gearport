@@ -30,7 +30,7 @@ set WIX=%WIX_EXE%
 if "%WIX%"=="" if exist "D:\work\tools\wix\wix.exe" set WIX=D:\work\tools\wix\wix.exe
 if "%WIX%"=="" set WIX=wix
 
-for %%f in (gearport.exe openlogi-desktop.exe openlogi-agent.exe openlogi-overlay.exe) do (
+for %%f in (gearport.exe gearport-desktop.exe gearport-agent.exe gearport-overlay.exe) do (
     if not exist "%DIST%\%%f" (
         echo MISSING: %DIST%\%%f - run release packaging first
         exit /b 1
@@ -38,11 +38,11 @@ for %%f in (gearport.exe openlogi-desktop.exe openlogi-agent.exe openlogi-overla
 )
 
 echo [1/3] building %MSI%
-"%WIX%" build packaging\windows\OpenLogi.wxs -arch x64 ^
+"%WIX%" build packaging\windows\Gearport.wxs -arch x64 ^
     -d Version=%VERSION% ^
-    -d ExeFile=%CD%\%DIST%\openlogi-desktop.exe ^
-    -d AgentExeFile=%CD%\%DIST%\openlogi-agent.exe ^
-    -d OverlayExeFile=%CD%\%DIST%\openlogi-overlay.exe ^
+    -d ExeFile=%CD%\%DIST%\gearport-desktop.exe ^
+    -d AgentExeFile=%CD%\%DIST%\gearport-agent.exe ^
+    -d OverlayExeFile=%CD%\%DIST%\gearport-overlay.exe ^
     -d CliExeFile=%CD%\%DIST%\gearport.exe ^
     -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext ^
     -o "%CD%\%MSI%"

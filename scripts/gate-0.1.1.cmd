@@ -19,10 +19,10 @@ rem  Full run takes over 15 minutes. Use `--only <package>` to validate the
 rem  script quickly on a single package.
 rem
 rem  Steps (all run even after a failure; summary and exit code follow):
-rem    [1/4] cargo test -p openlogi-ipc -p openlogi-agent-core -p openlogi-agent
-rem          -p gearport-guard -p gearport-migrate -p openlogi-cli
-rem    [2/4] cargo test -p openlogi-desktop --lib
-rem    [3/4] cargo test -p openlogi-ui
+rem    [1/4] cargo test -p gearport-ipc -p gearport-agent-core -p gearport-agent
+rem          -p gearport-guard -p gearport-migrate -p gearport-cli
+rem    [2/4] cargo test -p gearport-desktop --lib
+rem    [3/4] cargo test -p gearport-ui
 rem    [4/4] powershell -File scripts\check-wxs-0.1.1.ps1 (skipped when absent)
 rem
 rem  Exit codes: 0 = every executed step passed; 1 = at least one step failed;
@@ -46,7 +46,7 @@ if /i "%~1"=="--help" goto :help
 if /i "%~1"=="-h" goto :help
 if /i "%~1"=="--only" (
     if "%~2"=="" (
-        echo ERROR: --only requires a package name, e.g. %~nx0 --only openlogi-ipc
+        echo ERROR: --only requires a package name, e.g. %~nx0 --only gearport-ipc
         exit /b 2
     )
     set "ONLY=%~2"
@@ -65,14 +65,14 @@ echo.
 
 if not "%ONLY%"=="" goto :only
 
-echo [1/4] cargo test -p openlogi-ipc -p openlogi-agent-core -p openlogi-agent -p gearport-guard -p gearport-migrate -p openlogi-cli
-cmd /c ""%MSVC%" test -p openlogi-ipc -p openlogi-agent-core -p openlogi-agent -p gearport-guard -p gearport-migrate -p openlogi-cli" || set R1=FAIL
+echo [1/4] cargo test -p gearport-ipc -p gearport-agent-core -p gearport-agent -p gearport-guard -p gearport-migrate -p gearport-cli
+cmd /c ""%MSVC%" test -p gearport-ipc -p gearport-agent-core -p gearport-agent -p gearport-guard -p gearport-migrate -p gearport-cli" || set R1=FAIL
 
-echo [2/4] cargo test -p openlogi-desktop --lib
-cmd /c ""%MSVC%" test -p openlogi-desktop --lib" || set R2=FAIL
+echo [2/4] cargo test -p gearport-desktop --lib
+cmd /c ""%MSVC%" test -p gearport-desktop --lib" || set R2=FAIL
 
-echo [3/4] cargo test -p openlogi-ui
-cmd /c ""%MSVC%" test -p openlogi-ui" || set R3=FAIL
+echo [3/4] cargo test -p gearport-ui
+cmd /c ""%MSVC%" test -p gearport-ui" || set R3=FAIL
 
 echo [4/4] WXS installer check %WXS%
 if exist "%WXS%" (
@@ -93,9 +93,9 @@ cmd /c ""%MSVC%" test -p %ONLY%" || set R1=FAIL
 :summary
 echo.
 echo =================== gate-0.1.1 summary ===================
-echo [R1 %R1%] test openlogi-ipc openlogi-agent-core openlogi-agent gearport-guard gearport-migrate openlogi-cli
-echo [R2 %R2%] test openlogi-desktop --lib
-echo [R3 %R3%] test openlogi-ui
+echo [R1 %R1%] test gearport-ipc gearport-agent-core gearport-agent gearport-guard gearport-migrate gearport-cli
+echo [R2 %R2%] test gearport-desktop --lib
+echo [R3 %R3%] test gearport-ui
 echo [R4 %R4%] check-wxs-0.1.1.ps1 (optional)
 echo.
 if "%R1%"=="FAIL" goto :fail
@@ -118,10 +118,10 @@ echo   scripts\gate-0.1.1.cmd --only PKG  single-package test, verification mode
 echo   scripts\gate-0.1.1.cmd --help      this text
 echo.
 echo Full gate, each step through %MSVC%:
-echo   [1/4] cargo test -p openlogi-ipc -p openlogi-agent-core -p openlogi-agent
-echo         -p gearport-guard -p gearport-migrate -p openlogi-cli
-echo   [2/4] cargo test -p openlogi-desktop --lib
-echo   [3/4] cargo test -p openlogi-ui
+echo   [1/4] cargo test -p gearport-ipc -p gearport-agent-core -p gearport-agent
+echo         -p gearport-guard -p gearport-migrate -p gearport-cli
+echo   [2/4] cargo test -p gearport-desktop --lib
+echo   [3/4] cargo test -p gearport-ui
 echo   [4/4] powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-wxs-0.1.1.ps1
 echo         (skipped when the file is absent)
 echo.

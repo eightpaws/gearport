@@ -1,4 +1,4 @@
-﻿# capture-ui.ps1 - запустить собранный openlogi-desktop.exe, дождаться главного
+﻿# capture-ui.ps1 - запустить собранный gearport-desktop.exe, дождаться главного
 # окна, закрыть модальные first-run диалоги (Escape = "Не сейчас" для окна
 # согласия на проверку обновлений), снять скриншот главного окна через
 # System.Drawing CopyFromScreen в docs/reports/ui-0.1-main.png и завершить
@@ -7,7 +7,7 @@
 # Использование:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\capture-ui.ps1
 #   [-Exe <путь к exe>]  - переопределить бинарник (по умолчанию
-#                          target\release\openlogi-desktop.exe, затем dist\)
+#                          target\release\gearport-desktop.exe, затем dist\)
 #   [-Out <путь к png>]  - по умолчанию docs\reports\ui-0.1-main.png
 #   [-TimeoutSec <n>]    - сколько секунд ждать появления окна (по умолчанию 60)
 #
@@ -26,11 +26,11 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 # --- разрешение бинарника и пути вывода ---------------------------------------
 if (-not $Exe) {
     $candidates = @(
-        (Join-Path $repoRoot 'target\release\openlogi-desktop.exe'),
-        (Join-Path $repoRoot 'dist\openlogi-desktop.exe')
+        (Join-Path $repoRoot 'target\release\gearport-desktop.exe'),
+        (Join-Path $repoRoot 'dist\gearport-desktop.exe')
     )
     $Exe = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-    if (-not $Exe) { throw 'openlogi-desktop.exe не найден в target\release и dist; собери через D:\work\gearport\cargo-msvc.cmd' }
+    if (-not $Exe) { throw 'gearport-desktop.exe не найден в target\release и dist; собери через D:\work\gearport\cargo-msvc.cmd' }
 }
 $Exe = (Resolve-Path $Exe).Path
 if (-not $Out) { $Out = Join-Path $repoRoot 'docs\reports\ui-0.1-main.png' }
@@ -99,9 +99,9 @@ function Window-Area($w) {
 }
 
 # --- запуск --------------------------------------------------------------------
-$prev = Get-Process -Name 'openlogi-desktop' -ErrorAction SilentlyContinue
+$prev = Get-Process -Name 'gearport-desktop' -ErrorAction SilentlyContinue
 if ($prev) {
-    Write-Warning "уже запущенный openlogi-desktop найден (PID $($prev.Id -join ', ')); прекращаю, чтобы не мешать single-instance"
+    Write-Warning "уже запущенный gearport-desktop найден (PID $($prev.Id -join ', ')); прекращаю, чтобы не мешать single-instance"
     exit 1
 }
 

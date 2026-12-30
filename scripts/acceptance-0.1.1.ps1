@@ -10,8 +10,8 @@
       2. версия CLI: `gearport.exe --version` содержит ожидаемую
          версию по умолчанию (0.1.1, переопределяется -Version);
       3. до теста не запущен ни один процесс приложения
-         (OpenLogi/Gearport, openlogi-desktop, openlogi-agent,
-         openlogi-overlay) - старый инстанс надо закрыть;
+         (Gearport/Gearport, gearport-desktop, gearport-agent,
+         gearport-overlay) - старый инстанс надо закрыть;
       4. запуск приложения с GEARPORT_PERF=1 и доживание до
          маркера `first_frame` в %TEMP%\gearport-perf-desktop.log;
       5. замеры: working set, private bytes и CPU процесса;
@@ -122,8 +122,8 @@ function Clear-PerfLogs {
 }
 
 function Stop-AppProcesses {
-    foreach ($name in @("OpenLogi", "Gearport", "openlogi-desktop",
-                        "openlogi-agent", "openlogi-overlay")) {
+    foreach ($name in @("Gearport", "Gearport", "gearport-desktop",
+                        "gearport-agent", "gearport-overlay")) {
         Get-Process -Name $name -ErrorAction SilentlyContinue |
             Stop-Process -Force -ErrorAction SilentlyContinue
     }
@@ -138,10 +138,10 @@ if (-not (Test-Path $InstallDir)) {
 }
 Add-Check "каталог установки" $InstallDir $true
 
-# 2. Exe приложения: в 0.1.x имя файла GUI - OpenLogi.exe вместе с
+# 2. Exe приложения: в 0.1.x имя файла GUI - Gearport.exe вместе с
 #    историей; берём первый найденный из списка и запоминаем
 #    фактическое имя процесса для остальных проверок.
-$desktopCandidates = @("OpenLogi.exe", "Gearport.exe", "openlogi-desktop.exe")
+$desktopCandidates = @("Gearport.exe", "Gearport.exe", "gearport-desktop.exe")
 $desktopExe = $null
 foreach ($c in $desktopCandidates) {
     $p = Join-Path $InstallDir $c
@@ -167,8 +167,8 @@ if (Test-Path $cliExe) {
 
 # 4. Чистый старт: ни одного инстанса приложения до теста.
 $stray = @()
-foreach ($name in @("OpenLogi", "Gearport", "openlogi-desktop",
-                    "openlogi-agent", "openlogi-overlay")) {
+foreach ($name in @("Gearport", "Gearport", "gearport-desktop",
+                    "gearport-agent", "gearport-overlay")) {
     $p = Get-Process -Name $name -ErrorAction SilentlyContinue
     if ($p) { $stray += "$name (PID $($p.Id))" }
 }
@@ -225,7 +225,7 @@ if ($SkipLaunch) {
     $cpu0 = (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue).CPU
     Start-Sleep -Seconds $IdleSeconds
     $p1 = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
-    $p2 = Get-Process -Name "openlogi-agent" -ErrorAction SilentlyContinue |
+    $p2 = Get-Process -Name "gearport-agent" -ErrorAction SilentlyContinue |
           Select-Object -First 1
     if ($p1) {
         $dCpu = if ($cpu0 -and $p1.CPU) { $p1.CPU - $cpu0 } else { 0 }
@@ -245,7 +245,7 @@ if ($SkipLaunch) {
             Write-Host ("desktop`t$($stat.working_set_mb) МБ`t" +
                 "private $($stat.private_mb) МБ`tCPU $($stat.cpu_seconds) c")
         }
-        $agentStat = Get-ProcessStat "openlogi-agent"
+        $agentStat = Get-ProcessStat "gearport-agent"
         if ($agentStat) {
             Write-Host ("agent`t$($agentStat.working_set_mb) МБ`t" +
                 "private $($agentStat.private_mb) МБ`t" +
@@ -261,8 +261,8 @@ if ($SkipLaunch) {
     Stop-AppProcesses
     Start-Sleep -Seconds 2
     $leftover = @()
-    foreach ($name in @("OpenLogi", "Gearport", "openlogi-desktop",
-                        "openlogi-agent", "openlogi-overlay")) {
+    foreach ($name in @("Gearport", "Gearport", "gearport-desktop",
+                        "gearport-agent", "gearport-overlay")) {
         $p = Get-Process -Name $name -ErrorAction SilentlyContinue
         if ($p) { $leftover += "$name (PID $($p.Id))" }
     }

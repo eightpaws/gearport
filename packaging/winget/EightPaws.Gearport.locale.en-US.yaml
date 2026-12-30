@@ -14,7 +14,7 @@ PackageName: Gearport
 PackageUrl: https://github.com/eightpaws/gearport
 License: MIT OR Apache-2.0
 LicenseUrl: https://github.com/eightpaws/gearport/blob/master/LICENSE-MIT
-Copyright: Copyright (c) OpenLogi contributors and Gearport contributors
+Copyright: Copyright (c) Gearport contributors and Gearport contributors
 ShortDescription: "A native, local-first alternative to Logitech Options+: button remapping, DPI, SmartShift and per-app profiles for Logitech HID++ devices, no account, no telemetry."
 Description: |
   Gearport is a native, local-first alternative to Logitech Options+,

@@ -7,19 +7,19 @@ rem
 rem  Builds dist\gearport-0.2.zip from the artifacts staged by
 rem  scripts\build-release.cmd (this script never builds):
 rem      gearport.exe          -> bin\gearport.exe      (CLI, goes on PATH)
-rem      openlogi-desktop.exe  -> OpenLogi.exe          (GUI, product name)
-rem      openlogi-agent.exe    -> openlogi-agent.exe    (device I/O, IPC)
-rem      openlogi-overlay.exe  -> openlogi-overlay.exe  (Actions Ring host)
+rem      gearport-desktop.exe  -> Gearport.exe          (GUI, product name)
+rem      gearport-agent.exe    -> gearport-agent.exe    (device I/O, IPC)
+rem      gearport-overlay.exe  -> gearport-overlay.exe  (Actions Ring host)
 rem      MANIFEST.txt          -> MANIFEST.txt          (provenance, as-is)
-rem  plus packaging\windows\openlogi-installation.json (the portable
+rem  plus packaging\windows\gearport-installation.json (the portable
 rem  marker) and a fresh SHA256SUMS.txt recomputed at packaging time
 rem  over the staged copies, so the sums vouch for what entered the
 rem  archive. The archive is verified by extracting it and re-hashing
 rem  every entry; dist\gearport-0.2.zip.sha256 carries the archive's
 rem  own SHA-256 for distribution checks.
 rem
-rem  Layout mirrors packaging/windows/OpenLogi.wxs and the CI portable
-rem  zip: the CLI lives in bin\ so the case-insensitive OpenLogi.exe
+rem  Layout mirrors packaging/windows/Gearport.wxs and the CI portable
+rem  zip: the CLI lives in bin\ so the case-insensitive Gearport.exe
 rem  (GUI) and gearport.exe (CLI) names never collide in one directory.
 rem
 rem  Usage:
@@ -44,7 +44,7 @@ set DIST=dist
 set ZIP=%DIST%\%ZIPNAME%
 set STAGE=%DIST%\stage
 set VERIFYDIR=%DIST%\verify
-set INSTALLJSON=packaging\windows\openlogi-installation.json
+set INSTALLJSON=packaging\windows\gearport-installation.json
 
 set DRY=0
 if /i "%~1"=="--dry-run" set DRY=1
@@ -62,9 +62,9 @@ echo.
 echo [1/5] artifacts in %DIST%\
 set MISSING=0
 call :check "%DIST%\gearport.exe"
-call :check "%DIST%\openlogi-desktop.exe"
-call :check "%DIST%\openlogi-agent.exe"
-call :check "%DIST%\openlogi-overlay.exe"
+call :check "%DIST%\gearport-desktop.exe"
+call :check "%DIST%\gearport-agent.exe"
+call :check "%DIST%\gearport-overlay.exe"
 call :check "%DIST%\MANIFEST.txt"
 call :check "%INSTALLJSON%"
 if not "!MISSING!"=="1" goto :stage
@@ -75,18 +75,18 @@ if "%DRY%"=="1" (
 )
 echo.
 echo package-release FAILED: run scripts\build-release.cmd first
-echo       (the overlay exe must be built as well: cargo-msvc.cmd build --release -p openlogi-overlay --bin openlogi-overlay).
+echo       (the overlay exe must be built as well: cargo-msvc.cmd build --release -p gearport-overlay --bin gearport-overlay).
 exit /b 1
 
 :stage
 echo.
 echo [2/5] staging in %STAGE%\
 echo       gearport.exe          -^> bin\gearport.exe
-echo       openlogi-desktop.exe  -^> OpenLogi.exe
-echo       openlogi-agent.exe    -^> openlogi-agent.exe
-echo       openlogi-overlay.exe  -^> openlogi-overlay.exe
+echo       gearport-desktop.exe  -^> Gearport.exe
+echo       gearport-agent.exe    -^> gearport-agent.exe
+echo       gearport-overlay.exe  -^> gearport-overlay.exe
 echo       MANIFEST.txt          -^> MANIFEST.txt
-echo       openlogi-installation.json -^> openlogi-installation.json
+echo       gearport-installation.json -^> gearport-installation.json
 if "%DRY%"=="1" (
     echo.
     echo [3/5] would recompute SHA256SUMS.txt over the staged copies
@@ -104,15 +104,15 @@ if exist "%STAGE%" rd /s /q "%STAGE%"
 mkdir "%STAGE%\bin" >nul
 copy /y "%DIST%\gearport.exe" "%STAGE%\bin\gearport.exe" >nul
 if errorlevel 1 goto :fail
-copy /y "%DIST%\openlogi-desktop.exe" "%STAGE%\OpenLogi.exe" >nul
+copy /y "%DIST%\gearport-desktop.exe" "%STAGE%\Gearport.exe" >nul
 if errorlevel 1 goto :fail
-copy /y "%DIST%\openlogi-agent.exe" "%STAGE%\openlogi-agent.exe" >nul
+copy /y "%DIST%\gearport-agent.exe" "%STAGE%\gearport-agent.exe" >nul
 if errorlevel 1 goto :fail
-copy /y "%DIST%\openlogi-overlay.exe" "%STAGE%\openlogi-overlay.exe" >nul
+copy /y "%DIST%\gearport-overlay.exe" "%STAGE%\gearport-overlay.exe" >nul
 if errorlevel 1 goto :fail
 copy /y "%DIST%\MANIFEST.txt" "%STAGE%\MANIFEST.txt" >nul
 if errorlevel 1 goto :fail
-copy /y "%INSTALLJSON%" "%STAGE%\openlogi-installation.json" >nul
+copy /y "%INSTALLJSON%" "%STAGE%\gearport-installation.json" >nul
 if errorlevel 1 goto :fail
 set "STAGEDIR=%CD%\%STAGE%"
 powershell -NoProfile -NoLogo -Command "$n=(Get-ChildItem -LiteralPath $env:STAGEDIR -Recurse -File).Count; if ($n -ne 6) { Write-Error ('expected 6 staged files, found ' + $n + ' - a name collision dropped one'); exit 1 }"

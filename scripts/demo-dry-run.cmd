@@ -3,27 +3,27 @@ setlocal enabledelayedexpansion
 rem ============================================================================
 rem  demo-dry-run.cmd - demo dry-run for this worktree's branch (0.3 surface).
 rem
-rem  Builds the openlogi CLI from THIS checkout (never the main tree) through
+rem  Builds the gearport CLI from THIS checkout (never the main tree) through
 rem  D:\work\gearport\cargo-msvc.cmd (VsDevCmd + RUSTUP_TOOLCHAIN=stable-x86_64-
 rem  pc-windows-msvc), then runs the read-only 0.3 demo surface:
 rem
-rem    openlogi light list                 (0.3: standalone-light discovery -
+rem    gearport light list                 (0.3: standalone-light discovery -
 rem                                      the light "detect" surface; a light
 rem                                      must be plugged in to be found,
 rem                                      otherwise: "No supported standalone
 rem                                      lights found.", exit 0)
-rem    openlogi diag legacy --fixture ...  (0.3: read-only decode of the
+rem    gearport diag legacy --fixture ...  (0.3: read-only decode of the
 rem                                      reviewed G710+ records.json corpus;
 rem                                      never touches a device. "legacy
 rem                                      detect" itself exists as this
 rem                                      fixture replay path.)
-rem    openlogi guard status --json        (read-only policy status; no
+rem    gearport guard status --json        (read-only policy status; no
 rem                                      --confirm anywhere, nothing written)
-rem    openlogi mic list --json            (capture endpoints JSON,
+rem    gearport mic list --json            (capture endpoints JSON,
 rem                                      schema_version/count/private_suppressed;
 rem                                      private names/ids suppressed by default)
-rem    openlogi battery health             (honest Unknown when no reading)
-rem    openlogi help g502x                 (advice lookup, offline, JSON base)
+rem    gearport battery health             (honest Unknown when no reading)
+rem    gearport help g502x                 (advice lookup, offline, JSON base)
 rem
 rem  Everything lands in docs\reports\demo-dry-run.log: the command line, its
 rem  exit code, and stdout/stderr. Only read paths run: apply/write paths are
@@ -49,12 +49,12 @@ rem ============================================================================
 cd /d "%~dp0.."
 
 set MSVC=D:\work\gearport\cargo-msvc.cmd
-set EXE=target\debug\openlogi.exe
+set EXE=target\debug\gearport.exe
 set LOG=docs\reports\demo-dry-run.log
 set TOTAL=7
 
-echo [1/%TOTAL%] building openlogi (this worktree, MSVC toolchain)
-call "%MSVC%" build -p openlogi --bin openlogi
+echo [1/%TOTAL%] building gearport (this worktree, MSVC toolchain)
+call "%MSVC%" build -p gearport --bin gearport
 if errorlevel 1 (
     echo demo-dry-run FAILED: build step is red.
     exit /b 1
