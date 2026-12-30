@@ -435,6 +435,61 @@ fn a_light_row_reports_what_the_light_read_back() {
     );
 }
 
+/// A G710+, plugged in: raw HID over its vendor feature-report interface, no
+/// serial, no unit id — the same shape the device fixture carries.
+fn g710() -> StandaloneDevice {
+    StandaloneDevice {
+        address: RawDeviceAddress {
+            vendor_id: 0x046d,
+            product_id: 0xc24d,
+            usage_page: 0xff00,
+            usage_id: 0,
+            identity: "GEARPORT-FIXTURE-RAWHID-001".to_owned(),
+        },
+        display_name: "Logitech G710+ Gaming Keyboard".to_owned(),
+        manufacturer: Some("Logitech".to_owned()),
+        serial_number: None,
+        unit_id: [0; 4],
+        kind: DeviceKind::Keyboard,
+        online: true,
+        capabilities: None,
+        light_capabilities: None,
+        driver_id: "g710-legacy".to_owned(),
+        registry_model_id: None,
+    }
+}
+
+#[test]
+fn a_g710_snapshot_yields_a_tray_row() {
+    let mut snapshot = snapshot();
+    snapshot.standalone = vec![g710()];
+    let rows = TrayMenu::new(&snapshot, &Config::default()).devices;
+
+    let row = rows
+        .first()
+        .expect("a G710+ in the inventory yields a tray row like any device");
+    assert_eq!(row.name, "Logitech G710+ Gaming Keyboard");
+    assert_eq!(row.kind, DeviceKind::Keyboard);
+    assert_eq!(row.state, DeviceState::Online);
+    assert_eq!(
+        row.link.kind,
+        ConnectionKind::Wired,
+        "a G710+ plugs in over USB"
+    );
+    assert_eq!(
+        row.routed().map(|routed| routed.route),
+        Some(g710().route()),
+        "a tray change to the device rides its own raw-HID route"
+    );
+
+    snapshot.standalone[0].online = false;
+    assert_eq!(
+        TrayMenu::new(&snapshot, &Config::default()).devices[0].state,
+        DeviceState::Offline(None),
+        "an unplugged G710+ still has its row"
+    );
+}
+
 #[test]
 fn the_app_row_counts_the_buttons_its_profile_overrides() {
     let mut snapshot = snapshot();
