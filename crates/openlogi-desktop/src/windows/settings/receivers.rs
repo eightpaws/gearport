@@ -81,6 +81,17 @@ fn slot_item(receiver_index: usize, slot: ReceiverSlot) -> SettingItem {
     )
 }
 
+/// The state label a slot row shows: `Free` for a slot nothing is paired in,
+/// `Connected` for a device online in it, `Occupied` for an offline device or
+/// a leftover pairing the slot still holds.
+fn slot_state_label(occupant: &SlotOccupant) -> &'static str {
+    match occupant {
+        SlotOccupant::Empty => "Free",
+        SlotOccupant::Device { online, .. } if *online => "Connected",
+        SlotOccupant::Device { .. } | SlotOccupant::OldPairing { .. } => "Occupied",
+    }
+}
+
 /// The name the device's card currently shows, so a rename reaches this page
 /// without waiting for another inventory snapshot.
 fn slot_name(cx: &App, occupant: &SlotOccupant) -> SharedString {
@@ -98,22 +109,15 @@ fn occupant_field(
     pal: Palette,
 ) -> gpui::Div {
     let row = h_flex().items_center().gap_2().text_body();
+    let state = div()
+        .text_caption()
+        .text_color(pal.text_muted)
+        .child(slot_state_label(occupant));
     match occupant {
-        SlotOccupant::Empty => row
-            .text_color(pal.text_muted)
-            .child(tr!("receivers.empty_slot")),
-        SlotOccupant::Device { online, .. } => row
+        SlotOccupant::Empty => row.text_color(pal.text_muted).child(state),
+        SlotOccupant::Device { .. } => row
             .child(div().text_color(pal.text_primary).child(name.to_string()))
-            .child(
-                div()
-                    .text_caption()
-                    .text_color(pal.text_muted)
-                    .child(if *online {
-                        tr!("device.connected")
-                    } else {
-                        tr!("device.offline")
-                    }),
-            ),
+            .child(state),
         SlotOccupant::OldPairing { route, .. } => {
             let occupant = occupant.clone();
             let route = route.clone();
@@ -122,6 +126,7 @@ fn occupant_field(
                     .text_color(pal.text_muted)
                     .child(tr!("receivers.old_pairing_of", name => name.to_string())),
             )
+            .child(state)
             .child(action_button(
                 SharedString::from(format!("receiver-{receiver_index}-unpair-{slot}")),
                 tr!("receivers.unpair"),
@@ -202,6 +207,39 @@ mod tests {
                 })
                 .collect(),
         }
+    }
+
+    /// The state label a slot row shows follows the occupant it holds.
+    #[test]
+    fn receiver_slot_state_label_follows_the_occupant() {
+        assert_eq!(slot_state_label(&SlotOccupant::Empty), "Free");
+        assert_eq!(
+            slot_state_label(&SlotOccupant::Device {
+                record_key: None,
+                reported_name: "MX MCHNCL".to_string(),
+                online: true,
+            }),
+            "Connected"
+        );
+        assert_eq!(
+            slot_state_label(&SlotOccupant::Device {
+                record_key: None,
+                reported_name: "MX MCHNCL".to_string(),
+                online: false,
+            }),
+            "Occupied"
+        );
+        assert_eq!(
+            slot_state_label(&SlotOccupant::OldPairing {
+                record_key: "MX MCHNCL".to_string(),
+                reported_name: "MX MCHNCL".to_string(),
+                route: DeviceRoute::Bolt {
+                    receiver_uid: "OL-BOLT-UID-0002".to_string(),
+                    slot: 3,
+                },
+            }),
+            "Occupied"
+        );
     }
 
     /// The Unpair control on the Receivers page sends one slot's route to the
