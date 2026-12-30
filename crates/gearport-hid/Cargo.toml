@@ -12,7 +12,7 @@ categories = ["hardware-support", "asynchronous"]
 readme = "README.md"
 
 [dependencies]
-gearport-core = { path = "../gearport-core", version = "0.1.1", features = ["worker"] }
+gearport-core = { path = "../gearport-core", version = "0.1.2", features = ["worker"] }
 gearport-fixture = { workspace = true }
 hidpp = { workspace = true }
 async-hid = { workspace = true }
@@ -24,7 +24,7 @@ tracing = { workspace = true }
 futures-concurrency = "7"
 serde_json.workspace = true
 atomic-write-file = { workspace = true }
-gearport-device = { version = "0.1.1", path = "../gearport-device" }
+gearport-device = { version = "0.1.2", path = "../gearport-device" }
 
 # Native Win32 HID report writes (windows_hid.rs) — a fallback for async-hid's
 # write path on Windows, plus the composite short/long endpoint handling in

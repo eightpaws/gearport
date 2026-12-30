@@ -46,7 +46,7 @@ default-members = ["crates/gearport"]
 mio = { git = "https://github.com/GlenDC/mio", rev = "aa2fb046e5a1f09d7537d7e83acda8ed9a67827c" }
 
 [workspace.package]
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 # Tracks current stable rather than trailing it. Gearport ships as an app —
 # prebuilt installers, and no crate here has an external reverse dependency —
@@ -59,10 +59,10 @@ repository = "https://github.com/AprilNEA/Gearport"
 authors = ["AprilNEA <dev@aprilnea.me>"]
 
 [workspace.dependencies]
-hidpp = { package = "gearport-hidpp", path = "crates/gearport-hidpp", version = "0.1.1" }
-gearport-device-registry = { path = "crates/gearport-device-registry", version = "0.1.1" }
-gearport-fixture = { path = "crates/gearport-fixture", version = "0.1.1" }
-async-hid = { package = "gearport-async-hid", path = "crates/gearport-async-hid", version = "0.1.1" }
+hidpp = { package = "gearport-hidpp", path = "crates/gearport-hidpp", version = "0.1.2" }
+gearport-device-registry = { path = "crates/gearport-device-registry", version = "0.1.2" }
+gearport-fixture = { path = "crates/gearport-fixture", version = "0.1.2" }
+async-hid = { package = "gearport-async-hid", path = "crates/gearport-async-hid", version = "0.1.2" }
 interprocess = { version = "2", features = ["tokio"] }
 # The agent <-> GUI RPC layer itself, over the `interprocess` transport above.
 # 0.38 is a hard floor: earlier releases hard-depend on opentelemetry 0.30 (not
