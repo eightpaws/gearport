@@ -492,13 +492,13 @@ impl AppView {
             }
             // The Home header's Flow button shows Flow's status.
             StateEvent::FlowChanged => on_home,
-            // A `[flow]` refusal is explained by the Flow window alone.
-            StateEvent::FlowEditRefused(_) => false,
-            // Child entities own these surfaces and subscribe directly. A
+            // A `[flow]` refusal is explained by the Flow window alone. Child
+            // entities own these surfaces and subscribe directly. A
             // language switch already refreshes every window, and the root
             // caches no localized text. A refused removal is a dialog,
             // opened through `removal_obs`.
-            StateEvent::SmartShiftChanged(_)
+            StateEvent::FlowEditRefused(_)
+            | StateEvent::SmartShiftChanged(_)
             | StateEvent::DisableKeysChanged(_)
             | StateEvent::ReportRateChanged(_)
             | StateEvent::PointerSpeedChanged(_)
