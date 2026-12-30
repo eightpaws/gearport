@@ -10,11 +10,12 @@
 //!
 //! The controls are the device's own state: brightness is a write-on-release
 //! slider (backlight 0x00..=0x0F, one step per unit) which sends the whole
-//! nibble, the four M-LED bits and GameMode send their nibble/flag the
+//! nibble, the four M-LED bits (`M1` = 0x01, `M2` = 0x02, `M3` = 0x04,
+//! `M-R` = 0x08) and GameMode send their nibble/flag the
 //! moment they are pressed. Backup reads the pre-state the write session
 //! restores; the agent reports whether a write rolled its steps back in
-//! that session's own answer. There is no rollback request, so the button
-//! that reads the pre-state is labelled as the snapshot it is.
+//! that session's own answer. There is no rollback request over IPC, so the
+//! Rollback label names the pre-state read it performs.
 
 use std::fmt::Write as _;
 use gpui::{
@@ -219,7 +220,7 @@ impl Render for G710Panel {
                     ))
                     .child(send_button(
                         "g710-rollback",
-                        tr!("g710.backup"),
+                        tr!("g710.rollback"),
                         G710Request::Backup,
                         cx,
                     )),
@@ -242,7 +243,7 @@ impl Render for G710Panel {
                     .child(self.led_bit_button("g710-m1", "M1", 0x01, cx))
                     .child(self.led_bit_button("g710-m2", "M2", 0x02, cx))
                     .child(self.led_bit_button("g710-m3", "M3", 0x04, cx))
-                    .child(self.led_bit_button("g710-m4", "M4", 0x08, cx)),
+                    .child(self.led_bit_button("g710-m-r", "M-R", 0x08, cx)),
             )
             // Game mode.
             .child(self.game_mode_button(cx))

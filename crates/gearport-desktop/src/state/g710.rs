@@ -6,8 +6,23 @@
 //! parses raw frames itself: it reads the report fields this module exposes,
 //! so a schema bump is a change here and nowhere else.
 
+use gearport_device_registry::g710::{G710_DRIVER_ID, G710_PRODUCT_ID};
 use gearport_ipc::{G710CommandError, G710Response};
 use serde_json::Value;
+
+use super::DeviceRecord;
+
+/// Which `DeviceRecord` is the G710+ (046d:c24d). One owner for both the
+/// Home grouping and the panel gating: the snapshot supplies the
+/// driver family (`G710_DRIVER_ID`), falling back to the raw product key
+/// for a record that never carried one.
+#[must_use]
+pub fn is_g710_record(record: &DeviceRecord) -> bool {
+    if record.driver_id.as_deref() == Some(G710_DRIVER_ID) {
+        return true;
+    }
+    record.model_key == format!("raw:{G710_PRODUCT_ID:04x}")
+}
 
 /// One parsed agent report: the readable slice of a `Status`, `Backup`, or
 /// write report. `None` fields are fields the agent did not report.
@@ -204,5 +219,51 @@ mod tests {
             }
         );
         assert_eq!(issue.label_key(), "g710.issue_device");
+    }
+
+    /// The snapshot's driver family names a G710+ record; a record that
+    /// never carried one falls back to its raw product key.
+    #[test]
+    fn is_g710_record_reads_the_snapshot_driver_identity() {
+        use crate::state::Presence;
+        use gearport_core::device::DeviceKind;
+
+        let record = |driver_id: Option<&str>, model_key: &str| DeviceRecord {
+            config_key: "test".to_string(),
+            canonical_key: None,
+            persistent: false,
+            route_key: "test".to_string(),
+            model_key: model_key.to_string(),
+            model_name: "any display name".to_string(),
+            display_name: "any display name".to_string(),
+            asset: None,
+            model_info: None,
+            codename: None,
+            wpid: None,
+            serial_number: None,
+            unit_id: [0; 4],
+            driver_id: driver_id.map(str::to_string),
+            registry_model_id: None,
+            route: None,
+            receiver_brand: None,
+            capture_id: None,
+            camera_pan_tilt: None,
+            kind: DeviceKind::Unknown,
+            capabilities: None,
+            hidpp10: false,
+            light_capabilities: None,
+            slot: 0,
+            presence: Presence::Listed(crate::state::Link::Online),
+            battery: None,
+            settings_revision: 0,
+            stale_pairings: Vec::new(),
+        };
+
+        assert!(is_g710_record(&record(
+            Some(gearport_device_registry::g710::G710_DRIVER_ID),
+            "raw:ffff"
+        )));
+        assert!(is_g710_record(&record(None, "raw:c24d")));
+        assert!(!is_g710_record(&record(None, "raw:ffff")));
     }
 }
