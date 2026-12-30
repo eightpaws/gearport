@@ -267,7 +267,7 @@ fn commit_into(sandbox: &Path, target: &Path) -> MigrateResponse {
         }
         // Atomic replacement: a sibling `.tmp`, then a rename, so a crash
         // mid-copy never leaves a half-written config file.
-        let tmp = dst.with_extension(format!("{}.tmp", stamp));
+        let tmp = dst.with_extension(format!("{stamp}.tmp"));
         let result = std::fs::create_dir_all(dst.parent().unwrap_or(target))
             .and_then(|()| std::fs::copy(&src, &tmp).map(|_| ()))
             .and_then(|()| std::fs::rename(&tmp, dst));
@@ -418,8 +418,7 @@ mod tests {
         for entry in ["profiles/main/profile.json", "profiles/main/dpi.json"] {
             assert!(
                 target.path().join(entry).is_file(),
-                "{} not committed",
-                entry
+                "{entry} not committed"
             );
         }
         // The old file was backed up before the commit replaced it.
