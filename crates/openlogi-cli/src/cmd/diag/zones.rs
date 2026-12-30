@@ -1,4 +1,4 @@
-//! `openlogi diag zones` — light each HID++ `0x8081` zone of a keyboard alone
+//! `gearport diag zones` — light each HID++ `0x8081` zone of a keyboard alone
 //! and record which key it drives, the map per-key colours need.
 
 use std::collections::BTreeMap;
@@ -8,8 +8,8 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use clap::Args;
-use openlogi_core::color::Rgb;
-use openlogi_hid::write::{LitZone, ZoneWalkStep};
+use gearport_core::color::Rgb;
+use gearport_hid::write::{LitZone, ZoneWalkStep};
 
 use crate::cmd::diag::select_device;
 
@@ -64,7 +64,7 @@ pub async fn run(args: ZonesArgs) -> Result<()> {
 
     let mut keys: BTreeMap<u8, Option<String>> = BTreeMap::new();
     let mut saved: Result<()> = Ok(());
-    let walked = openlogi_hid::walk_per_key_zones(&route, lit, async |zone: LitZone| {
+    let walked = gearport_hid::walk_per_key_zones(&route, lit, async |zone: LitZone| {
         let answer = match prompt(zone).await {
             Ok(line) => parse_answer(line.as_deref()),
             Err(error) => {

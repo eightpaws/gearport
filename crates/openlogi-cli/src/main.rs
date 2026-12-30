@@ -7,5 +7,5 @@ use anyhow::Result;
 // chain before exiting with a failure status.
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<ExitCode> {
-    openlogi_cli::run().await
+    gearport_cli::run().await
 }

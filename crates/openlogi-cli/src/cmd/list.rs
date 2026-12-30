@@ -5,13 +5,13 @@ use std::{
 
 use anyhow::{Context, Result};
 use clap::Args;
-use openlogi_camera::Camera;
-use openlogi_core::device::{
+use gearport_camera::Camera;
+use gearport_core::device::{
     BatteryInfo, DeviceInventory, DeviceModelInfo, PairedDevice, StandaloneDevice,
 };
-use openlogi_hid::inventory::hid_only::HidOnlyProduct;
-use openlogi_ipc::client::ConnectError;
-use openlogi_ipc::{AgentSnapshot, AgentStatus};
+use gearport_hid::inventory::hid_only::HidOnlyProduct;
+use gearport_ipc::client::ConnectError;
+use gearport_ipc::{AgentSnapshot, AgentStatus};
 
 use crate::cmd::devices::SerialPolicy;
 
@@ -94,11 +94,11 @@ pub async fn run(args: ListArgs) -> Result<ExitCode> {
         )
     } else {
         eprintln!("({})", direct_read_note());
-        let inventories = openlogi_hid::enumerate()
+        let inventories = gearport_hid::enumerate()
             .await
             .context("failed to enumerate HID++ devices")?;
         // A standalone scan failure must not hide the HID++ listing above.
-        let standalone = match openlogi_hid::enumerate_standalone().await {
+        let standalone = match gearport_hid::enumerate_standalone().await {
             Ok(devices) => devices,
             Err(error) => {
                 eprintln!("(standalone device scan failed: {error})");
@@ -108,7 +108,7 @@ pub async fn run(args: ListArgs) -> Result<ExitCode> {
         };
         (inventories, standalone, None)
     };
-    let cameras = openlogi_camera::enumerate_cameras();
+    let cameras = gearport_camera::enumerate_cameras();
 
     if inventories.is_empty() && standalone.is_empty() && cameras.is_empty() {
         // An empty list after a failed scan is a failure, not "no hardware".
@@ -171,7 +171,7 @@ async fn agent_snapshot() -> Option<AgentSnapshot> {
 /// listing that opens no device. A failed scan loses only this hint, so it
 /// goes to stderr instead of failing the command.
 async fn hid_only_products() -> Vec<HidOnlyProduct> {
-    openlogi_hid::enumerate_hid_only()
+    gearport_hid::enumerate_hid_only()
         .await
         .unwrap_or_else(|error| {
             eprintln!("(scan for devices without HID++ failed: {error})");
@@ -190,7 +190,7 @@ fn print_empty_notes(status: Option<&AgentStatus>, hid_only: &[HidOnlyProduct]) 
     match status {
         Some(status) if !status.input_monitoring_granted => {
             println!(
-                "  - The agent does not hold Input Monitoring. Grant it to OpenLogi Agent: \
+                "  - The agent does not hold Input Monitoring. Grant it to Gearport Agent: \
                  System Settings → Privacy & Security → Input Monitoring (the + picker \
                  cannot browse into the app bundle — use Go to Folder)."
             );
@@ -200,7 +200,7 @@ fn print_empty_notes(status: Option<&AgentStatus>, hid_only: &[HidOnlyProduct]) 
         Some(status) if status.hid_open_failures && cfg!(target_os = "linux") => {
             println!(
                 "  - The agent's device opens keep failing. On Linux, HID++ access needs \
-                 OpenLogi's udev rules (shipped by the packages; for a source build see \
+                 Gearport's udev rules (shipped by the packages; for a source build see \
                  docs/INSTALL-linux.md)."
             );
         }
@@ -220,7 +220,7 @@ fn print_empty_notes(status: Option<&AgentStatus>, hid_only: &[HidOnlyProduct]) 
                  permission: System Settings → Privacy & Security → Input Monitoring."
             );
             println!(
-                "  - On Linux, HID++ access needs OpenLogi's udev rules (shipped by the \
+                "  - On Linux, HID++ access needs Gearport's udev rules (shipped by the \
                  packages; for a source build see docs/INSTALL-linux.md)."
             );
         }
@@ -255,7 +255,7 @@ fn hid_only_note() -> &'static str {
          vendor-defined device\" entries, then replug it."
     } else {
         "The OS lists the devices above, but none of them exposes a HID++ interface, so \
-         OpenLogi cannot configure them."
+         Gearport cannot configure them."
     }
 }
 
@@ -279,7 +279,7 @@ impl fmt::Display for HidOnlyDisplay<'_> {
             f,
             "{} (vid={:04x} pid={:04x})",
             self.0.name,
-            openlogi_hid::LOGITECH_VENDOR_ID,
+            gearport_hid::LOGITECH_VENDOR_ID,
             self.0.product_id
         )
     }
@@ -480,7 +480,7 @@ impl fmt::Write for LowercaseWriter<'_, '_> {
 
 #[cfg(test)]
 mod format_tests {
-    use openlogi_core::device::{
+    use gearport_core::device::{
         BatteryLevel, BatteryStatus, DeviceKind, DeviceTransports, RawDeviceAddress,
         StandaloneDevice,
     };
@@ -701,7 +701,7 @@ mod privacy_tests {
     /// The real CLI parser, for the parsing tests. `disable_help_subcommand`
     /// - как в живом `Cli`: `help` занята командой советов (AC3).
     fn list_command() -> clap::Command {
-        Command::augment_subcommands(clap::Command::new("openlogi").disable_help_subcommand(true))
+        Command::augment_subcommands(clap::Command::new("gearport").disable_help_subcommand(true))
     }
 
     /// The privacy flags parse on their own, and each rejects the other
@@ -710,7 +710,7 @@ mod privacy_tests {
     fn privacy_flags_parse_exclusively() {
         for flag in ["--include-private", "--redact-serial"] {
             let top = list_command()
-                .try_get_matches_from(["openlogi", "list", flag])
+                .try_get_matches_from(["gearport", "list", flag])
                 .expect("each privacy flag parses alone");
             let list = top.subcommand_matches("list").expect("the list subcommand");
             let expected = flag == "--include-private";
@@ -726,7 +726,7 @@ mod privacy_tests {
             );
         }
         list_command()
-            .try_get_matches_from(["openlogi", "list", "--include-private", "--redact-serial"])
+            .try_get_matches_from(["gearport", "list", "--include-private", "--redact-serial"])
             .expect_err("the two privacy flags conflict");
     }
 

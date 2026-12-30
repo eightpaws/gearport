@@ -335,10 +335,10 @@ mod tests {
     use clap::Parser;
 
     /// Локальный корень `Command` для разбора: имя бинаря
-    /// (`openlogi` в живой жизни) + поддерево. `disable_help_subcommand`
+    /// (`gearport` в живой жизни) + поддерево. `disable_help_subcommand`
     /// - как в живом `Cli` (`lib.rs`).
     #[derive(Debug, Parser)]
-    #[command(name = "openlogi", disable_help_subcommand = true)]
+    #[command(name = "gearport", disable_help_subcommand = true)]
     struct Cli {
         #[command(subcommand)]
         cmd: Command,
@@ -346,7 +346,7 @@ mod tests {
 
     /// Разбирает аргументы `advice` и возвращает `AdviceArgs`.
     fn parse_advice(parts: &[&str]) -> AdviceArgs {
-        let argv: Vec<&str> = std::iter::once("openlogi")
+        let argv: Vec<&str> = std::iter::once("gearport")
             .chain(std::iter::once("advice"))
             .chain(parts.iter().copied())
             .collect();
@@ -404,7 +404,7 @@ mod tests {
     #[test]
     fn advice_private_flags_are_mutually_exclusive() {
         let conflicting = [
-            "openlogi",
+            "gearport",
             "advice",
             "g502x",
             "--include-private",
@@ -414,7 +414,7 @@ mod tests {
             .expect_err("--include-private и --redact-serial конфликтуют");
 
         // По умолчанию приватные значения скрыты.
-        let plain = ["openlogi", "advice", "g502x"];
+        let plain = ["gearport", "advice", "g502x"];
         let parsed = match Cli::try_parse_from(plain).expect("парсится").cmd {
             Command::Advice(args) => args,
             other => panic!("ожидался `advice`, получен {other:?}"),
@@ -628,14 +628,14 @@ mod tests {
     /// `--include-private`/`--redact-serial` вместо `--include-serial`.
     #[test]
     fn advice_data_references_real_cli_surface() {
-        Cli::try_parse_from(["openlogi", "camera", "set", "zoom", "50"])
+        Cli::try_parse_from(["gearport", "camera", "set", "zoom", "50"])
             .expect("`camera set` - настоящая подкоманда");
-        Cli::try_parse_from(["openlogi", "camera", "zoom", "50"])
+        Cli::try_parse_from(["gearport", "camera", "zoom", "50"])
             .expect_err("`camera zoom` - не подкоманда");
-        Cli::try_parse_from(["openlogi", "devices", "--include-serial"])
+        Cli::try_parse_from(["gearport", "devices", "--include-serial"])
             .expect_err("`--include-serial` не существует");
         for flag in ["--include-private", "--redact-serial"] {
-            Cli::try_parse_from(["openlogi", "devices", flag]).expect("настоящий флаг");
+            Cli::try_parse_from(["gearport", "devices", flag]).expect("настоящий флаг");
         }
     }
 
@@ -669,7 +669,7 @@ mod tests {
     /// Хелп-вывод перечисляет устройства базы и упоминает `--topic`.
     #[test]
     fn advice_help_lists_every_device() {
-        let help = Cli::try_parse_from(["openlogi", "advice", "--help"])
+        let help = Cli::try_parse_from(["gearport", "advice", "--help"])
             .expect_err("help завершается без обращения к железу")
             .to_string();
         for device in ["g502x", "g710", "c547", "c310", "mic-c310", "common"] {

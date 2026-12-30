@@ -1,10 +1,10 @@
-//! `openlogi diag lighting <RRGGBB>` — set an online RGB device to a solid
+//! `gearport diag lighting <RRGGBB>` — set an online RGB device to a solid
 //! colour via the same HID++ lighting write path the GUI uses.
 
 use anyhow::Result;
 use clap::{Args, ValueEnum};
-use openlogi_core::color::Rgb;
-use openlogi_hid::LightingMethod;
+use gearport_core::color::Rgb;
+use gearport_hid::LightingMethod;
 
 use super::select_device;
 
@@ -56,14 +56,14 @@ pub async fn run(args: LightingArgs) -> Result<()> {
 
     let method: LightingMethod = args.method.into();
     println!("setting {name} ({route}) to #{r:02x}{g:02x}{b:02x} via {method:?}");
-    openlogi_hid::set_keyboard_color_with(&route, method, r, g, b).await?;
+    gearport_hid::set_keyboard_color_with(&route, method, r, g, b).await?;
     println!("done — {name} should now be solid #{r:02x}{g:02x}{b:02x}");
     Ok(())
 }
 
 #[cfg(test)]
 mod color_validation_tests {
-    use openlogi_core::color::RgbParseError;
+    use gearport_core::color::RgbParseError;
 
     use super::{LightingArgs, Method, run};
 

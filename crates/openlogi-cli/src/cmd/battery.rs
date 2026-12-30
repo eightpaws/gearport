@@ -1,6 +1,6 @@
 //! `gearport battery health` — the first health read for a device cell.
 //!
-//! The verdict comes from [`openlogi_core::battery_health::evaluate`]: the CLI
+//! The verdict comes from [`gearport_core::battery_health::evaluate`]: the CLI
 //! supplies the last battery reading the device inventory carries, and the
 //! module answers with its honest `Unknown` when the evidence is too thin.
 //! The inventory has no terminal-voltage source yet and the CLI holds no
@@ -20,9 +20,9 @@ use std::{io::Write as _, process::ExitCode};
 
 use anyhow::{Context, Result, bail};
 use clap::{Args, Subcommand};
-use openlogi_core::battery_health::{BatteryHealth, from_reading};
-use openlogi_core::device::{BatteryInfo, DeviceInventory};
-use openlogi_ipc::AgentSnapshot;
+use gearport_core::battery_health::{BatteryHealth, from_reading};
+use gearport_core::device::{BatteryInfo, DeviceInventory};
+use gearport_ipc::AgentSnapshot;
 use serde_json::json;
 
 use crate::agent;
@@ -107,7 +107,7 @@ async fn current_inventories() -> Result<Vec<DeviceInventory>> {
         return Ok(snapshot.inventory);
     }
     eprintln!("(no agent reachable — reading hardware directly)");
-    openlogi_hid::enumerate()
+    gearport_hid::enumerate()
         .await
         .context("failed to enumerate HID++ devices")
 }
@@ -203,7 +203,7 @@ fn render_text(view: &HealthView) -> String {
         }
     }
     let _ = writeln!(out, "  health: {}", lowercase(&view.health.verdict));
-    if view.health.verdict == openlogi_core::battery_health::BatteryHealthVerdict::Unknown {
+    if view.health.verdict == gearport_core::battery_health::BatteryHealthVerdict::Unknown {
         let _ = out.write_str(
             "  note: unknown — the inventory carries no terminal voltage and the CLI \
              holds no cell band; a health comparison needs both\n        \
@@ -229,8 +229,8 @@ fn lowercase<T: std::fmt::Debug>(value: &T) -> String {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::battery_health::{BatteryHealthVerdict, HealthSource};
-    use openlogi_core::device::{BatteryInfo, BatteryLevel, BatteryStatus};
+    use gearport_core::battery_health::{BatteryHealthVerdict, HealthSource};
+    use gearport_core::device::{BatteryInfo, BatteryLevel, BatteryStatus};
 
     use super::{BatteryRow, HealthView, health_for, render_json, render_text, select_match};
 

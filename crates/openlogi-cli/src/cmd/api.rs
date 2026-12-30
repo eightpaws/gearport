@@ -7,10 +7,10 @@ use std::process::ExitCode;
 
 use anyhow::Result;
 use clap::{Args, Subcommand, ValueEnum};
-use openlogi_core::hid::{
+use gearport_core::hid::{
     DeviceRoute, Dpi, EasySwitchSlot, HostConnection, ReportRate, SmartShiftMode, WriteError,
 };
-use openlogi_ipc::{AgentClient, AgentSnapshot};
+use gearport_ipc::{AgentClient, AgentSnapshot};
 use serde_json::{Value, json};
 use tarpc::context;
 
@@ -150,7 +150,7 @@ pub async fn run(args: ApiArgs) -> Result<ExitCode> {
         Ok(client) => {
             let path = args
                 .save
-                .then(openlogi_core::paths::config_path)
+                .then(gearport_core::paths::config_path)
                 .transpose();
             match path {
                 Ok(path) => execute(&client, args.command, path.as_deref()).await,
@@ -490,7 +490,7 @@ async fn smartshift(
             SmartShiftMode::Ratchet => "ratchet",
         },
         "auto_disengage": u8::from(state.auto_disengage),
-        "tunable_torque": state.tunable_torque.map(openlogi_core::hid::TunableTorque::into_inner),
+        "tunable_torque": state.tunable_torque.map(gearport_core::hid::TunableTorque::into_inner),
     }))
 }
 

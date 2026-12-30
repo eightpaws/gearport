@@ -1,17 +1,17 @@
-//! `openlogi fixture record profile` Agent-only semantic capture.
+//! `gearport fixture record profile` Agent-only semantic capture.
 
 use std::future::Future;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result, anyhow, bail};
 use clap::Args;
-use openlogi_core::device::{DeviceInventory, PairedDevice, StandaloneDevice};
-use openlogi_core::hid::{DeviceRoute, WriteError};
-use openlogi_fixture::{
+use gearport_core::device::{DeviceInventory, PairedDevice, StandaloneDevice};
+use gearport_core::hid::{DeviceRoute, WriteError};
+use gearport_fixture::{
     DeviceProfile, FIXTURE_SCHEMA_VERSION, ProfileDeviceSettings, ProfileSetting, ProfileSupport,
 };
-use openlogi_ipc::client::ConnectError;
-use openlogi_ipc::{AgentClient, AgentSnapshot};
+use gearport_ipc::client::ConnectError;
+use gearport_ipc::{AgentClient, AgentSnapshot};
 use tarpc::context;
 
 use crate::agent::{self, CallFailure};
@@ -80,18 +80,18 @@ async fn connect_to_agent() -> Result<AgentClient> {
 fn safe_connect_error(error: &ConnectError) -> anyhow::Error {
     match error {
         ConnectError::Endpoint(_) => anyhow!(
-            "could not reach the running OpenLogi Agent; start the Agent and retry (semantic \
+            "could not reach the running Gearport Agent; start the Agent and retry (semantic \
              profile capture has no direct-hardware fallback)"
         ),
         ConnectError::Handshake(_) => anyhow!(
-            "the running OpenLogi Agent did not complete a healthy IPC handshake; restart it and \
+            "the running Gearport Agent did not complete a healthy IPC handshake; restart it and \
              retry (no profile was written)"
         ),
         ConnectError::Skew(skew) => anyhow!(
-            "{skew}; update or restart OpenLogi so both processes match (no profile was written)"
+            "{skew}; update or restart Gearport so both processes match (no profile was written)"
         ),
         ConnectError::Timeout => anyhow!(
-            "timed out reaching the running OpenLogi Agent; restart it and retry (semantic \
+            "timed out reaching the running Gearport Agent; restart it and retry (semantic \
              profile capture has no direct-hardware fallback, and no profile was written)"
         ),
     }
@@ -218,7 +218,7 @@ async fn capture_inventory(
     sanitize::inventory(&mut retained)?;
 
     // A paired device with a zero unit id and no serial number gets no identity
-    // representation in the fixture's ledger (openlogi-fixture's generate step
+    // representation in the fixture's ledger (gearport-fixture's generate step
     // skips it on this exact condition), so it has no principal for a settings
     // route — or even a presence in `inventories.paired` — to resolve to.
     // Leaving it in the capture produces a profile the generator can record

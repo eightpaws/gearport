@@ -1,4 +1,4 @@
-//! `openlogi migrate` — read-only detection, G HUB migration planning, and
+//! `gearport migrate` — read-only detection, G HUB migration planning, and
 //! sandboxed plan application for Gearport (WP7).
 //!
 //! The probing and the report itself live in `gearport-migrate`
@@ -754,7 +754,7 @@ fn render_convert(config: &ConvertedConfig, out: &Path, json: bool) -> Result<St
     }
     let bindings: usize = config.devices.values().map(|d| d.bindings.len()).sum();
     let mut out_text = String::new();
-    out_text.push_str("openlogi migrate convert\n");
+    out_text.push_str("gearport migrate convert\n");
     let _ = writeln!(out_text, "  out: {}", out.display());
     let _ = writeln!(out_text, "  schema_version: {}", config.schema_version);
     let _ = writeln!(out_text, "  devices: {}", config.devices.len());
@@ -778,7 +778,7 @@ fn render_apply(report: &ApplyReport, json: bool) -> Result<String> {
         return serde_json::to_string_pretty(report).context("serialize ApplyReport");
     }
     let mut out = String::new();
-    out.push_str("openlogi migrate apply\n");
+    out.push_str("gearport migrate apply\n");
     let _ = writeln!(out, "  plan sha256: {}", report.plan_sha256);
     let _ = writeln!(out, "  sandbox: {}", report.sandbox);
     if report.forced {
@@ -844,7 +844,7 @@ fn render_rollback(report: &RollbackReport, json: bool) -> Result<String> {
         return serde_json::to_string_pretty(report).context("serialize RollbackReport");
     }
     let mut out = String::new();
-    out.push_str("openlogi migrate rollback\n");
+    out.push_str("gearport migrate rollback\n");
     if report.ok {
         // Успех: состояние и журнал - `rolled_back`.
         out.push_str("  status: rolled_back\n");
@@ -881,7 +881,7 @@ fn render_plan(plan: &MigrationPlan, json: bool) -> Result<String> {
     }
 
     let mut out = String::new();
-    out.push_str("openlogi migrate plan\n");
+    out.push_str("gearport migrate plan\n");
     let _ = writeln!(out, "  db: {}", plan.db);
     if let Some(size) = plan.db_size {
         let _ = writeln!(out, "  db size: {size} B");
@@ -914,7 +914,7 @@ fn render_lgs_plan(out: &lgs_plan::LgsPlanOutput, json: bool) -> Result<String> 
         *counts.entry(item.target.kind).or_insert(0) += 1;
     }
     let mut text = String::new();
-    text.push_str("openlogi migrate plan --source lgs\n");
+    text.push_str("gearport migrate plan --source lgs\n");
     if let Some(version) = &out.plan.source.version {
         let _ = writeln!(text, "  LGS version: {version}");
     }
@@ -945,7 +945,7 @@ fn render(report: &DetectionReport, json: bool) -> Result<String> {
     }
 
     let mut out = String::new();
-    out.push_str("openlogi migrate detect\n");
+    out.push_str("gearport migrate detect\n");
     let _ = writeln!(
         out,
         "  G HUB: {}",
@@ -1018,7 +1018,7 @@ mod tests {
     use super::super::Command;
     use super::*;
 
-    /// The real `openlogi` parser surface, so tests exercise the shipped
+    /// The real `gearport` parser surface, so tests exercise the shipped
     /// wiring rather than a mocked command tree. `disable_help_subcommand`
     /// - как в живом `Cli`: `help` занята командой советов (AC3).
     #[derive(Parser, Debug)]
@@ -1051,14 +1051,14 @@ mod tests {
     #[test]
     fn migrate_detect_is_wired_into_the_command_tree() {
         assert!(matches!(
-            parse(&["openlogi", "migrate", "detect"]),
+            parse(&["gearport", "migrate", "detect"]),
             Command::Migrate(MigrateCmd::Detect(_))
         ));
     }
 
     #[test]
     fn migrate_detect_defaults_to_both_sources_and_plain_text() {
-        let Command::Migrate(MigrateCmd::Detect(args)) = parse(&["openlogi", "migrate", "detect"])
+        let Command::Migrate(MigrateCmd::Detect(args)) = parse(&["gearport", "migrate", "detect"])
         else {
             panic!("expected migrate detect");
         };
@@ -1069,7 +1069,7 @@ mod tests {
     #[test]
     fn migrate_detect_accepts_source_and_json_flags() {
         let Command::Migrate(MigrateCmd::Detect(args)) =
-            parse(&["openlogi", "migrate", "detect", "--source", "lgs", "--json"])
+            parse(&["gearport", "migrate", "detect", "--source", "lgs", "--json"])
         else {
             panic!("expected migrate detect");
         };
@@ -1077,7 +1077,7 @@ mod tests {
         assert!(args.json);
 
         let Command::Migrate(MigrateCmd::Detect(args)) =
-            parse(&["openlogi", "migrate", "detect", "--source", "ghub"])
+            parse(&["gearport", "migrate", "detect", "--source", "ghub"])
         else {
             panic!("expected migrate detect");
         };
@@ -1087,13 +1087,13 @@ mod tests {
 
     #[test]
     fn migrate_detect_rejects_an_unknown_source() {
-        Harness::try_parse_from(["openlogi", "migrate", "detect", "--source", "nope"])
+        Harness::try_parse_from(["gearport", "migrate", "detect", "--source", "nope"])
             .expect_err("an unknown source must be rejected");
     }
 
     #[test]
     fn migrate_detect_help_discloses_the_source_and_json_flags() {
-        let help = Harness::try_parse_from(["openlogi", "migrate", "detect", "--help"])
+        let help = Harness::try_parse_from(["gearport", "migrate", "detect", "--help"])
             .expect_err("help exits without probing");
         let text = help.to_string();
         assert!(text.contains("--source"), "missing --source: {text}");
@@ -1153,14 +1153,14 @@ mod tests {
     #[test]
     fn migrate_plan_is_wired_into_the_command_tree() {
         assert!(matches!(
-            parse(&["openlogi", "migrate", "plan"]),
+            parse(&["gearport", "migrate", "plan"]),
             Command::Migrate(MigrateCmd::Plan(_))
         ));
     }
 
     #[test]
     fn migrate_plan_defaults_to_the_standard_db_ghub_source_and_plain_text() {
-        let Command::Migrate(MigrateCmd::Plan(args)) = parse(&["openlogi", "migrate", "plan"])
+        let Command::Migrate(MigrateCmd::Plan(args)) = parse(&["gearport", "migrate", "plan"])
         else {
             panic!("expected migrate plan");
         };
@@ -1179,14 +1179,14 @@ mod tests {
         assert!(PlanSource::value_variants().contains(&PlanSource::Ghub));
         assert!(PlanSource::value_variants().contains(&PlanSource::Lgs));
         assert_eq!(PlanSource::value_variants().len(), 2);
-        Harness::try_parse_from(["openlogi", "migrate", "plan", "--source", "both"])
+        Harness::try_parse_from(["gearport", "migrate", "plan", "--source", "both"])
             .expect_err("`both` не значение `plan --source`");
     }
 
     #[test]
     fn migrate_plan_accepts_source_db_and_json_flags() {
         let Command::Migrate(MigrateCmd::Plan(args)) = parse(&[
-            "openlogi", "migrate", "plan", "--source", "lgs", "--db", "C:/lgs", "--json",
+            "gearport", "migrate", "plan", "--source", "lgs", "--db", "C:/lgs", "--json",
         ]) else {
             panic!("expected migrate plan");
         };
@@ -1197,7 +1197,7 @@ mod tests {
 
     #[test]
     fn migrate_plan_rejects_an_unknown_source() {
-        Harness::try_parse_from(["openlogi", "migrate", "plan", "--source", "nope"])
+        Harness::try_parse_from(["gearport", "migrate", "plan", "--source", "nope"])
             .expect_err("неизвестный источник обязан быть отклонён");
     }
 
@@ -1223,14 +1223,14 @@ mod tests {
     #[test]
     fn convert_source_selects_ghub_or_lgs_and_defaults_to_unselected() {
         let Command::Migrate(MigrateCmd::Convert(args)) =
-            parse(&["openlogi", "migrate", "convert", "--out", "config.toml"])
+            parse(&["gearport", "migrate", "convert", "--out", "config.toml"])
         else {
             panic!("expected migrate convert");
         };
         assert_eq!(args.source, None, "по умолчанию источник не выбран");
 
         let Command::Migrate(MigrateCmd::Convert(args)) = parse(&[
-            "openlogi",
+            "gearport",
             "migrate",
             "convert",
             "--source",
@@ -1243,7 +1243,7 @@ mod tests {
         assert_eq!(args.source, Some(PlanSource::Lgs));
 
         let Command::Migrate(MigrateCmd::Convert(args)) = parse(&[
-            "openlogi",
+            "gearport",
             "migrate",
             "convert",
             "--source",
@@ -1256,14 +1256,14 @@ mod tests {
         assert_eq!(args.source, Some(PlanSource::Ghub));
 
         Harness::try_parse_from([
-            "openlogi", "migrate", "convert", "--source", "both", "--out", "x.toml",
+            "gearport", "migrate", "convert", "--source", "both", "--out", "x.toml",
         ])
         .expect_err("`both` не значение `convert --source`");
     }
 
     #[test]
     fn migrate_plan_help_discloses_the_source_db_and_json_flags() {
-        let help = Harness::try_parse_from(["openlogi", "migrate", "plan", "--help"])
+        let help = Harness::try_parse_from(["gearport", "migrate", "plan", "--help"])
             .expect_err("help exits without planning");
         let text = help.to_string();
         assert!(text.contains("--source"), "missing --source: {text}");
@@ -1292,7 +1292,7 @@ mod tests {
     fn render_plan_human_reports_errors_and_the_not_built_marker() {
         let pl = failing_plan();
         let text = render_plan(&pl, false).expect("human render");
-        assert!(text.contains("openlogi migrate plan"), "{text}");
+        assert!(text.contains("gearport migrate plan"), "{text}");
         assert!(text.contains("ERROR:"), "errors must be surfaced: {text}");
         assert!(
             text.contains("(plan not built"),
@@ -1464,7 +1464,7 @@ mod tests {
         let out = lgs_plan::plan_lgs(&root);
         let text = render_lgs_plan(&out, false).expect("render");
         assert!(
-            text.contains("openlogi migrate plan --source lgs"),
+            text.contains("gearport migrate plan --source lgs"),
             "{text}"
         );
         assert!(text.contains("items:"), "{text}");
@@ -1502,7 +1502,7 @@ mod tests {
     fn migrate_apply_is_wired_into_the_command_tree() {
         assert!(matches!(
             parse(&[
-                "openlogi",
+                "gearport",
                 "migrate",
                 "apply",
                 "--plan",
@@ -1517,7 +1517,7 @@ mod tests {
     #[test]
     fn migrate_apply_defaults_are_the_contract_surface() {
         let Command::Migrate(MigrateCmd::Apply(args)) = parse(&[
-            "openlogi",
+            "gearport",
             "migrate",
             "apply",
             "--plan",
@@ -1537,7 +1537,7 @@ mod tests {
     #[test]
     fn migrate_apply_accepts_force_max_age_and_json() {
         let Command::Migrate(MigrateCmd::Apply(args)) = parse(&[
-            "openlogi",
+            "gearport",
             "migrate",
             "apply",
             "--plan",
@@ -1558,14 +1558,14 @@ mod tests {
 
     #[test]
     fn migrate_apply_requires_plan_and_sandbox() {
-        Harness::try_parse_from(["openlogi", "migrate", "apply"]).expect_err("--plan обязателен");
-        Harness::try_parse_from(["openlogi", "migrate", "apply", "--plan", "p.json"])
+        Harness::try_parse_from(["gearport", "migrate", "apply"]).expect_err("--plan обязателен");
+        Harness::try_parse_from(["gearport", "migrate", "apply", "--plan", "p.json"])
             .expect_err("--sandbox обязателен");
     }
 
     #[test]
     fn migrate_apply_help_discloses_the_flags() {
-        let help = Harness::try_parse_from(["openlogi", "migrate", "apply", "--help"])
+        let help = Harness::try_parse_from(["gearport", "migrate", "apply", "--help"])
             .expect_err("help exits without applying");
         let text = help.to_string();
         assert!(text.contains("--plan"), "missing --plan: {text}");
@@ -1596,7 +1596,7 @@ mod tests {
     #[test]
     fn render_apply_human_shows_counts_and_rollback_status() {
         let text = render_apply(&sample_apply_report(), false).expect("render");
-        assert!(text.contains("openlogi migrate apply"), "{text}");
+        assert!(text.contains("gearport migrate apply"), "{text}");
         assert!(text.contains("written: 1"), "{text}");
         assert!(text.contains("p1 -> profiles/main/profile.json"), "{text}");
         assert!(text.contains("skipped: 0"), "{text}");
@@ -1777,7 +1777,7 @@ mod tests {
     #[test]
     fn convert_is_wired_into_the_command_tree() {
         assert!(matches!(
-            parse(&["openlogi", "migrate", "convert", "--out", "config.toml"]),
+            parse(&["gearport", "migrate", "convert", "--out", "config.toml"]),
             Command::Migrate(MigrateCmd::Convert(_))
         ));
     }
@@ -1785,7 +1785,7 @@ mod tests {
     #[test]
     fn convert_defaults_to_the_standard_db_path_and_plain_summary() {
         let Command::Migrate(MigrateCmd::Convert(args)) =
-            parse(&["openlogi", "migrate", "convert", "--out", "config.toml"])
+            parse(&["gearport", "migrate", "convert", "--out", "config.toml"])
         else {
             panic!("expected migrate convert");
         };
@@ -1801,7 +1801,7 @@ mod tests {
     #[test]
     fn convert_accepts_db_out_force_and_json_flags() {
         let Command::Migrate(MigrateCmd::Convert(args)) = parse(&[
-            "openlogi",
+            "gearport",
             "migrate",
             "convert",
             "--db",
@@ -1821,12 +1821,12 @@ mod tests {
 
     #[test]
     fn convert_requires_out() {
-        Harness::try_parse_from(["openlogi", "migrate", "convert"]).expect_err("--out обязателен");
+        Harness::try_parse_from(["gearport", "migrate", "convert"]).expect_err("--out обязателен");
     }
 
     #[test]
     fn convert_help_discloses_the_flags() {
-        let help = Harness::try_parse_from(["openlogi", "migrate", "convert", "--help"])
+        let help = Harness::try_parse_from(["gearport", "migrate", "convert", "--help"])
             .expect_err("help exits before any work");
         let text = help.to_string();
         assert!(text.contains("--db"), "missing --db: {text}");
@@ -2099,14 +2099,14 @@ mod tests {
 
     // === волна 25: verify / rollback / пре-копия / схема ===
 
-    /// [`openlogi_core::config::SCHEMA_VERSION`] - владелец номера
+    /// [`gearport_core::config::SCHEMA_VERSION`] - владелец номера
     /// схемы формата; [`CONVERT_SCHEMA_VERSION`] обязан зеркалить его
     /// (волна12-находка: дублируемое решение без стража).
     #[test]
-    fn convert_schema_version_mirrors_openlogi_core_owner() {
+    fn convert_schema_version_mirrors_gearport_core_owner() {
         assert_eq!(
             CONVERT_SCHEMA_VERSION,
-            openlogi_core::config::SCHEMA_VERSION,
+            gearport_core::config::SCHEMA_VERSION,
             "CONVERT_SCHEMA_VERSION рассинхронизирован с владельцем схемы"
         );
     }
@@ -2114,7 +2114,7 @@ mod tests {
     #[test]
     fn migrate_verify_is_wired_into_the_command_tree() {
         assert!(matches!(
-            parse(&["openlogi", "migrate", "verify", "--sandbox", "sbx",]),
+            parse(&["gearport", "migrate", "verify", "--sandbox", "sbx",]),
             Command::Migrate(MigrateCmd::Verify(_))
         ));
     }
@@ -2122,7 +2122,7 @@ mod tests {
     #[test]
     fn migrate_verify_defaults_to_plain_text() {
         let Command::Migrate(MigrateCmd::Verify(args)) =
-            parse(&["openlogi", "migrate", "verify", "--sandbox", "sbx"])
+            parse(&["gearport", "migrate", "verify", "--sandbox", "sbx"])
         else {
             panic!("expected migrate verify");
         };
@@ -2132,9 +2132,9 @@ mod tests {
 
     #[test]
     fn migrate_verify_requires_sandbox_and_discloses_flags() {
-        Harness::try_parse_from(["openlogi", "migrate", "verify"])
+        Harness::try_parse_from(["gearport", "migrate", "verify"])
             .expect_err("--sandbox обязателен");
-        let help = Harness::try_parse_from(["openlogi", "migrate", "verify", "--help"])
+        let help = Harness::try_parse_from(["gearport", "migrate", "verify", "--help"])
             .expect_err("help exits without verifying");
         let text = help.to_string();
         assert!(text.contains("--sandbox"), "missing --sandbox: {text}");
@@ -2144,7 +2144,7 @@ mod tests {
     #[test]
     fn migrate_rollback_is_wired_into_the_command_tree() {
         assert!(matches!(
-            parse(&["openlogi", "migrate", "rollback", "--sandbox", "sbx",]),
+            parse(&["gearport", "migrate", "rollback", "--sandbox", "sbx",]),
             Command::Migrate(MigrateCmd::Rollback(_))
         ));
     }
@@ -2152,7 +2152,7 @@ mod tests {
     #[test]
     fn migrate_rollback_defaults_to_plain_text() {
         let Command::Migrate(MigrateCmd::Rollback(args)) =
-            parse(&["openlogi", "migrate", "rollback", "--sandbox", "sbx"])
+            parse(&["gearport", "migrate", "rollback", "--sandbox", "sbx"])
         else {
             panic!("expected migrate rollback");
         };
@@ -2162,9 +2162,9 @@ mod tests {
 
     #[test]
     fn migrate_rollback_requires_sandbox_and_discloses_flags() {
-        Harness::try_parse_from(["openlogi", "migrate", "rollback"])
+        Harness::try_parse_from(["gearport", "migrate", "rollback"])
             .expect_err("--sandbox обязателен");
-        let help = Harness::try_parse_from(["openlogi", "migrate", "rollback", "--help"])
+        let help = Harness::try_parse_from(["gearport", "migrate", "rollback", "--help"])
             .expect_err("help exits without rolling back");
         let text = help.to_string();
         assert!(text.contains("--sandbox"), "missing --sandbox: {text}");
@@ -2412,7 +2412,7 @@ mod tests {
     fn migrate_live_is_wired_into_the_command_tree() {
         assert!(matches!(
             parse(&[
-                "openlogi",
+                "gearport",
                 "migrate",
                 "live",
                 "--plan",
@@ -2484,7 +2484,7 @@ mod tests {
     #[test]
     fn migrate_live_defaults_refuse_not_confirm() {
         let Command::Migrate(MigrateCmd::Live(args)) = parse(&[
-            "openlogi",
+            "gearport",
             "migrate",
             "live",
             "--plan",
@@ -2504,7 +2504,7 @@ mod tests {
     #[test]
     fn migrate_live_accepts_confirm_force_and_json() {
         let Command::Migrate(MigrateCmd::Live(args)) = parse(&[
-            "openlogi",
+            "gearport",
             "migrate",
             "live",
             "--plan",
@@ -2527,8 +2527,8 @@ mod tests {
 
     #[test]
     fn migrate_live_requires_plan_and_dir() {
-        Harness::try_parse_from(["openlogi", "migrate", "live"]).expect_err("--plan обязателен");
-        Harness::try_parse_from(["openlogi", "migrate", "live", "--plan", "p.json"])
+        Harness::try_parse_from(["gearport", "migrate", "live"]).expect_err("--plan обязателен");
+        Harness::try_parse_from(["gearport", "migrate", "live", "--plan", "p.json"])
             .expect_err("--dir обязателен");
     }
 

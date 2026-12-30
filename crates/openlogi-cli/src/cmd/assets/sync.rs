@@ -1,11 +1,11 @@
-//! `openlogi assets sync` — pull every device's bundle-required files
-//! into the openlogi-desktop crate so `cargo bundle` can pick them up.
+//! `gearport assets sync` — pull every device's bundle-required files
+//! into the gearport-desktop crate so `cargo bundle` can pick them up.
 //!
-//! Probes OpenLogi's asset mirrors, fetches `index.json`, writes per-device
+//! Probes Gearport's asset mirrors, fetches `index.json`, writes per-device
 //! files (skipping cache hits via sha256 compare), and prunes depots that no
 //! longer appear in the registry. Default `--out` matches the cargo-bundle
 //! resources path so the workflow is
-//! `openlogi assets sync && cargo bundle --release`.
+//! `gearport assets sync && cargo bundle --release`.
 
 use std::collections::HashSet;
 use std::fs;
@@ -13,9 +13,9 @@ use std::path::PathBuf;
 
 use anyhow::{Context as _, Result};
 use clap::Args;
-use openlogi_assets::{AssetRegistry, FRONT_RENDER_FILES, FetchOutcome, METADATA_FILES, http};
+use gearport_assets::{AssetRegistry, FRONT_RENDER_FILES, FetchOutcome, METADATA_FILES, http};
 
-/// Returns true when `name` is an *optional* asset OpenLogi fetches when the
+/// Returns true when `name` is an *optional* asset Gearport fetches when the
 /// registry lists it but never warns about when it's absent:
 /// - `side_core.png` / `side.png` — the dedicated buttons render, present
 ///   only on devices (e.g. MX Master) whose `device_buttons_image` is a
@@ -56,11 +56,11 @@ fn is_optional_asset(name: &str) -> bool {
 #[derive(Debug, Args)]
 pub struct SyncArgs {
     /// Override automatic mirror discovery with one uniform asset origin.
-    #[arg(long, env = openlogi_core::env::ASSETS)]
+    #[arg(long, env = gearport_core::env::ASSETS)]
     base: Option<String>,
     /// Destination directory. Default matches the cargo-bundle
-    /// resources path declared in openlogi-desktop/Cargo.toml.
-    #[arg(long, default_value = "crates/openlogi-desktop/assets")]
+    /// resources path declared in gearport-desktop/Cargo.toml.
+    #[arg(long, default_value = "crates/gearport-desktop/assets")]
     out: PathBuf,
 }
 
@@ -104,7 +104,7 @@ pub fn run(args: SyncArgs) -> Result<()> {
         // hero render won't render in the GUI (cameras, receivers, bare
         // keyboards) — warn, but still bundle whatever it does have.
         let baseline = entry.baseline_files();
-        let wanted: Vec<&openlogi_assets::FileEntry> = entry
+        let wanted: Vec<&gearport_assets::FileEntry> = entry
             .files
             .iter()
             .filter(|f| baseline.contains(&f.name.as_str()) || is_optional_asset(&f.name))

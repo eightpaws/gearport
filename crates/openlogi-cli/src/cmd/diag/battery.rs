@@ -1,4 +1,4 @@
-//! `openlogi diag battery` — dump the device's raw battery report.
+//! `gearport diag battery` — dump the device's raw battery report.
 //!
 //! Prints exactly what the firmware returns (unified `0x1004` fields, legacy
 //! `0x1000` `discharge_level`/`next_level`/`status`, the `0x1001` measured
@@ -10,7 +10,7 @@
 
 use anyhow::{Context, Result, bail};
 use clap::Args;
-use openlogi_hid::{RAW_BATTERY_FEATURES, WriteError};
+use gearport_hid::{RAW_BATTERY_FEATURES, WriteError};
 
 use crate::cmd::diag::select_device;
 
@@ -27,7 +27,7 @@ pub async fn run(args: BatteryArgs) -> Result<()> {
     let (route, name) = select_device(args.device.as_deref(), &RAW_BATTERY_FEATURES).await?;
     println!("device: {name} ({route})");
 
-    let line = match openlogi_hid::read_battery_raw(&route).await {
+    let line = match gearport_hid::read_battery_raw(&route).await {
         Ok(line) => line,
         // The read reports its preferred feature; say instead that it found
         // none, so a device with some other battery feature isn't misread as

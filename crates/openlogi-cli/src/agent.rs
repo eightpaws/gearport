@@ -3,7 +3,7 @@
 //! Two decisions every subcommand that talks to the agent must make the same
 //! way: what kind of client the CLI is — one a dormant agent serves without
 //! arming its input stack — and how long any one call may take once
-//! connected. The handshake's own timeout is `openlogi_ipc::client`'s.
+//! connected. The handshake's own timeout is `gearport_ipc::client`'s.
 //!
 //! A subcommand that must not run beside the agent has one decision of its
 //! own: how to keep the agent away ([`exclude`]).
@@ -12,9 +12,9 @@ use std::future::Future;
 use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, bail};
-use openlogi_core::single_instance::{self, InstanceGuard, Role};
-use openlogi_ipc::client::{self, ConnectError};
-use openlogi_ipc::{AgentClient, AgentSnapshot, ClientKind};
+use gearport_core::single_instance::{self, InstanceGuard, Role};
+use gearport_ipc::client::{self, ConnectError};
+use gearport_ipc::{AgentClient, AgentSnapshot, ClientKind};
 use tarpc::client::RpcError;
 use tarpc::context;
 
@@ -61,10 +61,10 @@ pub(crate) async fn connect() -> Result<AgentClient, ConnectError> {
 /// is already up.
 pub(crate) async fn exclude() -> Result<InstanceGuard> {
     let guard = single_instance::acquire(Role::Agent).context(
-        "could not take the agent's instance lock; quit the OpenLogi agent, then run this again",
+        "could not take the agent's instance lock; quit the Gearport agent, then run this again",
     )?;
     if !matches!(connect().await, Err(ConnectError::Endpoint(_))) {
-        bail!("the OpenLogi agent is running; quit it, then run this again");
+        bail!("the Gearport agent is running; quit it, then run this again");
     }
     Ok(guard)
 }

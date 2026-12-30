@@ -1,10 +1,10 @@
-//! `openlogi diag pointer-speed` — PointerMotionScaling (`0x2205`) round-trip.
+//! `gearport diag pointer-speed` — PointerMotionScaling (`0x2205`) round-trip.
 
 use std::{fmt, future::Future};
 
 use anyhow::{Context, Result};
 use clap::Args;
-use openlogi_hid::write::{PointerScaling, WriteError};
+use gearport_hid::write::{PointerScaling, WriteError};
 
 use crate::cmd::diag::select_device;
 
@@ -26,7 +26,7 @@ pub async fn run(args: PointerSpeedArgs) -> Result<()> {
     let (route, name) = select_device(args.device.as_deref(), &[0x2205]).await?;
     println!("device: {name} ({route})");
 
-    let before = openlogi_hid::get_pointer_scaling(&route)
+    let before = gearport_hid::get_pointer_scaling(&route)
         .await
         .context("read pointer scaling")?;
     println!("  current scaling: {}", ScalingDisplay(before));
@@ -36,7 +36,7 @@ pub async fn run(args: PointerSpeedArgs) -> Result<()> {
         None => default_target(before),
     };
     round_trip(before, target, |scaling| {
-        openlogi_hid::set_pointer_scaling(&route, scaling)
+        gearport_hid::set_pointer_scaling(&route, scaling)
     })
     .await
 }
@@ -126,7 +126,7 @@ impl fmt::Display for ScalingDisplay {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_hid::write::{PointerScaling, WriteError};
+    use gearport_hid::write::{PointerScaling, WriteError};
 
     use super::{ScalingDisplay, default_target, round_trip};
 

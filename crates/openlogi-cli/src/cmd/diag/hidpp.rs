@@ -1,4 +1,4 @@
-//! `openlogi diag hidpp` — call one HID++ 2.0 feature with raw parameters and
+//! `gearport diag hidpp` — call one HID++ 2.0 feature with raw parameters and
 //! print what it answers, to learn an undocumented feature's functions.
 //!
 //! Nothing here knows what a function does: a call can change the device as
@@ -9,7 +9,7 @@ use std::io::Write as _;
 
 use anyhow::{Context, Result, bail};
 use clap::Args;
-use openlogi_hid::{RAW_FEATURE_PARAMS, RawFeatureCall, RawFeatureReply};
+use gearport_hid::{RAW_FEATURE_PARAMS, RawFeatureCall, RawFeatureReply};
 
 use crate::cmd::diag::select_device;
 
@@ -59,11 +59,11 @@ pub async fn run(args: HidppArgs) -> Result<()> {
 }
 
 async fn call_and_print(
-    route: &openlogi_hid::DeviceRoute,
+    route: &gearport_hid::DeviceRoute,
     feature: u16,
     calls: &[RawFeatureCall],
 ) -> Result<()> {
-    let Some(answers) = openlogi_hid::raw_feature_calls(route, feature, calls)
+    let Some(answers) = gearport_hid::raw_feature_calls(route, feature, calls)
         .await
         .with_context(|| format!("call feature {feature:#06x}"))?
     else {

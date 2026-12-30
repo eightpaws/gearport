@@ -1,4 +1,4 @@
-//! `openlogi devices` — a read-only inspector of Logitech hardware.
+//! `gearport devices` — a read-only inspector of Logitech hardware.
 //!
 //! Projects the agent's (or the host's own) inventory into one flat row per
 //! device: receiver, paired device, standalone device, UVC camera, or a
@@ -25,14 +25,14 @@ use std::process::ExitCode;
 use anyhow::Result;
 use clap::Args;
 use gearport_legacy::{G710LiveError, G710LiveSnapshot, GameModeState};
-use openlogi_camera::Camera;
-use openlogi_core::device::{
+use gearport_camera::Camera;
+use gearport_core::device::{
     BatteryInfo, DeviceInventory, DeviceKind, DeviceModelInfo, DeviceTransports, ModelTransport,
     PairedDevice, StandaloneDevice,
 };
-use openlogi_hid::inventory::hid_only::HidOnlyProduct;
-use openlogi_hid::{DeviceRoute, FirmwareEntity, WriteError};
-use openlogi_ipc::AgentSnapshot;
+use gearport_hid::inventory::hid_only::HidOnlyProduct;
+use gearport_hid::{DeviceRoute, FirmwareEntity, WriteError};
+use gearport_ipc::AgentSnapshot;
 use serde::Serialize;
 use serde_json::json;
 
@@ -146,14 +146,14 @@ pub(crate) fn project_private_fields(
 }
 
 /// The `camera_audio` section of the JSON document: cameras, microphones
-/// and headsets from `openlogi_camera::{list_cameras, list_microphones,
+/// and headsets from `gearport_camera::{list_cameras, list_microphones,
 /// list_headsets}`, projected under the caller's [`SerialPolicy`].
 /// Empty sections serialize as empty arrays, never `null`, matching the
 /// contract for enumerations.
 pub(crate) fn camera_audio_sections(
-    cameras: &[openlogi_camera::CameraInfo],
-    microphones: &[openlogi_camera::AudioEndpointInfo],
-    headsets: &[openlogi_camera::HeadsetInfo],
+    cameras: &[gearport_camera::CameraInfo],
+    microphones: &[gearport_camera::AudioEndpointInfo],
+    headsets: &[gearport_camera::HeadsetInfo],
     policy: SerialPolicy,
 ) -> Result<serde_json::Value> {
     fn row<T: Serialize>(name: &str, value: &T) -> Result<serde_json::Value> {
@@ -222,7 +222,7 @@ pub(crate) struct DeviceRow {
     /// Last battery reading, when the device reports one. Serialized with the
     /// same lowercase vocabulary the agent's envelope uses, and always
     /// present (`null` when the device is offline or reports none).
-    battery: Option<openlogi_core::device::BatteryInfo>,
+    battery: Option<gearport_core::device::BatteryInfo>,
     /// Firmware version of the active `0x0003` entity, read live from an
     /// online paired device the probe left empty; `null` when the device is
     /// offline, the read failed, or nothing readable is active.
@@ -281,12 +281,12 @@ pub(crate) struct ReceiverSlots {
 /// inventory is a successful run, not an error.
 pub async fn run(args: DevicesArgs) -> Result<ExitCode> {
     let (inventories, standalone, source) = collect().await?;
-    let cameras = openlogi_camera::enumerate_cameras();
+    let cameras = gearport_camera::enumerate_cameras();
     // A host listing without any HID++ node is the diagnostic case `list`
     // surfaces too; only pay the extra OS walk when the primary inventories
     // came up empty.
     let hid_only = if inventories.is_empty() && standalone.is_empty() && cameras.is_empty() {
-        openlogi_hid::enumerate_hid_only()
+        gearport_hid::enumerate_hid_only()
             .await
             .unwrap_or_else(|error| {
                 eprintln!("(scan for devices without HID++ failed: {error})");
@@ -322,9 +322,9 @@ pub async fn run(args: DevicesArgs) -> Result<ExitCode> {
         );
         let policy = args.serial_policy();
         let camera_audio = camera_audio_sections(
-            &openlogi_camera::list_cameras(),
-            &openlogi_camera::list_microphones(),
-            &openlogi_camera::list_headsets(),
+            &gearport_camera::list_cameras(),
+            &gearport_camera::list_microphones(),
+            &gearport_camera::list_headsets(),
             policy,
         )?;
         let mut stdout = std::io::stdout().lock();
@@ -360,8 +360,8 @@ async fn collect() -> Result<(Vec<DeviceInventory>, Vec<StandaloneDevice>, &'sta
     if let Some(snapshot) = agent_snapshot().await {
         return Ok((snapshot.inventory, snapshot.standalone, "agent"));
     }
-    let inventories = openlogi_hid::enumerate().await?;
-    let standalone = openlogi_hid::enumerate_standalone().await?;
+    let inventories = gearport_hid::enumerate().await?;
+    let standalone = gearport_hid::enumerate_standalone().await?;
     Ok((inventories, standalone, "direct"))
 }
 
@@ -421,11 +421,11 @@ fn with_policy(row: &DeviceRow, policy: SerialPolicy) -> DeviceRow {
 /// Live, read-only firmware enrichment (wave24, `железо` 0.1): every online
 /// paired row whose `firmware` is still empty is read once from the device
 /// over its resolved route — `0x0003` `getFwInfo`
-/// ([`openlogi_hid::dump_firmware_entities`]). Nothing is written, and a
+/// ([`gearport_hid::dump_firmware_entities`]). Nothing is written, and a
 /// failed read leaves the row at `None`: null beats a guess.
 pub(crate) async fn enrich_firmware(rows: &mut [DeviceRow], inventories: &[DeviceInventory]) {
     enrich_firmware_with(rows, inventories, |route| async move {
-        openlogi_hid::dump_firmware_entities(&route).await
+        gearport_hid::dump_firmware_entities(&route).await
     })
     .await;
 }
@@ -509,8 +509,8 @@ fn receiver_row(inventory: &DeviceInventory) -> DeviceRow {
 /// capacity — its count stays `null` and only the reported slots are listed.
 fn receiver_slots(inventory: &DeviceInventory) -> ReceiverSlots {
     let capacity =
-        openlogi_hid::find_receiver(inventory.receiver.vendor_id, inventory.receiver.product_id)
-            .and_then(openlogi_device::ReceiverDescriptor::pairing_slots);
+        gearport_hid::find_receiver(inventory.receiver.vendor_id, inventory.receiver.product_id)
+            .and_then(gearport_device::ReceiverDescriptor::pairing_slots);
     let mut slots: Vec<ReceiverSlotEntry> = inventory
         .paired
         .iter()
@@ -599,7 +599,7 @@ fn hid_only_row(product: &HidOnlyProduct) -> DeviceRow {
         // The family tables name the kind for the products they claim;
         // everything else stays what the host's listing says: unknown.
         kind: product.kind.unwrap_or(DeviceKind::Unknown),
-        vid: id(openlogi_hid::LOGITECH_VENDOR_ID),
+        vid: id(gearport_hid::LOGITECH_VENDOR_ID),
         pid: id(product.product_id),
         product: product.name.clone(),
         serial: None,
@@ -678,12 +678,12 @@ fn g710_row(snapshot: &G710LiveSnapshot) -> DeviceRow {
 /// receiver announces itself the way the host labels it.
 #[must_use]
 pub(crate) fn receiver_brand(vendor_id: u16, product_id: u16) -> &'static str {
-    match openlogi_hid::find_receiver(vendor_id, product_id) {
+    match gearport_hid::find_receiver(vendor_id, product_id) {
         Some(receiver) => match receiver.brand {
-            openlogi_hid::ReceiverBrand::Bolt => "bolt",
-            openlogi_hid::ReceiverBrand::Unifying => "unifying",
-            openlogi_hid::ReceiverBrand::Nano => "nano",
-            openlogi_hid::ReceiverBrand::Lightspeed => "lightspeed",
+            gearport_hid::ReceiverBrand::Bolt => "bolt",
+            gearport_hid::ReceiverBrand::Unifying => "unifying",
+            gearport_hid::ReceiverBrand::Nano => "nano",
+            gearport_hid::ReceiverBrand::Lightspeed => "lightspeed",
         },
         None => "unknown",
     }
@@ -735,7 +735,7 @@ fn transport_name(transport: ModelTransport) -> &'static str {
 /// flags and counting the `true`s keeps this correct when a new capability
 /// is appended without touching this crate.
 #[must_use]
-pub(crate) fn capability_count(capabilities: &openlogi_core::device::Capabilities) -> usize {
+pub(crate) fn capability_count(capabilities: &gearport_core::device::Capabilities) -> usize {
     serde_json::to_value(capabilities)
         .ok()
         .and_then(|value| {
@@ -787,7 +787,7 @@ fn battery_note(battery: Option<&BatteryInfo>) -> String {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::device::{
+    use gearport_core::device::{
         BatteryInfo, Capabilities, DeviceInventory, DeviceModelInfo, RawDeviceAddress, ReceiverInfo,
     };
 
@@ -908,8 +908,8 @@ mod tests {
         paired.online = false;
         paired.battery = Some(BatteryInfo {
             percentage: Some(80),
-            level: openlogi_core::device::BatteryLevel::Good,
-            status: openlogi_core::device::BatteryStatus::Discharging,
+            level: gearport_core::device::BatteryLevel::Good,
+            status: gearport_core::device::BatteryStatus::Discharging,
         });
         let inventory = DeviceInventory {
             receiver: receiver(),
@@ -924,8 +924,8 @@ mod tests {
         let mut paired = paired();
         paired.battery = Some(BatteryInfo {
             percentage: Some(42),
-            level: openlogi_core::device::BatteryLevel::Low,
-            status: openlogi_core::device::BatteryStatus::Discharging,
+            level: gearport_core::device::BatteryLevel::Low,
+            status: gearport_core::device::BatteryStatus::Discharging,
         });
         let inventory = DeviceInventory {
             receiver: receiver(),
@@ -947,8 +947,8 @@ mod tests {
         // `critical`, …; the table must not diverge into `Good`.
         let battery = BatteryInfo {
             percentage: Some(10),
-            level: openlogi_core::device::BatteryLevel::Critical,
-            status: openlogi_core::device::BatteryStatus::Discharging,
+            level: gearport_core::device::BatteryLevel::Critical,
+            status: gearport_core::device::BatteryStatus::Discharging,
         };
         assert_eq!(battery_note(Some(&battery)), ", battery=critical");
         assert_eq!(battery_note(None), "");
@@ -1022,8 +1022,8 @@ mod tests {
         paired.model_info = Some(model_for_wpid(0x4082));
         paired.battery = Some(BatteryInfo {
             percentage: Some(80),
-            level: openlogi_core::device::BatteryLevel::Good,
-            status: openlogi_core::device::BatteryStatus::Discharging,
+            level: gearport_core::device::BatteryLevel::Good,
+            status: gearport_core::device::BatteryStatus::Discharging,
         });
         let inventory = DeviceInventory {
             receiver: receiver(),
@@ -1053,8 +1053,8 @@ mod tests {
         paired.model_info = Some(model_for_wpid(0x4082));
         paired.battery = Some(BatteryInfo {
             percentage: Some(42),
-            level: openlogi_core::device::BatteryLevel::Low,
-            status: openlogi_core::device::BatteryStatus::Discharging,
+            level: gearport_core::device::BatteryLevel::Low,
+            status: gearport_core::device::BatteryStatus::Discharging,
         });
         let inventory = DeviceInventory {
             receiver: receiver(),
@@ -1098,8 +1098,8 @@ mod tests {
         });
         paired.battery = Some(BatteryInfo {
             percentage: Some(80),
-            level: openlogi_core::device::BatteryLevel::Good,
-            status: openlogi_core::device::BatteryStatus::Discharging,
+            level: gearport_core::device::BatteryLevel::Good,
+            status: gearport_core::device::BatteryStatus::Discharging,
         });
         let inventory = DeviceInventory {
             receiver: receiver(),
@@ -1252,7 +1252,7 @@ mod tests {
     fn a_keypad_row_keeps_the_registry_numpad_kind() {
         // The Keypad (046d:c354) is wired and answers HID++, so it usually
         // arrives as a direct-path `paired` row whose kind comes from
-        // `direct_identity_kind` (openlogi-device's probe). If the host
+        // `direct_identity_kind` (gearport-device's probe). If the host
         // lists it without a HID++ node, the same registry claim must ride
         // the `hid-only` row: the tables, not the host, name it.
         let rows = device_rows(
@@ -1388,8 +1388,8 @@ mod tests {
         }
     }
 
-    fn camera_info() -> openlogi_camera::CameraInfo {
-        openlogi_camera::CameraInfo {
+    fn camera_info() -> gearport_camera::CameraInfo {
+        gearport_camera::CameraInfo {
             name: "Logi C310 HD WebCam".to_string(),
             unique_id: "capture-id-1".to_string(),
             serial: Some("SN-CAM-1".to_string()),
@@ -1402,13 +1402,13 @@ mod tests {
         }
     }
 
-    fn endpoint_info() -> openlogi_camera::AudioEndpointInfo {
-        openlogi_camera::AudioEndpointInfo {
+    fn endpoint_info() -> gearport_camera::AudioEndpointInfo {
+        gearport_camera::AudioEndpointInfo {
             name: "Микрофон (Realtek)".to_string(),
             id: "{0.0.1.00000000}.{endpoint}".to_string(),
-            kind: openlogi_camera::AudioKind::Microphone,
-            direction: openlogi_camera::AudioDirection::Capture,
-            state: openlogi_camera::AudioState::Active,
+            kind: gearport_camera::AudioKind::Microphone,
+            direction: gearport_camera::AudioDirection::Capture,
+            state: gearport_camera::AudioState::Active,
             is_default: true,
             volume_pct: Some(60),
             muted: Some(false),
@@ -1417,8 +1417,8 @@ mod tests {
         }
     }
 
-    fn headset_info() -> openlogi_camera::HeadsetInfo {
-        openlogi_camera::HeadsetInfo {
+    fn headset_info() -> gearport_camera::HeadsetInfo {
+        gearport_camera::HeadsetInfo {
             name: "G735 Gaming Headset".to_string(),
             driver_id: "logitech-gaming-headset".to_string(),
             vendor_id: 0x046d,
@@ -1523,7 +1523,7 @@ mod tests {
         assert_eq!(section["headsets"], serde_json::json!([]));
     }
 
-    use openlogi_hid::{
+    use gearport_hid::{
         DeviceEntityType, DeviceRoute, FirmwareEntity, FirmwareEntityInfo, WriteError,
     };
 

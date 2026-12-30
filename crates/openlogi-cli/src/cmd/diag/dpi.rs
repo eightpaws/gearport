@@ -1,11 +1,11 @@
-//! `openlogi diag dpi` — DPI write round-trip.
+//! `gearport diag dpi` — DPI write round-trip.
 
 use std::fmt;
 
 use anyhow::{Context, Result};
 use clap::Args;
-use openlogi_hid::DpiCapabilities;
-use openlogi_hid::write::WriteError;
+use gearport_hid::DpiCapabilities;
+use gearport_hid::write::WriteError;
 
 use crate::cmd::diag::select_device;
 
@@ -29,7 +29,7 @@ pub async fn run(args: DpiArgs) -> Result<()> {
     let (route, name) = select_device(args.device.as_deref(), &[0x2201, 0x2202]).await?;
     println!("device: {name} ({route})");
 
-    let info = openlogi_hid::get_dpi_info(&route)
+    let info = gearport_hid::get_dpi_info(&route)
         .await
         .context("read DPI capabilities")?;
     let before = info.current;
@@ -63,7 +63,7 @@ pub async fn run(args: DpiArgs) -> Result<()> {
     match verify_round_trip(&route, before, target, &info.capabilities).await {
         Ok(()) => {
             println!("  restoring DPI: {before}");
-            openlogi_hid::set_dpi(&route, before)
+            gearport_hid::set_dpi(&route, before)
                 .await
                 .context("restore DPI")?;
             println!("✓ DPI round-trip OK");
@@ -75,7 +75,7 @@ pub async fn run(args: DpiArgs) -> Result<()> {
             // value. The restore is best effort — a failure there is
             // reported but never replaces the original error.
             println!("  restoring DPI: {before}");
-            if let Err(restore_error) = openlogi_hid::set_dpi(&route, before).await {
+            if let Err(restore_error) = gearport_hid::set_dpi(&route, before).await {
                 eprintln!("  (restore also failed: {restore_error})");
             }
             Err(error)
@@ -89,13 +89,13 @@ pub async fn run(args: DpiArgs) -> Result<()> {
 /// `run`, so a no-op write is a fault here); `Err` otherwise, and the
 /// caller restores `before` on every such exit.
 async fn verify_round_trip(
-    route: &openlogi_hid::DeviceRoute,
-    before: openlogi_hid::Dpi,
-    target: openlogi_hid::Dpi,
+    route: &gearport_hid::DeviceRoute,
+    before: gearport_hid::Dpi,
+    target: gearport_hid::Dpi,
     capabilities: &DpiCapabilities,
 ) -> Result<()> {
-    let after = match openlogi_hid::set_dpi(route, target).await {
-        Ok(()) => openlogi_hid::get_dpi(route)
+    let after = match gearport_hid::set_dpi(route, target).await {
+        Ok(()) => gearport_hid::get_dpi(route)
             .await
             .context("read DPI after write")?,
         // The write path already re-wrote once and reports the value the
@@ -116,9 +116,9 @@ async fn verify_round_trip(
 /// list; a no-op write (`after == before`) or an off-list read-back is a
 /// fault. (`target != before` is guaranteed by the caller.)
 fn judge_round_trip(
-    before: openlogi_hid::Dpi,
-    after: openlogi_hid::Dpi,
-    target: openlogi_hid::Dpi,
+    before: gearport_hid::Dpi,
+    after: gearport_hid::Dpi,
+    target: gearport_hid::Dpi,
     capabilities: &DpiCapabilities,
 ) -> Result<()> {
     if after == before {
@@ -160,7 +160,7 @@ impl fmt::Display for DpiSummaryDisplay<'_> {
 
 #[cfg(test)]
 mod summarize_dpi_tests {
-    use openlogi_hid::DpiCapabilities;
+    use gearport_hid::DpiCapabilities;
 
     use super::DpiSummaryDisplay;
 
@@ -189,7 +189,7 @@ mod summarize_dpi_tests {
 
 #[cfg(test)]
 mod judge_tests {
-    use openlogi_hid::{Dpi, DpiCapabilities};
+    use gearport_hid::{Dpi, DpiCapabilities};
 
     use super::judge_round_trip;
 

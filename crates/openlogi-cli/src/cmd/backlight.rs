@@ -1,4 +1,4 @@
-//! `openlogi backlight` — read and set the HID++ `0x1982` keyboard backlight.
+//! `gearport backlight` — read and set the HID++ `0x1982` keyboard backlight.
 //!
 //! Unlike `diag`, this is persistent configuration: `setBacklightConfig` writes
 //! to the keyboard's non-volatile memory, so every change here survives
@@ -8,14 +8,14 @@ use std::io::{self, Write};
 
 use anyhow::{Context, Result, anyhow, bail};
 use clap::{Args, Subcommand};
-use openlogi_core::device::Capabilities;
-use openlogi_core::hid::backlight::max_backlight_level;
-use openlogi_core::hid::{
+use gearport_core::device::Capabilities;
+use gearport_core::hid::backlight::max_backlight_level;
+use gearport_core::hid::{
     BacklightChange, BacklightControls, BacklightDuration, BacklightMode, BacklightState,
     BacklightStatus, DeviceRoute,
 };
-use openlogi_ipc::client::ConnectError;
-use openlogi_ipc::{AgentClient, AgentSnapshot, InventoryHealth};
+use gearport_ipc::client::ConnectError;
+use gearport_ipc::{AgentClient, AgentSnapshot, InventoryHealth};
 use tarpc::context;
 
 use crate::agent::{self, CallFailure};
@@ -23,7 +23,7 @@ use crate::cmd::api::Switch;
 
 #[derive(Debug, Args)]
 #[command(
-    after_help = "Requires a running, compatible OpenLogi agent in the same OPENLOGI_PROFILE. No direct hardware fallback. Without --device, selects only one online device with measured backlight support. Ambiguous matches are refused; unknown support requires an explicit name."
+    after_help = "Requires a running, compatible Gearport agent in the same GEARPORT_PROFILE. No direct hardware fallback. Without --device, selects only one online device with measured backlight support. Ambiguous matches are refused; unknown support requires an explicit name."
 )]
 pub struct BacklightArgs {
     /// Select exactly one online device by a case-insensitive name substring.
@@ -122,7 +122,7 @@ async fn execute(
     out: &mut impl Write,
 ) -> Result<()> {
     let client = connection.context(
-        "backlight requires a running, compatible OpenLogi agent; start the matching OpenLogi build with the same OPENLOGI_PROFILE (no direct hardware fallback)",
+        "backlight requires a running, compatible Gearport agent; start the matching Gearport build with the same GEARPORT_PROFILE (no direct hardware fallback)",
     )?;
     let snapshot = agent::snapshot(&client).await?;
     let (route, name) = select_device(&snapshot, args.device.as_deref())?;
@@ -172,7 +172,7 @@ fn call_error(failure: CallFailure) -> anyhow::Error {
 /// Only the agent's HID++ inventory is eligible, never standalone raw-HID lights.
 fn select_device(snapshot: &AgentSnapshot, query: Option<&str>) -> Result<(DeviceRoute, String)> {
     if snapshot.status.inventory != InventoryHealth::Ready {
-        bail!("agent inventory is not ready; wait for OpenLogi to finish scanning and try again");
+        bail!("agent inventory is not ready; wait for Gearport to finish scanning and try again");
     }
     let devices: Vec<_> = snapshot
         .inventory

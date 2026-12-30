@@ -1,11 +1,11 @@
-//! `openlogi diag smartshift` — SmartShift toggle round-trip.
+//! `gearport diag smartshift` — SmartShift toggle round-trip.
 
 use std::num::NonZeroU8;
 
 use anyhow::{Context, Result};
 use clap::Args;
-use openlogi_core::hid::WriteError;
-use openlogi_hid::{SmartShiftAutoDisengage, TunableTorque};
+use gearport_core::hid::WriteError;
+use gearport_hid::{SmartShiftAutoDisengage, TunableTorque};
 
 use crate::cmd::diag::select_device;
 
@@ -51,7 +51,7 @@ pub async fn run(args: SmartshiftArgs) -> Result<()> {
         return run_set_torque(&route, &name, n.get()).await;
     }
 
-    let before = openlogi_hid::get_smartshift_status(&route)
+    let before = gearport_hid::get_smartshift_status(&route)
         .await
         .context("read SmartShift status")?;
     println!(
@@ -61,12 +61,12 @@ pub async fn run(args: SmartshiftArgs) -> Result<()> {
         before.tunable_torque.map_or(0, TunableTorque::into_inner)
     );
 
-    let new_mode = openlogi_hid::toggle_smartshift(&route)
+    let new_mode = gearport_hid::toggle_smartshift(&route)
         .await
         .context("toggle SmartShift")?;
     println!("  toggled to: {new_mode:?}");
 
-    let after = openlogi_hid::get_smartshift_status(&route)
+    let after = gearport_hid::get_smartshift_status(&route)
         .await
         .context("read SmartShift after toggle")?;
     println!(
@@ -89,7 +89,7 @@ pub async fn run(args: SmartshiftArgs) -> Result<()> {
     }
 
     println!("  restoring mode: {:?}", before.mode);
-    openlogi_hid::toggle_smartshift(&route)
+    gearport_hid::toggle_smartshift(&route)
         .await
         .context("restore SmartShift")?;
 
@@ -98,11 +98,11 @@ pub async fn run(args: SmartshiftArgs) -> Result<()> {
 }
 
 async fn run_set_sensitivity(
-    route: &openlogi_hid::DeviceRoute,
+    route: &gearport_hid::DeviceRoute,
     n: std::num::NonZeroU8,
 ) -> Result<()> {
     let requested = SmartShiftAutoDisengage::from(n);
-    let before = openlogi_hid::get_smartshift_status(route)
+    let before = gearport_hid::get_smartshift_status(route)
         .await
         .context("read SmartShift status")?;
     println!(
@@ -110,7 +110,7 @@ async fn run_set_sensitivity(
         before.mode, before.auto_disengage
     );
 
-    let after = openlogi_hid::set_smartshift_sensitivity(route, requested)
+    let after = gearport_hid::set_smartshift_sensitivity(route, requested)
         .await
         .context("set SmartShift sensitivity")?;
     println!(
@@ -140,14 +140,14 @@ async fn run_set_sensitivity(
 }
 
 async fn run_set_torque(
-    route: &openlogi_hid::DeviceRoute,
+    route: &gearport_hid::DeviceRoute,
     name: &str,
     percentage: u8,
 ) -> Result<()> {
     let requested = TunableTorque::try_new(percentage).map_err(|_| {
         anyhow::anyhow!("SmartShift torque must be between 1 and 100% (got {percentage})")
     })?;
-    let before = openlogi_hid::get_smartshift_status(route)
+    let before = gearport_hid::get_smartshift_status(route)
         .await
         .context("read SmartShift status")?;
     println!(
@@ -159,7 +159,7 @@ async fn run_set_torque(
 
     // The torque byte in the status above is no capability claim; the device
     // layer checks the `0x2111` TUNABLE_TORQUE bit before it writes.
-    let after = match openlogi_hid::set_smartshift_torque(route, requested).await {
+    let after = match gearport_hid::set_smartshift_torque(route, requested).await {
         Err(WriteError::FeatureUnsupported { .. }) => anyhow::bail!(
             "{name} does not advertise a tunable scrolling force (HID++ 0x2111 TUNABLE_TORQUE)"
         ),

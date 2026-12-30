@@ -1,4 +1,4 @@
-use openlogi_core::hid::{ReportRate, ReportRateInfo};
+use gearport_core::hid::{ReportRate, ReportRateInfo};
 
 use super::*;
 
@@ -130,7 +130,7 @@ async fn agent_side_report_rate_rejections_use_the_local_codes() {
 #[test]
 fn parser_takes_report_rates_in_hertz() {
     let cli = crate::Cli::try_parse_from([
-        "openlogi",
+        "gearport",
         "api",
         "report-rate",
         "--device",
@@ -150,9 +150,9 @@ fn parser_takes_report_rates_in_hertz() {
         }))
     ));
     for args in [
-        vec!["openlogi", "api", "report-rate", "--set", "1000"],
+        vec!["gearport", "api", "report-rate", "--set", "1000"],
         vec![
-            "openlogi",
+            "gearport",
             "api",
             "report-rate",
             "--device",

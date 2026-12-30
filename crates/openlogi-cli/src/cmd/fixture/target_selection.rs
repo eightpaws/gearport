@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 
 use anyhow::{Result, anyhow, bail};
-use openlogi_core::hid::DeviceRoute;
+use gearport_core::hid::DeviceRoute;
 
 pub(super) trait FixtureTarget: Clone {
     fn route(&self) -> &DeviceRoute;

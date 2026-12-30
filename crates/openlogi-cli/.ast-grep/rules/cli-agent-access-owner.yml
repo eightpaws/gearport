@@ -1,4 +1,4 @@
-# Owner: openlogi_cli::agent — how the CLI connects to the agent and how long
+# Owner: gearport_cli::agent — how the CLI connects to the agent and how long
 # it gives any one call.
 id: cli-agent-access-owner
 language: rust
@@ -9,9 +9,9 @@ note: |
   the fixture recorder a second copy of the same five seconds for its reads.
   See "Single source of truth" in AGENTS.md.
 files:
-  - crates/openlogi-cli/**/*.rs
+  - crates/gearport-cli/**/*.rs
 ignores:
-  - crates/openlogi-cli/src/agent.rs
+  - crates/gearport-cli/src/agent.rs
   - "**/tests.rs"
   - "**/tests/**"
 rule:

@@ -1,8 +1,8 @@
 //! Deliberate JSON projections: do not expose the entire internal IPC snapshot.
 
-use openlogi_core::hid::DeviceRoute;
-use openlogi_ipc::client::ConnectError;
-use openlogi_ipc::{AgentSnapshot, InventoryHealth, VirtualKeyboardStatus};
+use gearport_core::hid::DeviceRoute;
+use gearport_ipc::client::ConnectError;
+use gearport_ipc::{AgentSnapshot, InventoryHealth, VirtualKeyboardStatus};
 use serde::Serialize;
 use serde_json::{Value, json};
 

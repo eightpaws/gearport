@@ -3,22 +3,22 @@ use std::io;
 use std::sync::{Arc, Mutex};
 
 use futures::StreamExt as _;
-use openlogi_core::app::ForegroundApp;
-use openlogi_core::binding::ActionRingSlot;
-use openlogi_core::config::Lighting;
-use openlogi_core::device::DeviceInventory;
-use openlogi_core::hid::{
+use gearport_core::app::ForegroundApp;
+use gearport_core::binding::ActionRingSlot;
+use gearport_core::config::Lighting;
+use gearport_core::device::DeviceInventory;
+use gearport_core::hid::{
     BacklightChange, BacklightControls, BacklightMode, BacklightState, BacklightStatus,
     DisableKeysMask, DisableKeysState, Dpi, DpiInfo, EasySwitchHosts, EasySwitchSlot, FnLockState,
     ForceSensingInfo, HostConnection, LightCommand, PasskeyMethod, PointerSpeed, ReceiverSelector,
     ReportRate, ReportRateInfo, ScrollWheelMode, SidetoneLevel, SmartShiftStatus,
 };
-use openlogi_fixture::{
+use gearport_fixture::{
     CANONICAL_DEVICE_PROFILE_JSON, SyntheticIdentityKind, classify_synthetic_identity_bytes,
     classify_synthetic_profile_identity,
 };
-use openlogi_ipc::client::ProtocolSkew;
-use openlogi_ipc::{
+use gearport_ipc::client::ProtocolSkew;
+use gearport_ipc::{
     ActionRingCommandError, ActionRingInvocation, Agent, AgentStatus, BacklightObservation,
     ClientKind, ConfigReloadError, FlowIdentity, FlowPairTarget, FlowPairingCommandError,
     FlowStatus, ForegroundApps, Generation, Identity, InventoryHealth, LockKeyObservation,
@@ -175,7 +175,7 @@ impl Agent for TestAgent {
         self,
         _: TarpcContext,
         _route: DeviceRoute,
-    ) -> Result<openlogi_core::hid::OnboardState, WriteError> {
+    ) -> Result<gearport_core::hid::OnboardState, WriteError> {
         unreachable!("profile capture does not read onboard memory")
     }
 
@@ -462,24 +462,24 @@ impl Agent for TestAgent {
     async fn run_migrate(
         self,
         _: TarpcContext,
-        _request: openlogi_ipc::MigrateRequest,
-    ) -> openlogi_ipc::MigrateResponse {
+        _request: gearport_ipc::MigrateRequest,
+    ) -> gearport_ipc::MigrateResponse {
         unreachable!("profile capture must not run migration")
     }
 
     async fn run_g710(
         self,
         _: TarpcContext,
-        _request: openlogi_ipc::G710Request,
-    ) -> openlogi_ipc::G710Response {
+        _request: gearport_ipc::G710Request,
+    ) -> gearport_ipc::G710Response {
         unreachable!("profile capture must not touch a G710+")
     }
 
     async fn run_guard(
         self,
         _: TarpcContext,
-        _request: openlogi_ipc::GuardRequest,
-    ) -> openlogi_ipc::GuardResponse {
+        _request: gearport_ipc::GuardRequest,
+    ) -> gearport_ipc::GuardResponse {
         unreachable!("profile capture must not touch host services")
     }
 
@@ -643,8 +643,8 @@ fn fixture_agent_with(edit: impl FnOnce(&mut DeviceProfile)) -> TestAgent {
             agent_version: "/private/Agent.app".to_string(),
             input_monitoring_granted: false,
             hid_open_failures: true,
-            secure_input: openlogi_ipc::SecureInput::Off,
-            virtual_keyboard: openlogi_ipc::VirtualKeyboardStatus::Unsupported,
+            secure_input: gearport_ipc::SecureInput::Off,
+            virtual_keyboard: gearport_ipc::VirtualKeyboardStatus::Unsupported,
         },
         inventory: profile.inventories.clone(),
         standalone: profile.standalone.clone(),
@@ -661,7 +661,7 @@ fn fixture_agent_with(edit: impl FnOnce(&mut DeviceProfile)) -> TestAgent {
         },
         lights: Vec::new(),
         flow: FlowStatus::default(),
-        config_revision: openlogi_core::config::ConfigRevision::default(),
+        config_revision: gearport_core::config::ConfigRevision::default(),
     };
     TestAgent::from_profile(profile, snapshot)
 }
@@ -677,7 +677,7 @@ fn args(output: PathBuf, device: Option<&str>) -> RecordProfileArgs {
 }
 
 fn assert_receiver_capture_observations(inspection: &TestAgent) {
-    // Declaring is the handshake's job in `openlogi_ipc::client`, tested there.
+    // Declaring is the handshake's job in `gearport_ipc::client`, tested there.
     let declared = inspection.declared.lock().expect("declaration lock");
     assert!(declared.is_empty(), "capture must not grow its own declare");
     assert_eq!(*inspection.snapshots.lock().expect("snapshot lock"), 1);
@@ -813,7 +813,7 @@ async fn standalone_capture_retains_only_the_selected_semantic_device() {
     assert_eq!(profile.settings.len(), 1);
     assert_eq!(
         profile.standalone[0].address.identity,
-        "OPENLOGI-FIXTURE-RAWHID-001"
+        "GEARPORT-FIXTURE-RAWHID-001"
     );
     classify_synthetic_profile_identity(
         SyntheticIdentityKind::RawHidProfileIdentity,
@@ -960,7 +960,7 @@ async fn offline_unknown_support_aborts_without_reads_or_output() {
 
 #[test]
 fn protocol_skew_is_reported_as_a_safe_agent_only_error() {
-    // The version check itself is `openlogi_ipc::client`'s and tested there;
+    // The version check itself is `gearport_ipc::client`'s and tested there;
     // what this command owns is the wording, which names both versions and
     // the outcome and nothing about the host.
     let skew = ConnectError::Skew(ProtocolSkew::AgentOlder {
@@ -979,7 +979,7 @@ fn protocol_skew_is_reported_as_a_safe_agent_only_error() {
 fn unreachable_handshake_and_timeout_failures_are_safe_and_agent_only() {
     let endpoint = ConnectError::Endpoint(io::Error::other("/Users/private/agent.sock"));
     let endpoint_error = safe_connect_error(&endpoint).to_string();
-    assert!(endpoint_error.contains("running OpenLogi Agent"));
+    assert!(endpoint_error.contains("running Gearport Agent"));
     assert!(endpoint_error.contains("no direct-hardware fallback"));
     assert!(!endpoint_error.contains("/Users/private"));
 

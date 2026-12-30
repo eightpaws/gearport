@@ -1,6 +1,6 @@
 use anyhow::{Context, Result};
 use clap::Args;
-use openlogi_hid::OnboardMode;
+use gearport_hid::OnboardMode;
 
 use crate::cmd::diag::select_device;
 
@@ -15,7 +15,7 @@ pub async fn run(args: OnboardArgs) -> Result<()> {
     let (route, name) = select_device(args.device.as_deref(), &[0x8100]).await?;
     println!("device: {name} ({route})");
 
-    let state = openlogi_hid::get_onboard(&route)
+    let state = gearport_hid::get_onboard(&route)
         .await
         .context("read onboard memory")?;
     let mode = match state.mode {

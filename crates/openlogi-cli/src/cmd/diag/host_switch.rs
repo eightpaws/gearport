@@ -1,4 +1,4 @@
-//! `openlogi diag host-switch` — move one device to another Easy-Switch host.
+//! `gearport diag host-switch` — move one device to another Easy-Switch host.
 //!
 //! Unlike the other diag subcommands, this one goes through the running agent:
 //! the agent owns the device's HID channel, and the device leaves this
@@ -14,7 +14,7 @@ use crate::agent::{self, CallFailure};
 /// Arguments for a software-initiated multi-host device switch.
 #[derive(Debug, Args)]
 pub struct HostSwitchArgs {
-    /// Device name from `openlogi list`: a case-insensitive substring that
+    /// Device name from `gearport list`: a case-insensitive substring that
     /// must match exactly one online device.
     #[arg(long)]
     pub device: String,
@@ -27,7 +27,7 @@ pub struct HostSwitchArgs {
 pub async fn run(args: HostSwitchArgs) -> Result<()> {
     let client = agent::connect()
         .await
-        .context("could not connect to the running OpenLogi agent")?;
+        .context("could not connect to the running Gearport agent")?;
     let snapshot = agent::snapshot(&client).await?;
     let (route, name) = select_inventory_device(&snapshot.inventory, &args.device)?;
     let host = args.host;

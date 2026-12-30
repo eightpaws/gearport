@@ -1,4 +1,4 @@
-//! OpenLogi CLI implementation. The `openlogi` binary is a thin wrapper that
+//! Gearport CLI implementation. The `gearport` binary is a thin wrapper that
 //! calls [`run`]; the command tree and argument parsing live here.
 
 use std::process::ExitCode;
@@ -9,7 +9,7 @@ use clap::Parser;
 mod agent;
 mod cmd;
 
-/// OpenLogi: a local-first companion for Logitech HID++ peripherals.
+/// Gearport: a local-first companion for Logitech HID++ peripherals.
 #[derive(Debug, Parser)]
 #[command(
     name = "Gearport",
@@ -31,7 +31,7 @@ struct Cli {
 /// Returns the exit status the process should terminate with — `list` uses a
 /// distinct one to report that no hardware is connected.
 pub async fn run() -> Result<ExitCode> {
-    openlogi_core::logging::init_stderr();
+    gearport_core::logging::init_stderr();
 
     let cli = Cli::parse();
     let command = cli
@@ -63,19 +63,19 @@ mod tests {
         Cli::command().debug_assert();
     }
 
-    /// A bare `openlogi` invocation must remain valid — `run()` defaults the
+    /// A bare `gearport` invocation must remain valid — `run()` defaults the
     /// missing subcommand to `list`.
     #[test]
     fn bare_invocation_has_no_subcommand() {
-        let cli = Cli::try_parse_from(["openlogi"]).expect("bare invocation parses");
+        let cli = Cli::try_parse_from(["gearport"]).expect("bare invocation parses");
         assert!(cli.cmd.is_none());
     }
 
-    /// A bare `openlogi battery` must stay valid — the `health` read is the
+    /// A bare `gearport battery` must stay valid — the `health` read is the
     /// only subcommand, and it never writes to the device.
     #[test]
     fn battery_health_is_the_only_read_and_parses_device_and_json() {
-        let bare = Cli::try_parse_from(["openlogi", "battery", "health"]).expect("parses");
+        let bare = Cli::try_parse_from(["gearport", "battery", "health"]).expect("parses");
         match bare.cmd.expect("subcommand present") {
             Command::Battery(args) => match args.command {
                 crate::cmd::battery::BatteryCommand::Health(args) => {
@@ -87,7 +87,7 @@ mod tests {
         }
 
         let cli = Cli::try_parse_from([
-            "openlogi",
+            "gearport",
             "battery",
             "health",
             "--device",
@@ -106,11 +106,11 @@ mod tests {
         }
     }
 
-    /// A bare `openlogi backlight` must stay valid — `run` treats a missing
+    /// A bare `gearport backlight` must stay valid — `run` treats a missing
     /// action as `status`, so it can never write to the device by accident.
     #[test]
     fn backlight_defaults_to_status_and_accepts_a_device_filter() {
-        let cli = Cli::try_parse_from(["openlogi", "backlight", "--device", "MX KEYS S"])
+        let cli = Cli::try_parse_from(["gearport", "backlight", "--device", "MX KEYS S"])
             .expect("bare backlight invocation parses");
 
         match cli.cmd.expect("subcommand present") {
@@ -125,7 +125,7 @@ mod tests {
     #[test]
     fn backlight_off_is_parsed_as_its_own_action() {
         let cli =
-            Cli::try_parse_from(["openlogi", "backlight", "off"]).expect("backlight off parses");
+            Cli::try_parse_from(["gearport", "backlight", "off"]).expect("backlight off parses");
 
         match cli.cmd.expect("subcommand present") {
             Command::Backlight(args) => {
@@ -137,13 +137,13 @@ mod tests {
 
     #[test]
     fn backlight_rejects_an_unknown_action() {
-        let result = Cli::try_parse_from(["openlogi", "backlight", "dim"]);
+        let result = Cli::try_parse_from(["gearport", "backlight", "dim"]);
         result.expect_err("an unknown backlight action must be rejected");
     }
 
     #[test]
     fn backlight_duration_accepts_an_options_plus_step_and_rejects_the_rest() {
-        let cli = Cli::try_parse_from(["openlogi", "backlight", "duration", "15"])
+        let cli = Cli::try_parse_from(["gearport", "backlight", "duration", "15"])
             .expect("a 15 second duration parses");
         match cli.cmd.expect("subcommand present") {
             Command::Backlight(args) => {
@@ -157,9 +157,9 @@ mod tests {
             other => panic!("expected Backlight, got {other:?}"),
         }
 
-        let result = Cli::try_parse_from(["openlogi", "backlight", "duration", "7"]);
+        let result = Cli::try_parse_from(["gearport", "backlight", "duration", "7"]);
         result.expect_err("7 seconds is not a 5-second step");
-        let two_hours = Cli::try_parse_from(["openlogi", "backlight", "duration", "7200"])
+        let two_hours = Cli::try_parse_from(["gearport", "backlight", "duration", "7200"])
             .expect("two hours is the protocol maximum");
         match two_hours.cmd.expect("subcommand present") {
             Command::Backlight(args) => {
@@ -172,7 +172,7 @@ mod tests {
             }
             other => panic!("expected Backlight, got {other:?}"),
         }
-        let result = Cli::try_parse_from(["openlogi", "backlight", "duration", "7205"]);
+        let result = Cli::try_parse_from(["gearport", "backlight", "duration", "7205"]);
         result.expect_err("7205 seconds is past the protocol maximum");
     }
 
@@ -188,7 +188,7 @@ mod tests {
             (vec!["battery-saving", "on"], "BatterySaving { set: On }"),
             (vec!["battery-saving", "off"], "BatterySaving { set: Off }"),
         ] {
-            let mut args = vec!["openlogi", "backlight"];
+            let mut args = vec!["gearport", "backlight"];
             args.extend(action);
             args.extend(["--device", "Test keyboard"]);
             let cli = Cli::try_parse_from(args).unwrap();
@@ -202,11 +202,11 @@ mod tests {
 
     #[test]
     fn backlight_help_explains_agent_requirement_and_selection_changes() {
-        let help = Cli::try_parse_from(["openlogi", "backlight", "--help"]).unwrap_err();
+        let help = Cli::try_parse_from(["gearport", "backlight", "--help"]).unwrap_err();
         assert_eq!(help.kind(), clap::error::ErrorKind::DisplayHelp);
         let text = help.to_string();
         for expected in [
-            openlogi_core::env::PROFILE,
+            gearport_core::env::PROFILE,
             "No direct hardware fallback",
             "Ambiguous matches",
             "measured backlight support",
@@ -219,7 +219,7 @@ mod tests {
     #[test]
     fn smartshift_leave_flipped_conflicts_with_sensitivity() {
         let result = Cli::try_parse_from([
-            "openlogi",
+            "gearport",
             "diag",
             "smartshift",
             "--leave-flipped",
@@ -233,14 +233,14 @@ mod tests {
     fn smartshift_rejects_zero_sensitivity() {
         // `--sensitivity` is a `NonZeroU8`; 0 must fail to parse rather than
         // silently becoming "no change" downstream.
-        let result = Cli::try_parse_from(["openlogi", "diag", "smartshift", "--sensitivity", "0"]);
+        let result = Cli::try_parse_from(["gearport", "diag", "smartshift", "--sensitivity", "0"]);
         result.expect_err("a zero --sensitivity must fail to parse");
     }
 
     #[test]
     fn smartshift_torque_conflicts_with_leave_flipped_and_sensitivity() {
         let res1 = Cli::try_parse_from([
-            "openlogi",
+            "gearport",
             "diag",
             "smartshift",
             "--leave-flipped",
@@ -250,7 +250,7 @@ mod tests {
         res1.expect_err("--leave-flipped and --torque must conflict");
 
         let res2 = Cli::try_parse_from([
-            "openlogi",
+            "gearport",
             "diag",
             "smartshift",
             "--sensitivity",
@@ -263,14 +263,14 @@ mod tests {
 
     #[test]
     fn smartshift_rejects_zero_torque() {
-        let result = Cli::try_parse_from(["openlogi", "diag", "smartshift", "--torque", "0"]);
+        let result = Cli::try_parse_from(["gearport", "diag", "smartshift", "--torque", "0"]);
         result.expect_err("a zero --torque must fail to parse");
     }
 
     #[test]
     fn smartshift_parses_valid_torque() {
         let cli =
-            Cli::try_parse_from(["openlogi", "diag", "smartshift", "--torque", "75"]).unwrap();
+            Cli::try_parse_from(["gearport", "diag", "smartshift", "--torque", "75"]).unwrap();
         match cli.cmd.expect("subcommand present") {
             Command::Diag(DiagCmd::Smartshift(args)) => {
                 assert_eq!(args.torque.map(std::num::NonZeroU8::get), Some(75));
@@ -282,7 +282,7 @@ mod tests {
     #[test]
     fn dpi_target_and_device_flags_are_mapped() {
         let cli = Cli::try_parse_from([
-            "openlogi",
+            "gearport",
             "diag",
             "dpi",
             "--target",
@@ -304,7 +304,7 @@ mod tests {
     #[test]
     fn lighting_color_is_positional_and_method_is_a_flag() {
         let cli = Cli::try_parse_from([
-            "openlogi", "diag", "lighting", "ff0000", "--method", "effects",
+            "gearport", "diag", "lighting", "ff0000", "--method", "effects",
         ])
         .expect("valid lighting invocation parses");
 
@@ -320,7 +320,7 @@ mod tests {
     #[test]
     fn lighting_rejects_unknown_method() {
         let result = Cli::try_parse_from([
-            "openlogi", "diag", "lighting", "ff0000", "--method", "bogus",
+            "gearport", "diag", "lighting", "ff0000", "--method", "bogus",
         ]);
         result.expect_err("an unknown lighting method must be rejected");
     }
@@ -328,7 +328,7 @@ mod tests {
     #[test]
     fn wheel_resolution_and_device_flags_are_mapped() {
         let cli = Cli::try_parse_from([
-            "openlogi",
+            "gearport",
             "diag",
             "wheel",
             "--device",
@@ -350,7 +350,7 @@ mod tests {
     #[test]
     fn mouse_buttons_listens_a_minute_unless_told_otherwise() {
         let parse = |extra: &[&str]| {
-            let args = ["openlogi", "diag", "mouse-buttons"].iter().chain(extra);
+            let args = ["gearport", "diag", "mouse-buttons"].iter().chain(extra);
             match Cli::try_parse_from(args)
                 .expect("valid mouse-buttons invocation parses")
                 .cmd
@@ -375,7 +375,7 @@ mod tests {
     #[test]
     fn mouse_buttons_slots_is_read_only_and_excludes_the_device_filter() {
         let parse = |extra: &[&str]| {
-            let args = ["openlogi", "diag", "mouse-buttons"].iter().chain(extra);
+            let args = ["gearport", "diag", "mouse-buttons"].iter().chain(extra);
             match Cli::try_parse_from(args)
                 .expect("valid mouse-buttons invocation parses")
                 .cmd
@@ -393,7 +393,7 @@ mod tests {
         // Переключение слотов не смешивается с живым спаем:
         // `--device` вместе с `--slots` отклоняется.
         Cli::try_parse_from([
-            "openlogi",
+            "gearport",
             "diag",
             "mouse-buttons",
             "--slots",
@@ -405,11 +405,11 @@ mod tests {
 
     #[test]
     fn host_switch_requires_a_device_and_maps_the_zero_based_host() {
-        Cli::try_parse_from(["openlogi", "diag", "host-switch", "--host", "1"])
+        Cli::try_parse_from(["gearport", "diag", "host-switch", "--host", "1"])
             .expect_err("host-switch without --device must be rejected");
 
         let cli = Cli::try_parse_from([
-            "openlogi",
+            "gearport",
             "diag",
             "host-switch",
             "--device",
@@ -446,7 +446,7 @@ mod tests {
 
         for (name, expected) in operations {
             let cli = Cli::try_parse_from([
-                "openlogi",
+                "gearport",
                 "fixture",
                 "record",
                 "case",
@@ -484,7 +484,7 @@ mod tests {
     #[test]
     fn fixture_contribution_wizard_parses_one_resumable_command() {
         let cli = Cli::try_parse_from([
-            "openlogi",
+            "gearport",
             "fixture",
             "contribute",
             "--id",
@@ -529,7 +529,7 @@ mod tests {
         ];
 
         for missing in required_flags {
-            let mut args = vec!["openlogi", "fixture", "record", "case"];
+            let mut args = vec!["gearport", "fixture", "record", "case"];
             let mut index = 0;
             while index < complete.len() {
                 if complete[index] != missing {
@@ -546,7 +546,7 @@ mod tests {
     fn fixture_record_case_capacity_is_nonzero_and_bounded() {
         let parse = |capacity| {
             Cli::try_parse_from([
-                "openlogi",
+                "gearport",
                 "fixture",
                 "record",
                 "case",
@@ -573,7 +573,7 @@ mod tests {
     fn fixture_record_case_exposes_no_write_pairing_or_allow_writes_path() {
         for operation in ["set-dpi", "pair", "unpair", "raw-lighting"] {
             Cli::try_parse_from([
-                "openlogi",
+                "gearport",
                 "fixture",
                 "record",
                 "case",
@@ -590,7 +590,7 @@ mod tests {
         }
 
         Cli::try_parse_from([
-            "openlogi",
+            "gearport",
             "fixture",
             "record",
             "case",
@@ -610,8 +610,8 @@ mod tests {
     #[test]
     fn direct_fixture_help_discloses_receiver_discovery_side_effects() {
         for args in [
-            vec!["openlogi", "fixture", "record", "case", "--help"],
-            vec!["openlogi", "fixture", "contribute", "--help"],
+            vec!["gearport", "fixture", "record", "case", "--help"],
+            vec!["gearport", "fixture", "contribute", "--help"],
         ] {
             let help = Cli::try_parse_from(args)
                 .expect_err("help exits without accessing hardware")
@@ -631,7 +631,7 @@ mod tests {
     #[test]
     fn fixture_record_profile_requires_synthetic_metadata_and_output() {
         let cli = Cli::try_parse_from([
-            "openlogi",
+            "gearport",
             "fixture",
             "record",
             "profile",
@@ -676,7 +676,7 @@ mod tests {
             "profile.json",
         ];
         for missing in required_flags {
-            let mut args = vec!["openlogi", "fixture", "record", "profile"];
+            let mut args = vec!["gearport", "fixture", "record", "profile"];
             let mut index = 0;
             while index < complete.len() {
                 if complete[index] != missing {
@@ -713,7 +713,7 @@ mod tests {
     #[test]
     fn fixture_record_profile_exposes_no_direct_raw_or_write_path() {
         let base = [
-            "openlogi",
+            "gearport",
             "fixture",
             "record",
             "profile",
@@ -743,7 +743,7 @@ mod tests {
     #[test]
     fn fixture_verify_accepts_exactly_one_corpus_directory() {
         let cli = Cli::try_parse_from([
-            "openlogi",
+            "gearport",
             "fixture",
             "verify",
             "fixtures/devices/mx-master-3s-001",
@@ -760,9 +760,9 @@ mod tests {
             other => panic!("expected Fixture(Verify), got {other:?}"),
         }
 
-        Cli::try_parse_from(["openlogi", "fixture", "verify"])
+        Cli::try_parse_from(["gearport", "fixture", "verify"])
             .expect_err("fixture directory must be required");
-        Cli::try_parse_from(["openlogi", "fixture", "verify", "one", "two"])
+        Cli::try_parse_from(["gearport", "fixture", "verify", "one", "two"])
             .expect_err("only one fixture directory may be verified at a time");
     }
 }

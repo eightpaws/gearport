@@ -1,7 +1,7 @@
-//! `openlogi mic` — list capture endpoints and set their volume/mute.
+//! `gearport mic` — list capture endpoints and set their volume/mute.
 //!
 //! The read side reuses the same MMDevice enumeration as `devices`
-//! (`openlogi_camera::list_microphones`); the writes go through
+//! (`gearport_camera::list_microphones`); the writes go through
 //! `IAudioEndpointVolume` (`SetMasterVolumeLevelScalar` / `SetMute`), so
 //! they land system-wide: every app sees the new level. Writes require
 //! `--confirm`: they change the machine's audio state, not a device's
@@ -19,7 +19,7 @@ use std::io::Write;
 
 use anyhow::{Context, Result, anyhow};
 use clap::{Args, Subcommand};
-use openlogi_camera::AudioEndpointInfo;
+use gearport_camera::AudioEndpointInfo;
 use serde_json::json;
 
 use crate::cmd::devices::SerialPolicy;
@@ -210,7 +210,7 @@ pub fn run(args: MicArgs) -> Result<()> {
     let policy = args.serial_policy();
     match args.cmd {
         MicCmd::List { json } => {
-            let endpoints = openlogi_camera::list_microphones();
+            let endpoints = gearport_camera::list_microphones();
             if json {
                 let mut stdout = std::io::stdout().lock();
                 serde_json::to_writer_pretty(&mut stdout, &list_json(&endpoints, policy))
@@ -233,9 +233,9 @@ pub fn run(args: MicArgs) -> Result<()> {
             if !args.confirm {
                 return Err(anyhow!("volume write needs --confirm"));
             }
-            let endpoints = openlogi_camera::list_microphones();
+            let endpoints = gearport_camera::list_microphones();
             let endpoint = pick(&endpoints, args.uid)?;
-            openlogi_camera::set_audio_endpoint_volume(&endpoint.id, percent)
+            gearport_camera::set_audio_endpoint_volume(&endpoint.id, percent)
                 .map_err(|error| anyhow!("{error}"))?;
             println!("volume = {percent}%");
             Ok(())
@@ -245,9 +245,9 @@ pub fn run(args: MicArgs) -> Result<()> {
                 return Err(anyhow!("mute write needs --confirm"));
             }
             let mute = parse_mute_state(&state).map_err(anyhow::Error::msg)?;
-            let endpoints = openlogi_camera::list_microphones();
+            let endpoints = gearport_camera::list_microphones();
             let endpoint = pick(&endpoints, args.uid)?;
-            openlogi_camera::set_audio_endpoint_mute(&endpoint.id, mute)
+            gearport_camera::set_audio_endpoint_mute(&endpoint.id, mute)
                 .map_err(|error| anyhow!("{error}"))?;
             println!("mute = {}", if mute { "on" } else { "off" });
             Ok(())
@@ -264,7 +264,7 @@ mod tests {
     /// The real CLI parser, for the parsing tests (same pattern as
     /// `cmd::camera`). `disable_help_subcommand` - как в живом `Cli`.
     fn mic_command() -> clap::Command {
-        Command::augment_subcommands(clap::Command::new("openlogi").disable_help_subcommand(true))
+        Command::augment_subcommands(clap::Command::new("gearport").disable_help_subcommand(true))
     }
 
     /// `mic volume 50 --confirm --uid X` parses; the private flags keep
@@ -274,7 +274,7 @@ mod tests {
     fn mic_arguments_parse_and_the_private_flags_stay_exclusive() {
         let top = mic_command()
             .try_get_matches_from([
-                "openlogi",
+                "gearport",
                 "mic",
                 "volume",
                 "50",
@@ -287,7 +287,7 @@ mod tests {
         assert!(mic.get_flag("confirm"));
         mic_command()
             .try_get_matches_from([
-                "openlogi",
+                "gearport",
                 "mic",
                 "list",
                 "--include-private",
@@ -359,9 +359,9 @@ mod tests {
         AudioEndpointInfo {
             name: "Test".to_string(),
             id: id.to_string(),
-            kind: openlogi_camera::AudioKind::Microphone,
-            direction: openlogi_camera::AudioDirection::Capture,
-            state: openlogi_camera::AudioState::Active,
+            kind: gearport_camera::AudioKind::Microphone,
+            direction: gearport_camera::AudioDirection::Capture,
+            state: gearport_camera::AudioState::Active,
             is_default: true,
             volume_pct: Some(60),
             muted: Some(false),
@@ -388,7 +388,7 @@ mod tests {
     #[test]
     fn mic_list_accepts_the_json_flag() {
         let top = mic_command()
-            .try_get_matches_from(["openlogi", "mic", "list", "--json"])
+            .try_get_matches_from(["gearport", "mic", "list", "--json"])
             .expect("list --json parses");
         let mic = top.subcommand_matches("mic").expect("the mic subcommand");
         let list = mic.subcommand_matches("list").expect("the list subcommand");
@@ -430,7 +430,7 @@ mod tests {
         endpoint.is_default = true;
         endpoint.volume_pct = Some(76);
         endpoint.muted = Some(false);
-        assert_eq!(endpoint.state, openlogi_camera::AudioState::Active);
+        assert_eq!(endpoint.state, gearport_camera::AudioState::Active);
         let value = endpoint_json(&endpoint, SerialPolicy::Include);
         assert_eq!(value["default"], true);
         assert_eq!(value["volume_pct"], 76);
@@ -440,7 +440,7 @@ mod tests {
         // Эндпоинт не ответил: `null`, а не `0`/`false`.
         endpoint.volume_pct = None;
         endpoint.muted = None;
-        endpoint.state = openlogi_camera::AudioState::NotPresent;
+        endpoint.state = gearport_camera::AudioState::NotPresent;
         let silent = endpoint_json(&endpoint, SerialPolicy::Include);
         assert_eq!(silent["volume_pct"], serde_json::Value::Null);
         assert_eq!(silent["muted"], serde_json::Value::Null);

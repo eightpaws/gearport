@@ -1,4 +1,4 @@
-//! `openlogi diag features` — dump the device's HID++ feature table.
+//! `gearport diag features` — dump the device's HID++ feature table.
 //!
 //! Useful for figuring out *which* DPI / SmartShift / etc. feature ID a
 //! given peripheral exposes when the default wrappers (0x2201, 0x2111)
@@ -8,14 +8,14 @@ use std::fmt;
 
 use anyhow::Result;
 use clap::Args;
-use openlogi_core::device::DeviceInventory;
-use openlogi_hid::{DeviceRoute, FeatureType, FirmwareEntity};
+use gearport_core::device::DeviceInventory;
+use gearport_hid::{DeviceRoute, FeatureType, FirmwareEntity};
 
 #[derive(Debug, Args)]
 pub struct FeaturesArgs {}
 
 pub async fn run(_args: FeaturesArgs) -> Result<()> {
-    let inventories = openlogi_hid::enumerate().await?;
+    let inventories = gearport_hid::enumerate().await?;
     let sections = sections(&inventories);
     for section in &sections {
         let route = &section.route;
@@ -53,7 +53,7 @@ enum Read {
     /// fail with "did not respond to HID++" although the device answered
     /// (#1554).
     ///
-    /// [`PairedDevice::hidpp10`]: openlogi_core::device::PairedDevice::hidpp10
+    /// [`PairedDevice::hidpp10`]: gearport_core::device::PairedDevice::hidpp10
     Hidpp10,
 }
 
@@ -100,7 +100,7 @@ fn sections(inventories: &[DeviceInventory]) -> Vec<Section> {
 /// Print the feature table and the firmware entities of the device `route`
 /// reaches, or why each one failed.
 async fn dump_tables(route: &DeviceRoute) {
-    match openlogi_hid::dump_features(route).await {
+    match gearport_hid::dump_features(route).await {
         Ok(entries) => {
             println!("  {:>4}  {:>6}  {:<4}  flags", "idx", "id", "ver");
             for entry in &entries {
@@ -116,7 +116,7 @@ async fn dump_tables(route: &DeviceRoute) {
         }
         Err(e) => println!("  dump failed: {e:#}\n"),
     }
-    match openlogi_hid::dump_firmware_entities(route).await {
+    match gearport_hid::dump_firmware_entities(route).await {
         Ok(entries) => {
             for entry in &entries {
                 println!("  {}", FirmwareEntityDisplay(entry));
@@ -217,8 +217,8 @@ impl fmt::Display for FirmwareEntityDisplay<'_> {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
-    use openlogi_hid::{
+    use gearport_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
+    use gearport_hid::{
         DeviceEntityType, DeviceRoute, FeatureType, FirmwareEntity, FirmwareEntityInfo,
         HidppOperation, WriteError,
     };
