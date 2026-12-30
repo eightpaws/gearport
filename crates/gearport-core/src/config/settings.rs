@@ -100,6 +100,7 @@ pub enum AppIcon {
     /// The icon the app is signed with, and the one it wears until a user picks
     /// another.
     #[default]
+    #[serde(alias = "openlogi")]
     Gearport,
     /// The geometric mark on a faceted, light-refracting fill.
     Prism,
@@ -130,7 +131,7 @@ pub enum AssetSourcePreference {
     #[default]
     Automatic,
     /// Use Gearport's official asset endpoint.
-    #[serde(rename = "gearport")]
+    #[serde(rename = "gearport", alias = "openlogi")]
     Gearport,
     /// Use the versioned endpoint on Cloudflare's network.
     Cloudflare,
@@ -927,7 +928,7 @@ pub enum GKeyOwner {
     #[default]
     Keyboard,
     /// Gearport: every G-key runs its binding.
-    #[serde(rename = "gearport")]
+    #[serde(rename = "gearport", alias = "openlogi")]
     Gearport,
 }
 
@@ -1197,5 +1198,44 @@ mod tests {
             VerticalScrollSensitivity::from_rounded(f32::INFINITY),
             VerticalScrollSensitivity::MAX
         );
+    }
+
+    #[test]
+    fn legacy_openlogi_enum_values_deserialize_as_gearport() {
+        // 0.9.x configs persisted the pre-rename names; they must still load.
+        // TOML is never a bare string, so parse each enum through its config
+        // position: AppIcon and AssetSourcePreference at the root, GKeyOwner
+        // via a table wrapper (it lives in device config elsewhere).
+        let settings: AppSettings = toml::from_str(
+            "app_icon = \"openlogi\"\nasset_source = \"openlogi\"\n",
+        )
+        .expect("legacy openlogi values parse");
+        assert_eq!(settings.app_icon, AppIcon::Gearport);
+        assert_eq!(settings.asset_source, AssetSourcePreference::Gearport);
+
+        #[derive(serde::Deserialize)]
+        struct GKeyOwnerHolder {
+            gkey_owner: GKeyOwner,
+        }
+        let holder: GKeyOwnerHolder =
+            toml::from_str("gkey_owner = \"openlogi\"").expect("legacy gkey_owner parses");
+        assert_eq!(holder.gkey_owner, GKeyOwner::Gearport);
+
+        // Serialization keeps the current names.
+        #[derive(serde::Serialize)]
+        struct Names<'a> {
+            app_icon: &'a AppIcon,
+            asset_source: &'a AssetSourcePreference,
+            gkey_owner: &'a GKeyOwner,
+        }
+        let routed = Names {
+            app_icon: &AppIcon::Gearport,
+            asset_source: &AssetSourcePreference::Gearport,
+            gkey_owner: &GKeyOwner::Gearport,
+        };
+        let out = toml::to_string(&routed).unwrap();
+        assert!(out.contains("app_icon = \"gearport\""), "{out}");
+        assert!(out.contains("asset_source = \"gearport\""), "{out}");
+        assert!(out.contains("gkey_owner = \"gearport\""), "{out}");
     }
 }
