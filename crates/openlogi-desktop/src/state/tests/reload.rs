@@ -1,8 +1,8 @@
 //! Persisting a change: the rollback on a read-only config and the agent reload that follows.
 
 use super::*;
-use openlogi_core::config::{ConfigEdit, ConfigFile, ConfigRevision, MouseProfileTarget};
-use openlogi_core::update_feed::UpdateChannel;
+use gearport_core::config::{ConfigEdit, ConfigFile, ConfigRevision, MouseProfileTarget};
+use gearport_core::update_feed::UpdateChannel;
 
 #[test]
 fn read_only_config_rolls_back_mutations_and_does_not_reload_agent() {
@@ -42,7 +42,7 @@ fn read_only_config_rolls_back_mutations_and_does_not_reload_agent() {
 #[test]
 fn desktop_switch_animation_persists_and_reloads_only_when_changed() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let (config, file) = ConfigFile::load_from_path(&path).unwrap();
     let resolver = AssetResolver::new();
     let (commands, mut receiver) = tokio::sync::mpsc::unbounded_channel();
@@ -95,7 +95,7 @@ fn desktop_switch_animation_persists_and_reloads_only_when_changed() {
 #[test]
 fn mouse_profile_target_persists_and_reloads_only_when_changed() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let (config, file) = ConfigFile::load_from_path(&path).unwrap();
     let resolver = AssetResolver::new();
     let (commands, mut receiver) = tokio::sync::mpsc::unbounded_channel();
@@ -170,7 +170,7 @@ fn momentum_scrolling_change_reloads_the_agent_once() {
         "off unless turned on"
     );
 
-    let momentum = openlogi_core::config::MomentumScrolling {
+    let momentum = gearport_core::config::MomentumScrolling {
         enabled: true,
         ..state.app_settings().momentum_scrolling
     };
@@ -194,7 +194,7 @@ fn a_device_momentum_override_clears_when_it_matches_general() {
     let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
     let mut state = AppState::new(Sources::in_memory(Config::ephemeral(), &resolver, commands));
     let key = DeviceKey::from("mouse");
-    let own = openlogi_core::config::MomentumScrolling {
+    let own = gearport_core::config::MomentumScrolling {
         enabled: true,
         ..state.app_settings().momentum_scrolling
     };
@@ -207,7 +207,7 @@ fn a_device_momentum_override_clears_when_it_matches_general() {
         "Settings → General is untouched"
     );
 
-    let general = openlogi_core::config::MomentumScrolling {
+    let general = gearport_core::config::MomentumScrolling {
         glide_ms: 800,
         ..state.app_settings().momentum_scrolling
     };
@@ -244,7 +244,7 @@ fn turning_off_low_battery_notifications_reloads_the_agent_once() {
 #[test]
 fn lock_key_notifications_persist_and_reload_only_when_changed() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let (config, file) = ConfigFile::load_from_path(&path).unwrap();
     let resolver = AssetResolver::new();
     let (commands, mut receiver) = tokio::sync::mpsc::unbounded_channel();
@@ -326,7 +326,7 @@ fn agent_reload_error_stays_visible_until_a_successful_confirmation() {
     let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
     let mut state = AppState::new(Sources::in_memory(Config::ephemeral(), &resolver, commands));
     assert_eq!(
-        state.apply_config_reload_result(Err(openlogi_ipc::ConfigReloadError {
+        state.apply_config_reload_result(Err(gearport_ipc::ConfigReloadError {
             message: "agent rejected config".into(),
         })),
         [StateEvent::SettingsChanged]
@@ -342,7 +342,7 @@ fn agent_reload_error_stays_visible_until_a_successful_confirmation() {
 #[test]
 fn file_changed_after_general_save_reconciles_external_settings_without_resaving() {
     let directory = tempfile::tempdir().expect("temporary config directory");
-    let path = directory.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = directory.path().join(gearport_core::paths::CONFIG_FILE);
     let (config, file) = ConfigFile::load_from_path(&path).expect("tracked config");
     let resolver = AssetResolver::new();
     let (commands, mut receiver) = tokio::sync::mpsc::unbounded_channel();
@@ -372,7 +372,7 @@ fn file_changed_after_general_save_reconciles_external_settings_without_resaving
 
     assert_eq!(
         state.apply_saved_config_reload_result(Ok(
-            openlogi_ipc::SavedConfigVerdict::FileChangedAfterSave,
+            gearport_ipc::SavedConfigVerdict::FileChangedAfterSave,
         )),
         [StateEvent::SettingsChanged]
     );
@@ -397,7 +397,7 @@ fn file_changed_after_general_save_reconciles_external_settings_without_resaving
 #[test]
 fn an_update_channel_pick_adds_only_its_line_to_a_user_file() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let resolver = AssetResolver::new();
     let file_backed = |resolver: &AssetResolver| {
         let (config, file) = ConfigFile::load_from_path(&path).unwrap();
@@ -457,8 +457,8 @@ fn agent_loaded(revision: ConfigRevision) -> AgentSnapshot {
             agent_version: "reload-test".to_string(),
             input_monitoring_granted: true,
             hid_open_failures: false,
-            secure_input: openlogi_ipc::SecureInput::Off,
-            virtual_keyboard: openlogi_ipc::VirtualKeyboardStatus::Unsupported,
+            secure_input: gearport_ipc::SecureInput::Off,
+            virtual_keyboard: gearport_ipc::VirtualKeyboardStatus::Unsupported,
         },
         inventory: Vec::new(),
         standalone: Vec::new(),
@@ -466,7 +466,7 @@ fn agent_loaded(revision: ConfigRevision) -> AgentSnapshot {
         pairing: None,
         foreground: ForegroundApps::default(),
         lights: Vec::new(),
-        flow: openlogi_ipc::FlowStatus::default(),
+        flow: gearport_ipc::FlowStatus::default(),
         config_revision: revision,
     }
 }
@@ -498,7 +498,7 @@ fn file_backed_mouse(
 #[test]
 fn a_save_another_writer_made_is_adopted_once_the_agent_loads_it() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let resolver = AssetResolver::new();
     let (mut state, mut receiver) = file_backed_mouse(&path, &resolver);
     let before = state.config.revision();
@@ -544,7 +544,7 @@ fn a_save_another_writer_made_is_adopted_once_the_agent_loads_it() {
 #[test]
 fn another_writers_save_is_adopted_after_a_failed_read() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let resolver = AssetResolver::new();
     let (mut state, _receiver) = file_backed_mouse(&path, &resolver);
     let mut edit = ConfigEdit::load(&path).unwrap();
@@ -568,7 +568,7 @@ fn another_writers_save_is_adopted_after_a_failed_read() {
 #[test]
 fn adopting_another_writers_save_keeps_a_dpi_the_mouse_has_not_answered() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let mut seed = Config::default();
     seed.set_dpi(KNOWN_MOUSE_KEY, Dpi::new(800));
     seed.save_to_path(&path).unwrap();

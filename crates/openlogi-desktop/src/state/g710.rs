@@ -1,12 +1,12 @@
 //! G710+ control state: the agent's versioned JSON report as a typed view,
 //! and the confirmation gate as an issue the panel can render.
 //!
-//! The agent answers [`openlogi_ipc::Agent::run_g710`] with a versioned JSON
+//! The agent answers [`gearport_ipc::Agent::run_g710`] with a versioned JSON
 //! report (`kind` + `schema_version` + the step's payload). The GUI never
 //! parses raw frames itself: it reads the report fields this module exposes,
 //! so a schema bump is a change here and nowhere else.
 
-use openlogi_ipc::{G710CommandError, G710Response};
+use gearport_ipc::{G710CommandError, G710Response};
 use serde_json::Value;
 
 /// One parsed agent report: the readable slice of a `Status`, `Backup`, or
@@ -150,7 +150,7 @@ pub fn issue_of(response: &G710Response) -> Option<G710Issue> {
 mod tests {
     use super::*;
 
-    /// The fixture is the exact shape `openlogi-agent-core::g710` writes for a
+    /// The fixture is the exact shape `gearport-agent-core::g710` writes for a
     /// `Status` reply: `kind` + `schema_version` + the pre-state fields.
     const STATUS_JSON: &str = r#"{"kind":"gearport-g710-status","schema_version":1,"device_name":"Logitech G710+","leds":"30","backlight":"0x08","mapping":null,"game_mode":"off","m_keys_lit":2,"notes":["probe ok"],"frames":[]}"#;
 

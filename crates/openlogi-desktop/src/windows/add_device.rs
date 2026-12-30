@@ -33,9 +33,9 @@ use gpui_kit::component::{
     spinner::Spinner,
     v_flex,
 };
-use openlogi_core::device::ReceiverInfo;
-use openlogi_core::hid::{Click, PasskeyMethod, ReceiverSelector, find_receiver};
-use openlogi_ipc::{FoundDevice, PairingFailure, PairingPhase};
+use gearport_core::device::ReceiverInfo;
+use gearport_core::hid::{Click, PasskeyMethod, ReceiverSelector, find_receiver};
+use gearport_ipc::{FoundDevice, PairingFailure, PairingPhase};
 
 use crate::app::menu::{DIALOG_KEY_CONTEXT, Dismiss};
 use crate::services::ipc::{CancelPairing, Command, PairDevice, StartPairing};

@@ -60,7 +60,7 @@ impl SpawnReflex {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_ipc::client::{ConnectError, ProtocolSkew};
+    use gearport_ipc::client::{ConnectError, ProtocolSkew};
 
     use super::super::link::{ConnectionOwner, Down};
     use super::*;

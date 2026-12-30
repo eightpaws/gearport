@@ -16,7 +16,7 @@
 //! the mouse reconnects: the agent then writes the saved setting again, and
 //! the reading is asked again.
 
-use openlogi_core::hid::{PointerSpeed, WriteError};
+use gearport_core::hid::{PointerSpeed, WriteError};
 use tracing::{debug, warn};
 
 use super::device_key::DeviceKey;

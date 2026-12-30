@@ -1,8 +1,8 @@
 //! Agent connection status, snapshot projection, and debug monitor state.
 
-use openlogi_camera::Camera;
-use openlogi_core::device::DeviceInventory;
-use openlogi_ipc::{AgentSnapshot, FlowStatus, ForegroundApps, InventoryHealth};
+use gearport_camera::Camera;
+use gearport_core::device::DeviceInventory;
+use gearport_ipc::{AgentSnapshot, FlowStatus, ForegroundApps, InventoryHealth};
 
 use super::events::StateEvents;
 use super::{AgentLink, AppState, StateEvent};
@@ -32,9 +32,9 @@ pub(super) struct AgentSession {
     pub(super) flow_pairing_refusal: Option<super::FlowPairingRefusal>,
     last_ready_inventory: Vec<DeviceInventory>,
     #[cfg(all(target_os = "macos", debug_assertions))]
-    monitor_events: std::collections::VecDeque<openlogi_ipc::MonitorEvent>,
+    monitor_events: std::collections::VecDeque<gearport_ipc::MonitorEvent>,
     #[cfg(all(target_os = "macos", debug_assertions))]
-    event_taps: Vec<openlogi_hook::EventTapInfo>,
+    event_taps: Vec<gearport_hook::EventTapInfo>,
 }
 
 impl Default for AgentSession {
@@ -111,8 +111,8 @@ impl AppState {
     #[cfg(all(target_os = "macos", debug_assertions))]
     pub fn record_monitor_poll(
         &mut self,
-        taps: Vec<openlogi_hook::EventTapInfo>,
-        events: Vec<openlogi_ipc::MonitorEvent>,
+        taps: Vec<gearport_hook::EventTapInfo>,
+        events: Vec<gearport_ipc::MonitorEvent>,
     ) -> StateEvents {
         self.set_event_taps(taps);
         if !events.is_empty() {
@@ -123,7 +123,7 @@ impl AppState {
     /// Append a batch of live-monitor events, capping the retained history so the
     /// buffer can't grow without bound while the monitor is open.
     #[cfg(all(target_os = "macos", debug_assertions))]
-    fn push_monitor_events(&mut self, events: Vec<openlogi_ipc::MonitorEvent>) {
+    fn push_monitor_events(&mut self, events: Vec<gearport_ipc::MonitorEvent>) {
         const MAX: usize = 200;
         self.agent.monitor_events.extend(events);
         let overflow = self.agent.monitor_events.len().saturating_sub(MAX);
@@ -132,19 +132,19 @@ impl AppState {
     /// Recent live-monitor events, oldest first.
     #[cfg(all(target_os = "macos", debug_assertions))]
     #[must_use]
-    pub fn monitor_events(&self) -> &std::collections::VecDeque<openlogi_ipc::MonitorEvent> {
+    pub fn monitor_events(&self) -> &std::collections::VecDeque<gearport_ipc::MonitorEvent> {
         &self.agent.monitor_events
     }
     /// Replace the cached event-tap snapshot the Diagnostics page renders.
     /// Refreshed on the live-monitor poll tick; see [`Self::event_taps`].
     #[cfg(all(target_os = "macos", debug_assertions))]
-    fn set_event_taps(&mut self, taps: Vec<openlogi_hook::EventTapInfo>) {
+    fn set_event_taps(&mut self, taps: Vec<gearport_hook::EventTapInfo>) {
         self.agent.event_taps = taps;
     }
     /// The cached event-tap snapshot for the Diagnostics page.
     #[cfg(all(target_os = "macos", debug_assertions))]
     #[must_use]
-    pub fn event_taps(&self) -> &[openlogi_hook::EventTapInfo] {
+    pub fn event_taps(&self) -> &[gearport_hook::EventTapInfo] {
         &self.agent.event_taps
     }
     /// Ask the agent to fire the macOS Accessibility prompt. The agent owns the
@@ -163,7 +163,7 @@ impl AppState {
     /// non-[`AgentLink::Ready`] state), which readers like the Settings
     /// permission rows surface as "unknown", not "denied".
     #[must_use]
-    pub fn agent_status(&self) -> Option<&openlogi_ipc::AgentStatus> {
+    pub fn agent_status(&self) -> Option<&gearport_ipc::AgentStatus> {
         match &self.agent.link {
             AgentLink::Ready(status) => Some(status),
             _ => None,

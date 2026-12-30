@@ -12,7 +12,7 @@
 //! for the truth. The answer names the connection it was read on and is
 //! dropped once the device has moved to another one.
 
-use openlogi_core::hid::{DeviceRoute, EasySwitchHosts, WriteError};
+use gearport_core::hid::{DeviceRoute, EasySwitchHosts, WriteError};
 use tracing::{debug, warn};
 
 use super::device_key::DeviceKey;

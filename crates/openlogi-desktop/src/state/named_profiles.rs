@@ -1,8 +1,8 @@
 //! Named device profiles: the list a device carries, and creating, renaming,
 //! deleting, and assigning applications to them.
 //!
-//! The configuration layer (`openlogi_core::config::Config`) owns validation
-//! and storage of [`NamedProfile`](openlogi_core::config::NamedProfile) and its
+//! The configuration layer (`gearport_core::config::Config`) owns validation
+//! and storage of [`NamedProfile`](gearport_core::config::NamedProfile) and its
 //! application assignments; this module is the GUI's commit boundary: it
 //! resolves the active device, refuses UI-level conflicts (a duplicate name, an
 //! empty application key), persists through the shared rollback boundary, and
@@ -10,7 +10,7 @@
 
 use std::collections::BTreeMap;
 
-use openlogi_core::config::{NamedProfile, ProfileError};
+use gearport_core::config::{NamedProfile, ProfileError};
 use tracing::debug;
 
 use super::events::StateEvents;

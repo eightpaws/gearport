@@ -2,10 +2,10 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use openlogi_core::config::{Config, DeviceIdentity};
-use openlogi_core::device::{DeviceInventory, StandaloneDevice};
-use openlogi_core::device_order::PhysicalDeviceKey;
-use openlogi_core::hid::DeviceRoute;
+use gearport_core::config::{Config, DeviceIdentity};
+use gearport_core::device::{DeviceInventory, StandaloneDevice};
+use gearport_core::device_order::PhysicalDeviceKey;
+use gearport_core::hid::DeviceRoute;
 use tracing::debug;
 
 use crate::services::assets::AssetResolver;
@@ -63,7 +63,7 @@ impl AppState {
         inventories: &[DeviceInventory],
         standalone: &[StandaloneDevice],
         resolver: &AssetResolver,
-        cameras: &[openlogi_camera::Camera],
+        cameras: &[gearport_camera::Camera],
     ) -> StateEvents {
         let new_list = build_device_list(inventories, standalone, resolver, &self.config, cameras);
         // Adoption runs before anything else touches the config, and only for

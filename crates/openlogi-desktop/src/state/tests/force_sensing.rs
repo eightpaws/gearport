@@ -7,7 +7,7 @@ pub(crate) use super::pointer_speed::install;
 use super::*;
 use crate::services::ipc::{Command, ReadForceSensing, SetForceSensing};
 use crate::state::ForceSensingLoad;
-use openlogi_core::hid::ForceSensingInfo;
+use gearport_core::hid::ForceSensingInfo;
 
 /// The MX Master 4's Haptic Sense Panel as one unit reported it.
 pub(crate) const PANEL: ForceSensingInfo = ForceSensingInfo {

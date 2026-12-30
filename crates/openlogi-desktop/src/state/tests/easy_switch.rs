@@ -7,7 +7,7 @@ use crate::services::ipc::{Command, ReadEasySwitchHosts, RenameEasySwitchHost};
 use crate::state::easy_switch::rename_target;
 use crate::state::events::StateEvents;
 use crate::state::{EasySwitchLoad, HostRenameRefusal};
-use openlogi_core::hid::{
+use gearport_core::hid::{
     DeviceRoute, EasySwitchHosts, EasySwitchSlot, HostConnection, HostOsInfo, HostOsKind,
 };
 

@@ -8,7 +8,7 @@ use gpui_kit::base::Button as BaseButton;
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::component::button::ButtonVariant;
 use gpui_kit::component::dialog::DialogButtonProps;
-use openlogi_core::hid::{DeviceRoute, ReceiverBrand};
+use gearport_core::hid::{DeviceRoute, ReceiverBrand};
 
 use super::assets::action_button;
 use super::{
@@ -229,12 +229,12 @@ fn apply_stale_pairing_unpair(cx: &mut App, route: DeviceRoute, name: &str) {
 #[cfg(test)]
 mod tests {
     use gpui::{AppContext as _, Modifiers, TestAppContext, VisualTestContext, px, size};
-    use openlogi_core::config::{Config, UiScale};
-    use openlogi_core::device::{
+    use gearport_core::config::{Config, UiScale};
+    use gearport_core::device::{
         Capabilities, DeviceInventory, DeviceKind, DeviceModelInfo, DeviceTransports, PairedDevice,
         ReceiverInfo,
     };
-    use openlogi_core::hid::DeviceRoute;
+    use gearport_core::hid::DeviceRoute;
 
     use super::*;
     use crate::services::assets::AssetResolver;

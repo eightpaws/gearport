@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use openlogi_core::hid::{DeviceRoute, ReceiverProtocol};
+use gearport_core::hid::{DeviceRoute, ReceiverProtocol};
 
 use super::device_key::DeviceKey;
 use super::device_session::{DeviceSession, ObservedConnection};

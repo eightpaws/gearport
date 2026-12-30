@@ -3,8 +3,8 @@
 use std::collections::BTreeSet;
 
 use gpui::{App, Context};
-use openlogi_core::config::DisableKey;
-use openlogi_core::hid::{DeviceRoute, DisableKeysMask, DisableKeysState, WriteError};
+use gearport_core::config::DisableKey;
+use gearport_core::hid::{DeviceRoute, DisableKeysMask, DisableKeysState, WriteError};
 use tracing::warn;
 
 use crate::services::ipc::{
@@ -434,7 +434,7 @@ impl AppState {
     pub(crate) fn apply_disable_keys_reload_result(
         &mut self,
         context: DisableKeysRequestContext,
-        result: Result<openlogi_ipc::SavedConfigVerdict, openlogi_ipc::ConfigReloadError>,
+        result: Result<gearport_ipc::SavedConfigVerdict, gearport_ipc::ConfigReloadError>,
     ) -> StateEvents {
         let key = context.key.clone();
         let fence = self.disable_keys_fence(&key);
@@ -447,7 +447,7 @@ impl AppState {
         let mut events = StateEvents::from(StateEvent::DisableKeysChanged(key.clone()));
         let reload_context = ConfigReloadContext::DisableKeys(context.clone());
         match result {
-            Ok(openlogi_ipc::SavedConfigVerdict::Accepted) => {
+            Ok(gearport_ipc::SavedConfigVerdict::Accepted) => {
                 if self
                     .disable_keys_reads
                     .config_reload_matches(&reload_context)
@@ -460,7 +460,7 @@ impl AppState {
                 }
                 self.disable_keys_phase(&key).reload_accepted();
             }
-            Ok(openlogi_ipc::SavedConfigVerdict::FileChangedAfterSave) => {
+            Ok(gearport_ipc::SavedConfigVerdict::FileChangedAfterSave) => {
                 let _ = self.config.apply_reload_result(Ok(()));
                 return self.reconcile_disable_keys_config(context.into(), None);
             }
@@ -670,12 +670,12 @@ fn confirmed_known_set(state: DisableKeysState) -> BTreeSet<DisableKey> {
 mod tests {
     use super::*;
     use gpui::AppContext as _;
-    use openlogi_core::config::{Config, ConfigFile};
-    use openlogi_core::device::{
+    use gearport_core::config::{Config, ConfigFile};
+    use gearport_core::device::{
         Capabilities, DeviceInventory, DeviceKind, DeviceModelInfo, DeviceTransports, PairedDevice,
         ReceiverInfo,
     };
-    use openlogi_core::hid::DIRECT_DEVICE_INDEX;
+    use gearport_core::hid::DIRECT_DEVICE_INDEX;
 
     use crate::services::assets::AssetResolver;
     use crate::services::ipc::Command;
@@ -1065,7 +1065,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) {
         let directory = tempfile::tempdir().expect("temporary config directory");
-        let path = directory.path().join(openlogi_core::paths::CONFIG_FILE);
+        let path = directory.path().join(gearport_core::paths::CONFIG_FILE);
         Config::default()
             .save_to_path(&path)
             .expect("seed config file");
@@ -1101,7 +1101,7 @@ mod tests {
         let mut external = Config::load_from_path(&path).expect("external config");
         external.keyboard.bindings.insert(
             "f1".parse().expect("F-key trigger"),
-            openlogi_core::binding::Action::Paste,
+            gearport_core::binding::Action::Paste,
         );
         external.set_disabled_keys(key.as_str(), BTreeSet::from([DisableKey::WindowsCommand]));
         external
@@ -1116,7 +1116,7 @@ mod tests {
             AppState::update(cx, |state, _| {
                 state.apply_disable_keys_reload_result(
                     reload_context,
-                    Ok(openlogi_ipc::SavedConfigVerdict::FileChangedAfterSave),
+                    Ok(gearport_ipc::SavedConfigVerdict::FileChangedAfterSave),
                 )
             })
         });
@@ -1150,7 +1150,7 @@ mod tests {
         let (mut reload_c, initial_stale_read) = take_reconciliation_commands(&mut receiver);
         assert_eq!(
             reload_c.revision,
-            openlogi_core::config::ConfigRevision::of(&std::fs::read_to_string(&path).unwrap())
+            gearport_core::config::ConfigRevision::of(&std::fs::read_to_string(&path).unwrap())
         );
         let ConfigReloadContext::DisableKeys(context_c) = reload_c.contexts.remove(0).context()
         else {
@@ -1183,7 +1183,7 @@ mod tests {
             AppState::apply(cx, |state| {
                 state.apply_disable_keys_reload_result(
                     context_c.clone(),
-                    Ok(openlogi_ipc::SavedConfigVerdict::FileChangedAfterSave),
+                    Ok(gearport_ipc::SavedConfigVerdict::FileChangedAfterSave),
                 )
             });
         });
@@ -1191,7 +1191,7 @@ mod tests {
         let (mut reload_d, superseded_read) = take_reconciliation_commands(&mut receiver);
         assert_eq!(
             reload_d.revision,
-            openlogi_core::config::ConfigRevision::of(&final_text)
+            gearport_core::config::ConfigRevision::of(&final_text)
         );
         let ConfigReloadContext::DisableKeys(context_d) = reload_d.contexts.remove(0).context()
         else {
@@ -1206,7 +1206,7 @@ mod tests {
                     state
                         .apply_disable_keys_reload_result(
                             context_c,
-                            Ok(openlogi_ipc::SavedConfigVerdict::Accepted)
+                            Ok(gearport_ipc::SavedConfigVerdict::Accepted)
                         )
                         .is_empty(),
                     "old receipt must not acknowledge D"
@@ -1218,7 +1218,7 @@ mod tests {
             AppState::apply(cx, |state| {
                 state.apply_disable_keys_reload_result(
                     context_d,
-                    Ok(openlogi_ipc::SavedConfigVerdict::Accepted),
+                    Ok(gearport_ipc::SavedConfigVerdict::Accepted),
                 )
             });
         });
@@ -1270,7 +1270,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) {
         let directory = tempfile::tempdir().expect("temporary config directory");
-        let path = directory.path().join(openlogi_core::paths::CONFIG_FILE);
+        let path = directory.path().join(gearport_core::paths::CONFIG_FILE);
         Config::default().save_to_path(&path).expect("seed config");
         let (_, file) = ConfigFile::load_from_path(&path).expect("tracked config");
         let inventory = keyboard_inventory(0xb35b, [1, 2, 3, 4]);
@@ -1303,7 +1303,7 @@ mod tests {
             AppState::apply(cx, |state| {
                 state.apply_disable_keys_reload_result(
                     reload,
-                    Ok(openlogi_ipc::SavedConfigVerdict::FileChangedAfterSave),
+                    Ok(gearport_ipc::SavedConfigVerdict::FileChangedAfterSave),
                 )
             });
         });
@@ -1348,7 +1348,7 @@ mod tests {
         external
             .keyboard
             .bindings
-            .insert("f1".parse().unwrap(), openlogi_core::binding::Action::Paste);
+            .insert("f1".parse().unwrap(), gearport_core::binding::Action::Paste);
         let repaired_path = directory.path().join("repaired.toml");
         external.save_to_path(&repaired_path).unwrap();
         std::fs::rename(repaired_path, &path).unwrap();
@@ -1363,7 +1363,7 @@ mod tests {
                     assert!(receipt.is_none(), "one reload for the repaired file");
                     assert_eq!(
                         reload.revision,
-                        openlogi_core::config::ConfigRevision::of(&repaired_text)
+                        gearport_core::config::ConfigRevision::of(&repaired_text)
                     );
                     let ConfigReloadContext::DisableKeys(context) =
                         reload.contexts.remove(0).context()
@@ -1390,7 +1390,7 @@ mod tests {
             AppState::apply(cx, |state| {
                 state.apply_disable_keys_reload_result(
                     receipt.unwrap(),
-                    Ok(openlogi_ipc::SavedConfigVerdict::Accepted),
+                    Ok(gearport_ipc::SavedConfigVerdict::Accepted),
                 )
             });
         });
@@ -1467,7 +1467,7 @@ mod tests {
                 let _ = state.apply_disable_keys_write_result(
                     context,
                     Err(WriteError::RequestTimedOut {
-                        operation: openlogi_core::hid::HidppOperation::WriteDisableKeys,
+                        operation: gearport_core::hid::HidppOperation::WriteDisableKeys,
                     }),
                 );
                 assert!(!state.disable_keys_controls_enabled(&key));
@@ -1667,7 +1667,7 @@ mod tests {
     #[test]
     fn save_failure_is_local_and_retry_merges_external_edit_without_second_write() {
         let temp = tempfile::tempdir().expect("temp config");
-        let path = temp.path().join(openlogi_core::paths::CONFIG_FILE);
+        let path = temp.path().join(gearport_core::paths::CONFIG_FILE);
         Config::default().save_to_path(&path).expect("seed config");
         let (_, file) = ConfigFile::load_from_path(&path).expect("tracked config");
         let inventory = keyboard_inventory(0xb35b, [1, 2, 3, 4]);
@@ -1678,7 +1678,7 @@ mod tests {
         let mut external_config = Config::load_from_path(&path).expect("external config");
         external_config.keyboard.bindings.insert(
             trigger,
-            openlogi_core::binding::Action::TypeText("external binding".into()),
+            gearport_core::binding::Action::TypeText("external binding".into()),
         );
         external_config.save_to_path(&path).expect("external save");
         let mut external = std::fs::read_to_string(&path).expect("read config");
@@ -1747,7 +1747,7 @@ mod tests {
     impl SaveRetryFixture {
         fn new(inventories: &[DeviceInventory]) -> Self {
             let directory = tempfile::tempdir().expect("temp config");
-            let path = directory.path().join(openlogi_core::paths::CONFIG_FILE);
+            let path = directory.path().join(gearport_core::paths::CONFIG_FILE);
             Config::default().save_to_path(&path).expect("seed config");
             let (_, file) = ConfigFile::load_from_path(&path).expect("tracked config");
             let (mut state, mut receiver, key) =
@@ -1759,7 +1759,7 @@ mod tests {
             let mut external = Config::load_from_path(&path).expect("external config");
             external.keyboard.bindings.insert(
                 "f1".parse().expect("F-key trigger"),
-                openlogi_core::binding::Action::Paste,
+                gearport_core::binding::Action::Paste,
             );
             external.app_settings.smooth_scroll = true;
             let current = state
@@ -1792,7 +1792,7 @@ mod tests {
         fn path(&self) -> std::path::PathBuf {
             self.directory
                 .path()
-                .join(openlogi_core::paths::CONFIG_FILE)
+                .join(gearport_core::paths::CONFIG_FILE)
         }
     }
 
@@ -1933,7 +1933,7 @@ mod tests {
             AppState::apply(cx, |state| {
                 state.apply_disable_keys_reload_result(
                     context,
-                    Ok(openlogi_ipc::SavedConfigVerdict::Accepted),
+                    Ok(gearport_ipc::SavedConfigVerdict::Accepted),
                 )
             });
         });
@@ -2150,7 +2150,7 @@ mod tests {
         assert_eq!(
             state.apply_disable_keys_reload_result(
                 reload_context,
-                Err(openlogi_ipc::ConfigReloadError {
+                Err(gearport_ipc::ConfigReloadError {
                     message: "scripted".into()
                 })
             ),
@@ -2208,7 +2208,7 @@ mod tests {
             state
                 .apply_disable_keys_reload_result(
                     context.clone(),
-                    Ok(openlogi_ipc::SavedConfigVerdict::Accepted)
+                    Ok(gearport_ipc::SavedConfigVerdict::Accepted)
                 )
                 .is_empty(),
             "late acknowledgement cannot retire detached reconciliation"
@@ -2222,7 +2222,7 @@ mod tests {
         assert_ne!(current.route_generation, context.route_generation);
         let _ = state.apply_disable_keys_reload_result(
             current,
-            Err(openlogi_ipc::ConfigReloadError {
+            Err(gearport_ipc::ConfigReloadError {
                 message: "external file changed again".into(),
             }),
         );
@@ -2264,7 +2264,7 @@ mod tests {
         let context = take_disable_keys_reload(&mut receiver);
         let _ = state.apply_disable_keys_reload_result(
             context,
-            Err(openlogi_ipc::ConfigReloadError {
+            Err(gearport_ipc::ConfigReloadError {
                 message: "scripted reload failure".into(),
             }),
         );
@@ -2284,7 +2284,7 @@ mod tests {
     #[test]
     fn disable_keys_save_retry_with_closed_ipc_retains_reload_recovery() {
         let temp = tempfile::tempdir().expect("temp config");
-        let path = temp.path().join(openlogi_core::paths::CONFIG_FILE);
+        let path = temp.path().join(gearport_core::paths::CONFIG_FILE);
         Config::default().save_to_path(&path).expect("seed config");
         let (_, file) = ConfigFile::load_from_path(&path).expect("tracked config");
         let inventory = keyboard_inventory(0xb35b, [1, 2, 3, 4]);
@@ -2337,7 +2337,7 @@ mod tests {
 
     fn take_config_reconciliation(
         receiver: &mut tokio::sync::mpsc::UnboundedReceiver<Command>,
-    ) -> (u64, openlogi_core::config::ConfigRevision) {
+    ) -> (u64, gearport_core::config::ConfigRevision) {
         let Ok(Command::ReloadConfig(reload)) = receiver.try_recv() else {
             panic!("expected config confirmation, never a hardware write");
         };
@@ -2356,13 +2356,13 @@ mod tests {
     #[test]
     fn general_reconciliation_repeats_for_new_revisions_and_rejects_old_receipts() {
         let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join(openlogi_core::paths::CONFIG_FILE);
+        let path = directory.path().join(gearport_core::paths::CONFIG_FILE);
         let (_, file) = ConfigFile::load_from_path(&path).unwrap();
         let (mut state, mut receiver, key) = test_state(
             ConfigPersistence::UserFile(file),
             &[keyboard_inventory(0xb35b, [1, 2, 3, 4])],
         );
-        let mismatch = Ok(openlogi_ipc::SavedConfigVerdict::FileChangedAfterSave);
+        let mismatch = Ok(gearport_ipc::SavedConfigVerdict::FileChangedAfterSave);
         let _ = state.apply_saved_config_reload_result(mismatch.clone());
         let (first, _) = take_config_reconciliation(&mut receiver);
         let mut external = Config::load_from_path(&path).unwrap();
@@ -2373,7 +2373,7 @@ mod tests {
         assert_ne!(first, second);
         assert_eq!(
             revision,
-            openlogi_core::config::ConfigRevision::of(&std::fs::read_to_string(&path).unwrap())
+            gearport_core::config::ConfigRevision::of(&std::fs::read_to_string(&path).unwrap())
         );
         state
             .disable_keys_reads
@@ -2382,14 +2382,14 @@ mod tests {
             state
                 .apply_reconciled_config_reload_result(
                     first,
-                    Ok(openlogi_ipc::SavedConfigVerdict::Accepted)
+                    Ok(gearport_ipc::SavedConfigVerdict::Accepted)
                 )
                 .is_empty()
         );
         assert!(!state.disable_keys_controls_enabled(&key));
         let _ = state.apply_reconciled_config_reload_result(
             second,
-            Ok(openlogi_ipc::SavedConfigVerdict::Accepted),
+            Ok(gearport_ipc::SavedConfigVerdict::Accepted),
         );
         assert!(matches!(state.disable_keys_load_for(&key), Load::Unknown));
         assert!(
@@ -2401,7 +2401,7 @@ mod tests {
     #[test]
     fn general_refresh_and_reload_failures_keep_a_working_retry() {
         let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join(openlogi_core::paths::CONFIG_FILE);
+        let path = directory.path().join(gearport_core::paths::CONFIG_FILE);
         let (_, file) = ConfigFile::load_from_path(&path).unwrap();
         let (mut state, mut receiver, key) = test_state(
             ConfigPersistence::UserFile(file),
@@ -2410,7 +2410,7 @@ mod tests {
         let valid = std::fs::read_to_string(&path).unwrap();
         std::fs::write(&path, "[malformed").unwrap();
         let _ = state.apply_saved_config_reload_result(Ok(
-            openlogi_ipc::SavedConfigVerdict::FileChangedAfterSave,
+            gearport_ipc::SavedConfigVerdict::FileChangedAfterSave,
         ));
         for _ in 0..2 {
             state
@@ -2427,10 +2427,10 @@ mod tests {
         std::fs::write(&path, &valid).unwrap();
         let _ = state.retry_disable_keys_reload_inner(&key);
         let (first, revision) = take_config_reconciliation(&mut receiver);
-        assert_eq!(revision, openlogi_core::config::ConfigRevision::of(&valid));
+        assert_eq!(revision, gearport_core::config::ConfigRevision::of(&valid));
         let _ = state.apply_reconciled_config_reload_result(
             first,
-            Err(openlogi_ipc::ConfigReloadError {
+            Err(gearport_ipc::ConfigReloadError {
                 message: "retryable".into(),
             }),
         );
@@ -2445,14 +2445,14 @@ mod tests {
             state
                 .apply_reconciled_config_reload_result(
                     first,
-                    Ok(openlogi_ipc::SavedConfigVerdict::Accepted)
+                    Ok(gearport_ipc::SavedConfigVerdict::Accepted)
                 )
                 .is_empty()
         );
         assert!(!state.disable_keys_controls_enabled(&key));
         let _ = state.apply_reconciled_config_reload_result(
             second,
-            Ok(openlogi_ipc::SavedConfigVerdict::Accepted),
+            Ok(gearport_ipc::SavedConfigVerdict::Accepted),
         );
         assert_eq!(
             state.disable_keys_config_reconciliation(),
@@ -2471,7 +2471,7 @@ mod tests {
             &[keyboard_inventory(0xb35b, [1, 2, 3, 4])],
         );
         let _ = state.apply_saved_config_reload_result(Ok(
-            openlogi_ipc::SavedConfigVerdict::FileChangedAfterSave,
+            gearport_ipc::SavedConfigVerdict::FileChangedAfterSave,
         ));
         let (first, _) = take_config_reconciliation(&mut receiver);
         let _ = state.commit_smooth_scroll(true);
@@ -2481,17 +2481,17 @@ mod tests {
             state
                 .apply_reconciled_config_reload_result(
                     first,
-                    Ok(openlogi_ipc::SavedConfigVerdict::Accepted)
+                    Ok(gearport_ipc::SavedConfigVerdict::Accepted)
                 )
                 .is_empty()
         );
         let _ =
-            state.apply_saved_config_reload_result(Ok(openlogi_ipc::SavedConfigVerdict::Accepted));
+            state.apply_saved_config_reload_result(Ok(gearport_ipc::SavedConfigVerdict::Accepted));
         assert!(!state.disable_keys_controls_enabled(&key));
         drop(receiver);
         let _ = state.apply_reconciled_config_reload_result(
             second,
-            Ok(openlogi_ipc::SavedConfigVerdict::FileChangedAfterSave),
+            Ok(gearport_ipc::SavedConfigVerdict::FileChangedAfterSave),
         );
         assert_eq!(
             state.disable_keys_config_reconciliation(),
@@ -2693,7 +2693,7 @@ mod tests {
             std::slice::from_ref(&inventory),
         );
         let _ = state.apply_saved_config_reload_result(Ok(
-            openlogi_ipc::SavedConfigVerdict::FileChangedAfterSave,
+            gearport_ipc::SavedConfigVerdict::FileChangedAfterSave,
         ));
         let (request_id, _) = take_config_reconciliation(&mut receiver);
 
@@ -2714,7 +2714,7 @@ mod tests {
 
         let _ = state.apply_reconciled_config_reload_result(
             request_id,
-            Ok(openlogi_ipc::SavedConfigVerdict::Accepted),
+            Ok(gearport_ipc::SavedConfigVerdict::Accepted),
         );
         assert_eq!(
             state.disable_keys_config_reconciliation(),

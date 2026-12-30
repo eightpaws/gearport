@@ -1,6 +1,6 @@
 use gpui::{AppContext as _, Bounds, Pixels, TestAppContext, VisualTestContext, point, px};
-use openlogi_core::config::{Config, UiScale};
-use openlogi_ipc::{AgentSnapshot, AgentStatus, ForegroundApps, InventoryHealth, PROTOCOL_VERSION};
+use gearport_core::config::{Config, UiScale};
+use gearport_ipc::{AgentSnapshot, AgentStatus, ForegroundApps, InventoryHealth, PROTOCOL_VERSION};
 use tokio::sync::mpsc;
 
 use super::{Axis, InputMonitoringRow, PermissionStatus};
@@ -25,8 +25,8 @@ fn status(granted: bool, open_failures: bool) -> AgentStatus {
         agent_version: "permissions-test".into(),
         input_monitoring_granted: granted,
         hid_open_failures: open_failures,
-        secure_input: openlogi_ipc::SecureInput::Off,
-        virtual_keyboard: openlogi_ipc::VirtualKeyboardStatus::Unsupported,
+        secure_input: gearport_ipc::SecureInput::Off,
+        virtual_keyboard: gearport_ipc::VirtualKeyboardStatus::Unsupported,
     }
 }
 
@@ -39,8 +39,8 @@ fn snapshot(status: AgentStatus) -> AgentSnapshot {
         pairing: None,
         foreground: ForegroundApps::default(),
         lights: Vec::new(),
-        flow: openlogi_ipc::FlowStatus::default(),
-        config_revision: openlogi_core::config::ConfigRevision::default(),
+        flow: gearport_ipc::FlowStatus::default(),
+        config_revision: gearport_core::config::ConfigRevision::default(),
     }
 }
 

@@ -2,10 +2,10 @@ use gpui::{
     AppContext as _, AssetSource, Bounds, Modifiers, ScrollDelta, ScrollEvent, TestAppContext,
     point, size,
 };
-use openlogi_core::config::Config;
-use openlogi_core::device::DeviceInventory;
-use openlogi_ipc::{AgentSnapshot, AgentStatus, ForegroundApps, InventoryHealth, PROTOCOL_VERSION};
-use openlogi_ui::action_icons::ActionIcons;
+use gearport_core::config::Config;
+use gearport_core::device::DeviceInventory;
+use gearport_ipc::{AgentSnapshot, AgentStatus, ForegroundApps, InventoryHealth, PROTOCOL_VERSION};
+use gearport_ui::action_icons::ActionIcons;
 use tokio::sync::mpsc;
 
 use super::*;
@@ -32,8 +32,8 @@ fn snapshot(receivers: Vec<ReceiverInfo>) -> AgentSnapshot {
             agent_version: "pairing-test".into(),
             input_monitoring_granted: true,
             hid_open_failures: false,
-            secure_input: openlogi_ipc::SecureInput::Off,
-            virtual_keyboard: openlogi_ipc::VirtualKeyboardStatus::Unsupported,
+            secure_input: gearport_ipc::SecureInput::Off,
+            virtual_keyboard: gearport_ipc::VirtualKeyboardStatus::Unsupported,
         },
         inventory: receivers
             .into_iter()
@@ -47,8 +47,8 @@ fn snapshot(receivers: Vec<ReceiverInfo>) -> AgentSnapshot {
         pairing: None,
         foreground: ForegroundApps::default(),
         lights: Vec::new(),
-        flow: openlogi_ipc::FlowStatus::default(),
-        config_revision: openlogi_core::config::ConfigRevision::default(),
+        flow: gearport_ipc::FlowStatus::default(),
+        config_revision: gearport_core::config::ConfigRevision::default(),
     }
 }
 
@@ -713,7 +713,7 @@ fn enlarge(cx: &mut gpui::VisualTestContext) {
     cx.update(|_, cx| {
         AppState::update(cx, |state, cx| {
             state
-                .commit_ui_scale(openlogi_core::config::UiScale::ExtraLarge)
+                .commit_ui_scale(gearport_core::config::UiScale::ExtraLarge)
                 .emit(cx);
         });
     });

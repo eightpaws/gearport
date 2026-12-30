@@ -5,11 +5,11 @@ use super::events::StateEvents;
 use super::{AppState, StateEvent};
 use crate::platform::app_icon::AppIconExt as _;
 use gpui_kit::component::ThemeMode;
-use openlogi_core::config::{
+use gearport_core::config::{
     AppIcon, AppSettings, Appearance, AssetSourcePreference, DeviceViewMode, MomentumScrolling,
     MouseProfileTarget, ThumbwheelSensitivity, UiScale, VerticalScrollSensitivity,
 };
-use openlogi_core::update_feed::UpdateChannel;
+use gearport_core::update_feed::UpdateChannel;
 
 impl AppState {
     /// App-wide settings backing the Settings window (launch-at-login,
@@ -119,7 +119,7 @@ impl AppState {
         self.persist_config("UI scale setting");
         StateEvent::SettingsChanged.into()
     }
-    /// Persist the chosen theme name for one mode's slot (`None` = the OpenLogi
+    /// Persist the chosen theme name for one mode's slot (`None` = the Gearport
     /// brand theme). An already-set value writes nothing and is still reported.
     pub fn commit_theme(&mut self, mode: ThemeMode, name: Option<String>) -> StateEvents {
         let current = match mode {
@@ -180,7 +180,7 @@ impl AppState {
         self.persist_config("device view mode");
         StateEvent::SettingsChanged.into()
     }
-    /// Whether OpenLogi manages `key` (capture + volatile re-apply).
+    /// Whether Gearport manages `key` (capture + volatile re-apply).
     #[must_use]
     pub fn device_enabled(&self, key: &str) -> bool {
         self.config.device_enabled(key)
@@ -221,7 +221,7 @@ impl AppState {
         StateEvent::InventoryChanged.into()
     }
 
-    /// Enable or disable OpenLogi's management of `key` and persist it. The
+    /// Enable or disable Gearport's management of `key` and persist it. The
     /// agent tears down or re-arms the device's capture session on reload.
     pub fn commit_device_enabled(&mut self, key: &DeviceKey, enabled: bool) -> StateEvents {
         let events = StateEvent::DeviceConfigChanged(key.clone()).into();
@@ -484,7 +484,7 @@ impl AppState {
         self.config.app_settings.language.as_deref()
     }
     /// Set the UI language (`None` = follow system), persist it, and switch the
-    /// process-global locale via [`openlogi_core::locale`]. Emitting the
+    /// process-global locale via [`gearport_core::locale`]. Emitting the
     /// [`StateEvent::LanguageChanged`] this reports is what repaints open UI.
     /// An already-set value writes nothing and is still reported.
     pub fn commit_language(&mut self, language: Option<String>) -> StateEvents {
@@ -496,7 +496,7 @@ impl AppState {
         // Reload, not just persist: the agent renders the menu-bar tray in the
         // configured language and relocalizes it on config reload.
         self.persist_and_reload("language setting");
-        openlogi_core::locale::activate(self.config.app_settings.language.as_deref());
+        gearport_core::locale::activate(self.config.app_settings.language.as_deref());
         StateEvents::from(StateEvent::LanguageChanged).and(StateEvent::SettingsChanged)
     }
 }

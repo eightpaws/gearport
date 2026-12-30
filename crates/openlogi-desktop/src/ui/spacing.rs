@@ -1,6 +1,6 @@
 //! Interface-scale-aware spacing tokens.
 //!
-//! Values name their size at OpenLogi's 16 px baseline and resolve to rems, so
+//! Values name their size at Gearport's 16 px baseline and resolve to rems, so
 //! the existing interface-scale setting changes text and spacing together.
 
 use gpui::{Rems, rems};

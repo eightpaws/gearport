@@ -12,7 +12,7 @@ use std::{
     time::Duration,
 };
 
-use openlogi_core::config::{Config, ConfigFile, ConfigRevision};
+use gearport_core::config::{Config, ConfigFile, ConfigRevision};
 use tracing::warn;
 
 /// How long a [`Saver::push_wait`] call waits for the writer before handing
@@ -575,7 +575,7 @@ impl ConfigState {
 
     pub(super) fn apply_reload_result(
         &mut self,
-        result: Result<(), openlogi_ipc::ConfigReloadError>,
+        result: Result<(), gearport_ipc::ConfigReloadError>,
     ) -> bool {
         let next = match result {
             Err(error) => Some(ConfigIssue::Reload(error.message)),
@@ -666,7 +666,7 @@ mod tests {
         Arc<SaverState>,
     ) {
         let dir = tempfile::tempdir().expect("temporary directory");
-        let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+        let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
         let (_, file) = ConfigFile::load_from_path(&path).expect("fresh config file");
         let shared = Arc::new(Mutex::new(file));
         let state = Arc::new(SaverState {

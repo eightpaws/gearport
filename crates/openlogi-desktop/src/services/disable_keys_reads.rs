@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{Context, Subscription};
-use openlogi_core::hid::{DeviceRoute, DisableKeysState, WriteError};
+use gearport_core::hid::{DeviceRoute, DisableKeysState, WriteError};
 use swr_core::{QueryOptions, QueryState, Retry, RetryPolicy, Runtime, SwrClient};
 use swr_gpui::Query;
 use tokio::sync::mpsc;
@@ -403,14 +403,14 @@ mod tests {
         reads.confirmed.insert(
             key.clone(),
             Arc::new(DisableKeysState {
-                supported: openlogi_core::hid::DisableKeysMask::CAPS_LOCK,
-                disabled: openlogi_core::hid::DisableKeysMask::EMPTY,
+                supported: gearport_core::hid::DisableKeysMask::CAPS_LOCK,
+                disabled: gearport_core::hid::DisableKeysMask::EMPTY,
             }),
         );
         assert!(!reads.update(&key, 7, Load::Ready(Arc::new(DisableKeysState::default()))));
         assert_eq!(
             reads.confirmed(&key).expect("retained snapshot").supported,
-            openlogi_core::hid::DisableKeysMask::CAPS_LOCK
+            gearport_core::hid::DisableKeysMask::CAPS_LOCK
         );
     }
 }

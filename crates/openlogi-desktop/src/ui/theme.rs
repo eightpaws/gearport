@@ -1,10 +1,10 @@
-//! OpenLogi UI theme and shared sizes.
+//! Gearport UI theme and shared sizes.
 //!
 //! Two layers:
 //!
 //! - **Brand / status** colours are fixed `u32` constants. They're saturated
 //!   enough to read on both light and dark backgrounds, so they don't change
-//!   with the OS appearance (the OpenLogi accent blue, the connectivity dots).
+//!   with the OS appearance (the Gearport accent blue, the connectivity dots).
 //! - **Surface / text** colours flip with the appearance and live in
 //!   [`Palette`], chosen by [`palette`] from the active gpui-component theme
 //!   mode. The bespoke surfaces (window, cards, mouse model)
@@ -21,17 +21,17 @@ use gpui::{
 use gpui_kit::component::{
     ActiveTheme as _, Theme, ThemeMode, ThemeRegistry, scroll::ScrollbarMode,
 };
-use openlogi_core::config::{Appearance, UiScale};
+use gearport_core::config::{Appearance, UiScale};
 
 use crate::state::AppState;
 
 use super::spacing::DynamicSpacing;
 
-// The brand accent lives in `openlogi-ui` so the overlay paints the same blue
+// The brand accent lives in `gearport-ui` so the overlay paints the same blue
 // this app does — it cannot depend on this crate, and a local copy is how the
 // ring ended up with a blue of its own. Re-exported so screens keep reading it
 // off `theme::`, beside the status hues and the appearance-derived [`Palette`].
-pub use openlogi_ui::color::{ACCENT_BLUE, accent};
+pub use gearport_ui::color::{ACCENT_BLUE, accent};
 
 /// Status colours for the connectivity readouts. Fixed like the accent, but the
 /// overlay draws no status, so they stay with the app that does.
@@ -127,7 +127,7 @@ pub const GALLERY_PHOTO_H: f32 = 196.;
 /// These are now *derived from the active gpui-component theme's semantic
 /// tokens* (see [`palette`]), so the hand-painted surfaces re-skin with whatever
 /// theme the user selects in Settings → Appearance — the same `cx.theme()` the
-/// framework widgets read. The bundled "OpenLogi" theme (`themes/openlogi.json`)
+/// framework widgets read. The bundled "Gearport" theme (`themes/gearport.json`)
 /// provides the default values for those roles.
 #[derive(Clone, Copy, Debug)]
 pub struct Palette {
@@ -357,21 +357,21 @@ pub fn palette(cx: &App) -> Palette {
 /// checkout into `OUT_DIR` and generates the `UPSTREAM_THEME_JSON` list included
 /// just below (gpui-component doesn't ship them inside its compiled crate, so
 /// they must be embedded to be selectable).
-const OPENLOGI_THEME_JSON: &str = include_str!("../../themes/openlogi.json");
+const GEARPORT_THEME_JSON: &str = include_str!("../../themes/gearport.json");
 
 // Defines `static UPSTREAM_THEME_JSON: &[&str]` from build-time-embedded copies.
 include!(concat!(env!("OUT_DIR"), "/builtin_themes.rs"));
 
 /// The default brand theme names — slots [`apply_from_settings`] falls back to.
-pub const OPENLOGI_LIGHT: &str = "OpenLogi Light";
-pub const OPENLOGI_DARK: &str = "OpenLogi Dark";
+pub const GEARPORT_LIGHT: &str = "Gearport Light";
+pub const GEARPORT_DARK: &str = "Gearport Dark";
 
 /// Register every bundled theme into the [`ThemeRegistry`]. Call once at
 /// startup, after `gpui_kit::init` (which seeds the registry global). Our
 /// brand theme loads first; the upstream themes follow.
 pub fn register_builtin_themes(cx: &mut App) {
     let registry = ThemeRegistry::global_mut(cx);
-    for json in std::iter::once(OPENLOGI_THEME_JSON).chain(UPSTREAM_THEME_JSON.iter().copied()) {
+    for json in std::iter::once(GEARPORT_THEME_JSON).chain(UPSTREAM_THEME_JSON.iter().copied()) {
         if let Err(error) = registry.load_themes_from_str(json) {
             tracing::warn!(%error, "failed to load a bundled theme");
         }
@@ -422,7 +422,7 @@ pub fn apply_ui_scale(window: &mut Window, cx: &App) {
 /// paint, OS-appearance changes, and live edits on the Appearance page:
 ///
 /// - the chosen named themes fill the light / dark slots (falling back to the
-///   OpenLogi brand theme);
+///   Gearport brand theme);
 /// - `System` follows the OS appearance, `Light` / `Dark` force it;
 /// - a chosen corner radius is applied last (after `Theme::change`, which would
 ///   otherwise reset it to the theme's own radius).
@@ -469,8 +469,8 @@ pub fn apply_from_settings(window: Option<&mut Window>, cx: &mut App) {
                 .or_else(|| registry.themes().get(fallback).cloned())
         };
         (
-            pick(light_name.as_deref(), OPENLOGI_LIGHT),
-            pick(dark_name.as_deref(), OPENLOGI_DARK),
+            pick(light_name.as_deref(), GEARPORT_LIGHT),
+            pick(dark_name.as_deref(), GEARPORT_DARK),
         )
     };
     {
@@ -677,14 +677,14 @@ mod tests {
     use super::*;
 
     #[gpui::test]
-    fn bundled_theme_picker_keeps_upstream_and_openlogi_themes(cx: &mut gpui::TestAppContext) {
+    fn bundled_theme_picker_keeps_upstream_and_gearport_themes(cx: &mut gpui::TestAppContext) {
         cx.update(|cx| {
             gpui_kit::init(cx);
             register_builtin_themes(cx);
             let themes = ThemeRegistry::global(cx).themes();
             for name in [
-                OPENLOGI_LIGHT,
-                OPENLOGI_DARK,
+                GEARPORT_LIGHT,
+                GEARPORT_DARK,
                 "Catppuccin Latte",
                 "Catppuccin Mocha",
             ] {
@@ -744,12 +744,12 @@ mod tests {
     }
 
     #[test]
-    fn openlogi_theme_text_pairs_meet_normal_text_contrast() {
-        let Ok(theme_set) = serde_json::from_str::<serde_json::Value>(OPENLOGI_THEME_JSON) else {
-            panic!("OpenLogi theme JSON should parse");
+    fn gearport_theme_text_pairs_meet_normal_text_contrast() {
+        let Ok(theme_set) = serde_json::from_str::<serde_json::Value>(GEARPORT_THEME_JSON) else {
+            panic!("Gearport theme JSON should parse");
         };
         let Some(themes) = theme_set["themes"].as_array() else {
-            panic!("OpenLogi theme JSON should contain themes");
+            panic!("Gearport theme JSON should contain themes");
         };
 
         for theme in themes {
@@ -848,12 +848,12 @@ mod tests {
     /// raw `danger` red fails there (3.45:1 on the light page, 4.2:1 on a dark
     /// card), so the derived text colour must pass on both and stay red.
     #[test]
-    fn danger_text_reads_on_page_and_card_in_both_openlogi_themes() {
-        let Ok(theme_set) = serde_json::from_str::<serde_json::Value>(OPENLOGI_THEME_JSON) else {
-            panic!("OpenLogi theme JSON should parse");
+    fn danger_text_reads_on_page_and_card_in_both_gearport_themes() {
+        let Ok(theme_set) = serde_json::from_str::<serde_json::Value>(GEARPORT_THEME_JSON) else {
+            panic!("Gearport theme JSON should parse");
         };
         let Some(themes) = theme_set["themes"].as_array() else {
-            panic!("OpenLogi theme JSON should contain themes");
+            panic!("Gearport theme JSON should contain themes");
         };
 
         for theme in themes {

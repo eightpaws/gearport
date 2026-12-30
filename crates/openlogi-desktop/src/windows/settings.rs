@@ -1,6 +1,6 @@
 //! The Settings window — a standalone OS window (⌘, / menu bar / the right
 //! panel's Configuration card) exposing the app-wide preferences in
-//! [`openlogi_core::config::AppSettings`].
+//! [`gearport_core::config::AppSettings`].
 //!
 //! Uses gpui-component's Settings widget so page navigation, search, and the
 //! left sidebar share the same behaviour as the rest of that component set.
@@ -32,8 +32,8 @@ pub(super) use gpui_kit::component::{
     v_flex,
 };
 pub(super) use gpui_updater::{UpdateStatus, Updater};
-pub(super) use openlogi_core::brand::{APP_NAME, HELP_URL, RELEASES_URL, REPO_URL};
-pub(super) use openlogi_core::config::{
+pub(super) use gearport_core::brand::{APP_NAME, HELP_URL, RELEASES_URL, REPO_URL};
+pub(super) use gearport_core::config::{
     Appearance, AssetSourcePreference, ThumbwheelSensitivity, UiScale, VerticalScrollSensitivity,
 };
 
@@ -43,9 +43,9 @@ pub(super) use crate::state::{AppState, RemovalOrigin, StateEvent};
 use crate::ui::commit_slider::{CommitSlider, SliderRange};
 pub(super) use crate::ui::theme::{self, Palette};
 #[cfg(target_os = "macos")]
-pub(super) use openlogi_permissions::Permission;
+pub(super) use gearport_permissions::Permission;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-pub(super) use openlogi_permissions::PermissionStatus;
+pub(super) use gearport_permissions::PermissionStatus;
 
 use crate::windows::{self, AuxWindow};
 
@@ -229,7 +229,7 @@ impl SettingsView {
                 // Refresh the event-tap snapshot the Diagnostics page reads, so
                 // its per-frame render works off this cache instead of issuing
                 // CGGetEventTapList syscalls on every repaint.
-                let taps = openlogi_hook::Hook::list_event_taps();
+                let taps = gearport_hook::Hook::list_event_taps();
                 let sender = cx.update(|cx| AppState::global(cx).read(cx).ipc_sender());
                 let (tx, rx) = tokio::sync::oneshot::channel();
                 let events = if sender
@@ -567,9 +567,9 @@ impl Render for SettingsView {
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, VisualTestContext};
-    use openlogi_core::config::Config;
-    use openlogi_core::hid::DeviceRoute;
-    use openlogi_ipc::PairingFailure;
+    use gearport_core::config::Config;
+    use gearport_core::hid::DeviceRoute;
+    use gearport_ipc::PairingFailure;
 
     use super::*;
     use crate::services::assets::AssetResolver;
@@ -644,8 +644,8 @@ mod tests {
         );
     }
 
-    fn bolt_keyboard_leftovers_inventory() -> openlogi_core::device::DeviceInventory {
-        use openlogi_core::device::{
+    fn bolt_keyboard_leftovers_inventory() -> gearport_core::device::DeviceInventory {
+        use gearport_core::device::{
             Capabilities, DeviceInventory, DeviceKind, DeviceModelInfo, DeviceTransports,
             PairedDevice, ReceiverInfo,
         };
@@ -686,7 +686,7 @@ mod tests {
         use gpui::{AppContext as _, Bounds, Modifiers, point, px, size};
         use gpui_kit::component::setting::Settings;
         use gpui_kit::component::WindowExt as _;
-        use openlogi_core::config::UiScale;
+        use gearport_core::config::UiScale;
 
         struct ReceiversHarness;
 

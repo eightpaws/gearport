@@ -13,18 +13,18 @@ use gpui_kit::component::{
     scroll::ScrollableElement as _,
     v_flex,
 };
-use openlogi_core::config::FlowPeerName;
-use openlogi_core::device::DeviceKind;
+use gearport_core::config::FlowPeerName;
+use gearport_core::device::DeviceKind;
 
 use super::{FlowModel, FlowView, PeerModel, channel_segment, edge_label, link_dot, link_label};
 use crate::state::{AppState, FlowDeviceRow, FlowHost};
 use crate::ui::theme::{Palette, SelectableStyle as _, Typography as _};
 
-const EDGES: [openlogi_core::config::FlowEdge; 4] = [
-    openlogi_core::config::FlowEdge::Left,
-    openlogi_core::config::FlowEdge::Right,
-    openlogi_core::config::FlowEdge::Top,
-    openlogi_core::config::FlowEdge::Bottom,
+const EDGES: [gearport_core::config::FlowEdge; 4] = [
+    gearport_core::config::FlowEdge::Left,
+    gearport_core::config::FlowEdge::Right,
+    gearport_core::config::FlowEdge::Top,
+    gearport_core::config::FlowEdge::Bottom,
 ];
 
 pub(super) fn panel(

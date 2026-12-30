@@ -1,7 +1,7 @@
 //! SmartShift write feedback against stale reads, and the re-read after the
 //! mouse changes its wheel mode itself, and the config floor on every write.
 
-use openlogi_core::config::{SMARTSHIFT_AUTO_DISENGAGE_DEFAULT, SmartShift};
+use gearport_core::config::{SMARTSHIFT_AUTO_DISENGAGE_DEFAULT, SmartShift};
 
 use super::fn_lock::drain;
 use super::*;

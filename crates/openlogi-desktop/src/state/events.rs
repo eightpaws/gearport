@@ -10,7 +10,7 @@
 
 use gpui::{App, Context, EventEmitter, Subscription};
 
-use openlogi_core::config::FlowConfigError;
+use gearport_core::config::FlowConfigError;
 
 use super::AppState;
 use super::device_key::DeviceKey;
@@ -323,8 +323,8 @@ impl AppState {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::binding::{Action, ButtonId};
-    use openlogi_core::config::Config;
+    use gearport_core::binding::{Action, ButtonId};
+    use gearport_core::config::Config;
 
     use super::{StateEvent, StateEvents};
     use crate::services::assets::AssetResolver;

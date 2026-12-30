@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use openlogi_core::hid::{
+use gearport_core::hid::{
     BacklightState, DisableKeysState, DpiInfo, EasySwitchHosts, FnLockState, ForceSensingInfo,
     OnboardState, PointerSpeed, ReportRateInfo, SidetoneLevel, SmartShiftStatus,
 };

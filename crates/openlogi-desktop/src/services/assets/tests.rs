@@ -1,7 +1,7 @@
 use super::images::{contain_fit_bounds, scaled_render_image};
 use super::*;
-use openlogi_assets::DeviceEntry;
-use openlogi_core::device::DeviceTransports;
+use gearport_assets::DeviceEntry;
+use gearport_core::device::DeviceTransports;
 use std::collections::HashMap;
 
 /// A resolver over `roots` — the bundle first when there are two, as in
@@ -196,10 +196,10 @@ fn bare_model() -> DeviceModelInfo {
 
 /// Registry `files` entries for `names`; the hashes and sizes are irrelevant to
 /// resolution, which only asks which names the depot publishes.
-fn registry_files(names: &[&str]) -> Vec<openlogi_assets::FileEntry> {
+fn registry_files(names: &[&str]) -> Vec<gearport_assets::FileEntry> {
     names
         .iter()
-        .map(|name| openlogi_assets::FileEntry {
+        .map(|name| gearport_assets::FileEntry {
             name: (*name).to_string(),
             sha256: String::new(),
             bytes: 0,
@@ -388,7 +388,7 @@ fn resolves_left_handed_lift_for_business_b033_ext6() {
     assert_eq!(back.slot_name, "SLOT_NAME_BACK_BUTTON");
     assert_eq!(
         back.marker,
-        openlogi_assets::metadata::Point { x: 76.0, y: 31.0 }
+        gearport_assets::metadata::Point { x: 76.0, y: 31.0 }
     );
     assert!(assignments.next().is_none());
 }
@@ -557,7 +557,7 @@ fn unsafe_standalone_manifest_filename_is_rejected() {
                 display_name: "Litra Glow".into(),
                 kind: "ILLUMINATION_LIGHT".into(),
                 asset_path: "v1/devices/litra_glow/".into(),
-                files: vec![openlogi_assets::FileEntry {
+                files: vec![gearport_assets::FileEntry {
                     name: "front.png".into(),
                     sha256: String::new(),
                     bytes: 0,
@@ -593,7 +593,7 @@ fn standalone_resolution_prefers_the_first_read_root() {
                 display_name: "Litra Glow".into(),
                 kind: "ILLUMINATION_LIGHT".into(),
                 asset_path: "v1/devices/litra_glow/".into(),
-                files: vec![openlogi_assets::FileEntry {
+                files: vec![gearport_assets::FileEntry {
                     name: "front.png".into(),
                     sha256: String::new(),
                     bytes: 0,
@@ -910,7 +910,7 @@ fn a_found_standalone_asset_is_answered_from_memory_too() {
             display_name: "Litra Glow".into(),
             kind: "ILLUMINATION_LIGHT".into(),
             asset_path: "v1/devices/litra_glow/".into(),
-            files: vec![openlogi_assets::FileEntry {
+            files: vec![gearport_assets::FileEntry {
                 name: "front.png".into(),
                 sha256: String::new(),
                 bytes: 0,

@@ -1,8 +1,8 @@
 //! Changes made on a light itself: the agent reports them, and the desktop
 //! keeps them as the light's settings, as Options+ does.
 
-use openlogi_core::device::{ChangedOnLight, LightState};
-use openlogi_ipc::{ChosenLight, ObservedLight};
+use gearport_core::device::{ChangedOnLight, LightState};
+use gearport_ipc::{ChosenLight, ObservedLight};
 
 use super::fn_lock::drain;
 use super::*;
@@ -375,8 +375,8 @@ fn an_agent_snapshot_keeps_the_changes_it_reports() {
             agent_version: "light-adoption-test".to_string(),
             input_monitoring_granted: true,
             hid_open_failures: false,
-            secure_input: openlogi_ipc::SecureInput::Off,
-            virtual_keyboard: openlogi_ipc::VirtualKeyboardStatus::Unsupported,
+            secure_input: gearport_ipc::SecureInput::Off,
+            virtual_keyboard: gearport_ipc::VirtualKeyboardStatus::Unsupported,
         },
         inventory: Vec::new(),
         standalone: vec![light.clone()],
@@ -388,8 +388,8 @@ fn an_agent_snapshot_keeps_the_changes_it_reports() {
             (true, 135, 5000),
             brightness_changed_to(50),
         )],
-        flow: openlogi_ipc::FlowStatus::default(),
-        config_revision: openlogi_core::config::ConfigRevision::default(),
+        flow: gearport_ipc::FlowStatus::default(),
+        config_revision: gearport_core::config::ConfigRevision::default(),
     };
 
     let changes = state.apply_agent_snapshot(&snapshot, &AssetResolver::new(), &[]);

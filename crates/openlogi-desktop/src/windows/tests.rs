@@ -7,7 +7,7 @@ use super::{FRAME_ALLOWANCE, WindowFit, WindowRegistry, settings, titlebar_optio
 use crate::app::menu::{self, OpenAbout, OpenSettings};
 use crate::services::{assets::AssetResolver, i18n::LOCALE_LOCK};
 use crate::state::{AppState, Sources};
-use openlogi_core::config::Config;
+use gearport_core::config::Config;
 
 #[gpui::test]
 fn settings_commands_reuse_the_live_window_and_reopen_after_close(cx: &mut TestAppContext) {

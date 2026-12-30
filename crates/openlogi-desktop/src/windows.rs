@@ -31,7 +31,7 @@ use gpui::{
     WindowBounds, WindowHandle, WindowOptions, div, px,
 };
 use gpui_kit::component::{ActiveTheme as _, Root, TitleBar};
-use openlogi_core::brand::APP_ID;
+use gearport_core::brand::APP_ID;
 use tracing::warn;
 
 /// Logical room kept around a window's client area for the native frame, so

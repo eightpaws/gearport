@@ -1,7 +1,7 @@
 //! Wheel-hold: the inspector's switch for Back/Forward persists a binding
 //! shape and reloads the agent; it needs measured raw-wheel support to turn
 //! on, and it lives only in the global profile.
-use openlogi_core::binding::{Binding, WheelHoldBinding};
+use gearport_core::binding::{Binding, WheelHoldBinding};
 
 use super::fn_lock::drain;
 use super::*;

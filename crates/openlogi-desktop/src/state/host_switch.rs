@@ -1,6 +1,6 @@
 //! Linked Easy-Switch configuration for the active keyboard.
 
-use openlogi_core::device::DeviceKind;
+use gearport_core::device::DeviceKind;
 
 use super::events::StateEvents;
 use super::{AppState, DeviceRecord, StateEvent};
@@ -137,8 +137,8 @@ mod tests {
     use crate::services::ipc::Command;
     use crate::state::DeviceKey;
     use crate::state::{ConfigPersistence, Sources};
-    use openlogi_core::config::Config;
-    use openlogi_core::device::{
+    use gearport_core::config::Config;
+    use gearport_core::device::{
         Capabilities, DeviceInventory, DeviceModelInfo, DeviceTransports, PairedDevice,
         ReceiverInfo,
     };

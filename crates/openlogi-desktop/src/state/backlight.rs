@@ -18,7 +18,7 @@
 //! answer to an earlier click cannot hide a later one (see
 //! `DeviceReads::begin_backlight_write`).
 
-use openlogi_core::hid::{BacklightChange, BacklightState, DeviceRoute, WriteError};
+use gearport_core::hid::{BacklightChange, BacklightState, DeviceRoute, WriteError};
 use tracing::{debug, warn};
 
 use super::device_key::DeviceKey;
@@ -234,7 +234,7 @@ pub(super) fn change_target(
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::hid::BacklightDuration;
+    use gearport_core::hid::BacklightDuration;
 
     use super::{DurationSteps, EXTENDED_DURATION_SECONDS, SHORT_DURATION_SECONDS};
 

@@ -24,8 +24,8 @@ use gpui_kit::component::{
     spinner::Spinner,
     v_flex,
 };
-use openlogi_core::config::FlowPublicKey;
-use openlogi_ipc::{
+use gearport_core::config::FlowPublicKey;
+use gearport_ipc::{
     FlowPairTarget, FlowPairingCommandError, FlowPairingFailure, FlowPairingPeer, FlowPairingPhase,
     FlowPlatform,
 };

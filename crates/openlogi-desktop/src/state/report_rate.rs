@@ -15,7 +15,7 @@
 //! The answer names the connection it was read on and is dropped once the
 //! mouse has moved to another one, whose reading is its own.
 
-use openlogi_core::hid::{DeviceRoute, ReportRate, ReportRateInfo, WriteError};
+use gearport_core::hid::{DeviceRoute, ReportRate, ReportRateInfo, WriteError};
 use tracing::{debug, warn};
 
 use super::device_key::DeviceKey;

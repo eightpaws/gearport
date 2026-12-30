@@ -15,7 +15,7 @@ use gpui::{
 use gpui_kit::component::{WindowExt as _, h_flex, v_flex};
 use gpui_kit::component::button::ButtonVariant;
 use gpui_kit::component::dialog::DialogButtonProps;
-use openlogi_ipc::{GuardCommandError, GuardRequest, GuardResponse};
+use gearport_ipc::{GuardCommandError, GuardRequest, GuardResponse};
 use tokio::sync::oneshot;
 
 use super::{Icon, SettingGroup, SettingItem, SettingPage};
@@ -253,7 +253,7 @@ impl Render for VendorGuardPage {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_ipc::{GuardCommandError, GuardRequest, GuardResponse};
+    use gearport_ipc::{GuardCommandError, GuardRequest, GuardResponse};
 
     use super::{VendorGuardPage, guard_write};
 

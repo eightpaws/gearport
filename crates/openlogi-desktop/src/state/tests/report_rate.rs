@@ -7,7 +7,7 @@ use crate::services::ipc::{Command, ReadReportRate, SetReportRate};
 use crate::state::ReportRateLoad;
 use crate::state::events::StateEvents;
 use crate::state::report_rate::pick_target;
-use openlogi_core::hid::{DeviceRoute, ReportRate, ReportRateInfo};
+use gearport_core::hid::{DeviceRoute, ReportRate, ReportRateInfo};
 
 fn rates(hz: &[u16]) -> Vec<ReportRate> {
     hz.iter().copied().map(ReportRate::new).collect()

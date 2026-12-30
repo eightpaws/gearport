@@ -2,7 +2,7 @@
 //!
 //! Update checks default to off (the README's "no telemetry, no auto-update
 //! poller" promise). This small window — shown once, gated by
-//! [`AppSettings::update_prompt_seen`](openlogi_core::config::AppSettings) —
+//! [`AppSettings::update_prompt_seen`](gearport_core::config::AppSettings) —
 //! is how a user opts in on first launch. Either choice marks the prompt seen
 //! so it never reappears; "Enable" also runs one check immediately.
 
@@ -20,7 +20,7 @@ use crate::state::AppState;
 use crate::ui::components::control_button;
 use crate::ui::theme;
 use crate::windows::{self, AuxWindow};
-use openlogi_core::brand::APP_NAME;
+use gearport_core::brand::APP_NAME;
 
 /// Standalone first-run update-consent window root view.
 pub struct UpdateConsentView {
@@ -91,7 +91,7 @@ impl Render for UpdateConsentView {
             // Only where the compositor left the chrome to us; the centred
             // content sits in the flex-column below it.
             .when(windows::needs_client_titlebar(window), |this| {
-                this.child(windows::aux_title_bar(tr!("app.openlogi"), cx))
+                this.child(windows::aux_title_bar(tr!("app.gearport"), cx))
             })
             .child(
                 div()
@@ -159,7 +159,7 @@ mod tests {
         AppContext as _, Bounds, Modifiers, ScrollDelta, ScrollEvent, TestAppContext,
         VisualTestContext, point, size,
     };
-    use openlogi_core::config::{Config, UiScale};
+    use gearport_core::config::{Config, UiScale};
 
     use super::*;
     use crate::services::{assets::AssetResolver, i18n::LOCALE_LOCK};

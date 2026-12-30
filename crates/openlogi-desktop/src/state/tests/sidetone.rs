@@ -6,7 +6,7 @@ use super::pointer_speed::install;
 use super::*;
 use crate::services::ipc::{Command, ReadSidetone, SetSidetone};
 use crate::state::SidetoneLoad;
-use openlogi_core::hid::{DeviceRoute, SidetoneLevel};
+use gearport_core::hid::{DeviceRoute, SidetoneLevel};
 
 fn level(raw: u8) -> SidetoneLevel {
     SidetoneLevel::try_new(raw).expect("a level in range")

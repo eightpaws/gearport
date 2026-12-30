@@ -2,12 +2,12 @@
 
 use std::collections::BTreeMap;
 
-use openlogi_core::config::{
+use gearport_core::config::{
     Config, ConfigFile, FlowConfig, FlowConfigParts, FlowDevice, FlowEdge, FlowHostSlot,
     FlowLayout, FlowPeer, FlowPeerName, FlowPublicKey,
 };
-use openlogi_core::device_order::PhysicalDeviceKey;
-use openlogi_ipc::{
+use gearport_core::device_order::PhysicalDeviceKey;
+use gearport_ipc::{
     FlowEdgeOff, FlowLinkState, FlowPairingPeer, FlowPairingPhase, FlowPlatform, FlowStatus,
 };
 
@@ -395,7 +395,7 @@ fn mouse_state(hidpp10: bool, serial: Option<&str>, flow: FlowConfig) -> AppStat
         .as_mut()
         .expect("the fixture device has model info")
         .serial_number = serial.map(str::to_owned);
-    let mut config = openlogi_core::config::Config::ephemeral();
+    let mut config = gearport_core::config::Config::ephemeral();
     config.flow = flow;
     let resolver = AssetResolver::new();
     let (commands, _) = tokio::sync::mpsc::unbounded_channel();
@@ -469,7 +469,7 @@ fn a_device_named_by_its_unit_id_is_found_when_listed_by_its_serial() {
 #[test]
 fn a_computer_the_agent_paired_is_adopted_before_the_next_save() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let (config, file) = ConfigFile::load_from_path(&path).unwrap();
     let resolver = AssetResolver::new();
     let (commands, mut receiver) = tokio::sync::mpsc::unbounded_channel();

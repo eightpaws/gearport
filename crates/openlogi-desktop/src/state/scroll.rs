@@ -2,7 +2,7 @@
 
 use tracing::debug;
 
-use openlogi_core::config::{Config, MomentumScrolling};
+use gearport_core::config::{Config, MomentumScrolling};
 
 use crate::state::devices::DeviceRecord;
 
@@ -36,7 +36,7 @@ impl AppState {
     #[must_use]
     pub fn current_scroll_inversion_available(&self) -> bool {
         self.current_scroll_inversion_supported()
-            || (openlogi_hook::SOFTWARE_SCROLL_INVERSION
+            || (gearport_hook::SOFTWARE_SCROLL_INVERSION
                 && self
                     .current_record()
                     .and_then(|record| record.capabilities)
@@ -72,10 +72,10 @@ impl AppState {
         self.persist_and_reload("invert scroll");
         events
     }
-    /// The active device's persisted wheel resolution, or `None` when OpenLogi
+    /// The active device's persisted wheel resolution, or `None` when Gearport
     /// leaves the device default untouched.
     #[must_use]
-    pub fn current_scroll_resolution(&self) -> Option<openlogi_core::config::ScrollResolution> {
+    pub fn current_scroll_resolution(&self) -> Option<gearport_core::config::ScrollResolution> {
         self.current_record().and_then(|record| {
             record
                 .persistent_config_key()
@@ -112,11 +112,11 @@ impl AppState {
             })
     }
     /// Persist the active device's wheel resolution and ask the agent to reload
-    /// it. `None` removes OpenLogi's override. No-op without a selected,
+    /// it. `None` removes Gearport's override. No-op without a selected,
     /// HiResWheel-capable device.
     pub fn commit_scroll_resolution(
         &mut self,
-        resolution: Option<openlogi_core::config::ScrollResolution>,
+        resolution: Option<gearport_core::config::ScrollResolution>,
     ) -> StateEvents {
         let events = self.for_current_device(StateEvent::DeviceConfigChanged);
         let Some((key, supported)) = self.current_record().and_then(|record| {
@@ -141,7 +141,7 @@ impl AppState {
         self.persist_and_reload("wheel resolution");
         events
     }
-    /// Whether the active device's main wheel is smoothed by OpenLogi through
+    /// Whether the active device's main wheel is smoothed by Gearport through
     /// its diverted HID++ reports. `false` when no device is selected or it
     /// hasn't opted in.
     #[must_use]
@@ -260,7 +260,7 @@ pub(crate) fn set_scroll_resolution_if_supported(
     config: &mut Config,
     key: &str,
     supported: bool,
-    resolution: Option<openlogi_core::config::ScrollResolution>,
+    resolution: Option<gearport_core::config::ScrollResolution>,
 ) -> bool {
     if !supported {
         return false;
@@ -271,8 +271,8 @@ pub(crate) fn set_scroll_resolution_if_supported(
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::config::{Config, DeviceConfig, LinkConfig, LinkOverrides};
-    use openlogi_core::device::{Capabilities, DeviceKind};
+    use gearport_core::config::{Config, DeviceConfig, LinkConfig, LinkOverrides};
+    use gearport_core::device::{Capabilities, DeviceKind};
 
     use crate::services::assets::AssetResolver;
     use crate::state::Sources;

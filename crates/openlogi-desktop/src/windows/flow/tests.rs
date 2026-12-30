@@ -2,11 +2,11 @@ use std::collections::BTreeMap;
 
 use gpui::{AppContext as _, Modifiers, MouseButton, TestAppContext, VisualTestContext, point, px};
 use gpui_kit::component::Root;
-use openlogi_core::config::{
+use gearport_core::config::{
     Config, FlowConfigParts, FlowDevice, FlowHostSlot, FlowLayout, FlowPeer, FlowPublicKey,
 };
-use openlogi_core::device_order::PhysicalDeviceKey;
-use openlogi_ipc::{
+use gearport_core::device_order::PhysicalDeviceKey;
+use gearport_ipc::{
     AgentSnapshot, AgentStatus, FlowPairTarget, FlowPairingPeer, FlowPairingPhase, FlowPeerStatus,
     FlowPlatform, FlowStatus, ForegroundApps, InventoryHealth, PROTOCOL_VERSION,
 };
@@ -74,8 +74,8 @@ fn snapshot() -> AgentSnapshot {
             agent_version: "flow-test".into(),
             input_monitoring_granted: true,
             hid_open_failures: false,
-            secure_input: openlogi_ipc::SecureInput::Off,
-            virtual_keyboard: openlogi_ipc::VirtualKeyboardStatus::Unsupported,
+            secure_input: gearport_ipc::SecureInput::Off,
+            virtual_keyboard: gearport_ipc::VirtualKeyboardStatus::Unsupported,
         },
         inventory: vec![direct_inventory(MOUSE)],
         standalone: vec![],
@@ -100,7 +100,7 @@ fn snapshot() -> AgentSnapshot {
             pairing: None,
             edge_off: None,
         },
-        config_revision: openlogi_core::config::ConfigRevision::default(),
+        config_revision: gearport_core::config::ConfigRevision::default(),
     }
 }
 

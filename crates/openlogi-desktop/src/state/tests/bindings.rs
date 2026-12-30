@@ -1,11 +1,11 @@
 //! Button, thumb-wheel, gesture and Actions Ring edits, global and per-app.
 
 use super::*;
-use openlogi_core::binding::LongPressBinding;
+use gearport_core::binding::LongPressBinding;
 
 #[test]
 fn picking_a_short_action_preserves_the_long_press_binding() {
-    use openlogi_core::config::ConfigFile;
+    use gearport_core::config::ConfigFile;
 
     for button in [
         ButtonId::Back,
@@ -16,7 +16,7 @@ fn picking_a_short_action_preserves_the_long_press_binding() {
         ButtonId::MiddleClick,
     ] {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+        let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
         let (mut config, mut file) = ConfigFile::load_from_path(&path).unwrap();
         config.set_binding(
             KNOWN_MOUSE_KEY,
@@ -571,7 +571,7 @@ fn gesture_maps_cover_every_gesture_mode_button() {
     // With per-button gesture mode, the GUI's display maps carry one entry
     // per gesture-mode button: the dedicated button's seeded default map
     // plus a promoted OS-hook button's stored map — simultaneously.
-    use openlogi_core::binding::{ButtonId, GestureDirection};
+    use gearport_core::binding::{ButtonId, GestureDirection};
 
     let mut config = Config::default();
     config.set_device_identity(

@@ -196,7 +196,7 @@ fn persist_identities_keeps_persisted_product_name_without_resolved_asset() {
         image_path: std::path::PathBuf::from("/tmp/mx-vertical.png"),
         hero_image_path: None,
         glow: None,
-        metadata: openlogi_assets::Metadata::default(),
+        metadata: gearport_assets::Metadata::default(),
         png_width: 640,
         png_height: 480,
         side_view: None,

@@ -36,7 +36,7 @@ pub(super) fn spawn_agent() {
         // and the re-run kickstart doubles as the "did it take?" check. Dev
         // profiles never register implicitly (a login item into `target/`
         // goes stale).
-        if !openlogi_core::paths::is_dev_profile() {
+        if !gearport_core::paths::is_dev_profile() {
             // A record whose job launchd no longer has still reports
             // `Enabled`, so plain convergence would leave it alone and every
             // kickstart from here on answers "Could not find service" — the
@@ -90,7 +90,7 @@ fn launch_agent(path: &std::path::Path) -> std::io::Result<()> {
     // TCC responsible process; a direct exec attributes its Accessibility
     // check to the parent GUI and the grant flips with the launch path (#192).
     #[cfg(target_os = "macos")]
-    if let Some(bundle) = openlogi_core::brand::helper_bundle_root(path) {
+    if let Some(bundle) = gearport_core::brand::helper_bundle_root(path) {
         let mut child = std::process::Command::new("/usr/bin/open")
             .arg("-g")
             .arg("-n")
@@ -190,23 +190,23 @@ fn failed_kickstart(code: Option<i32>) -> Kickstart {
 fn current_uid() -> Option<u32> {
     use std::os::unix::fs::MetadataExt as _;
 
-    let home = openlogi_core::paths::home_dir().ok()?;
+    let home = gearport_core::paths::home_dir().ok()?;
     std::fs::metadata(home).ok().map(|meta| meta.uid())
 }
 
 /// Resolve the agent executable relative to the running GUI: a sibling in the
 /// cargo target dir (dev, and the flat Windows install layout), else the
-/// embedded `OpenLogi Agent.app` login-item helper (packaged macOS build).
+/// embedded `Gearport Agent.app` login-item helper (packaged macOS build).
 pub(crate) fn agent_binary_path() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let dir = exe.parent()?;
     // EXE_SUFFIX, or the Windows lookup misses the sibling agent exe and the
     // spawn retry — the only agent restart path there — silently never works.
     // The Windows MSI installs the agent beside the GUI as
-    // `gearport-agent.exe` (packaging/windows/OpenLogi.wxs); a dev build in
-    // the cargo target dir still has the crate-built `openlogi-agent.exe`,
+    // `gearport-agent.exe` (packaging/windows/Gearport.wxs); a dev build in
+    // the cargo target dir still has the crate-built `gearport-agent.exe`,
     // so both are tried, install layout first.
-    for name in ["gearport-agent", "openlogi-agent"] {
+    for name in ["gearport-agent", "gearport-agent"] {
         let sibling = dir.join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
         if sibling.exists() {
             return Some(sibling);
@@ -217,7 +217,7 @@ pub(crate) fn agent_binary_path() -> Option<PathBuf> {
     #[cfg(target_os = "macos")]
     {
         let app = dir.parent()?.parent()?;
-        for relative in openlogi_core::brand::Helper::Agent.executable_candidates() {
+        for relative in gearport_core::brand::Helper::Agent.executable_candidates() {
             let helper = app.join(relative);
             if helper.exists() {
                 return Some(helper);

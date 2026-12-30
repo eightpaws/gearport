@@ -1,7 +1,7 @@
 //! What this GUI session knows about one device and never persists.
 
-use openlogi_core::device::ModelTransport;
-use openlogi_core::hid::ReceiverProtocol;
+use gearport_core::device::ModelTransport;
+use gearport_core::hid::ReceiverProtocol;
 
 use super::disable_keys::DisableKeysDeviceState;
 use super::light::LightDeviceState;

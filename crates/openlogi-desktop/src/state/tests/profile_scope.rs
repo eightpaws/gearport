@@ -60,11 +60,11 @@ fn failed_profile_reset_or_removal_keeps_both_profiles_and_editors() {
 
 #[test]
 fn removing_all_app_profiles_saves_both_sections_once_and_preserves_other_settings() {
-    use openlogi_core::config::ConfigFile;
+    use gearport_core::config::ConfigFile;
 
     for (buttons, ring) in [(true, true), (true, false), (false, true), (false, false)] {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+        let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
         let (mut config, mut file) = ConfigFile::load_from_path(&path).unwrap();
         for key in [KNOWN_MOUSE_KEY, "other-device"] {
             for app in ["Safari", "Chrome"] {
@@ -424,7 +424,7 @@ fn the_active_profile_is_the_default_until_the_app_in_front_is_overridden() {
 
 #[test]
 fn the_profile_shown_is_the_apps_even_while_this_window_has_focus() {
-    // The frontmost application is OpenLogi whenever the user is looking at
+    // The frontmost application is Gearport whenever the user is looking at
     // this panel, so keying off `current` would report "Default profile" for
     // exactly the moment the row is on screen (issue: the row had no content
     // at all before). The recent list excludes our own windows, so its head is
@@ -439,7 +439,7 @@ fn the_profile_shown_is_the_apps_even_while_this_window_has_focus() {
         );
     });
     let _ = state.set_foreground(ForegroundApps {
-        current: Some(app(openlogi_core::brand::APP_ID, "OpenLogi")),
+        current: Some(app(gearport_core::brand::APP_ID, "Gearport")),
         recent: vec![app("com.apple.Safari", "Safari")],
     });
 

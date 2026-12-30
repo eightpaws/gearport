@@ -3,12 +3,12 @@
 use std::path::Path;
 
 use gpui::App;
-use openlogi_core::diagnostics::{
+use gearport_core::diagnostics::{
     AppInfo, AssetInfo, AssetSource, ConnectionKind, DeviceDiag, DiagnosticsReport, InventoryState,
     ReceiverDiag, RenderState,
 };
-use openlogi_core::update_feed::UpdateChannel;
-use openlogi_ipc::{InventoryHealth, PROTOCOL_VERSION, VirtualKeyboardStatus};
+use gearport_core::update_feed::UpdateChannel;
+use gearport_ipc::{InventoryHealth, PROTOCOL_VERSION, VirtualKeyboardStatus};
 
 use crate::services::assets::AssetResolver;
 use crate::state::{AppState, DpiLoad};
@@ -217,14 +217,14 @@ fn redact_prefix(shown: &str, home: &str) -> Option<String> {
 
 fn arch_label() -> &'static str {
     // Single owner with the updater: platform::os::host_arch resolves the
-    // emulation case (OpenLogi#2915) for both.
+    // emulation case (Gearport#2915) for both.
     crate::platform::os::host_arch()
 }
 
 #[cfg(test)]
 mod collect_devices_tests {
-    use openlogi_core::config::Config;
-    use openlogi_core::device::{
+    use gearport_core::config::Config;
+    use gearport_core::device::{
         DeviceInventory, DeviceKind, DeviceModelInfo, DeviceTransports, PairedDevice, ReceiverInfo,
     };
 
@@ -334,14 +334,14 @@ mod redact_home_tests {
     fn home_prefix_is_replaced_with_tilde() {
         assert_eq!(
             redact_prefix(
-                r"C:\Users\anton\AppData\Local\Temp\openlogi",
+                r"C:\Users\anton\AppData\Local\Temp\gearport",
                 r"C:\Users\anton"
             ),
-            Some(r"~\AppData\Local\Temp\openlogi".to_string())
+            Some(r"~\AppData\Local\Temp\gearport".to_string())
         );
         assert_eq!(
-            redact_prefix("/home/anton/.config/openlogi", "/home/anton"),
-            Some("~/.config/openlogi".to_string())
+            redact_prefix("/home/anton/.config/gearport", "/home/anton"),
+            Some("~/.config/gearport".to_string())
         );
     }
 
@@ -367,7 +367,7 @@ mod redact_home_tests {
     /// A path outside any home stays as printed.
     #[test]
     fn a_foreign_path_is_left_alone() {
-        assert_eq!(redact_prefix("/usr/share/openlogi", "/home/anton"), None);
+        assert_eq!(redact_prefix("/usr/share/gearport", "/home/anton"), None);
     }
 
     /// An empty home source never masks anything.

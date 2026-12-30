@@ -6,7 +6,7 @@
 //! the request until an IPC contract for replay exists; the panel shows the
 //! counter rather than pretending keys were typed.
 
-use openlogi_core::macros::{MAX_REPEAT, Macro, MacroError, MacroLibrary, MacroStep};
+use gearport_core::macros::{MAX_REPEAT, Macro, MacroError, MacroLibrary, MacroStep};
 
 use super::events::StateEvents;
 use super::{AppState, StateEvent};
@@ -271,7 +271,7 @@ impl AppState {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::macros::MAX_DELAY_MS;
+    use gearport_core::macros::MAX_DELAY_MS;
 
     use super::*;
 

@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{Context, Subscription};
-use openlogi_core::hid::{
+use gearport_core::hid::{
     BacklightChange, BacklightState, DeviceRoute, Dpi, DpiInfo, EasySwitchHosts, FnLockState,
     ForceSensingInfo, OnboardState, PointerSpeed, ReportRateInfo, SidetoneLevel, SmartShiftStatus,
     WriteError,
@@ -1315,7 +1315,7 @@ impl DeviceReads {
     /// [`PairedDevice::settings_revision`]); a read nothing subscribed to
     /// stays unsubscribed.
     ///
-    /// [`PairedDevice::settings_revision`]: openlogi_core::device::PairedDevice::settings_revision
+    /// [`PairedDevice::settings_revision`]: gearport_core::device::PairedDevice::settings_revision
     pub(crate) fn revalidate_device_settings(&mut self, key: &DeviceKey) {
         if let Some(read) = self.dpi.get_mut(key) {
             read.query.revalidate();
@@ -1835,7 +1835,7 @@ fn smartshift_read_is_settled(state: &QueryState<Cached<SmartShiftStatus>, Write
 mod tests {
     use std::sync::atomic::{AtomicU32, Ordering};
 
-    use openlogi_core::hid::{Dpi, DpiCapabilities, SmartShiftAutoDisengage, SmartShiftMode};
+    use gearport_core::hid::{Dpi, DpiCapabilities, SmartShiftAutoDisengage, SmartShiftMode};
     use swr_core::{Fetcher as _, Instant, RuntimeFuture};
 
     use super::*;

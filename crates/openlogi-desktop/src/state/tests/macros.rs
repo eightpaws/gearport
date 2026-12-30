@@ -45,7 +45,7 @@ fn invalid_macro_creation_announces_nothing_and_keeps_the_library() {
     assert!(
         state
             .create_simple_macro("", 0x04, 50, 1)
-            .is_err_and(|error| error == openlogi_core::macros::MacroError::EmptyName)
+            .is_err_and(|error| error == gearport_core::macros::MacroError::EmptyName)
     );
     assert!(state.macros().is_empty());
     assert_eq!(state.selected_macro_id(), None);

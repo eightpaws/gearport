@@ -8,12 +8,12 @@
 
 use std::collections::BTreeMap;
 
-use openlogi_core::config::{
+use gearport_core::config::{
     FlowConfig, FlowConfigError, FlowDevice, FlowEdge, FlowHostSlot, FlowLayout, FlowPeerName,
 };
-use openlogi_core::device::DeviceKind;
-use openlogi_core::device_order::PhysicalDeviceKey;
-use openlogi_ipc::{
+use gearport_core::device::DeviceKind;
+use gearport_core::device_order::PhysicalDeviceKey;
+use gearport_ipc::{
     FlowEdgeOff, FlowLinkState, FlowPairTarget, FlowPairingCommandError, FlowPairingPhase,
     FlowStatus,
 };

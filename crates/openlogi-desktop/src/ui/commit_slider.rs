@@ -12,8 +12,8 @@ use std::rc::Rc;
 
 use gpui::{App, AppContext as _, Context, Entity, Subscription, Window};
 use gpui_kit::component::slider::{SliderEvent, SliderState};
-use openlogi_core::config::{ThumbwheelSensitivity, VerticalScrollSensitivity};
-use openlogi_core::hid::{Dpi, PointerSpeed, SidetoneLevel, SmartShiftThreshold, TunableTorque};
+use gearport_core::config::{ThumbwheelSensitivity, VerticalScrollSensitivity};
+use gearport_core::hid::{Dpi, PointerSpeed, SidetoneLevel, SmartShiftThreshold, TunableTorque};
 
 /// A value a slider thumb can rest on.
 pub(crate) trait SliderUnit: Copy + PartialEq + 'static {

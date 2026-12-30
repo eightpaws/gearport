@@ -16,11 +16,11 @@
 use std::collections::BTreeMap;
 
 use gpui::{App, Context, Entity, Global};
-use openlogi_core::app::{AppAliases, ForegroundApp, profile_applies_to};
-use openlogi_core::binding::GamingLayout;
-use openlogi_core::config::Config;
-use openlogi_core::device::{DeviceInventory, StandaloneDevice};
-use openlogi_core::hid::{Dpi, SmartShiftStatus};
+use gearport_core::app::{AppAliases, ForegroundApp, profile_applies_to};
+use gearport_core::binding::GamingLayout;
+use gearport_core::config::Config;
+use gearport_core::device::{DeviceInventory, StandaloneDevice};
+use gearport_core::hid::{Dpi, SmartShiftStatus};
 use tokio::sync::mpsc;
 use tracing::warn;
 
@@ -151,7 +151,7 @@ pub struct Sources<'a> {
     /// Resolves each device's art.
     pub resolver: &'a AssetResolver,
     /// The webcams this process enumerated itself; they never come over IPC.
-    pub cameras: &'a [openlogi_camera::Camera],
+    pub cameras: &'a [gearport_camera::Camera],
     /// Where changes to `config` may be written.
     pub persistence: ConfigPersistence,
     /// Sender to the IPC client thread.
@@ -196,7 +196,7 @@ pub enum AgentLink {
     /// reconnecting — an update's self-exec or a supervised restart is back
     /// within seconds. Carries the agent's last status, so the window keeps
     /// its screens but says the state is not live.
-    Reconnecting(openlogi_ipc::AgentStatus),
+    Reconnecting(gearport_ipc::AgentStatus),
     /// Still no snapshot well past startup or a loss: the agent is genuinely
     /// unreachable (binary missing, repeated spawn failures). Rendered as a
     /// static notice under the Home header; polling continues and a snapshot
@@ -209,7 +209,7 @@ pub enum AgentLink {
     /// keep showing a live-looking but frozen UI.
     OutdatedGui,
     /// Connected and current: the agent's latest status snapshot.
-    Ready(openlogi_ipc::AgentStatus),
+    Ready(gearport_ipc::AgentStatus),
 }
 
 pub struct AppState {
@@ -421,13 +421,13 @@ impl AppState {
     /// [`Self::persist_and_reload`] for a save in which the user set controls
     /// of lights without a write to the light. `chosen` names them, so the
     /// agent drops the changes made on the lights for those controls
-    /// ([`openlogi_ipc::Agent::reload_saved_config`]). The reload carries the
+    /// ([`gearport_ipc::Agent::reload_saved_config`]). The reload carries the
     /// revision of the file this save wrote, so the agent can tell an edit
     /// made after the save.
     fn persist_and_reload_choosing(
         &mut self,
         what: &str,
-        chosen: Vec<openlogi_ipc::ChosenLight>,
+        chosen: Vec<gearport_ipc::ChosenLight>,
     ) -> bool {
         if self.persist_config(what) {
             let revision = self.config.revision();
@@ -499,7 +499,7 @@ impl AppState {
             .and(self.for_current_device(StateEvent::BindingsChanged))
             .and(self.for_current_device(StateEvent::DpiChanged));
         Ok(if language_changed {
-            openlogi_core::locale::activate(self.config.app_settings.language.as_deref());
+            gearport_core::locale::activate(self.config.app_settings.language.as_deref());
             StateEvents::from(StateEvent::LanguageChanged).and(events)
         } else {
             events
@@ -515,7 +515,7 @@ impl AppState {
     /// Record whether the agent adopted the last saved config.
     pub fn apply_config_reload_result(
         &mut self,
-        result: Result<(), openlogi_ipc::ConfigReloadError>,
+        result: Result<(), gearport_ipc::ConfigReloadError>,
     ) -> StateEvents {
         if self.config.apply_reload_result(result) {
             StateEvent::SettingsChanged.into()
@@ -527,13 +527,13 @@ impl AppState {
     /// Apply the agent's acknowledgement of a GUI save.
     pub fn apply_saved_config_reload_result(
         &mut self,
-        result: Result<openlogi_ipc::SavedConfigVerdict, openlogi_ipc::ConfigReloadError>,
+        result: Result<gearport_ipc::SavedConfigVerdict, gearport_ipc::ConfigReloadError>,
     ) -> StateEvents {
         match result {
-            Ok(openlogi_ipc::SavedConfigVerdict::Accepted) => {
+            Ok(gearport_ipc::SavedConfigVerdict::Accepted) => {
                 self.apply_config_reload_result(Ok(()))
             }
-            Ok(openlogi_ipc::SavedConfigVerdict::FileChangedAfterSave) => {
+            Ok(gearport_ipc::SavedConfigVerdict::FileChangedAfterSave) => {
                 let _ = self.config.apply_reload_result(Ok(()));
                 self.reconcile_saved_config()
             }
@@ -607,7 +607,7 @@ impl AppState {
 
     /// Applications the agent recently saw in front, newest first, as
     /// `(identifier, display name)`. The only identifiers a picker may offer —
-    /// see [`openlogi_ipc::ForegroundApps`].
+    /// see [`gearport_ipc::ForegroundApps`].
     pub fn recent_apps(&self) -> impl Iterator<Item = (&str, &str)> {
         self.foreground()
             .recent
@@ -638,10 +638,10 @@ impl AppState {
 
     /// The application whose profile the user is asking about.
     ///
-    /// Not [`openlogi_ipc::ForegroundApps::current`]: while this window has
-    /// focus *OpenLogi* is the frontmost application, so the app the user means
+    /// Not [`gearport_ipc::ForegroundApps::current`]: while this window has
+    /// focus *Gearport* is the frontmost application, so the app the user means
     /// is the one they came from. The recent list is exactly that — it excludes
-    /// OpenLogi's own processes, so its head is the frontmost application
+    /// Gearport's own processes, so its head is the frontmost application
     /// whenever one is, and the previous one whenever this window is.
     #[must_use]
     fn profile_app(&self) -> Option<&ForegroundApp> {
