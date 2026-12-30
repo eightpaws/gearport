@@ -390,6 +390,38 @@ mod tests {
         assert_eq!(report["notes"][0], "feature 9: not read");
     }
 
+    /// The feature 6 wire byte is the nibble shifted up by four: the
+    /// status report must show the high-nibble byte the device answers,
+    /// so a lit `0x08` latches as `"80"`, and every bit of the nibble
+    /// rides up into its own high-nibble position rather than being
+    /// relaid or dropped.
+    #[test]
+    fn the_status_report_pins_the_leds_wire_nibble_shift() {
+        for (nibble, expected) in [
+            (0x08u8, "80"),
+            (0x02, "20"),
+            (0x05, "50"),
+            (0x0f, "f0"),
+            (0x00, "00"),
+        ] {
+            let leds = gearport_legacy::decode_leds(&[nibble << 4]).expect("feature 6 decodes");
+            assert_eq!(leds.bits(), nibble, "the nibble decodes unchanged");
+            let snapshot = G710LiveSnapshot {
+                device_name: "G710+".into(),
+                leds: Some(leds),
+                m_keys: Some(gearport_legacy::MKeyState::from_bits(leds)),
+                backlight_report: None,
+                game_mode: None,
+                frames: vec![],
+                notes: vec![],
+            };
+            assert_eq!(
+                status_report(&snapshot)["leds"], expected,
+                "the wire byte for nibble {nibble:#04x} is the high nibble"
+            );
+        }
+    }
+
     /// The write report is versioned and carries the session's pre-state,
     /// every step's verdict, and the brightness cache it ended with.
     #[test]
