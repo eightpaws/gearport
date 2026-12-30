@@ -172,10 +172,6 @@ impl G710Panel {
         }
     }
 
-    fn status_button() -> impl IntoElement {
-        v_flex().w_full().gap_2()
-    }
-
     /// One M-LED bit: press it to flip the bit in the nibble and send it.
     fn led_bit_button(&self, id: &'static str, name: &'static str, bit: u8, cx: &mut Context<Self>) -> impl IntoElement {
         let label = format!(
