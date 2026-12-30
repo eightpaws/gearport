@@ -394,6 +394,29 @@ mod tests {
         ));
     }
 
+    /// The documented 7-byte write frame (g710-hidpp10-ids.md, row 7;
+    /// hw-g710-live.md) reaches the decoder both as the whole frame
+    /// and, after reframing the id that a Windows GET supplies
+    /// outside the payload, as the same 7 bytes.
+    #[test]
+    fn game_mode_accepts_the_documented_7_byte_frame_either_way() {
+        let frame7 = [0x05, 0x01, 0x19, 0x49, 0x51, 0xff, 0xff];
+        // The whole frame: the payload starts with its own `0x05`.
+        assert!(matches!(
+            decode_live_record(REPORT_ID_GAME_MODE, &frame7),
+            Ok(record::G710Record::GameMode(GameModeState::On))
+        ));
+        // The reframed payload: the id arrives separately, and the
+        // reframing answers the documented 7 bytes.
+        assert!(matches!(
+            decode_live_record(
+                REPORT_ID_GAME_MODE,
+                &[0x01, 0x19, 0x49, 0x51, 0xff, 0xff]
+            ),
+            Ok(record::G710Record::GameMode(GameModeState::On))
+        ));
+    }
+
     #[test]
     fn game_mode_rejects_malformed_frames_either_way() {
         use crate::error::LegacyError;
