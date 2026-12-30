@@ -34,3 +34,16 @@ Verified 2026-12-30 against `D:\work\gearport\packaging\windows\Gearport.wxs`
 
 A copy of the WXS with AllowDowngrades="no" produced FAIL on the
 AllowDowngrades check, RESULT: FAIL, exit 1. The exit-1 contract works.
+
+## 0.1.2 (wave62 / w14)
+
+The script is renamed `scripts\check-wxs-0.1.2.ps1` (wave 62, w12);
+checks and exit codes are unchanged. Re-run against the current
+`packaging\windows\Gearport.wxs` as part of the 0.1.2 gate:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-wxs-0.1.2.ps1
+
+Expected: all 9 checks PASS, exit 0. UpgradeCode stays
+981D0C70-179E-4EE8-8F1E-0EB6877EAE94 (x64) / 2A989A66-36FE-4999-ACE2-3E79AE02D12A
+(arm64) - fixed forever, one per architecture. `gate-0.1.2.cmd` runs
+this step automatically when the script is present.

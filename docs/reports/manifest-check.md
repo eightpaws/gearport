@@ -96,3 +96,18 @@ dist" asks for.
 
     :: target a specific dist directory and/or version
     powershell -ExecutionPolicy Bypass -File scripts\check-release-manifest.ps1 -Dist D:\work\gearport\dist -Version 0.1.1
+
+## 0.1.2 (wave62 / w14)
+
+The script itself is not versioned and was NOT renamed by wave 62 (w12
+renamed only gate/acceptance/check-wxs scripts); it is version-parameterised
+via `-Version`. For the 0.1.2 release, after `scripts\build-release.cmd`
+and `package-release.cmd` stage `dist\`:
+
+    powershell -ExecutionPolicy Bypass -File scripts\check-release-manifest.ps1 -Version 0.1.2
+
+Expect: PASS on manifest version `0.1.2`, the four staged binaries, all
+`MANIFEST.txt` records by size/SHA-256, `gearport-0.1.2-windows-x86_64.msi`
+present, `SHA256SUMS` matching. A stale `dist\` (previous 0.1.x) must
+report `expected-not-built` for the 0.1.2 MSI and exit 1 - do not publish
+on that result.
