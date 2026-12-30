@@ -1,5 +1,7 @@
 use super::*;
 
+use crate::backend::{BackendError, HotplugStream, NodeInfo, RawWriter};
+
 mod receiver_selection;
 
 use super::registers::{BOLT_PAIRING, UNIFYING_PAIRING};
@@ -754,4 +756,66 @@ impl RawHidChannel for EchoRawHidChannel {
 
 fn mock_error() -> Box<dyn Error + Sync + Send> {
     Box::new(io::Error::other("mock channel closed"))
+}
+
+/// A backend that fails every real open. `heal`'s guards run before any
+/// register I/O, so this backend never answers; an assertion failure that
+/// reaches it surfaces as the guard's own error, not as a device access.
+struct DeadBackend;
+
+#[hidpp::async_trait]
+impl HidBackend for DeadBackend {
+    async fn enumerate(&self) -> Result<Vec<NodeInfo>, BackendError> {
+        Err(BackendError::Backend("no devices in this test".into()))
+    }
+
+    async fn enumerate_hidpp(&self) -> Result<Vec<NodeInfo>, BackendError> {
+        Err(BackendError::Backend("no devices in this test".into()))
+    }
+
+    async fn open_hidpp(&self, _node: &NodeInfo) -> Result<Option<Arc<HidppChannel>>, BackendError> {
+        Ok(None)
+    }
+
+    async fn open_raw_writer(&self, _node: &NodeInfo) -> Result<Box<dyn RawWriter>, BackendError> {
+        Err(BackendError::Backend(
+            "no raw writer in this test".into(),
+        ))
+    }
+
+    fn watch(&self) -> Result<HotplugStream, BackendError> {
+        Ok(Box::new(futures_lite::stream::empty()))
+    }
+}
+
+/// `MAX_SLOTS + 1` is refused before any register I/O: the slot range is
+/// the receiver's own capacity, not a guess.
+#[tokio::test]
+async fn heal_rejects_a_slot_outside_the_receiver_capacity() {
+    let error = heal(
+        &DeadBackend,
+        &DeviceRoute::Bolt {
+            receiver_uid: "00000000AAAABBBB".into(),
+            slot: MAX_SLOTS + 1,
+        },
+    )
+    .await
+    .expect_err("a slot outside the capacity must be refused");
+    assert!(matches!(error, PairingError::Register(_)), "{error:?}");
+}
+
+/// A `Direct` route names no receiver slot, so `heal` never opens a
+/// receiver for it.
+#[tokio::test]
+async fn heal_opens_only_a_named_receiver_route() {
+    let error = heal(
+        &DeadBackend,
+        &DeviceRoute::Direct {
+            vendor_id: 0x046d,
+            product_id: 0xc548,
+        },
+    )
+    .await
+    .expect_err("a direct route names no receiver slot");
+    assert!(matches!(error, PairingError::ReceiverNotFound), "{error:?}");
 }

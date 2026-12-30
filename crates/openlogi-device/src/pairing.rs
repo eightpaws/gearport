@@ -42,6 +42,7 @@ use openlogi_core::hid::DeviceRoute;
 
 use crate::backend::{HidBackend, NodeId};
 use crate::host_lock::{RECEIVER_REGISTER_TIMEOUT, ReceiverRegisterPhase, lock_receiver_registers};
+use crate::slots::{MAX_SLOTS, ReceiverSlot, list_receiver_slots};
 use requests::ReceiverRequest;
 
 mod identities;
@@ -761,6 +762,83 @@ pub async fn unpair(backend: &dyn HidBackend, route: &DeviceRoute) -> Result<(),
             send_request(channel, &ReceiverRequest::UnifyingUnpair { slot }).await
         }
     }
+}
+
+/// The receiver slot snapshot `heal` returns after freeing a slot.
+///
+/// [`HealReport::slot`] names the slot the caller asked to free;
+/// [`HealReport::slots`] is the rescan (`list_receiver_slots`) of every
+/// receiver slot afterwards. The action succeeded once [`HealReport`] is
+/// returned; [`heal`] turns a failed write or an unreadable slot table into
+/// a [`PairingError`].
+#[derive(Clone, Debug)]
+pub struct HealReport {
+    /// The slot the caller asked `heal` to free.
+    pub slot: u8,
+    /// Every receiver slot after the free (the rescan).
+    pub slots: Vec<ReceiverSlot>,
+}
+
+/// Releases a stuck receiver slot, then rescan the receiver and return its
+/// slot snapshot.
+///
+/// `heal` combines two confirmed commands against the receiver's registers:
+/// a best-effort cancel of any in-progress phase ([`ReceiverRequest::
+/// BoltCancel`] / [`ReceiverRequest::UnifyingLockClose`]) releases a held
+/// lock, then [`ReceiverRequest::BoltUnpair`] / [`ReceiverRequest::
+/// UnifyingUnpair`] frees `slot`. The rescan is [`list_receiver_slots`].
+/// The slot is validated against [`MAX_SLOTS`] before anything is written.
+///
+/// # Errors
+///
+/// [`PairingError::ReceiverNotFound`] when the route names no receiver slot,
+/// [`PairingError::Register`] when a write fails or no slot can be read, and
+/// [`PairingError::Hid`] on a backend I/O failure.
+pub async fn heal(
+    backend: &dyn HidBackend,
+    route: &DeviceRoute,
+) -> Result<HealReport, PairingError> {
+    let (family, uid, slot) = match route {
+        DeviceRoute::Bolt { receiver_uid, slot } => (ReceiverFamily::Bolt, receiver_uid, *slot),
+        DeviceRoute::Unifying { receiver_uid, slot } => {
+            (ReceiverFamily::Unifying, receiver_uid, *slot)
+        }
+        DeviceRoute::Direct { .. } | DeviceRoute::RawHid { .. } => {
+            return Err(PairingError::ReceiverNotFound);
+        }
+    };
+    if slot == 0 || slot > MAX_SLOTS {
+        return Err(PairingError::Register(format!(
+            "slot {slot} is outside the receiver capacity 1..={MAX_SLOTS}"
+        )));
+    }
+    let receiver = open_receiver(backend, &ReceiverTarget::Route { family, uid }).await?;
+    let channel = &receiver.channel;
+    match receiver.family {
+        // Снять блокировку: закрой застрявшую фазу. На части ресиверов
+        // отмена без открытой фазы отвечает ошибкой, и это не мешает
+        // освобождению слота, поэтому ошибка игнорируется.
+        ReceiverFamily::Bolt => {
+            let _ = send_request(channel, &ReceiverRequest::BoltCancel).await;
+        }
+        ReceiverFamily::Unifying => {
+            let _ = send_request(channel, &ReceiverRequest::UnifyingLockClose).await;
+        }
+    }
+    // Освободить зависший слот: подтверждённая команда удаления слота.
+    match receiver.family {
+        ReceiverFamily::Bolt => {
+            send_request(channel, &ReceiverRequest::BoltUnpair { slot }).await?;
+        }
+        ReceiverFamily::Unifying => {
+            send_request(channel, &ReceiverRequest::UnifyingUnpair { slot }).await?;
+        }
+    }
+    // Снимок слотов: пересканируй ресивер.
+    let slots = list_receiver_slots(channel)
+        .await
+        .map_err(|error| PairingError::Register(error.to_string()))?;
+    Ok(HealReport { slot, slots })
 }
 
 #[cfg(test)]
