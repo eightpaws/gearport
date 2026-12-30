@@ -1633,7 +1633,7 @@ mod tests {
         );
         assert_eq!(
             ring_cx.window_title().as_deref(),
-            Some("OpenLogi Actions Ring")
+            Some("Gearport Actions Ring")
         );
 
         // Re-present with session 12 in zh-CN and Large size: must reuse the
@@ -1667,7 +1667,7 @@ mod tests {
             VisualTestContext::from_window(second.into(), cx)
                 .window_title()
                 .as_deref(),
-            Some("OpenLogi 操作环")
+            Some("Gearport 操作环")
         );
 
         // Stale dismissal for session 11 must leave session 12 untouched.
