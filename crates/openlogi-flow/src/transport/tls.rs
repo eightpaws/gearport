@@ -75,7 +75,7 @@ impl MachineIdentity {
     /// Returns the secret Ed25519 PKCS#8 bytes for caller-provided persistence.
     ///
     /// Callers must protect these bytes as machine-local secret state and must
-    /// never place them in OpenLogi's syncable configuration.
+    /// never place them in Gearport's syncable configuration.
     #[must_use]
     pub fn private_key_pkcs8(&self) -> &[u8] {
         &self.private_key_pkcs8
@@ -94,7 +94,7 @@ impl MachineIdentity {
         private_key_pkcs8: Vec<u8>,
     ) -> Result<Self, IdentityError> {
         let public_key = PublicKey::try_from(key_pair.public_key_raw())?;
-        let parameters = rcgen::CertificateParams::new(vec!["openlogi-flow".to_owned()])?;
+        let parameters = rcgen::CertificateParams::new(vec!["gearport-flow".to_owned()])?;
         let certificate = parameters.self_signed(&key_pair)?.der().clone();
         Ok(Self {
             public_key,

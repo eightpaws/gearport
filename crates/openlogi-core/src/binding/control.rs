@@ -9,10 +9,10 @@
 //!
 //! [`Cid`] carries that identity — the codebase's own name for a `0x1b04`
 //! control ID. The [`KNOWN_CONTROLS`] catalog gives
-//! the controls OpenLogi has met a stable config name, an English label and a
+//! the controls Gearport has met a stable config name, an English label and a
 //! locale key; a control outside the catalog is still a first-class
 //! [`ButtonId`](super::ButtonId) — it is written as `control:0x0141` and shown
-//! by its number — so a keyboard OpenLogi has never seen is bindable the day it
+//! by its number — so a keyboard Gearport has never seen is bindable the day it
 //! ships, and adding a catalog row is a data change, not a new enum variant.
 
 use std::borrow::Cow;
@@ -48,7 +48,7 @@ impl Cid {
         self.0
     }
 
-    /// The catalog row for this control, when OpenLogi knows it.
+    /// The catalog row for this control, when Gearport knows it.
     #[must_use]
     pub fn known(self) -> Option<&'static KnownControl> {
         KNOWN_CONTROLS.iter().find(|control| control.id == self)
@@ -128,7 +128,7 @@ const CONFIG_PREFIX: &str = "control:";
 /// message — every caller resolves button keys with a bare `tr!`.
 pub const UNKNOWN_CONTROL_TRANSLATION_KEY: &str = "keyboard.control_key";
 
-/// A control OpenLogi knows by name.
+/// A control Gearport knows by name.
 #[derive(Debug, PartialEq, Eq)]
 pub struct KnownControl {
     /// The firmware control ID.
@@ -157,7 +157,7 @@ const fn known(
     }
 }
 
-/// Every control OpenLogi names, in the order a keyboard's function row lays
+/// Every control Gearport names, in the order a keyboard's function row lays
 /// them out (brightness, backlight, then the shortcut and media keys, then the
 /// keys above the numpad). CIDs are Logitech's own (the `0x1b04` control-ID
 /// list, cross-checked against Solaar's `special_keys.py` and the slot IDs in
@@ -328,7 +328,7 @@ pub const KNOWN_CONTROLS: &[KnownControl] = &[
         "keyboard.page_down_key",
     ),
     // The K380 / K400 multiplatform row. Its Back key (`0x00bd`) is a member
-    // of the Back family `openlogi_device::reprog_controls::BACK_CIDS` owns
+    // of the Back family `gearport_device::reprog_controls::BACK_CIDS` owns
     // and dispatches as `ButtonId::Back`, so it is deliberately not a catalog
     // row here: a second name for one control would make the same key two
     // buttons. It still loads and binds as `control:0x00bd`.

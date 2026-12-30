@@ -127,7 +127,7 @@ fn g_key_owner_mode_and_profile_bindings_roundtrip() {
     let mut cfg = Config::default();
     let body = toml::to_string_pretty(&cfg).expect("serialize");
     assert!(!body.contains("g_key_owner") && !body.contains("gaming_key_mode"));
-    cfg.set_g_key_owner("g915", GKeyOwner::OpenLogi);
+    cfg.set_g_key_owner("g915", GKeyOwner::Gearport);
     cfg.set_gaming_key_mode("g915", GamingKeyMode::NineButtons);
     let m2_g1 = ButtonId::GKey(GKeySlot {
         profile: GKeyProfile::M2,
@@ -140,7 +140,7 @@ fn g_key_owner_mode_and_profile_bindings_roundtrip() {
         Binding::Single(Action::Paste),
     );
     let body = toml::to_string_pretty(&cfg).expect("serialize");
-    assert!(body.contains("g_key_owner = \"openlogi\""), "{body}");
+    assert!(body.contains("g_key_owner = \"gearport\""), "{body}");
     assert!(
         body.contains("gaming_key_mode = \"nine_buttons\""),
         "{body}"
@@ -148,7 +148,7 @@ fn g_key_owner_mode_and_profile_bindings_roundtrip() {
     assert!(body.contains("\"M2:KeyG1\" = \"Copy\""), "{body}");
     assert!(body.contains("KeyMR = \"Paste\""), "{body}");
     let restored = write_and_read(&cfg);
-    assert_eq!(restored.g_key_owner("g915"), GKeyOwner::OpenLogi);
+    assert_eq!(restored.g_key_owner("g915"), GKeyOwner::Gearport);
     assert_eq!(restored.gaming_key_mode("g915"), GamingKeyMode::NineButtons);
     assert_eq!(
         restored.stored_bindings("g915").get(&m2_g1),
@@ -190,12 +190,12 @@ fn the_g_key_choices_survive_route_adoption() {
     use crate::config::{GKeyOwner, GamingKeyMode};
     let route = "receiver:82839805:slot:3";
     let mut config = Config::default();
-    config.set_g_key_owner(route, GKeyOwner::OpenLogi);
+    config.set_g_key_owner(route, GKeyOwner::Gearport);
     config.set_gaming_key_mode(route, GamingKeyMode::NineButtons);
     let canonical = crate::device_order::PhysicalDeviceKey::parse("unit:4f4c4404").expect("valid");
     assert!(config.adopt_route(&canonical, route, None));
     assert!(!config.devices.contains_key(route));
-    assert_eq!(config.g_key_owner("unit:4f4c4404"), GKeyOwner::OpenLogi);
+    assert_eq!(config.g_key_owner("unit:4f4c4404"), GKeyOwner::Gearport);
     assert_eq!(
         config.gaming_key_mode("unit:4f4c4404"),
         GamingKeyMode::NineButtons

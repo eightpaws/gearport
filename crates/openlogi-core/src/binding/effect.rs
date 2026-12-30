@@ -1,7 +1,7 @@
 //! A platform-neutral synthesis IR.
 //!
 //! [`Action`] has one variant per user-facing behaviour (52 of them), but the
-//! three `openlogi-inject` backends don't care about most of that
+//! three `gearport-inject` backends don't care about most of that
 //! granularity — they care about *mechanism*: "press this chord", "click
 //! this mouse button", "fire this media key", "there is no portable way to
 //! do this, use the OS-specific path". [`Action::effect`] is the single
@@ -23,7 +23,7 @@ use super::key_combo::KeyCombo;
 
 /// What firing an [`Action`] should do, independent of platform.
 ///
-/// `openlogi_inject`'s per-OS backends match on this instead of on
+/// `gearport_inject`'s per-OS backends match on this instead of on
 /// [`Action`] directly.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Effect<'a> {
@@ -72,14 +72,14 @@ pub enum Effect<'a> {
     /// and does nothing.
     ///
     /// [`Action::OpenApplication`] is included here even though
-    /// `openlogi_inject::execute` does open it: that happens in the
+    /// `gearport_inject::execute` does open it: that happens in the
     /// platform-independent dispatcher *before* a backend ever sees the
     /// action (the config target is opened via the `opener` crate, not
     /// through any per-OS synthesis path), so from a backend's point of
     /// view it is exactly as much a no-op as the DPI actions.
     ///
     /// [`Action::HoldModifier`] is here because the agent holds its modifiers
-    /// for the lifetime of the press (`openlogi_inject::press_hold_modifier`),
+    /// for the lifetime of the press (`gearport_inject::press_hold_modifier`),
     /// so a one-shot dispatch has nothing to post.
     AgentSide,
 }
@@ -218,7 +218,7 @@ pub enum Script<'a> {
 
 impl Action {
     /// Classify this action into the platform-neutral [`Effect`] IR that
-    /// `openlogi-inject`'s backends dispatch on.
+    /// `gearport-inject`'s backends dispatch on.
     ///
     /// This is the single exhaustive match over the full [`Action`]
     /// vocabulary that a new backend needs — see the module docs.

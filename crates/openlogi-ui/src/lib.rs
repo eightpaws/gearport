@@ -1,5 +1,5 @@
-//! Presentation code shared by OpenLogi's two GPUI processes: the settings app
-//! (`openlogi-desktop`) and the Actions Ring overlay helper (`openlogi-overlay`).
+//! Presentation code shared by Gearport's two GPUI processes: the settings app
+//! (`gearport-desktop`) and the Actions Ring overlay helper (`gearport-overlay`).
 //!
 //! Only what both genuinely link belongs here. The overlay is a pure IPC client
 //! with no settings UI, and this crate is what keeps that true: it depends on

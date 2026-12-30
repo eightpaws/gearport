@@ -1,9 +1,9 @@
-# Owner: openlogi_core::config::LightSettings::apply — what a standalone
+# Owner: gearport_core::config::LightSettings::apply — what a standalone
 # light's saved settings become once it took a LightCommand.
 id: core-light-command-owner
 language: rust
 severity: error
-message: Apply a LightCommand to LightSettings with openlogi_core::config::LightSettings::apply; do not map its variants onto the settings' fields here.
+message: Apply a LightCommand to LightSettings with gearport_core::config::LightSettings::apply; do not map its variants onto the settings' fields here.
 note: |
   The settings app kept a light's accepted commands in its settings itself.
   The agent saves the same settings when the menu bar changes a light, so
@@ -13,7 +13,7 @@ note: |
 files:
   - crates/**/*.rs
 ignores:
-  - crates/openlogi-core/src/config/settings.rs
+  - crates/gearport-core/src/config/settings.rs
 # A light driver matches the same commands onto its own LightState, whose
 # brightness is native; only the saved settings hold a percentage.
 rule:

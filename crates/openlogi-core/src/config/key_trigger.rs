@@ -9,7 +9,7 @@ use super::FunctionKey;
 use crate::binding::Action;
 
 /// Detectable modifier state: what a keyboard trigger requires, and what the
-/// OS hook reports with each key event (`openlogi-hook` re-exports this type).
+/// OS hook reports with each key event (`gearport-hook` re-exports this type).
 /// `Fn` is absent: firmware-internal, never reported on non-function-row keys,
 /// and so unusable as a trigger (function-key-remapper spec, Appendix A).
 #[derive(

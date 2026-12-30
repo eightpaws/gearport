@@ -5,7 +5,7 @@ use std::io;
 use buffa::Message;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
-use crate::proto::openlogi::flow::v1 as proto;
+use crate::proto::gearport::flow::v1 as proto;
 
 /// Number of bytes in the frozen frame header.
 pub const HEADER_LEN: usize = 8;

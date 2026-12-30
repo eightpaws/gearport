@@ -1,13 +1,13 @@
-# Owner: openlogi_core::config::ConfigEdit (config/edit.rs) — how a writer
+# Owner: gearport_core::config::ConfigEdit (config/edit.rs) — how a writer
 # other than the settings app saves config.toml: only at the revision it
 # read, after waiting out another writer's save. DeviceEdit adds which key a
 # device setting goes under and what a link override refuses.
 id: core-config-edit-owner
 language: rust
 severity: error
-message: Save config.toml through openlogi_core::config::ConfigEdit or DeviceEdit; they own the revision check, the wait for another writer's lock, and where a device setting goes.
+message: Save config.toml through gearport_core::config::ConfigEdit or DeviceEdit; they own the revision check, the wait for another writer's lock, and where a device setting goes.
 note: |
-  `openlogi api --save` and Flow pairing each loaded a ConfigFile and saved it
+  `gearport api --save` and Flow pairing each loaded a ConfigFile and saved it
   themselves, one waiting out a held lock and one not, and the agent's own
   device settings were about to be a third. The settings app keeps its
   ConfigFile for the whole session and is not such a writer. See "Single
@@ -15,8 +15,8 @@ note: |
 files:
   - crates/**/*.rs
 ignores:
-  - crates/openlogi-core/src/config/**
-  - crates/openlogi-desktop/**
+  - crates/gearport-core/src/config/**
+  - crates/gearport-desktop/**
 rule:
   all:
     - pattern: $FILE.save($CONFIG)

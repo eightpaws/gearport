@@ -14,8 +14,8 @@ use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 use thiserror::Error;
 
-const COMMIT_DOMAIN: &[u8] = b"openlogi-flow-pair-commit-v1";
-const SAS_INFO: &[u8] = b"openlogi-flow-sas-v1";
+const COMMIT_DOMAIN: &[u8] = b"gearport-flow-pair-commit-v1";
+const SAS_INFO: &[u8] = b"gearport-flow-sas-v1";
 
 /// A validated 32-byte Ed25519 public key.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -136,7 +136,7 @@ pub struct NonceCommitment([u8; 32]);
 impl NonceCommitment {
     /// Commits the initiator to `nonce` for this ordered pair of identities.
     ///
-    /// `c = SHA-256("openlogi-flow-pair-commit-v1" ‖ pk_initiator ‖ pk_responder ‖ nonce)`.
+    /// `c = SHA-256("gearport-flow-pair-commit-v1" ‖ pk_initiator ‖ pk_responder ‖ nonce)`.
     #[must_use]
     pub fn commit(initiator: PublicKey, responder: PublicKey, nonce: PairingNonce) -> Self {
         let digest = Sha256::new()
@@ -255,7 +255,7 @@ impl fmt::Display for SasCode {
 /// Derives the Flow SAS in role order.
 ///
 /// `HKDF-SHA256(salt = h_I ‖ h_R, ikm = pk_I ‖ pk_R ‖ n_I ‖ n_R,
-/// info = "openlogi-flow-sas-v1")`, first four output bytes big-endian,
+/// info = "gearport-flow-sas-v1")`, first four output bytes big-endian,
 /// `mod 1_000_000`. Both peers know who sent `PairStart`, so they assign the
 /// roles identically and compute the same code.
 #[must_use]

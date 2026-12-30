@@ -1,7 +1,7 @@
 //! Semantic standalone-light commands — pure data, no I/O.
 //!
 //! The driver that encodes [`LightCommand`] into a device-specific raw HID
-//! report (e.g. Litra) lives in `openlogi_hid::write::litra`.
+//! report (e.g. Litra) lives in `gearport_hid::write::litra`.
 
 use serde::{Deserialize, Serialize};
 

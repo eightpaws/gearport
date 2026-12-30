@@ -1,7 +1,7 @@
 //! HID++ read/write error vocabulary — pure data, no I/O.
 //!
 //! The conversions from `hidpp`/`async_hid` error types into [`WriteError`]
-//! live in `openlogi_hid::write::error`, which this crate must never depend
+//! live in `gearport_hid::write::error`, which this crate must never depend
 //! on.
 
 use serde::{Deserialize, Serialize};
@@ -19,12 +19,12 @@ use super::report_rate::ReportRate;
 /// wire — stringifying it would collapse every case to "transient" and a device
 /// that genuinely lacks a feature would be re-probed forever. Variant order is
 /// therefore wire format: changes require a `PROTOCOL_VERSION` bump (guarded
-/// by `openlogi-ipc/tests/wire_format.rs`).
+/// by `gearport-ipc/tests/wire_format.rs`).
 #[derive(Debug, Clone, Error, PartialEq, Eq, Serialize, Deserialize)]
 pub enum WriteError {
     /// HID transport error serialized as text.
     ///
-    /// `openlogi_hid::BackendError` isn't `Serialize`, so carry its message as
+    /// `gearport_hid::BackendError` isn't `Serialize`, so carry its message as
     /// text; the typed error is never matched on (only constructed +
     /// displayed).
     #[error("HID transport error: {0}")]
@@ -392,6 +392,6 @@ pub enum HidppFeatureErrorKind {
     Busy,
     /// Operation is unsupported.
     Unsupported,
-    /// Error code not modeled by OpenLogi.
+    /// Error code not modeled by Gearport.
     Unrecognized,
 }

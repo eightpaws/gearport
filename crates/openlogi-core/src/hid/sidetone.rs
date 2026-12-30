@@ -1,7 +1,7 @@
 //! Headset sidetone level — pure data, no I/O.
 //!
 //! The HID++ reads and writes that carry a [`SidetoneLevel`] live in
-//! `openlogi_device::write::sidetone`.
+//! `gearport_device::write::sidetone`.
 
 use nutype::nutype;
 

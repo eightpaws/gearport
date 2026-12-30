@@ -129,15 +129,15 @@ fn device_view_mode_roundtrips_and_defaults_to_grid() {
 #[test]
 fn asset_source_preference_roundtrips() {
     let mut cfg = Config::default();
-    cfg.app_settings.asset_source = AssetSourcePreference::OpenLogi;
+    cfg.app_settings.asset_source = AssetSourcePreference::Gearport;
 
     let body = toml::to_string_pretty(&cfg).expect("serialize");
     let parsed = write_and_read(&cfg);
 
-    assert!(body.contains("asset_source = \"openlogi\""));
+    assert!(body.contains("asset_source = \"gearport\""));
     assert_eq!(
         parsed.app_settings.asset_source,
-        AssetSourcePreference::OpenLogi
+        AssetSourcePreference::Gearport
     );
 }
 

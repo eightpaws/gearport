@@ -2,8 +2,8 @@
 
 use std::collections::HashSet;
 
-use openlogi_core::device::{Capabilities, DeviceInventory, LightCapabilities, StandaloneDevice};
-use openlogi_core::hid::{
+use gearport_core::device::{Capabilities, DeviceInventory, LightCapabilities, StandaloneDevice};
+use gearport_core::hid::{
     BacklightState, BacklightStatus, DIRECT_DEVICE_INDEX, DeviceRoute, DisableKeysState, DpiInfo,
     EasySwitchHosts, FnLockState, ForceSensingInfo, PointerSpeed, ReportRateInfo, ScrollWheelMode,
     SidetoneLevel, SmartShiftStatus,
@@ -461,7 +461,7 @@ fn validate_unit_id(
 }
 
 fn validate_battery(
-    battery: Option<&openlogi_core::device::BatteryInfo>,
+    battery: Option<&gearport_core::device::BatteryInfo>,
     receiver: &str,
     slot: u8,
 ) -> Result<(), FixtureError> {
@@ -1095,8 +1095,8 @@ mod optional_hex_report {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::device::DeviceKind;
-    use openlogi_core::hid::{
+    use gearport_core::device::DeviceKind;
+    use gearport_core::hid::{
         BacklightControls, BacklightMode, BacklightState, BacklightStatus, DisableKeysMask,
         DisableKeysState,
     };

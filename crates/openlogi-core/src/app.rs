@@ -1,10 +1,10 @@
 //! The foreground application, in the form per-app profiles match against.
 //!
 //! Lives in the platform-free core crate because three layers need the same
-//! shape and none of them can see the others: `openlogi-hook` reads it from the
-//! window server, `openlogi-agent-core` holds it, and `openlogi-ipc` puts it on
+//! shape and none of them can see the others: `gearport-hook` reads it from the
+//! window server, `gearport-agent-core` holds it, and `gearport-ipc` puts it on
 //! the wire. That last one makes this a wire type — see
-//! `crates/openlogi-ipc/AGENTS.md`.
+//! `crates/gearport-ipc/AGENTS.md`.
 //!
 //! [`AppAliases`] is the `[apps]` table that names one application across
 //! platforms; [`overlay_for`] is the matcher that consults it.
@@ -71,7 +71,7 @@ impl ForegroundApp {
 ///
 /// Only then does an alias apply: the `app:<alias>` entry of the alias in
 /// `aliases` that lists the identifier — or, failing that, its
-/// `exe:<filename>` — for the platform OpenLogi runs on. A key in the
+/// `exe:<filename>` — for the platform Gearport runs on. A key in the
 /// platform's own namespace names this installation more precisely than an
 /// alias shared across platforms, so it wins.
 #[must_use]

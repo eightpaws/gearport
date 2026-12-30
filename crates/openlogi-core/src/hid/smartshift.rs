@@ -1,8 +1,8 @@
 //! HID++ `SmartShift Enhanced` (feature `0x2111`) — wheel ratchet ↔
 //! free-spin control with sensitivity threshold.
 //!
-//! The protocol-level `0x2111` wrapper lives in `openlogi-hidpp`; this module
-//! keeps OpenLogi's IPC/config-facing mode and status types.
+//! The protocol-level `0x2111` wrapper lives in `gearport-hidpp`; this module
+//! keeps Gearport's IPC/config-facing mode and status types.
 //!
 //! Mode encoding (consistent across 0x2110 / 0x2111):
 //! - `wheelMode` `1` = free-spin (no ratchet, infinite scroll), `2` =
@@ -26,7 +26,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 /// Also crosses the agent↔GUI IPC — where serde encodes the variant *index*
 /// (Free=0, Ratchet=1), not the `#[repr(u8)]` firmware discriminant — so
 /// variant order is wire format and changes require a `PROTOCOL_VERSION` bump
-/// (guarded by `openlogi-ipc/tests/wire_format.rs`).
+/// (guarded by `gearport-ipc/tests/wire_format.rs`).
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, IntoPrimitive, TryFromPrimitive, Serialize, Deserialize,
 )]
@@ -320,11 +320,11 @@ pub(crate) mod optional_tunable_torque {
     }
 }
 
-/// Snapshot returned from OpenLogi's SmartShift read helpers.
+/// Snapshot returned from Gearport's SmartShift read helpers.
 ///
 /// Crosses the agent↔GUI IPC (`read_smartshift`), so field order is wire
 /// format — changes require a `PROTOCOL_VERSION` bump (guarded by
-/// `openlogi-ipc/tests/wire_format.rs`).
+/// `gearport-ipc/tests/wire_format.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SmartShiftStatus {
     /// Current wheel mode.

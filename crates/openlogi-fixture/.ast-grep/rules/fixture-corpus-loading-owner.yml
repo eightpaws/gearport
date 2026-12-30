@@ -1,14 +1,14 @@
-# Owner: openlogi_fixture::fs. All corpus consumers use the same strict loader.
+# Owner: gearport_fixture::fs. All corpus consumers use the same strict loader.
 id: fixture-corpus-loading-owner
 language: rust
 severity: error
-message: Use openlogi_fixture::fs for corpus discovery and strict asset loading.
+message: Use gearport_fixture::fs for corpus discovery and strict asset loading.
 note: The CLI loader previously had to be copied for each downstream corpus suite.
 files:
   - crates/**/*.rs
   - xtask/**/*.rs
 ignores:
-  - crates/openlogi-fixture/**
+  - crates/gearport-fixture/**
 rule:
   any:
     - kind: function_item

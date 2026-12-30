@@ -1,4 +1,4 @@
-# OpenLogi GUI translations. Managed by Crowdin; edit source text there when possible.
+# Gearport GUI translations. Managed by Crowdin; edit source text there when possible.
 _version = 1
 
 [common]
@@ -54,14 +54,14 @@ enable = "Увімкнути"
 not_now = "Не зараз"
 
 [app]
-open_openlogi = "Відкрити Gearport"
-quit_openlogi = "Вийти з Gearport"
+open_gearport = "Відкрити Gearport"
+quit_gearport = "Вийти з Gearport"
 show_main_window = "Показати головне вікно"
 settings = "Налаштування"
 settings_dialog = "Налаштування…"
 open_configuration_folder = "Відкрити папку конфігурації"
 services = "Services"
-hide_openlogi = "Сховати Gearport"
+hide_gearport = "Сховати Gearport"
 hide_others = "Сховати інші"
 window = "Вікно"
 bring_all_to_front = "Перемістити всі вікна на передній план"
@@ -85,7 +85,7 @@ lock_key_notifications_description = "Ненадовго показувати н
 lock_key_notifications_description_macos = "Ненадовго показувати на екрані, коли клавіатура вмикає або вимикає Caps Lock."
 animate_desktop_switch = "Анімувати перемикання робочих столів"
 animate_desktop_switch_description = "«Попередній робочий стіл» і «Наступний робочий стіл» плавно переходять на сусідній стіл, як під час змахування трьома пальцями. Вимкніть, щоб перемикатися одразу."
-openlogi = "Gearport"
+gearport = "Gearport"
 
 [device]
 no_devices_connected = "Пристрої не підключено"
@@ -316,7 +316,7 @@ previous_dpi_preset = "Попереднє налаштування DPI"
 dpi_shift = "Зсув DPI (утримувати)"
 onboard_memory = "Вбудована пам'ять"
 onboard_active = "Керування"
-onboard_openlogi = "Gearport"
+onboard_gearport = "Gearport"
 onboard_profile_number = "Профіль %{number}"
 onboard_host_description = "Gearport керує всіма кнопками, DPI і частотою опитування."
 onboard_profile_description = "Миша використовує збережений профіль. G6–G9 і нахил коліщатка зберігають його функції."
@@ -613,7 +613,7 @@ linux_grant_pkexec_missing = "pkexec не встановлено, тому Gearp
 linux_grant_failed = "Не вдалося встановити правила udev: %{reason}"
 linux_grant_still_missing = "Правила udev встановлено, але доступу досі немає. Перепідключіть пристрій Logitech або вийдіть із системи й увійдіть знову. Якщо це не допоможе, скористайтеся інструкцією."
 linux_input_access_flatpak = "Flatpak-версія не може встановити правила udev в основній системі. Виконайте цю команду в терміналі, а потім перепідключіть пристрій Logitech:"
-linux_input_access_nixos = "У NixOS правила udev беруться з конфігурації системи. Задайте programs.openlogi.enable = true і перезберіть систему."
+linux_input_access_nixos = "У NixOS правила udev беруться з конфігурації системи. Задайте programs.gearport.enable = true і перезберіть систему."
 
 [agent]
 scanning_for_devices = "Сканування пристроїв…"
@@ -622,12 +622,12 @@ reconnecting_to_the_background_service = "Reconnecting to the background service
 cant_reach_the_background_service = "Не вдається зв'язатися з фоновою службою"
 agent_unreachable_macos = "Gearport keeps trying to connect. If it still can't, check that Gearport is allowed to run in the background under Login Items in System Settings. Reinstall Gearport only if that doesn't help."
 agent_unreachable_linux = "Gearport keeps trying to connect. If it still can't, open Settings and check Input device access under Permissions. Reinstall Gearport only if that doesn't help."
-agent_unreachable_windows = "Gearport keeps trying to connect. If it still can't, check that security software hasn't blocked or removed openlogi-agent.exe. Reinstall Gearport only if that doesn't help."
+agent_unreachable_windows = "Gearport keeps trying to connect. If it still can't, check that security software hasn't blocked or removed gearport-agent.exe. Reinstall Gearport only if that doesn't help."
 open_settings = "Open Settings…"
 retry_now = "Retry now"
-openlogi_was_updated = "Gearport оновлено"
+gearport_was_updated = "Gearport оновлено"
 updated_window_requires_relaunch = "Це вікно з попередньої версії. Перезапустіть програму, щоб завершити оновлення."
-relaunch_openlogi = "Перезапустити Gearport"
+relaunch_gearport = "Перезапустити Gearport"
 device_scanning_is_unavailable = "Сканування пристроїв недоступне"
 device_scan_failure_description = "Фоновій службі не вдалося просканувати пристрої. Подробиці дивіться в її журналі."
 agent_restarted_during_pairing = "Фонову службу перезапущено. Спробуйте підключити ще раз."
@@ -675,7 +675,7 @@ update_consent_description = "Gearport може раз під час запус�
 assets = "Ресурси"
 asset_source = "Джерело ресурсів"
 automatic_recommended = "Автоматично (рекомендовано)"
-asset_source_description = "Автоматичний режим використовує перше доступне дзеркало. Вибране джерело застосовується до всіх завантажень; OPENLOGI_ASSETS має пріоритет."
+asset_source_description = "Автоматичний режим використовує перше доступне дзеркало. Вибране джерело застосовується до всіх завантажень; GEARPORT_ASSETS має пріоритет."
 automatically_download_device_images = "Автоматично завантажувати зображення пристроїв"
 automatic_device_images_description = "Завантажувати зображення з вибраного джерела під час під'єднання пристроїв. Якщо вимкнено, вбудовані зображення й силует доступні без мережевих запитів."
 refresh_assets = "Оновити ресурси"
@@ -686,9 +686,9 @@ cache_location = "Розташування кешу"
 show_downloaded_images_description = "Показати папку із завантаженими зображеннями у файловому менеджері."
 
 [about]
-about_openlogi = "Про Gearport"
+about_gearport = "Про Gearport"
 copy_diagnostics = "Копіювати діагностику"
-openlogi_help = "Довідка Gearport"
+gearport_help = "Довідка Gearport"
 open_github_repository = "Відкрити репозиторій GitHub"
 latest_release = "Останній випуск"
 about_summary = "Налаштування мишей Logitech із відкритим кодом і підтримкою DPI, SmartShift, прив'язок кнопок та жестів."
@@ -1104,7 +1104,7 @@ read_failed = "Не вдалося прочитати дані пристрою.
 dpi_value = "%{dpi} DPI"
 current_dpi = "Поточне: %{dpi} DPI"
 set_dpi_presets = "Задати пресети…"
-managed_by_openlogi = "Під керуванням Gearport"
+managed_by_gearport = "Під керуванням Gearport"
 light_power = "Світло ввімкнено"
 cool_light = "Холодне"
 neutral_light = "Нейтральне"

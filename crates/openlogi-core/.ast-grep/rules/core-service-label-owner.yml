@@ -1,4 +1,4 @@
-# Owner: openlogi_core::paths::Profile::agent_service_label — which launchd
+# Owner: gearport_core::paths::Profile::agent_service_label — which launchd
 # label a profile's agent service carries (the dev one is suffixed).
 id: core-service-label-owner
 language: rust
@@ -11,7 +11,7 @@ files:
   - crates/**/*.rs
   - xtask/**/*.rs
 ignores:
-  - crates/openlogi-core/**
+  - crates/gearport-core/**
 rule:
   kind: identifier
   regex: '^AGENT_SERVICE_LABEL$'

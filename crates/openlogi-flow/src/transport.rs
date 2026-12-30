@@ -174,7 +174,7 @@ impl FlowEndpoint {
     /// winner and drops the rest, so both ends keep the same connection.
     pub async fn dial(&self, address: SocketAddr) -> Result<DialedConnection, TransportError> {
         let deadline = Instant::now() + self.shared.limits.handshake_timeout;
-        let connecting = self.endpoint.connect(address, "openlogi-flow")?;
+        let connecting = self.endpoint.connect(address, "gearport-flow")?;
         let connection = timeout_at(deadline, connecting)
             .await
             .map_err(|_| TransportError::HandshakeTimeout)??;

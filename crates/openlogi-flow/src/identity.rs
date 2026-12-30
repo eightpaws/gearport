@@ -1,6 +1,6 @@
 //! Validated, canonical identifiers used for cross-transport device correlation.
 
-use crate::proto::openlogi::flow::v1::{
+use crate::proto::gearport::flow::v1::{
     DeviceIdentifier as WireDeviceIdentifier, DeviceIdentity, IdentifierKind,
 };
 use thiserror::Error;
@@ -166,7 +166,7 @@ fn exact_bytes<const N: usize>(
 #[cfg(test)]
 mod tests {
     use super::{CanonicalDeviceIdentifier, DeviceIdentifierError, same_device};
-    use crate::proto::openlogi::flow::v1::{DeviceIdentifier, DeviceIdentity, IdentifierKind};
+    use crate::proto::gearport::flow::v1::{DeviceIdentifier, DeviceIdentity, IdentifierKind};
 
     fn identity(ids: Vec<CanonicalDeviceIdentifier>) -> DeviceIdentity {
         DeviceIdentity {

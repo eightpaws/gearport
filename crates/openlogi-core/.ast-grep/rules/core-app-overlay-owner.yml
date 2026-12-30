@@ -1,4 +1,4 @@
-# Owner: openlogi_core::app — how a per-app map is matched against the
+# Owner: gearport_core::app — how a per-app map is matched against the
 # foreground identifier: the exact key, then the Windows `exe:<filename>`
 # fallback, then the `app:<alias>` key of the `[apps]` alias that lists the
 # identifier (app/aliases.rs). Every per-app map (button overrides, Actions
@@ -10,19 +10,19 @@
 id: core-app-overlay-owner
 language: rust
 severity: error
-message: Matching a per-app key against the foreground identifier is openlogi_core::app's (overlay_for, profile_key_for, AppAliases); call it instead of building an `exe:` or `app:` key, parsing an `app:` key, or indexing the ring's per_app map by the raw identifier here.
+message: Matching a per-app key against the foreground identifier is gearport_core::app's (overlay_for, profile_key_for, AppAliases); call it instead of building an `exe:` or `app:` key, parsing an `app:` key, or indexing the ring's per_app map by the raw identifier here.
 note: |
   action_ring.per_app looked the identifier up verbatim while
   per_app_bindings fell back to `exe:<filename>` (#643), so a Windows Store
   app kept its button overrides across an update and lost its ring layout.
-  An `app:<alias>` key resolved anywhere but openlogi_core::app would repeat
+  An `app:<alias>` key resolved anywhere but gearport_core::app would repeat
   that split for every alias profile. See "Single source of truth" in
   AGENTS.md.
 files:
   - crates/**/*.rs
 ignores:
-  - crates/openlogi-core/src/app.rs
-  - crates/openlogi-core/src/app/**
+  - crates/gearport-core/src/app.rs
+  - crates/gearport-core/src/app/**
   - "**/tests.rs"
   - "**/tests/**"
 rule:

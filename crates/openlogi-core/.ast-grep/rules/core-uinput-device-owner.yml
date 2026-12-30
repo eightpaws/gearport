@@ -1,14 +1,14 @@
-# Owners: openlogi_core::uinput — the names of OpenLogi's uinput devices and
-# the check that recognizes them — and openlogi_inject::uinput::builder, the
+# Owners: gearport_core::uinput — the names of Gearport's uinput devices and
+# the check that recognizes them — and gearport_inject::uinput::builder, the
 # one place that creates them under those names.
 id: core-uinput-device-owner
 language: rust
 severity: error
-message: Create uinput devices with openlogi_inject::uinput::builder, and name and recognize them only through openlogi_core::uinput (Device::name, is_own_device), the uinput device-name owner.
+message: Create uinput devices with gearport_inject::uinput::builder, and name and recognize them only through gearport_core::uinput (Device::name, is_own_device), the uinput device-name owner.
 note: |
-  The Linux hook refused devices by a name prefix that openlogi-inject
+  The Linux hook refused devices by a name prefix that gearport-inject
   repeated by hand when it named its action injector, so a rename had to
-  change both copies in lockstep. The names also carried "OpenLogi", whose
+  change both copies in lockstep. The names also carried "Gearport", whose
   "pen" made GNOME Shell's X11 backend treat both devices as a stylus and
   swap the middle and right buttons (#1842). Name and recognize uinput
   devices only through the owner. See "Single source of truth" in AGENTS.md.
@@ -19,8 +19,8 @@ note: |
 files:
   - crates/**/*.rs
 ignores:
-  - crates/openlogi-core/src/uinput.rs
-  - crates/openlogi-inject/src/uinput.rs
+  - crates/gearport-core/src/uinput.rs
+  - crates/gearport-inject/src/uinput.rs
 rule:
   any:
     - pattern: VirtualDevice::builder()
@@ -36,9 +36,9 @@ rule:
     # A device name written out, for example in an equality check.
     - all:
         - kind: string_literal
-        - regex: '^"(OL|OpenLogi) (virtual mouse|action injector)"$'
+        - regex: '^"(OL|Gearport) (virtual mouse|action injector)"$'
 constraints:
   PREFIX:
-    regex: '^"(OL|OpenLogi) "$'
+    regex: '^"(OL|Gearport) "$'
   VALUE:
-    regex: '^"(OL|OpenLogi) (virtual mouse|action injector)?"$'
+    regex: '^"(OL|Gearport) (virtual mouse|action injector)?"$'

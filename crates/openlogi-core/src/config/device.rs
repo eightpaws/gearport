@@ -108,7 +108,7 @@ pub struct DeviceIdentity {
     /// Old configs and HID++ devices omit it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub driver_id: Option<String>,
-    /// Optional model-level identity in the OpenLogi asset registry. This is
+    /// Optional model-level identity in the Gearport asset registry. This is
     /// not a physical-device key and never contains a serial or OS node id.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub registry_model_id: Option<String>,
@@ -312,7 +312,7 @@ where
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(from = "RawDeviceConfig")]
 pub struct DeviceConfig {
-    /// Whether OpenLogi manages this device at all. `false` leaves the device
+    /// Whether Gearport manages this device at all. `false` leaves the device
     /// fully native: no capture session (no HID++ diversion of any control)
     /// and no volatile-settings re-apply on reconnect. Defaults to `true` and
     /// is only serialized when disabled.
@@ -516,7 +516,7 @@ pub struct DeviceConfig {
     /// device's force alone".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub force_sensing: Option<u16>,
-    /// Known keys OpenLogi should disable on reconnect. `None` leaves the
+    /// Known keys Gearport should disable on reconnect. `None` leaves the
     /// firmware unmanaged; an explicit empty set re-enables every known key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disabled_keys: Option<BTreeSet<DisableKey>>,
@@ -536,7 +536,7 @@ pub struct DeviceConfig {
     /// are the default and are omitted from `config.toml`.
     #[serde(default, skip_serializing_if = "is_default_g_key_owner")]
     pub g_key_owner: GKeyOwner,
-    /// What M1–M3 and MR do while OpenLogi owns the gaming cluster.
+    /// What M1–M3 and MR do while Gearport owns the gaming cluster.
     #[serde(default, skip_serializing_if = "is_default_gaming_key_mode")]
     pub gaming_key_mode: GamingKeyMode,
     /// The names the user gave the M1–M3 G-key profiles, shown in place of
@@ -597,7 +597,7 @@ impl DeviceConfig {
     }
 
     /// Whether this entry carries anything the *user* configured, as opposed
-    /// to nothing but the metadata OpenLogi writes on its own: the probed
+    /// to nothing but the metadata Gearport writes on its own: the probed
     /// [`Self::identity`] and the [`Self::links`] route index.
     ///
     /// This is what lets [`Config::resolve_device_key`] tell a bare entry

@@ -39,7 +39,7 @@ pub(crate) async fn stalled_dial(
     let (_, client_config) = quic_configs(identity, trust, &EndpointLimits::default()).unwrap();
     let endpoint = Endpoint::client(localhost()).unwrap();
     let connection = endpoint
-        .connect_with(client_config, address, "openlogi-flow")
+        .connect_with(client_config, address, "gearport-flow")
         .unwrap()
         .await
         .unwrap();

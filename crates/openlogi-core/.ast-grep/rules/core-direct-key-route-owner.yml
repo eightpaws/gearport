@@ -1,9 +1,9 @@
-# Owner: openlogi_core::device_order::DeviceStableId::direct_route_of_key —
+# Owner: gearport_core::device_order::DeviceStableId::direct_route_of_key —
 # the direct route a saved `direct:<vid>:<pid>` key names.
 id: core-direct-key-route-owner
 language: rust
 severity: error
-message: DeviceStableId::direct_route_of_key() (openlogi-core device_order.rs) reads the route a saved direct key names; call it instead of splitting `direct:` keys here.
+message: DeviceStableId::direct_route_of_key() (gearport-core device_order.rs) reads the route a saved direct key names; call it instead of splitting `direct:` keys here.
 note: |
   The settings app split a saved `links` key into vendor and product by hand
   for an offline device's connection, and its offline keypad check needed the
@@ -12,7 +12,7 @@ files:
   - crates/**/*.rs
   - xtask/**/*.rs
 ignores:
-  - crates/openlogi-core/**
+  - crates/gearport-core/**
 rule:
   pattern: $KEY.strip_prefix("direct:")
   not:

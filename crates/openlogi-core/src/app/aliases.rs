@@ -199,7 +199,7 @@ impl AppAlias {
         self.name.as_deref().filter(|name| !name.trim().is_empty())
     }
 
-    /// The identifiers this alias lists for the platform OpenLogi runs on, in
+    /// The identifiers this alias lists for the platform Gearport runs on, in
     /// the order the file lists them. Empty when the alias does not name the
     /// application here, so its profiles do not apply on this platform.
     #[must_use]
@@ -250,7 +250,7 @@ pub enum AppAliasError {
     /// A Windows identifier has an upper-case letter, which the lower-case
     /// identifier Windows reports can never equal.
     #[error(
-        "application alias {alias} lists {identifier:?} under windows; Windows identifiers are lower-case, as OpenLogi reports them"
+        "application alias {alias} lists {identifier:?} under windows; Windows identifiers are lower-case, as Gearport reports them"
     )]
     UppercaseWindowsIdentifier {
         /// The alias listing it.

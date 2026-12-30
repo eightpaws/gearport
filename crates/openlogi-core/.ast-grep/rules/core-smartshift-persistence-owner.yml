@@ -7,7 +7,7 @@ note: The config parser and automation saves must accept the same firmware value
 files:
   - crates/**/*.rs
 ignores:
-  - crates/openlogi-core/src/config/settings.rs
+  - crates/gearport-core/src/config/settings.rs
 rule:
   kind: binary_expression
   regex: '\bSMARTSHIFT_MIN_AUTO_DISENGAGE\b'

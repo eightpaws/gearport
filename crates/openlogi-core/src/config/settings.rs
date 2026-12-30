@@ -100,21 +100,21 @@ pub enum AppIcon {
     /// The icon the app is signed with, and the one it wears until a user picks
     /// another.
     #[default]
-    Openlogi,
+    Gearport,
     /// The geometric mark on a faceted, light-refracting fill.
     Prism,
 }
 
 impl AppIcon {
     /// Every icon, in the order Settings offers them.
-    pub const ALL: [Self; 2] = [Self::Openlogi, Self::Prism];
+    pub const ALL: [Self; 2] = [Self::Gearport, Self::Prism];
 
     /// Whether this is the icon the installed bundle already wears — the one
     /// case a frontend applies by clearing its override rather than by handing
     /// the system a file.
     #[must_use]
     pub fn is_default(self) -> bool {
-        matches!(self, Self::Openlogi)
+        matches!(self, Self::Gearport)
     }
 }
 
@@ -129,9 +129,9 @@ pub enum AssetSourcePreference {
     /// Use the first healthy built-in mirror.
     #[default]
     Automatic,
-    /// Use OpenLogi's official asset endpoint.
-    #[serde(rename = "openlogi")]
-    OpenLogi,
+    /// Use Gearport's official asset endpoint.
+    #[serde(rename = "gearport")]
+    Gearport,
     /// Use the versioned endpoint on Cloudflare's network.
     Cloudflare,
     /// Use the versioned npm packages through Fastly's network.
@@ -197,7 +197,7 @@ pub struct AppSettings {
     /// Omitted from the file until a user picks a channel.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub update_channel: Option<UpdateChannel>,
-    /// Whether OpenLogi shows a macOS menu-bar (status item) icon — and, on
+    /// Whether Gearport shows a macOS menu-bar (status item) icon — and, on
     /// Windows, the notification-area (tray) icon. `true` (default) → the
     /// agent is visible in the menu bar / tray; `false` → it runs with no
     /// visible presence (macOS additionally keeps the ordinary Dock icon
@@ -250,7 +250,7 @@ pub struct AppSettings {
     #[serde(default = "default_true")]
     pub auto_download_assets: bool,
     /// Preferred mirror for automatic and manual device-asset downloads.
-    /// Defaults to racing all built-in mirrors; `OPENLOGI_ASSETS` remains a
+    /// Defaults to racing all built-in mirrors; `GEARPORT_ASSETS` remains a
     /// process-level override for development and diagnostics.
     #[serde(default)]
     pub asset_source: AssetSourcePreference,
@@ -278,11 +278,11 @@ pub struct AppSettings {
     #[serde(default)]
     pub device_view_mode: DeviceViewMode,
     /// Name of the theme used in light mode (a [`crate`]-agnostic string
-    /// matching a gpui-component theme, e.g. `"OpenLogi Light"`). `None` uses
-    /// the OpenLogi brand light theme.
+    /// matching a gpui-component theme, e.g. `"Gearport Light"`). `None` uses
+    /// the Gearport brand light theme.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub theme_light: Option<String>,
-    /// Name of the theme used in dark mode. `None` uses the OpenLogi brand dark
+    /// Name of the theme used in dark mode. `None` uses the Gearport brand dark
     /// theme.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub theme_dark: Option<String>,
@@ -319,7 +319,7 @@ const SENSITIVITY_MIN: u8 = 1;
 const SENSITIVITY_MAX: u8 = 100;
 const SENSITIVITY_DEFAULT: u8 = 14;
 
-/// Traditional vertical mouse-wheel responsiveness on OpenLogi's `1..=100`
+/// Traditional vertical mouse-wheel responsiveness on Gearport's `1..=100`
 /// scale.
 ///
 /// This is deliberately distinct from [`ThumbwheelSensitivity`]: vertical
@@ -391,7 +391,7 @@ impl From<VerticalScrollSensitivity> for f32 {
     }
 }
 
-/// Thumb-wheel responsiveness on OpenLogi's `1..=100` scale.
+/// Thumb-wheel responsiveness on Gearport's `1..=100` scale.
 #[nutype(
     const_fn,
     validate(greater_or_equal = SENSITIVITY_MIN, less_or_equal = SENSITIVITY_MAX),
@@ -512,7 +512,7 @@ impl Default for AppSettings {
             appearance: Appearance::System,
             ui_scale: UiScale::Normal,
             device_view_mode: DeviceViewMode::Grid,
-            app_icon: AppIcon::Openlogi,
+            app_icon: AppIcon::Gearport,
             theme_light: None,
             theme_dark: None,
             ui_radius: None,
@@ -524,7 +524,7 @@ impl Default for AppSettings {
     }
 }
 
-/// Momentum scrolling for a mouse whose main wheel OpenLogi smooths (its
+/// Momentum scrolling for a mouse whose main wheel Gearport smooths (its
 /// per-device Smooth wheel switch).
 ///
 /// Once SmartShift lets the wheel spin freely, the page glides off at the
@@ -708,7 +708,7 @@ fn default_true() -> bool {
 ///
 /// Crosses the agent↔GUI IPC (`set_lighting`), so field order is wire format —
 /// changes require a `PROTOCOL_VERSION` bump (guarded by
-/// `openlogi-ipc/tests/wire_format.rs`).
+/// `gearport-ipc/tests/wire_format.rs`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lighting {
@@ -917,7 +917,7 @@ pub enum OnboardMemory {
 }
 
 /// Who runs a G-series keyboard's G1–G5 (HID++ `0x8010`). The keyboard has
-/// no per-key ownership: OpenLogi takes the whole row or none of it, so
+/// no per-key ownership: Gearport takes the whole row or none of it, so
 /// taking it silences every G-key without a binding. Only this explicit
 /// choice takes it, never a saved G-key binding.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -926,13 +926,13 @@ pub enum GKeyOwner {
     /// The keyboard's onboard actions.
     #[default]
     Keyboard,
-    /// OpenLogi: every G-key runs its binding.
-    #[serde(rename = "openlogi")]
-    OpenLogi,
+    /// Gearport: every G-key runs its binding.
+    #[serde(rename = "gearport")]
+    Gearport,
 }
 
-/// What M1–M3 and MR do while OpenLogi runs a G-series keyboard's G-keys
-/// ([`GKeyOwner::OpenLogi`]).
+/// What M1–M3 and MR do while Gearport runs a G-series keyboard's G-keys
+/// ([`GKeyOwner::Gearport`]).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum GamingKeyMode {
@@ -975,7 +975,7 @@ pub const SMARTSHIFT_AUTO_DISENGAGE_DEFAULT: SmartShiftThreshold =
         Err(_) => panic!("valid default SmartShift threshold"),
     };
 
-/// Smallest auto-disengage threshold OpenLogi will store or apply (`8` ≈
+/// Smallest auto-disengage threshold Gearport will store or apply (`8` ≈
 /// 2 turn/s). Below this the ratchet releases into free-spin at everyday scroll
 /// speeds, leaving the wheel "stuck" spinning (#317); `0` is also the firmware
 /// "do not change" sentinel that must never be stored as a real value. A

@@ -1,4 +1,4 @@
-# OpenLogi GUI translations. Managed by Crowdin; edit source text there when possible.
+# Gearport GUI translations. Managed by Crowdin; edit source text there when possible.
 _version = 1
 
 [common]
@@ -54,14 +54,14 @@ enable = "Ενεργοποίηση"
 not_now = "Όχι τώρα"
 
 [app]
-open_openlogi = "Άνοιγμα του Gearport"
-quit_openlogi = "Τερματισμός Gearport"
+open_gearport = "Άνοιγμα του Gearport"
+quit_gearport = "Τερματισμός Gearport"
 show_main_window = "Εμφάνιση κύριου παραθύρου"
 settings = "Ρυθμίσεις"
 settings_dialog = "Ρυθμίσεις…"
 open_configuration_folder = "Άνοιγμα φακέλου διαμόρφωσης"
 services = "Services"
-hide_openlogi = "Απόκρυψη Gearport"
+hide_gearport = "Απόκρυψη Gearport"
 hide_others = "Απόκρυψη άλλων"
 window = "Παράθυρο"
 bring_all_to_front = "Μεταφορά όλων μπροστά"
@@ -85,7 +85,7 @@ lock_key_notifications_description = "Σύντομη εμφάνιση στην �
 lock_key_notifications_description_macos = "Σύντομη εμφάνιση στην οθόνη όταν ένα πληκτρολόγιο ενεργοποιεί ή απενεργοποιεί το Caps Lock."
 animate_desktop_switch = "Κίνηση στην εναλλαγή γραφείων εργασίας"
 animate_desktop_switch_description = "Οι ενέργειες «Προηγούμενο γραφείο εργασίας» και «Επόμενο γραφείο εργασίας» ολισθαίνουν στο διπλανό γραφείο εργασίας, όπως η σάρωση με τρία δάχτυλα. Απενεργοποιήστε για άμεση εναλλαγή."
-openlogi = "Gearport"
+gearport = "Gearport"
 
 [device]
 no_devices_connected = "Καμία συσκευή δεν είναι συνδεδεμένη"
@@ -316,7 +316,7 @@ previous_dpi_preset = "Προηγούμενη προρύθμιση DPI"
 dpi_shift = "Μετατόπιση DPI (κράτημα)"
 onboard_memory = "Ενσωματωμένη μνήμη"
 onboard_active = "Έλεγχος"
-onboard_openlogi = "Gearport"
+onboard_gearport = "Gearport"
 onboard_profile_number = "Προφίλ %{number}"
 onboard_host_description = "Το Gearport ελέγχει όλα τα κουμπιά, τα DPI και τον ρυθμό αναφοράς."
 onboard_profile_description = "Το ποντίκι εκτελεί ένα αποθηκευμένο προφίλ. Τα G6–G9 και η κλίση τροχού διατηρούν τις λειτουργίες του."
@@ -613,7 +613,7 @@ linux_grant_pkexec_missing = "Το pkexec δεν είναι εγκατεστημ
 linux_grant_failed = "Δεν ήταν δυνατή η εγκατάσταση των κανόνων udev: %{reason}"
 linux_grant_still_missing = "Οι κανόνες udev εγκαταστάθηκαν, αλλά η πρόσβαση εξακολουθεί να λείπει. Συνδέστε ξανά τη συσκευή Logitech ή αποσυνδεθείτε και συνδεθείτε ξανά. Αν δεν βοηθήσει, ακολουθήστε τον οδηγό."
 linux_input_access_flatpak = "Αυτό το Flatpak δεν μπορεί να εγκαταστήσει κανόνες udev στο κεντρικό σύστημα. Εκτελέστε αυτή την εντολή σε ένα τερματικό και, στη συνέχεια, συνδέστε ξανά τη συσκευή Logitech:"
-linux_input_access_nixos = "Στο NixOS, οι κανόνες udev προέρχονται από τη διαμόρφωση του συστήματος. Ορίστε programs.openlogi.enable = true και, στη συνέχεια, αναδομήστε το σύστημα."
+linux_input_access_nixos = "Στο NixOS, οι κανόνες udev προέρχονται από τη διαμόρφωση του συστήματος. Ορίστε programs.gearport.enable = true και, στη συνέχεια, αναδομήστε το σύστημα."
 
 [agent]
 scanning_for_devices = "Αναζήτηση συσκευών…"
@@ -622,12 +622,12 @@ reconnecting_to_the_background_service = "Reconnecting to the background service
 cant_reach_the_background_service = "Δεν είναι δυνατή η σύνδεση με την υπηρεσία παρασκηνίου"
 agent_unreachable_macos = "Gearport keeps trying to connect. If it still can't, check that Gearport is allowed to run in the background under Login Items in System Settings. Reinstall Gearport only if that doesn't help."
 agent_unreachable_linux = "Gearport keeps trying to connect. If it still can't, open Settings and check Input device access under Permissions. Reinstall Gearport only if that doesn't help."
-agent_unreachable_windows = "Gearport keeps trying to connect. If it still can't, check that security software hasn't blocked or removed openlogi-agent.exe. Reinstall Gearport only if that doesn't help."
+agent_unreachable_windows = "Gearport keeps trying to connect. If it still can't, check that security software hasn't blocked or removed gearport-agent.exe. Reinstall Gearport only if that doesn't help."
 open_settings = "Open Settings…"
 retry_now = "Retry now"
-openlogi_was_updated = "Το Gearport ενημερώθηκε"
+gearport_was_updated = "Το Gearport ενημερώθηκε"
 updated_window_requires_relaunch = "Αυτό το παράθυρο ανήκει στην προηγούμενη έκδοση. Επανεκκινήστε την εφαρμογή για να ολοκληρωθεί η ενημέρωση."
-relaunch_openlogi = "Επανεκκίνηση του Gearport"
+relaunch_gearport = "Επανεκκίνηση του Gearport"
 device_scanning_is_unavailable = "Η σάρωση συσκευών δεν είναι διαθέσιμη"
 device_scan_failure_description = "Η υπηρεσία παρασκηνίου δεν μπόρεσε να σαρώσει για συσκευές. Δείτε το αρχείο καταγραφής της για λεπτομέρειες."
 agent_restarted_during_pairing = "Η υπηρεσία παρασκηνίου επανεκκινήθηκε. Δοκιμάστε ξανά τη σύζευξη."
@@ -675,7 +675,7 @@ update_consent_description = "Το Gearport μπορεί να ελέγχει σ�
 assets = "Πόροι"
 asset_source = "Πηγή πόρων"
 automatic_recommended = "Αυτόματα (συνιστάται)"
-asset_source_description = "Η Αυτόματη επιλογή χρησιμοποιεί τον πρώτο διαθέσιμο καθρέφτη. Επιλέξτε συγκεκριμένη πηγή για όλες τις λήψεις. Το OPENLOGI_ASSETS υπερισχύει."
+asset_source_description = "Η Αυτόματη επιλογή χρησιμοποιεί τον πρώτο διαθέσιμο καθρέφτη. Επιλέξτε συγκεκριμένη πηγή για όλες τις λήψεις. Το GEARPORT_ASSETS υπερισχύει."
 automatically_download_device_images = "Αυτόματη λήψη εικόνων συσκευών"
 automatic_device_images_description = "Λήψη εικόνων από την επιλεγμένη πηγή όταν συνδέεται συσκευή. Όταν είναι ανενεργό, το Gearport δεν ζητά πόρους μέσω δικτύου. Οι ενσωματωμένες εικόνες και το περίγραμμα της συσκευής παραμένουν διαθέσιμα."
 refresh_assets = "Ανανέωση πόρων"
@@ -686,9 +686,9 @@ cache_location = "Θέση προσωρινής μνήμης"
 show_downloaded_images_description = "Εμφάνιση του φακέλου με τις ληφθείσες εικόνες στον διαχειριστή αρχείων."
 
 [about]
-about_openlogi = "Σχετικά με το Gearport"
+about_gearport = "Σχετικά με το Gearport"
 copy_diagnostics = "Αντιγραφή διαγνωστικών"
-openlogi_help = "Βοήθεια Gearport"
+gearport_help = "Βοήθεια Gearport"
 open_github_repository = "Άνοιγμα αποθετηρίου GitHub"
 latest_release = "Τελευταία έκδοση"
 about_summary = "Διαμόρφωση ποντικιού Logitech ανοικτού κώδικα: DPI, SmartShift, αντιστοιχίσεις κουμπιών και χειρονομίες."
@@ -1104,7 +1104,7 @@ read_failed = "Δεν ήταν δυνατή η ανάγνωση της συσκ�
 dpi_value = "%{dpi} DPI"
 current_dpi = "Τρέχον: %{dpi} DPI"
 set_dpi_presets = "Ορισμός προεπιλογών…"
-managed_by_openlogi = "Διαχείριση από το Gearport"
+managed_by_gearport = "Διαχείριση από το Gearport"
 light_power = "Φως αναμμένο"
 cool_light = "Ψυχρό"
 neutral_light = "Ουδέτερο"

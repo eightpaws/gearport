@@ -2,7 +2,7 @@
 //!
 //! These types describe the semantic state of HID++ `Backlight` feature
 //! `0x1982`. The protocol conversion and transport operations that produce
-//! them remain in `openlogi-device`.
+//! them remain in `gearport-device`.
 
 use std::fmt;
 
@@ -16,7 +16,7 @@ use thiserror::Error as ThisError;
 ///
 /// Crosses the agent↔GUI IPC, where serde encodes the variant *index*, so
 /// variant order is wire format — changes require a `PROTOCOL_VERSION` bump
-/// (guarded by `openlogi-ipc/tests/wire_format.rs`).
+/// (guarded by `gearport-ipc/tests/wire_format.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum BacklightMode {
     /// No mode selected.
@@ -34,7 +34,7 @@ pub enum BacklightMode {
 ///
 /// Crosses the agent↔GUI IPC, where serde encodes the variant *index*, so
 /// variant order is wire format — changes require a `PROTOCOL_VERSION` bump
-/// (guarded by `openlogi-ipc/tests/wire_format.rs`).
+/// (guarded by `gearport-ipc/tests/wire_format.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum BacklightStatus {
     /// Turned off by software — the LEDs stay dark regardless of ambient
@@ -58,7 +58,7 @@ pub enum BacklightStatus {
 ///
 /// Crosses the agent↔GUI IPC, so field order is wire format — changes require
 /// a `PROTOCOL_VERSION` bump (guarded by
-/// `openlogi-ipc/tests/wire_format.rs`).
+/// `gearport-ipc/tests/wire_format.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BacklightState {
     /// Whether the backlight system is enabled at all. When `false` the
@@ -106,7 +106,7 @@ bitflags::bitflags! {
     /// shape `clippy::struct_excessive_bools` hears as an untyped state
     /// machine. Crosses the agent↔GUI IPC inside [`BacklightState`] as a
     /// single byte — changes to that layout require a `PROTOCOL_VERSION`
-    /// bump (guarded by `openlogi-ipc/tests/wire_format.rs`) — while
+    /// bump (guarded by `gearport-ipc/tests/wire_format.rs`) — while
     /// recorded profiles write the released three-field object left as
     /// `automatic`/`level`/`power_save`, plus `duration`, and read that
     /// shape from released builds.
@@ -333,7 +333,7 @@ fn validate_fade_out(seconds: &u16) -> Result<(), BacklightDurationError> {
 ///
 /// Crosses the agent↔GUI IPC, where serde encodes the variant *index*, so
 /// variant order is wire format — changes require a `PROTOCOL_VERSION` bump
-/// (guarded by `openlogi-ipc/tests/wire_format.rs`).
+/// (guarded by `gearport-ipc/tests/wire_format.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum BacklightChange {
     /// Turn the backlight system on or off.

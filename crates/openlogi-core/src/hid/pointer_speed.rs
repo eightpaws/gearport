@@ -1,7 +1,7 @@
 //! Pointer speed of a mouse that scales its own motion — pure data, no I/O.
 //!
 //! The HID++ reads and writes that carry a [`PointerSpeed`] live in
-//! `openlogi_device::write::pointer_scaling`.
+//! `gearport_device::write::pointer_scaling`.
 
 use az::SaturatingAs;
 use nutype::nutype;

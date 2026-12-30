@@ -1,4 +1,4 @@
-//! Where OpenLogi's update feeds live on the update host.
+//! Where Gearport's update feeds live on the update host.
 //!
 //! The host serves one directory per [`UpdateChannel`]. The app reads the
 //! built-in engine's manifest from it, packaging stamps the Sparkle feed URL
@@ -96,16 +96,16 @@ mod tests {
     fn each_channel_reads_its_own_directory_on_the_host() {
         assert_eq!(UpdateChannel::Beta.dir(), "channels/beta");
         assert_eq!(
-            UpdateChannel::Stable.dir_url("https://updates.openlogi.org"),
-            "https://updates.openlogi.org/channels/stable"
+            UpdateChannel::Stable.dir_url("https://updates.gearport.org"),
+            "https://updates.gearport.org/channels/stable"
         );
         assert_eq!(
             UpdateChannel::Stable.manifest_url("https://mirror.example.org/"),
             "https://mirror.example.org/channels/stable/latest.json"
         );
         assert_eq!(
-            UpdateChannel::Beta.manifest_url("https://updates.openlogi.org"),
-            "https://updates.openlogi.org/channels/beta/latest.json"
+            UpdateChannel::Beta.manifest_url("https://updates.gearport.org"),
+            "https://updates.gearport.org/channels/beta/latest.json"
         );
     }
 
@@ -133,8 +133,8 @@ mod tests {
     #[test]
     fn a_base_url_with_a_path_keeps_it() {
         assert_eq!(
-            UpdateChannel::Stable.manifest_url("https://cdn.example.org/openlogi//"),
-            "https://cdn.example.org/openlogi/channels/stable/latest.json"
+            UpdateChannel::Stable.manifest_url("https://cdn.example.org/gearport//"),
+            "https://cdn.example.org/gearport/channels/stable/latest.json"
         );
     }
 }

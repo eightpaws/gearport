@@ -1,5 +1,5 @@
 //! Brand constants shared across the workspace: the project's public URLs,
-//! the `openlogi://` deep-link command vocabulary, the three processes' bundle
+//! the `gearport://` deep-link command vocabulary, the three processes' bundle
 //! identifiers, and the app bundle's layout — where the helpers live and what
 //! they are called on disk.
 //!
@@ -35,10 +35,10 @@ pub const APP_ID: &str = "org.gearport.gearport";
 
 /// The always-on agent's bundle identifier — the process that owns the hook and
 /// holds the Accessibility grant, shipped as a nested login item.
-pub const AGENT_ID: &str = "org.openlogi.agent";
+pub const AGENT_ID: &str = "org.gearport.agent";
 
 /// The Actions Ring overlay's bundle identifier, the second nested login item.
-pub const OVERLAY_ID: &str = "org.openlogi.overlay";
+pub const OVERLAY_ID: &str = "org.gearport.overlay";
 
 /// The agent's macOS launchd service label: the `Label` in the app bundle's
 /// embedded `Contents/Library/LaunchAgents/<label>.plist`, what `SMAppService`
@@ -47,13 +47,13 @@ pub const OVERLAY_ID: &str = "org.openlogi.overlay";
 /// with the shipped one.
 ///
 /// A launchd label is a *namespace key*, not a TCC identity — deliberately not
-/// [`AGENT_ID`], although the two look related: `org.openlogi.agent` is the
+/// [`AGENT_ID`], although the two look related: `org.gearport.agent` is the
 /// frozen label of the legacy hand-written `~/Library/LaunchAgents` plist
-/// (see `openlogi-agent/src/autostart/macos.rs`), and reusing a legacy label
+/// (see `gearport-agent/src/autostart/macos.rs`), and reusing a legacy label
 /// would make the migration's "is this job ours or the old file's?" question
 /// unanswerable. Once shipped, this value is frozen the same way: renaming it
 /// orphans the registration users already approved in Login Items.
-pub const AGENT_SERVICE_LABEL: &str = "org.openlogi.agent.service";
+pub const AGENT_SERVICE_LABEL: &str = "org.gearport.agent.service";
 
 /// What a dev build appends to every identifier above, so a local build can
 /// never claim a shipped TCC grant and System Settings shows which of the two
@@ -77,12 +77,12 @@ pub const APP_NAME: &str = "Gearport";
 
 /// The GUI's executable, as cargo builds it and as the macOS bundle and the
 /// Linux packages ship it. The helpers' executables are [`Helper::executable`].
-pub const GUI_EXECUTABLE: &str = "openlogi-desktop";
+pub const GUI_EXECUTABLE: &str = "gearport-desktop";
 
 /// The CLI's executable — the command users type, so it never changes. The
 /// Windows installer ships the GUI under the same name in another case
-/// (`OpenLogi.exe`), which the case-insensitive match below covers.
-pub const CLI_EXECUTABLE: &str = "openlogi";
+/// (`Gearport.exe`), which the case-insensitive match below covers.
+pub const CLI_EXECUTABLE: &str = "gearport";
 
 /// `name`'s dev-channel counterpart, the way [`dev_id`] is for identifiers:
 /// what System Settings shows for a local build's bundle, and the directory a
@@ -130,8 +130,8 @@ impl Helper {
     #[must_use]
     pub const fn display_name(self) -> &'static str {
         match self {
-            Self::Agent => "OpenLogi Agent",
-            Self::Overlay => "OpenLogi Overlay",
+            Self::Agent => "Gearport Agent",
+            Self::Overlay => "Gearport Overlay",
         }
     }
 
@@ -140,8 +140,8 @@ impl Helper {
     #[must_use]
     pub const fn executable(self) -> &'static str {
         match self {
-            Self::Agent => "openlogi-agent",
-            Self::Overlay => "openlogi-overlay",
+            Self::Agent => "gearport-agent",
+            Self::Overlay => "gearport-overlay",
         }
     }
 
@@ -169,8 +169,8 @@ impl Helper {
     /// not quietly stop old installs from being found.
     const fn legacy_bundle_name(self) -> &'static str {
         match self {
-            Self::Agent => "OpenLogiAgent",
-            Self::Overlay => "OpenLogiOverlay",
+            Self::Agent => "GearportAgent",
+            Self::Overlay => "GearportOverlay",
         }
     }
 
@@ -212,18 +212,18 @@ pub fn is_dev_id(id: &str) -> bool {
 
 /// Whether `id` — a foreground-application identifier, as
 /// [`ForegroundApp::id`](crate::app::ForegroundApp::id) defines one — names one
-/// of OpenLogi's own three processes.
+/// of Gearport's own three processes.
 ///
 /// The frontmost-app reader sees the GUI whenever its window is in front, so
-/// without this OpenLogi would offer itself as a target for a per-app profile.
+/// without this Gearport would offer itself as a target for a per-app profile.
 /// Both identifier shapes are recognised: the bundle-id family above (macOS
 /// bundle ids, and the `WM_CLASS` / `app_id` the GUI advertises on Linux), dev
 /// builds included; and the Windows executable path, matched on its file name
-/// — the installed names from `packaging/windows/OpenLogi.wxs` (which carries
+/// — the installed names from `packaging/windows/Gearport.wxs` (which carries
 /// its own literal copy, since it can't reference Rust — keep the two in sync)
 /// plus the cargo artifact name a dev build's GUI runs under.
 #[must_use]
-pub fn is_openlogi_foreground_id(id: &str) -> bool {
+pub fn is_gearport_foreground_id(id: &str) -> bool {
     const WINDOWS_SUFFIX: &str = ".exe";
     let executables = [
         CLI_EXECUTABLE,
@@ -270,7 +270,7 @@ pub fn release_tag_url(version: &str) -> String {
 }
 
 /// A GUI action the agent's tray (or any external caller) requests by opening
-/// an `openlogi://<name>` URL, or `openlogi://<name>/<argument>` for a command
+/// an `gearport://<name>` URL, or `gearport://<name>/<argument>` for a command
 /// that names its target. macOS delivers it to the running GUI via an Apple
 /// Event; the GUI parses it back into this enum and dispatches.
 ///
@@ -308,7 +308,7 @@ pub enum DeeplinkCommand {
     PreviewCamera(String),
 }
 
-/// A device an `openlogi://` link may open: a [`PhysicalDeviceKey`] that names
+/// A device an `gearport://` link may open: a [`PhysicalDeviceKey`] that names
 /// the device itself. A receiver's pairing-slot key is refused, because it
 /// passes to whichever device is paired into that slot next, and a link holding
 /// one could open the replacement.
@@ -340,8 +340,8 @@ const ARGUMENT: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b':');
 
 impl DeeplinkCommand {
-    /// The URL scheme OpenLogi registers with LaunchServices.
-    pub const SCHEME: &str = "openlogi";
+    /// The URL scheme Gearport registers with LaunchServices.
+    pub const SCHEME: &str = "gearport";
 
     /// The command's wire name, which is its URL's host component, and the
     /// argument that follows as the URL's one path segment.
@@ -380,7 +380,7 @@ impl DeeplinkCommand {
         })
     }
 
-    /// Build the `openlogi://…` URL for this command.
+    /// Build the `gearport://…` URL for this command.
     #[must_use]
     pub fn to_url(&self) -> String {
         match self.wire() {
@@ -393,11 +393,11 @@ impl DeeplinkCommand {
         }
     }
 
-    /// Parse a full `openlogi://…` URL. The command lives in the URL's host
+    /// Parse a full `gearport://…` URL. The command lives in the URL's host
     /// component and its argument, if it takes one, in the single path segment
     /// after it. A query or fragment is ignored, and so is the path of a
-    /// command that takes no argument (`openlogi://show/`,
-    /// `openlogi://show?x=1`). Returns `None` for a foreign scheme, an unknown
+    /// command that takes no argument (`gearport://show/`,
+    /// `gearport://show?x=1`). Returns `None` for a foreign scheme, an unknown
     /// command, or a missing, empty, multi-segment or invalid argument.
     #[must_use]
     pub fn parse_url(url: &str) -> Option<Self> {
@@ -419,7 +419,7 @@ mod tests {
 
     use super::{
         AGENT_ID, APP_ID, DeeplinkCommand, DeviceLink, Helper, OVERLAY_ID, dev_id,
-        helper_bundle_root, is_dev_id, is_openlogi_foreground_id,
+        helper_bundle_root, is_dev_id, is_gearport_foreground_id,
     };
     use crate::device_order::PhysicalDeviceKey;
 
@@ -464,28 +464,28 @@ mod tests {
     fn a_targeted_command_carries_its_argument_as_one_escaped_path_segment() {
         assert_eq!(
             device("unit:4f4c4401").to_url(),
-            "openlogi://open-device/unit:4f4c4401"
+            "gearport://open-device/unit:4f4c4401"
         );
         assert_eq!(
             app(r"c:\apps\my app.exe").to_url(),
-            "openlogi://open-app-profile/c:%5Capps%5Cmy%20app.exe"
+            "gearport://open-app-profile/c:%5Capps%5Cmy%20app.exe"
         );
-        assert_eq!(DeeplinkCommand::AddDevice.to_url(), "openlogi://add-device");
-        assert_eq!(DeeplinkCommand::OpenFlow.to_url(), "openlogi://open-flow");
+        assert_eq!(DeeplinkCommand::AddDevice.to_url(), "gearport://add-device");
+        assert_eq!(DeeplinkCommand::OpenFlow.to_url(), "gearport://open-flow");
     }
 
     #[test]
     fn parse_url_ignores_trailing_path_and_query() {
         assert_eq!(
-            DeeplinkCommand::parse_url("openlogi://show/"),
+            DeeplinkCommand::parse_url("gearport://show/"),
             Some(DeeplinkCommand::Show)
         );
         assert_eq!(
-            DeeplinkCommand::parse_url("openlogi://open-settings?from=tray"),
+            DeeplinkCommand::parse_url("gearport://open-settings?from=tray"),
             Some(DeeplinkCommand::OpenSettings)
         );
         assert_eq!(
-            DeeplinkCommand::parse_url("openlogi://open-device/unit:4f4c4401/?from=tray#x"),
+            DeeplinkCommand::parse_url("gearport://open-device/unit:4f4c4401/?from=tray#x"),
             Some(device("unit:4f4c4401"))
         );
     }
@@ -493,8 +493,8 @@ mod tests {
     #[test]
     fn parse_url_rejects_foreign_scheme_and_unknown_command() {
         assert_eq!(DeeplinkCommand::parse_url("https://example.com/show"), None);
-        assert_eq!(DeeplinkCommand::parse_url("openlogi://bogus"), None);
-        assert_eq!(DeeplinkCommand::parse_url("openlogi://"), None);
+        assert_eq!(DeeplinkCommand::parse_url("gearport://bogus"), None);
+        assert_eq!(DeeplinkCommand::parse_url("gearport://"), None);
     }
 
     #[test]
@@ -504,7 +504,7 @@ mod tests {
             .expect("a slot key is a physical key");
         assert_eq!(DeviceLink::new(slot), None);
         assert_eq!(
-            DeeplinkCommand::parse_url("openlogi://open-device/receiver:ol-bolt-uid-0001:slot:1"),
+            DeeplinkCommand::parse_url("gearport://open-device/receiver:ol-bolt-uid-0001:slot:1"),
             None
         );
     }
@@ -512,21 +512,21 @@ mod tests {
     #[test]
     fn a_targeted_command_without_a_valid_argument_is_rejected() {
         for url in [
-            "openlogi://open-device",
-            "openlogi://open-device/",
+            "gearport://open-device",
+            "gearport://open-device/",
             // Not a key that names one physical device.
-            "openlogi://open-device/wpid:b034",
-            "openlogi://open-device/unit:00000000",
+            "gearport://open-device/wpid:b034",
+            "gearport://open-device/unit:00000000",
             // An unescaped `/` splits the argument; a guess at either half
             // could open the wrong device or application.
-            "openlogi://open-device/serial:ab/cd",
-            "openlogi://open-app-profile",
-            "openlogi://open-app-profile/?app=com.apple.Safari",
-            "openlogi://open-app-profile//Applications/Zed.app",
+            "gearport://open-device/serial:ab/cd",
+            "gearport://open-app-profile",
+            "gearport://open-app-profile/?app=com.apple.Safari",
+            "gearport://open-app-profile//Applications/Zed.app",
             // Not UTF-8 once unescaped.
-            "openlogi://open-app-profile/%FF",
-            "openlogi://open-camera",
-            "openlogi://preview-camera/",
+            "gearport://open-app-profile/%FF",
+            "gearport://open-camera",
+            "gearport://preview-camera/",
         ] {
             assert_eq!(DeeplinkCommand::parse_url(url), None, "{url}");
         }
@@ -544,42 +544,42 @@ mod tests {
     fn helper_bundles_are_named_after_their_display_names() {
         assert_eq!(
             Helper::Agent.bundle_dir(),
-            "Contents/Library/LoginItems/OpenLogi Agent.app"
+            "Contents/Library/LoginItems/Gearport Agent.app"
         );
         assert_eq!(
             Helper::Overlay.dev_bundle_dir(),
-            "Contents/Library/LoginItems/OpenLogi Overlay Dev.app"
+            "Contents/Library/LoginItems/Gearport Overlay Dev.app"
         );
         // Bundles built before the helpers took their display names are
         // still found, after the current layouts.
         assert_eq!(
             Helper::Agent.executable_candidates()[2],
-            "Contents/Library/LoginItems/OpenLogiAgent.app/Contents/MacOS/openlogi-agent"
+            "Contents/Library/LoginItems/GearportAgent.app/Contents/MacOS/gearport-agent"
         );
     }
 
     #[test]
     fn a_helper_bundle_root_is_three_levels_above_its_executable() {
         let packaged = Path::new(
-            "/Applications/OpenLogi.app/Contents/Library/LoginItems/OpenLogi Agent.app/Contents/MacOS/openlogi-agent",
+            "/Applications/Gearport.app/Contents/Library/LoginItems/Gearport Agent.app/Contents/MacOS/gearport-agent",
         );
         assert_eq!(
             helper_bundle_root(packaged),
             Some(Path::new(
-                "/Applications/OpenLogi.app/Contents/Library/LoginItems/OpenLogi Agent.app"
+                "/Applications/Gearport.app/Contents/Library/LoginItems/Gearport Agent.app"
             ))
         );
         let dev = Path::new(
-            "/Users/me/OpenLogi/target/dev/OpenLogi.app/Contents/Library/LoginItems/OpenLogi Agent Dev.app/Contents/MacOS/openlogi-agent",
+            "/Users/me/Gearport/target/dev/Gearport.app/Contents/Library/LoginItems/Gearport Agent Dev.app/Contents/MacOS/gearport-agent",
         );
         assert_eq!(
             helper_bundle_root(dev),
             Some(Path::new(
-                "/Users/me/OpenLogi/target/dev/OpenLogi.app/Contents/Library/LoginItems/OpenLogi Agent Dev.app"
+                "/Users/me/Gearport/target/dev/Gearport.app/Contents/Library/LoginItems/Gearport Agent Dev.app"
             ))
         );
         assert_eq!(
-            helper_bundle_root(Path::new("target/debug/openlogi-agent")),
+            helper_bundle_root(Path::new("target/debug/gearport-agent")),
             None
         );
     }
@@ -588,8 +588,8 @@ mod tests {
     fn the_legacy_dotted_suffix_still_reads_as_dev() {
         // A stale `target/dev` bundle from before the rename must not fall
         // through to the production config directory and IPC socket.
-        assert!(is_dev_id("org.openlogi.agent.dev"));
-        assert!(is_dev_id("org.openlogi.openlogi.dev"));
+        assert!(is_dev_id("org.gearport.agent.dev"));
+        assert!(is_dev_id("org.gearport.gearport.dev"));
     }
 
     #[test]
@@ -601,35 +601,35 @@ mod tests {
 
     #[test]
     fn matching_ignores_case_but_not_position() {
-        assert!(is_dev_id("org.openlogi.agent-DEV"));
-        assert!(!is_dev_id("org.openlogi.dev-agent"));
+        assert!(is_dev_id("org.gearport.agent-DEV"));
+        assert!(!is_dev_id("org.gearport.dev-agent"));
     }
 
     #[test]
     fn our_own_processes_are_recognised_in_both_identifier_shapes() {
         for id in [APP_ID, AGENT_ID, OVERLAY_ID] {
-            assert!(is_openlogi_foreground_id(id), "{id}");
-            assert!(is_openlogi_foreground_id(&dev_id(id)), "dev {id}");
+            assert!(is_gearport_foreground_id(id), "{id}");
+            assert!(is_gearport_foreground_id(&dev_id(id)), "dev {id}");
         }
         // Windows reports a lower-cased executable path; a dev build runs the
         // cargo artifact out of `target/`.
-        assert!(is_openlogi_foreground_id(
-            r"c:\program files\openlogi\openlogi.exe"
+        assert!(is_gearport_foreground_id(
+            r"c:\program files\gearport\gearport.exe"
         ));
-        assert!(is_openlogi_foreground_id(
-            r"c:\program files\openlogi\openlogi-agent.exe"
+        assert!(is_gearport_foreground_id(
+            r"c:\program files\gearport\gearport-agent.exe"
         ));
-        assert!(is_openlogi_foreground_id(
-            r"c:\src\openlogi\target\debug\openlogi-desktop.exe"
+        assert!(is_gearport_foreground_id(
+            r"c:\src\gearport\target\debug\gearport-desktop.exe"
         ));
     }
 
     #[test]
     fn a_foreign_app_that_merely_starts_the_same_way_is_not_ours() {
-        assert!(!is_openlogi_foreground_id("org.openlogi.openlogi.helper"));
-        assert!(!is_openlogi_foreground_id(r"c:\apps\openlogic.exe"));
-        assert!(!is_openlogi_foreground_id("com.apple.Safari"));
-        assert!(!is_openlogi_foreground_id(""));
+        assert!(!is_gearport_foreground_id("org.gearport.gearport.helper"));
+        assert!(!is_gearport_foreground_id(r"c:\apps\gearportc.exe"));
+        assert!(!is_gearport_foreground_id("com.apple.Safari"));
+        assert!(!is_gearport_foreground_id(""));
     }
 }
 
@@ -645,7 +645,7 @@ mod rebrand_tests {
                 "must live under eightpaws/gearport: {url}"
             );
             assert!(!url.contains("AprilNEA"), "no upstream author in URL: {url}");
-            assert!(!url.contains("OpenLogi"), "no upstream product in URL: {url}");
+            assert!(!url.contains("Gearport"), "no upstream product in URL: {url}");
         }
     }
 }

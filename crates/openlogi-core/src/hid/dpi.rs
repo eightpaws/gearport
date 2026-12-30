@@ -1,7 +1,7 @@
 //! DPI read-back snapshot and capability math — pure data, no I/O.
 //!
 //! The HID++ reads/writes that produce a [`DpiInfo`] live in
-//! `openlogi_hid::write::dpi`.
+//! `gearport_hid::write::dpi`.
 
 use std::num::TryFromIntError;
 
@@ -184,7 +184,7 @@ impl DpiCapabilities {
 ///
 /// Crosses the agent↔GUI IPC (`read_dpi`, [`DpiCapabilities`] included), so
 /// field order is wire format — changes require a `PROTOCOL_VERSION` bump
-/// (guarded by `openlogi-ipc/tests/wire_format.rs`).
+/// (guarded by `gearport-ipc/tests/wire_format.rs`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DpiInfo {
     /// DPI currently configured on sensor 0.

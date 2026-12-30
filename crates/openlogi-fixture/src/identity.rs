@@ -6,7 +6,7 @@ use thiserror::Error;
 
 const BOLT_PREFIX: &[u8; 12] = b"OL-BOLT-UID-";
 const DEVICE_SERIAL_PREFIX: &[u8; 7] = b"OL-SER-";
-const RAW_HID_PREFIX: &str = "OPENLOGI-FIXTURE-RAWHID-";
+const RAW_HID_PREFIX: &str = "GEARPORT-FIXTURE-RAWHID-";
 const UNIFYING_MAGIC: [u8; 3] = *b"OLR";
 const DEVICE_UNIT_MAGIC: [u8; 3] = *b"OLD";
 

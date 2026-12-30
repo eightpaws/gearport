@@ -2,8 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use openlogi_core::device::DeviceModelInfo;
-use openlogi_core::hid::{DeviceRoute, speaks_unifying_protocol};
+use gearport_core::device::DeviceModelInfo;
+use gearport_core::hid::{DeviceRoute, speaks_unifying_protocol};
 
 use super::{
     DeviceProfile, FIXTURE_SCHEMA_VERSION, FixtureCase, FixtureCaseRelationship,

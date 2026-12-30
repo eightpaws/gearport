@@ -1,4 +1,4 @@
-# Owner: openlogi_core::battery_health::from_reading - the health verdict for
+# Owner: gearport_core::battery_health::from_reading - the health verdict for
 # one battery reading the device inventory carries. The inventory has no
 # terminal voltage and no discharge history yet, so the verdict is an honest
 # Unknown; the CLI (`gearport battery health`) and the desktop inspector both
@@ -8,7 +8,7 @@
 id: core-battery-health-reading-owner
 language: rust
 severity: error
-message: A device battery reading's health verdict comes from openlogi_core::battery_health::from_reading; do not build a zero-width CellBand at the call site.
+message: A device battery reading's health verdict comes from gearport_core::battery_health::from_reading; do not build a zero-width CellBand at the call site.
 note: |
   The CLI's `health_for` and the inspector's battery-health block both read
   the inventory's last battery reading, which carries no terminal voltage and
@@ -17,7 +17,7 @@ note: |
 files:
   - crates/**/*.rs
 ignores:
-  - crates/openlogi-core/src/battery_health.rs
+  - crates/gearport-core/src/battery_health.rs
   - "**/tests.rs"
   - "**/tests/**"
 rule:

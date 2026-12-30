@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use openlogi_core::device::DeviceInventory;
-use openlogi_core::hid::{DIRECT_DEVICE_INDEX, DeviceRoute, speaks_unifying_protocol};
+use gearport_core::device::DeviceInventory;
+use gearport_core::hid::{DIRECT_DEVICE_INDEX, DeviceRoute, speaks_unifying_protocol};
 use thiserror::Error;
 
 use super::manifest::case_relates_principal;
@@ -403,7 +403,7 @@ fn verify_profile<'a>(
 }
 
 fn observe_device_model(
-    model: &openlogi_core::device::DeviceModelInfo,
+    model: &gearport_core::device::DeviceModelInfo,
     principal: &str,
     ledger: &LedgerIndex<'_>,
     observed: &mut BTreeMap<CountKey, u32>,

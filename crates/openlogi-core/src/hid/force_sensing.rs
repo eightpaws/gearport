@@ -2,7 +2,7 @@
 //! I/O.
 //!
 //! The HID++ `0x19c0` reads and writes that produce a [`ForceSensingInfo`]
-//! live in `openlogi_device::write::force_sensing`.
+//! live in `gearport_device::write::force_sensing`.
 
 use serde::{Deserialize, Serialize};
 
@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 /// one the device reported, never a fixed one.
 ///
 /// Crosses the agent↔GUI IPC, so field order is wire format — changes require
-/// a `PROTOCOL_VERSION` bump (guarded by `openlogi-ipc/tests/wire_format.rs`).
+/// a `PROTOCOL_VERSION` bump (guarded by `gearport-ipc/tests/wire_format.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ForceSensingInfo {

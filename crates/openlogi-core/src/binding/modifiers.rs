@@ -15,7 +15,7 @@ bitflags::bitflags! {
     ///
     /// Crosses the agent↔GUI IPC as one byte — changes to the layout require
     /// a `PROTOCOL_VERSION` bump (guarded by
-    /// `openlogi-ipc/tests/wire_format.rs`).
+    /// `gearport-ipc/tests/wire_format.rs`).
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
     pub struct Modifiers: u8 {
         /// Command, the cross-platform primary modifier: Command on macOS,

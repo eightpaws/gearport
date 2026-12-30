@@ -1,4 +1,4 @@
-# Owner: openlogi-core's binding::GamingButtons::for_device — whether a device
+# Owner: gearport-core's binding::GamingButtons::for_device — whether a device
 # is a G-series mouse and which buttons it offers. The agent's spy-only check,
 # the detail tabs and the Buttons panel all ask it.
 id: core-gaming-buttons-owner
@@ -12,8 +12,8 @@ note: |
 files:
   - crates/**/*.rs
 ignores:
-  - crates/openlogi-core/src/device.rs
-  - crates/openlogi-core/src/binding/gaming.rs
+  - crates/gearport-core/src/device.rs
+  - crates/gearport-core/src/binding/gaming.rs
   - "**/tests.rs"
   - "**/tests/**"
 rule:

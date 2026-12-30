@@ -298,7 +298,7 @@ impl Config {
         self.devices.entry(device_key.to_string()).or_default().dpi = Some(dpi);
     }
 
-    /// Known keys managed for `device_key`, or `None` when OpenLogi should not
+    /// Known keys managed for `device_key`, or `None` when Gearport should not
     /// change the keyboard's current `DisableKeys` state.
     #[must_use]
     pub fn disabled_keys(&self, device_key: &str) -> Option<&BTreeSet<DisableKey>> {
@@ -473,7 +473,7 @@ impl Config {
             .g_key_owner = owner;
     }
 
-    /// What `device_key`'s M1–M3 and MR do while OpenLogi owns its gaming
+    /// What `device_key`'s M1–M3 and MR do while Gearport owns its gaming
     /// cluster.
     #[must_use]
     pub fn gaming_key_mode(&self, device_key: &str) -> GamingKeyMode {
@@ -614,7 +614,7 @@ impl Config {
     }
 
     /// The configured wheel resolution for `device_key`, or `None` when
-    /// OpenLogi should leave the device's current resolution unchanged.
+    /// Gearport should leave the device's current resolution unchanged.
     #[must_use]
     pub fn scroll_resolution(&self, device_key: &str) -> Option<ScrollResolution> {
         self.devices
@@ -622,7 +622,7 @@ impl Config {
             .and_then(|device| device.scroll_resolution)
     }
 
-    /// Set the wheel resolution OpenLogi should restore for `device_key`.
+    /// Set the wheel resolution Gearport should restore for `device_key`.
     /// Passing `None` returns the device to its unmanaged default state.
     pub fn set_scroll_resolution(
         &mut self,
@@ -635,14 +635,14 @@ impl Config {
             .scroll_resolution = resolution;
     }
 
-    /// Whether OpenLogi manages `device_key` at all (capture + volatile
+    /// Whether Gearport manages `device_key` at all (capture + volatile
     /// re-apply). Unconfigured devices are managed.
     #[must_use]
     pub fn device_enabled(&self, device_key: &str) -> bool {
         self.devices.get(device_key).is_none_or(|d| d.enabled)
     }
 
-    /// Enable or disable OpenLogi's management of `device_key`.
+    /// Enable or disable Gearport's management of `device_key`.
     pub fn set_device_enabled(&mut self, device_key: &str, enabled: bool) {
         self.devices
             .entry(device_key.to_string())
