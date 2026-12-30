@@ -20,7 +20,7 @@ test-support = []
 # a dependency that cannot build for `wasm32-unknown-unknown` breaks that job.
 [dependencies]
 hidpp = { workspace = true }
-gearport-core = { version = "0.1.0", path = "../gearport-core", default-features = false }
+gearport-core = { version = "0.1.1", path = "../gearport-core", default-features = false }
 gearport-device-registry = { workspace = true }
 gearport-fixture = { workspace = true }
 futures-lite = { workspace = true }

@@ -21,7 +21,7 @@ tracing = { workspace = true }
 
 # `gearport-core` only for the Logitech vendor ID — it is pure types, no I/O.
 [target.'cfg(target_os = "linux")'.dependencies]
-gearport-core = { version = "0.1.0", path = "../gearport-core" }
+gearport-core = { version = "0.1.1", path = "../gearport-core" }
 thiserror = { workspace = true }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]

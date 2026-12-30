@@ -15,18 +15,18 @@ name = "gearport"
 path = "src/main.rs"
 
 [dependencies]
-gearport-core = { path = "../gearport-core", version = "0.1.0", features = ["logging", "worker"] }
-gearport-device = { path = "../gearport-device", version = "0.1.0" }
+gearport-core = { path = "../gearport-core", version = "0.1.1", features = ["logging", "worker"] }
+gearport-device = { path = "../gearport-device", version = "0.1.1" }
 gearport-device-registry = { workspace = true }
 gearport-fixture = { workspace = true, features = ["fs"] }
-gearport-hid = { path = "../gearport-hid", version = "0.1.0" }
-gearport-camera = { path = "../gearport-camera", version = "0.1.0" }
-gearport-assets = { path = "../gearport-assets", version = "0.1.0" }
-gearport-ipc = { path = "../gearport-ipc", version = "0.1.0" }
-gearport-migrate = { path = "../gearport-migrate", version = "0.1.0" }
-gearport-legacy = { path = "../gearport-legacy", version = "0.1.0" }
-gearport-guard = { path = "../gearport-guard", version = "0.1.0" }
-gearport-advice = { path = "../gearport-advice", version = "0.1.0" }
+gearport-hid = { path = "../gearport-hid", version = "0.1.1" }
+gearport-camera = { path = "../gearport-camera", version = "0.1.1" }
+gearport-assets = { path = "../gearport-assets", version = "0.1.1" }
+gearport-ipc = { path = "../gearport-ipc", version = "0.1.1" }
+gearport-migrate = { path = "../gearport-migrate", version = "0.1.1" }
+gearport-legacy = { path = "../gearport-legacy", version = "0.1.1" }
+gearport-guard = { path = "../gearport-guard", version = "0.1.1" }
+gearport-advice = { path = "../gearport-advice", version = "0.1.1" }
 atomic-write-file = { workspace = true }
 tarpc = { workspace = true }
 png = "0.17"
@@ -39,7 +39,7 @@ tracing = { workspace = true }
 
 [dev-dependencies]
 futures = "0.3"
-gearport-ipc = { path = "../gearport-ipc", version = "0.1.0", features = ["test-support"] }
+gearport-ipc = { path = "../gearport-ipc", version = "0.1.1", features = ["test-support"] }
 tempfile = "3"
 
 [lints]
