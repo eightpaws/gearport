@@ -9,6 +9,27 @@ The `openlogi` command-line tool. For install and configuration, see the
 
 For the desktop app's Add Device flow, see [wireless pairing](PAIRING.md).
 
+## Gearport 0.1.1 (Windows)
+
+Установка и само приложение (сводка по релизу 0.1.1; подробности -
+[help/user-guide-0.1.md](help/user-guide-0.1.md) и `CHANGELOG.md`):
+
+- В MSI устанавливаются `Gearport.exe` (главный каталог),
+  `gearport-agent.exe` (фоновый агент), `gearport-overlay.exe` (оверлей)
+  и `gearport.exe` в `bin\` (добавляется в `PATH`). Агент запускается
+  сам; автозапуск ищет `gearport-agent.exe` рядом с GUI.
+- Проверка через `scripts\acceptance-0.1.1.ps1`: версия
+  установленного приложения, живые процессы и `GEARPORT_PERF`
+  (`scripts\perf-smoke.ps1`).
+- `v<версия>` всегда показана в правом нижнем углу каждого окна
+  приложения; главное окно можно масштабировать и разворачивать.
+- G710+ (`046d:c24d`) живёт в своей карточке `Device`: статус,
+  подсветка, игровой режим, M-светодиоды, бэкап - запрос идёт через
+  `Agent::run_g710`.
+- Мастер импорта показывает прогресс и откат; человекочитаемые
+  ошибки. Перед откатом проверяется расхождение планового и
+  фактического состояния.
+
 ## Gearport 0.2 (Windows)
 
 The `gearport` binary (crate `openlogi-cli`, `[[bin]] name = "gearport"`)
