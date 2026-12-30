@@ -46,10 +46,11 @@ const TWO_SIDED_LABEL_MIN_W: f32 = 700.;
 /// The narrowest the render gets to make room for cards wide enough for
 /// their values.
 const MODEL_MIN_IMAGE_W: f32 = 240.;
-/// The widest a label card gets: two columns of them in the widest content
-/// still leave the render [`MODEL_MIN_IMAGE_W`]. A value longer than its card
-/// wraps instead.
-const LABEL_MAX_W: f32 = (MODEL_CONTENT_MAX_W - MODEL_MIN_IMAGE_W) / 2. - SIDE_GAP;
+/// Max width a label card gets: two columns of them still leave the render
+/// [`MODEL_MIN_IMAGE_W`]. The width of the model itself is *not* capped by
+/// this — the render scales to the measured canvas room, so a maximized
+/// window fills it instead of leaving margins around a fixed-size picture.
+const LABEL_MAX_W: f32 = (MODEL_CARD_MAX_W - MODEL_MIN_IMAGE_W) / 2. - SIDE_GAP;
 const _: () = assert!(
     TWO_SIDED_LABEL_MIN_W >= 2. * (LABEL_MIN_W + SIDE_GAP) + MODEL_MIN_IMAGE_W,
     "two columns of the narrowest cards must leave the render its minimum width"
@@ -82,9 +83,10 @@ use labels::{CardSize, MAX_VALUE_LINES, ValueMetrics, binding_label_for_control,
 /// keep the viewport above [`MODEL_VERTICAL_RESERVE`] + this.
 const MODEL_MIN_H: f32 = 360.;
 
-/// Max width the model (side gutter + image) may occupy, matching the
-/// `buttons_tab` content cap so a wide keyboard image never overflows the panel.
-const MODEL_CONTENT_MAX_W: f32 = 760.;
+/// Max width one label card column pair assumes for its own sizing
+/// ([`LABEL_MAX_W`]). Not a cap on the model: the render scales to the
+/// measured canvas room.
+const MODEL_CARD_MAX_W: f32 = 760.;
 /// Horizontal chrome the model can't draw into (the buttons-tab padding): the
 /// estimate of the canvas area until it is first measured.
 const MODEL_HORIZONTAL_RESERVE: f32 =
@@ -740,7 +742,9 @@ struct ModelLayout {
 /// cards are as wide as their widest value needs (see [`label_columns`]); the
 /// model takes the rest and is scaled to fit it in both axes. A tall mouse is
 /// bound by the room's height; a wide keyboard is bound by its width and drops
-/// the label gutter so it remains centred.
+/// the label gutter so it remains centred. The model grows with the room —
+/// there is no fixed-size ceiling — so resizing or maximizing the window
+/// scales the picture to fill the canvas instead of stranding it in margins.
 fn model_layout(
     asset: Option<&ResolvedAsset>,
     layout: Option<&GamingLayout>,
@@ -749,13 +753,13 @@ fn model_layout(
     thumbwheel: bool,
     values: ValueMetrics,
 ) -> ModelLayout {
-    let target_h = room.height.clamp(MODEL_MIN_H, MOUSE_MODEL_SIZE.1);
+    let target_h = room.height.max(MODEL_MIN_H);
     // The cards may use the room's whole height, not just the model's: a
     // narrow window shrinks the model by its width and leaves room beside it.
     let room_h = room.height.max(MODEL_MIN_H);
     let has_labels =
         asset.is_none_or(|asset| asset_has_button_labels(asset, layout)) && viewport_w >= 960.;
-    let content_w = room.width.clamp(MODEL_MIN_CONTENT_W, MODEL_CONTENT_MAX_W);
+    let content_w = room.width.max(MODEL_MIN_CONTENT_W);
     let (label_distribution, card_w) = label_columns(content_w, values.fit_w[0] + values.chrome_w);
     let gutter = card_w + SIDE_GAP;
     let left_gutter = if has_labels { gutter } else { 0. };
