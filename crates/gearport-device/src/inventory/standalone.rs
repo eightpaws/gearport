@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use gearport_core::device::{Capabilities, DeviceKind, RawDeviceAddress, StandaloneDevice};
 use gearport_device_registry::g600::{G600_DRIVER_ID, G600_NAME, matches_g600};
+use gearport_device_registry::g710::{G710_DRIVER_ID, G710_NAME, G710Collection, matches_g710};
 use gearport_device_registry::headset::{GAMING_HEADSET_DRIVER_ID, find_gaming_headset};
 use gearport_device_registry::litra::find_litra;
 
@@ -28,6 +29,18 @@ pub async fn enumerate_standalone(
     Ok(devices)
 }
 
+/// The USB identity tuple every standalone descriptor routes by, plus the
+/// backend's node identity.
+fn raw_address(device: &crate::backend::NodeInfo) -> RawDeviceAddress {
+    RawDeviceAddress {
+        vendor_id: device.vendor_id,
+        product_id: device.product_id,
+        usage_page: device.usage_page,
+        usage_id: device.usage_id,
+        identity: device.identity(),
+    }
+}
+
 /// Classifies one enumerated HID node against every standalone driver family
 /// Gearport recognizes, in precedence order. `None` when no family claims it.
 pub(super) fn standalone_device(device: &crate::backend::NodeInfo) -> Option<StandaloneDevice> {
@@ -38,13 +51,7 @@ pub(super) fn standalone_device(device: &crate::backend::NodeInfo) -> Option<Sta
         device.usage_id,
     ) {
         return Some(StandaloneDevice {
-            address: RawDeviceAddress {
-                vendor_id: device.vendor_id,
-                product_id: device.product_id,
-                usage_page: device.usage_page,
-                usage_id: device.usage_id,
-                identity: device.identity(),
-            },
+            address: raw_address(device),
             display_name: device.name.clone(),
             manufacturer: device.manufacturer.clone(),
             serial_number: device.serial_number.clone(),
@@ -65,13 +72,7 @@ pub(super) fn standalone_device(device: &crate::backend::NodeInfo) -> Option<Sta
         device.usage_id,
     ) {
         return Some(StandaloneDevice {
-            address: RawDeviceAddress {
-                vendor_id: device.vendor_id,
-                product_id: device.product_id,
-                usage_page: device.usage_page,
-                usage_id: device.usage_id,
-                identity: device.identity(),
-            },
+            address: raw_address(device),
             display_name: descriptor.name.to_owned(),
             manufacturer: device.manufacturer.clone(),
             serial_number: device.serial_number.clone(),
@@ -92,13 +93,7 @@ pub(super) fn standalone_device(device: &crate::backend::NodeInfo) -> Option<Sta
         device.usage_id,
     ) {
         return Some(StandaloneDevice {
-            address: RawDeviceAddress {
-                vendor_id: device.vendor_id,
-                product_id: device.product_id,
-                usage_page: device.usage_page,
-                usage_id: device.usage_id,
-                identity: device.identity(),
-            },
+            address: raw_address(device),
             display_name: G600_NAME.to_owned(),
             manufacturer: device.manufacturer.clone(),
             serial_number: device.serial_number.clone(),
@@ -110,6 +105,32 @@ pub(super) fn standalone_device(device: &crate::backend::NodeInfo) -> Option<Sta
             capabilities: Some(Capabilities::default()),
             light_capabilities: None,
             driver_id: G600_DRIVER_ID.to_owned(),
+            registry_model_id: None,
+        });
+    }
+
+    if matches_g710(G710Collection {
+        vendor_id: device.vendor_id,
+        product_id: device.product_id,
+        usage_page: device.usage_page,
+    }) {
+        // The G710+ answers no HID++ request: its collection is matched by
+        // (vendor, product, usage_page) alone until a capture confirms the
+        // usage id (see `gearport_device_registry::g710`).
+        return Some(StandaloneDevice {
+            address: raw_address(device),
+            display_name: G710_NAME.to_owned(),
+            manufacturer: device.manufacturer.clone(),
+            serial_number: device.serial_number.clone(),
+            unit_id: [0; 4],
+            kind: DeviceKind::Keyboard,
+            online: true,
+            // Measured, not unknown, like the G600: `None` would make clients
+            // presume HID++ keyboard controls this raw-HID device lacks. Its
+            // configuration lives in the `g710-legacy` panel instead.
+            capabilities: Some(Capabilities::default()),
+            light_capabilities: None,
+            driver_id: G710_DRIVER_ID.to_owned(),
             registry_model_id: None,
         });
     }
@@ -199,6 +220,47 @@ mod tests {
     fn g600_mouse_and_keyboard_collections_are_ignored() {
         assert!(standalone_device(&g600_node(0x0001, 0x0002)).is_none());
         assert!(standalone_device(&g600_node(0x0001, 0x0006)).is_none());
+    }
+
+    fn g710_node(usage_page: u16, usage_id: u16) -> NodeInfo {
+        NodeInfo {
+            id: NodeId::from("g710-node".to_string()),
+            vendor_id: 0x046d,
+            product_id: 0xc24d,
+            usage_page,
+            usage_id,
+            name: "Logitech G710+".into(),
+            manufacturer: Some("Logitech".into()),
+            serial_number: None,
+        }
+    }
+
+    #[test]
+    fn g710_vendor_page_is_an_identity_only_keyboard() {
+        let device = standalone_device(&g710_node(0xff00, 0x0000)).expect("G710+ is recognized");
+
+        assert_eq!(device.kind, DeviceKind::Keyboard);
+        assert_eq!(device.display_name, "Logitech G710+ Gaming Keyboard");
+        assert_eq!(device.driver_id, "g710-legacy");
+        assert_eq!(device.address.identity, "id:g710-node");
+        assert_eq!(device.capabilities, Some(Capabilities::default()));
+        assert!(device.light_capabilities.is_none());
+        assert!(device.registry_model_id.is_none());
+    }
+
+    #[test]
+    fn g710_usage_id_stays_a_placeholder() {
+        // The real usage id is unconfirmed; any usage id on the vendor page
+        // matches (see `gearport_device_registry::g710`).
+        assert!(standalone_device(&g710_node(0xff00, 0x0001)).is_some());
+    }
+
+    #[test]
+    fn g710_standard_collections_are_ignored() {
+        // The device's own 6KRO keyboard and consumer collections are plain
+        // HID collections, not the vendor feature-report collection.
+        assert!(standalone_device(&g710_node(0x0001, 0x0006)).is_none());
+        assert!(standalone_device(&g710_node(0x000c, 0x0001)).is_none());
     }
 
     fn raw(identity: &str) -> StandaloneDevice {
