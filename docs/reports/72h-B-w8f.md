@@ -16,10 +16,10 @@
    счёт по строкам против атрибутов); `tools/`: 8 Python-модулей + 5
    тест-файлов (было 7 + 4); фикстуры 21 + 1 - без изменений.
 2. **Таблица крейтов (§1)** - свежие строки/атрибуты/прогоны:
-   `openlogi-device` 60 121/891 (891/891, свежий прогон; `pairing/
-   requests.rs`), `openlogi-cli` 15 828/284 (282/284, 2 атрибута под
+   `gearport-device` 60 121/891 (891/891, свежий прогон; `pairing/
+   requests.rs`), `gearport-cli` 15 828/284 (282/284, 2 атрибута под
    `#[cfg(unix)]`; `camera_audio` в `devices --json`), `gearport-
-   migrate` 7 454/100 (100/100; `rollback_manifest`), `openlogi-
+   migrate` 7 454/100 (100/100; `rollback_manifest`), `gearport-
    camera` 9 130/140 (80/80, волна 15; `inventory.rs`), `gearport-
    legacy` 2 944/71, `gearport-qa` 1 907/40 (код с волн 13/15 не
    менялся, прогоны - волна 15), `xtask` 204.
@@ -44,7 +44,7 @@
    `20699ef4`…`179ea8c0`), волна 17 - этот документ.
 6. **Раздел 8** - свежие прогоны (ниже) и сводка пересчитана:
    1 273 зелёных Rust + 139/139 Python; с волн 8/13/15 - 3 054 имени
-   прогонов, 3 053 зелёных (единственное падение - `openlogi-
+   прогонов, 3 053 зелёных (единственное падение - `gearport-
    desktop`, не волновое).
 
 ## Чем проверено
@@ -52,10 +52,10 @@
 Только `D:\work\gearport\cargo-msvc.cmd`, из `D:\work\gearport-wt\w8`,
 28.12.2026 (свежие прогоны - волна 17):
 
-- `test -p openlogi-cli --no-fail-fast` - 282/282, 0 failed (2
+- `test -p gearport-cli --no-fail-fast` - 282/282, 0 failed (2
   атрибута из 284 не исполняются на Windows: `#[cfg(unix)]` в
   `cmd/diag/controls.rs:248` и `cmd/fixture/record_case.rs:478`).
-- `test -p openlogi-device --no-fail-fast` - 891/891, 0 failed
+- `test -p gearport-device --no-fail-fast` - 891/891, 0 failed
   (включая 7 тестов `pairing::requests`).
 - `test -p gearport-migrate --no-fail-fast` - 100/100, 0 failed
   (включая 6 тестов `rollback_manifest`).
@@ -65,12 +65,12 @@
   `ad9b0ff2` и `HEAD` (5 636 / 5 672, дельта по крейтам: cli +9,
   device +7, migrate +12, остальные 0 - по файлам волн 15-16);
   `find crates xtask -name '*.rs' | xargs cat | wc -l` = 409 094.
-- `openlogi-core` 529/529, `openlogi-device-registry` 30/30,
-  `openlogi-desktop` 945/946, `openlogi-flow` 86 - по прогонам волн
+- `gearport-core` 529/529, `gearport-device-registry` 30/30,
+  `gearport-desktop` 945/946, `gearport-flow` 86 - по прогонам волн
   8/13; код этих крейтов в волнах 15-16 не менялся
   (`git diff --name-only ad9b0ff2..HEAD -- crates`: правки только в
-  `gearport-migrate`, `openlogi-camera`, `openlogi-cli`,
-  `openlogi-device`). `openlogi-camera` 80/80 - по прогону волны 15
+  `gearport-migrate`, `gearport-camera`, `gearport-cli`,
+  `gearport-device`). `gearport-camera` 80/80 - по прогону волны 15
   (`wave15-review`).
 - Чтения сверены с деревом: `pairing/requests.rs` - `ReceiverRequest`,
   `slot_read`; `slots.rs` - `requests::slot_read` вместо

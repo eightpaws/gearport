@@ -16,7 +16,7 @@
 2. прошивка: 0x0003 `getFwInfo` (`DeviceEntityFirmwareInfo`:
    префикс, номер/ревизия/билд, `active`, 7 байт
    `transportSpecific`) - форма `firmware.entities[]`;
-   `0x0130` в форке `openlogi-hidpp` не реализован (контракт §7);
+   `0x0130` в форке `gearport-hidpp` не реализован (контракт §7);
 3. батарея: `details.battery` - `0x1004` + `attention()` (≤20%/≤10%),
    `voltage_mv` (`0x1001`), `rechargeable`, `source` (0x1004/0x1000/
    0x1001); расширенные байты `0x1004` - только сырые;
@@ -46,10 +46,10 @@
 
 - Все пути/символы в спеке сверены с деревом: `devices.rs`
   (`DeviceRow`, `SerialPolicy`, обложка), `device.rs` (`BatteryInfo::
-  attention`, `DeviceModelInfo`), `openlogi-hidpp` (ID фич: 0x0003,
+  attention`, `DeviceModelInfo`), `gearport-hidpp` (ID фич: 0x0003,
   0x1000, 0x1001, 0x1004, 0x1814, 0x1815, 0x1d4b, 0x8300, 0x8310),
   `easy_switch.rs` (`HostConnection`, `HostOsKind`), реестры
-  `receiver`/`headset` (14 записей, `G735`), `openlogi-camera`
+  `receiver`/`headset` (14 записей, `G735`), `gearport-camera`
   (`Camera`, `UsbSpeed`, `CameraAuthorization`), `ipc.rs`
   (`AgentSnapshot`, `AgentStatus`), `GEARPORT-CODE-MAP.md` §5.1.
 - Ошибки черновика исправлены до записи: `WirelessDeviceStatus`
@@ -73,5 +73,5 @@
 - G710+ (`046d:c24d`) в текущем коде не распознаётся; пример §10.3
   описывает форму **после** волны «G710» (`usage_id` не финален до
   захвата, `g710-protocol.md` §3, §7).
-- Имя бина - `openlogi`; `gearport` - целевое имя (волна
+- Имя бина - `gearport`; `gearport` - целевое имя (волна
   «Переименование» не начата).

@@ -18,7 +18,7 @@ WP14 §3-§5) плюс чистый apply/rollback поверх абстракт
   (`ExcludeWUDriversInQualityUpdate`, `PreventDeviceMetadataFromNetwork`,
   `DenyDeviceIDsRetroactive` + опциональный `DenyDeviceIDs`);
   `blocked_ids()` — жёсткая граница §5 п.1: HWID `LOGITECH_VENDOR_ID`
-  (`0x046d`, единый источник `openlogi-device-registry`, §8; дублей в
+  (`0x046d`, единый источник `gearport-device-registry`, §8; дублей в
   крейте нет) в `DenyDeviceIDs` отклоняются на входе — проверка
   регистронезависимая, `USB\VID_046D&PID_…`/`usb\vid_046d&…` — ошибка.
 - `src/backend.rs` — `RegistryBackend` (trait: `get`/`set`/`remove`) и
@@ -40,7 +40,7 @@ WP14 §3-§5) плюс чистый apply/rollback поверх абстракт
 В корневой `Cargo.toml` крейт добавлен в `members` (зона — только
 эта строка; `default-members` не тронуты).
 
-Продуктовый код вне зоны не менялся; `openlogi-*` не переименованы.
+Продуктовый код вне зоны не менялся; `gearport-*` не переименованы.
 
 ## Проверка
 

@@ -1,4 +1,4 @@
-# 72-D (WP7) — `openlogi migrate` live-прогон на этом ПК
+# 72-D (WP7) — `gearport migrate` live-прогон на этом ПК
 
 Дата: 2026-12-28 (RTZ 2). Worktree: `D:\work\gearport-wt\w1`, ветка `wave9/w1`.
 Сборка/тесты только через `D:\work\gearport\cargo-msvc.cmd` (toolchain
@@ -6,10 +6,10 @@
 
 ## Что запускалось
 
-Реальный бинарь одного `openlogi` (crate `openlogi` — тонкая обёртка над
-`openlogi-cli`; `cargo run -p openlogi-cli` не имеет bin-таргета — см. ниже).
+Реальный бинарь одного `gearport` (crate `gearport` — тонкая обёртка над
+`gearport-cli`; `cargo run -p gearport-cli` не имеет bin-таргета — см. ниже).
 
-1. `openlogi migrate detect --json` → exit 0
+1. `gearport migrate detect --json` → exit 0
    - G HUB: найден, `settings.db` 90112 B, `header_ok: true`, `user_version: 0`,
      22 страницы @ 4096 B; `settings.db-wal` 4190072 B (есть, учтена в хеше).
    - LGS: найден, 9.04.49, `C:\Program Files\Logitech Gaming Software`,
@@ -17,7 +17,7 @@
    - `conflict_ghub_lgs: true` (обе системы стоят — предупреждение в выводе).
    - `silent_mode_markers`: 0/0.
 
-2. `openlogi migrate plan --json` → exit 0, `ok: true`
+2. `gearport migrate plan --json` → exit 0, `ok: true`
    - Таблицы: `data`, `snapshots`; `tables_not_whitelisted: []`.
    - 1 устройство: `g502x_lightspeed` (MOUSE); 1 профиль, слот-маппинг
      g6-g9 → `ButtonId::G6..G9` (verified), g1-g5/g10/g11 → UNMAPPED,
@@ -42,7 +42,7 @@ Read-only по контракту: ни один файл не создан/не
 
 ## Тесты
 
-`cargo-msvc.cmd test -q -p openlogi-cli migrate` → 16/16 passed.
+`cargo-msvc.cmd test -q -p gearport-cli migrate` → 16/16 passed.
 
 ## Найденные баги
 
@@ -50,19 +50,19 @@ Read-only по контракту: ни один файл не создан/не
 найденном источнике; отчёт и план валидны). Замечание вне зоны правок (не
 исправлял, не требует кода):
 
-- `cargo run -p openlogi-cli -- …` падает: `a bin target must be available`.
-  Бинарь живёт в crate `openlogi` (см. `crates/openlogi/src/main.rs`),
-  `openlogi-cli` — библиотека. Фактическая команда:
-  `cargo-msvc.cmd run -p openlogi -- migrate …`. Если нужен прямой
-  `run -p openlogi-cli`, это правка `Cargo.toml`/`cmd/`, а не `migrate*.rs`.
+- `cargo run -p gearport-cli -- …` падает: `a bin target must be available`.
+  Бинарь живёт в crate `gearport` (см. `crates/gearport/src/main.rs`),
+  `gearport-cli` — библиотека. Фактическая команда:
+  `cargo-msvc.cmd run -p gearport -- migrate …`. Если нужен прямой
+  `run -p gearport-cli`, это правка `Cargo.toml`/`cmd/`, а не `migrate*.rs`.
 
 Возможная опечатка в задании: `gearport migrate` — фактический бинарь
-`openlogi`; зависимости и имена крейтов не менялись.
+`gearport`; зависимости и имена крейтов не менялись.
 
 ## Итог
 
 - `migrate detect --json`/`migrate plan --json`: exit 0, валидный JSON,
   секретов нет, `settings.db` не тронут (SHA-256 совпал).
 - Прогон и артефакты воспроизводимы; отчёт в `docs/reports/72h-D-live.md`.
-- Код `crates/openlogi-cli/src/cmd/migrate*.rs` не менялся — багов в его
+- Код `crates/gearport-cli/src/cmd/migrate*.rs` не менялся — багов в его
   зоне не обнаружено.

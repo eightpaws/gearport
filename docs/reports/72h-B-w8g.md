@@ -10,8 +10,8 @@
 
 - Шапка: версия v7, хвост `bacb76d7`, ветка `wave19/w8`; объём
   410 020 строк Rust (было 409 094), 5 690 тест-атрибутов (было 5 672).
-- Таблица крейтов: `openlogi-cli` - 301 атрибут, 299/299 (свежий
-  прогон), `openlogi-device` - 891/891 (свежий прогон),
+- Таблица крейтов: `gearport-cli` - 301 атрибут, 299/299 (свежий
+  прогон), `gearport-device` - 891/891 (свежий прогон),
   `gearport-migrate` - 102 (код не менялся, 102/102 из `wave17-review`).
 - Новый раздел 1.5 «Что нового после v6 (волны 17-18)»: волна 17
   (7 коммитов: `receiver slots`, `privacy-readonly-review`,
@@ -20,7 +20,7 @@
   `receiver pair|unpair --dry-run` + `pairing::requests` в `pub`,
   приватность `devices --json` - имя микрофонного эндпоинта под
   `SerialPolicy`, `demo-dry-run` 4 -> 6 команд, `ui-inspector-plan`
-  спека, сборка `openlogi-desktop`, ревью, `72h-итог`).
+  спека, сборка `gearport-desktop`, ревью, `72h-итог`).
 - Раздел 3: ключевые файлы - `receiver.rs`, спека `ui-inspector-plan`,
   скрипты 7 шагов.
 - Раздел 4: `pairing::requests` - публичный, CLI печатает через него.
@@ -29,24 +29,24 @@
 - Раздел 5.1: WP3 обновлён (волны 16-18).
 - Раздел 7: статусы волн 17/18 расписаны по коммитам с слотами
   (проверено через `git branch --contains` и мерж-хвосты), волна 19.
-- Раздел 8: свежие прогоны - `openlogi-cli` 299/299,
-  `openlogi-device` 891/891, `tools/` 151/151; сводка 3 073 имён
+- Раздел 8: свежие прогоны - `gearport-cli` 299/299,
+  `gearport-device` 891/891, `tools/` 151/151; сводка 3 073 имён
   прогонов, 3 072 зелёных.
 
 ## Чем проверено
 
-- `D:\work\gearport\cargo-msvc.cmd test -p openlogi-cli --no-fail-fast`
+- `D:\work\gearport\cargo-msvc.cmd test -p gearport-cli --no-fail-fast`
   - 299 passed, 0 failed (28.12.2026, `wave19/w8`, `bacb76d7`).
-- `D:\work\gearport\cargo-msvc.cmd test -p openlogi-device --no-fail-fast`
+- `D:\work\gearport\cargo-msvc.cmd test -p gearport-device --no-fail-fast`
   - 891 passed, 0 failed.
 - `python -m unittest discover -s tools/tests` - 151 passed, OK.
 - Статические счётчики (grep `#[test]`/`#[tokio::test]`/`#[gpui::test]`
-  по `*.rs`): всего 5 690; `openlogi-cli` - 301; `openlogi-device` -
+  по `*.rs`): всего 5 690; `gearport-cli` - 301; `gearport-device` -
   891; `gearport-migrate` - 102; `tools/` - 151 (`def test_`).
 - Строки Rust: `find crates xtask -name '*.rs' | xargs cat | wc -l` =
   410 020.
 - Арифметика сводки пересчитана: 299+891+1 883 = 3 073 имени прогонов;
-  3 072 зелёных (единственное падение - `openlogi-desktop`,
+  3 072 зелёных (единственное падение - `gearport-desktop`,
   не волновое, воспроизводится на чистом `HEAD`).
 - Отсутствия в волнах 17/18 проверены по `git log --oneline`
   (`7a859b05..bacb76d7`): 7 коммитов волны 17 + 7 коммитов волны 18 +

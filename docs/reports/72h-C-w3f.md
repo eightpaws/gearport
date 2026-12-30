@@ -2,13 +2,13 @@
 
 Дата: 28.12.2026. Ветка: `wave16/w3`, worktree `D:\work\gearport-wt\w3`.
 
-Зона: `crates/openlogi-device/**` (подмодули `pairing`, `slots`); этот отчёт.
+Зона: `crates/gearport-device/**` (подмодули `pairing`, `slots`); этот отчёт.
 
 ## Что сделано
 
 ### 1. Модуль `pairing::requests` — чистые энкодеры запросов ресивера
 
-Новый модуль `crates/openlogi-device/src/pairing/requests.rs`. Ноль I/O:
+Новый модуль `crates/gearport-device/src/pairing/requests.rs`. Ноль I/O:
 `ReceiverRequest::encode()` и `slot_read()` — чистые функции, ничего не
 отправляют на ресивер и ничего не записывают в устройство.
 
@@ -47,7 +47,7 @@
 
 ## Проверка
 
-- `cargo-msvc.cmd test -p openlogi-device` — 891 passed, 0 failed
+- `cargo-msvc.cmd test -p gearport-device` — 891 passed, 0 failed
   (включая 7 тестов `pairing::requests`).
 - Новые тесты (`pairing/requests.rs`):
   - `bolt_discovery_opens_with_its_window_and_stops_with_the_same_timeout`;
@@ -59,8 +59,8 @@
     (каждый запрос бьёт в свой регистр);
   - `slot_reads_walk_the_pairing_sub_register_window`
     (`1..=MAX_SLOTS`, нибл-маска, слот 16 → `0x50`).
-- `cargo-msvc.cmd fmt -p openlogi-device -- --check` — чисто;
-  `cargo-msvc.cmd clippy -p openlogi-device --all-targets -- -D warnings` —
+- `cargo-msvc.cmd fmt -p gearport-device -- --check` — чисто;
+  `cargo-msvc.cmd clippy -p gearport-device --all-targets -- -D warnings` —
   чисто (предупреждение про `workspace.package.description` — скрининг
   манаifestа, не крейт).
 

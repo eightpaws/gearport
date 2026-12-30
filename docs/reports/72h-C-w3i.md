@@ -6,7 +6,7 @@
 ## Что сделано
 
 Написана спека `docs/specs/receiver-pairing-protocol.md` по коду
-`openlogi-device` (без правок кода):
+`gearport-device` (без правок кода):
 
 1. **Регистры и байты** (`pairing/requests.rs`,
    `pairing/registers.rs`): `0xb2` `UNIFYING_PAIRING` (короткая
@@ -36,22 +36,22 @@
    со ссылками на тесты `pairing/tests.rs`.
 6. **Выбор ресивера** и `ReceiverIdentityCache` (явный
    `ReceiverUid` не маскируется под другой товар).
-7. **CLI dry-run** (`crates/openlogi-cli/src/cmd/receiver.rs`):
-   `receiver pair|unpair` печатают ровно байты `openlogi-device`
+7. **CLI dry-run** (`crates/gearport-cli/src/cmd/receiver.rs`):
+   `receiver pair|unpair` печатают ровно байты `gearport-device`
    -энкодеров и не отправляют ничего; без `--dry-run` команда
    падает; правила парсинга; JSON-документ `schema_version: 1`.
 
 ## Чем проверено
 
 - Тесты (только `D:\work\gearport\cargo-msvc.cmd`):
-  - `cargo test -p openlogi-device pairing` — 49 passed, 0 failed;
-  - `cargo test -p openlogi-device slots` — 29 passed, 0 failed;
-  - `cargo test -p openlogi-device host_lock` — 4 passed, 0 failed;
-  - `cargo test -p openlogi-cli receiver::tests` — 16 passed,
+  - `cargo test -p gearport-device pairing` — 49 passed, 0 failed;
+  - `cargo test -p gearport-device slots` — 29 passed, 0 failed;
+  - `cargo test -p gearport-device host_lock` — 4 passed, 0 failed;
+  - `cargo test -p gearport-cli receiver::tests` — 16 passed,
     0 failed.
 - Живой прогон CLI (для сверки фактического вывода в спеке):
-  `openlogi receiver pair bolt|unifying --dry-run`,
-  `openlogi receiver unpair bolt|unifying --dry-run --slot N`,
+  `gearport receiver pair bolt|unifying --dry-run`,
+  `gearport receiver unpair bolt|unifying --dry-run --slot N`,
   оба с `--json` — вывод совпал со спекой (`0xc0 short: 1e 01 00`,
   `0xc1 long: 01 00 aa bb cc dd ee ff 00 0a …`, `0xb2 short:
   01 00 1e` и т.д.).

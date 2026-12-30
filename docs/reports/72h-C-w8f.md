@@ -19,7 +19,7 @@ devices --json` и как это совместимо с `devinfo-contract.md`.
    спека. Дублирование полей из владельца не допускается.
 2. **§2 «Что печатает `gearport devices --json`» (факт)** - обложка
    `schema_version|source|count|private_suppressed|devices`
-   (`crates/openlogi-cli/src/cmd/devices.rs`, `run`); строка
+   (`crates/gearport-cli/src/cmd/devices.rs`, `run`); строка
    `category|kind|vid|pid|product|serial|transport|driver|battery|
    firmware|features_count|slots`; классы в JSON: `camera`
    (`kind: camera`, `transport: uvc`, есть), `standalone`-гарнитура
@@ -53,26 +53,26 @@ devices --json` и как это совместимо с `devinfo-contract.md`.
 
 ## Чем проверено
 
-- Чтение кода (источники правды): `crates/openlogi-cli/src/cmd/
+- Чтение кода (источники правды): `crates/gearport-cli/src/cmd/
   devices.rs` (обложка, `DeviceRow`, `camera_row`, `standalone_row`,
   `receiver_row`, `device_rows`, `SerialPolicy`), `crates/
-  openlogi-cli/src/cmd.rs` (`Command`), `crates/openlogi-cli/
-  Cargo.toml` (`[[bin]] gearport`), `crates/openlogi/src/main.rs`
-  (`openlogi_cli::run`), `crates/openlogi-core/src/device.rs`
+  gearport-cli/src/cmd.rs` (`Command`), `crates/gearport-cli/
+  Cargo.toml` (`[[bin]] gearport`), `crates/gearport/src/main.rs`
+  (`gearport_cli::run`), `crates/gearport-core/src/device.rs`
   (`DeviceKind`: `Headset`/`Camera` есть, `Microphone` нет),
-  `crates/openlogi-camera/src/inventory.rs` (формы
+  `crates/gearport-camera/src/inventory.rs` (формы
   `CameraInfo`/`AudioEndpointInfo`/`HeadsetInfo`,
   `list_microphones`/`list_headsets`, `#[cfg]`-ветки),
-  `crates/openlogi-device-registry/src/headset.rs` (`GAMING_HEADSETS`),
-  `crates/openlogi-ipc/src/ipc.rs` (`AgentSnapshot`: `camera_active`
+  `crates/gearport-device-registry/src/headset.rs` (`GAMING_HEADSETS`),
+  `crates/gearport-ipc/src/ipc.rs` (`AgentSnapshot`: `camera_active`
   есть, `camera_audio` нет), `docs/specs/devinfo-contract.md` §1-§9,
   `docs/specs/devinfo-extension.md` §1-§12,
   `docs/specs/camera-audio-info.md` §1-§8,
   `docs/reports/devinfo-live.md` (живые C310), `GEARPORT-
   CODE-MAP.md` §5, §5.1 (WP6 - «нет данных в дереве» до этой
   спеки).
-- Формулировки о поведении (`git-orport`/`openlogi` = один и тот же
-  `openlogi_cli::run`; `list_microphones` в `devices.rs` не
+- Формулировки о поведении (`git-orport`/`gearport` = один и тот же
+  `gearport_cli::run`; `list_microphones` в `devices.rs` не
   вызывается; порядок строк; `serial: null` по умолчанию) -
   сверены по коду этого дерева, не по памяти.
 - `D:\work\gearport\cargo-msvc.cmd` не запускался: код не

@@ -16,7 +16,7 @@
    G710+). Зафиксирован ключевой факт из `g710-hidpp10-ids.md` § 0 и
    `g600.rs`: LGS-устройства не отвечают на HID++ 2.0 по построению.
 2. **Список устройств** с реальным статусом в репозитории: G600 (046d:c24a,
-   идентичность в `openlogi-device-registry`, репорты не читаются), G710+
+   идентичность в `gearport-device-registry`, репорты не читаются), G710+
    (046d:c24d - `gearport-legacy` декод/энкод + спеки, USB-путь не
    реализован, ждёт USBPcap-капчура), MX Revolution (ресивер 046d:c51a,
    зонд `hidpp10` + тест `Performance MX`), G15/G13/G510/G510X/G35/G25/G19
@@ -40,11 +40,11 @@
 
 ## Чем проверено
 
-- Факт-чек по дереву: `openlogi-device-registry/src/{g600,receiver,headset,
-  keypad,litra}.rs` (идентичности реестра), `openlogi-device/src/
+- Факт-чек по дереву: `gearport-device-registry/src/{g600,receiver,headset,
+  keypad,litra}.rs` (идентичности реестра), `gearport-device/src/
   inventory/{features,hid_only,standalone,probe/direct}.rs` (`probe_hidpp10`,
-  `is_hidpp10` rejection #2161), `openlogi-hidpp/src/protocol/v10.rs`,
-  `openlogi-core/src/device.rs` (`presumed_for_hidpp10`),
+  `is_hidpp10` rejection #2161), `gearport-hidpp/src/protocol/v10.rs`,
+  `gearport-core/src/device.rs` (`presumed_for_hidpp10`),
   `gearport-legacy/src/lib.rs`, `fixtures/devices/g710-001`.
 - Сборка/тесты не запускались: изменение только в `docs/` (код не
   менялся); полная сборка через `D:\work\gearport\cargo-msvc.cmd` не

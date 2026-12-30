@@ -18,7 +18,7 @@ USBPcap) + чек-лист захвата USBPcap:
    13 x 0x00 - выкл. зеркалирования), `0x0305` (игровой режим,
    Windows). Всё помечено «[гипотеза]» - живого DUT не было.
 3. Таблица «почему HID++ 1.0/2.0 не применима» - по
-   `openlogi-hidpp/src/feature/registry.rs` G710+ не отвечает ни
+   `gearport-hidpp/src/feature/registry.rs` G710+ не отвечает ни
    на одну фичу; G-клавиатурный набор (`0x8010`/`0x8020`/`0x8030`)
    - для HUB-устройств.
 4. Факты LGS 9.04.49 с диска: `Device_Manifest.xml` (usagepage,
@@ -39,7 +39,7 @@ USBPcap) + чек-лист захвата USBPcap:
   G-клавиши, mstate), `SDK\G-key\{x86,x64}\` (LogitechGkey.dll),
   `Drivers\LGJoyHid\` (LGHppFrc*.dll, LGJoy*.sys/dll), `LU_1\`;
   `reg query HKCU\...\Log\G710Device` (только чтение, `enabled=false`).
-- Код: `openlogi-hidpp/src/feature/registry.rs` (все известные фичи),
+- Код: `gearport-hidpp/src/feature/registry.rs` (все известные фичи),
   `gaming_g_keys.rs` (0x8010), `gaming_m_keys.rs` (0x8020),
   `macro_record.rs` (0x8030), `protocol.rs` (ветка HID++1.0),
   `g600.rs` (образец standalone-регистра),

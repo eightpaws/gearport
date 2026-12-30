@@ -22,10 +22,10 @@
 ### H3. `RawHid`-маршрут в контрактах идентификации
 
 - Проверено кодом (только чтение): `FixtureDeviceRoute::RawHid { vendor_id,
-  product_id, usage_page, usage_id }` — `openlogi-fixture/src/manifest.rs:125`,
+  product_id, usage_page, usage_id }` — `gearport-fixture/src/manifest.rs:125`,
   serde `kind` в snake_case (`raw_hid`); `DeviceRoute::RawHid` и
   `Display` (`raw {vendor}:{product} usage {page}:{usage_id} ({identity})`) —
-  `openlogi-core/src/hid/route.rs:69,251`.
+  `gearport-core/src/hid/route.rs:69,251`.
 - `fixtures-replay.md` §1.1: `principal.route` перечислен по коду —
   `bolt {receiver, slot}`, `unifying {receiver, slot}`,
   `direct {vendor_id, product_id}`, `raw_hid {vendor_id, product_id,
@@ -109,8 +109,8 @@
 ## Проверка
 
 - Дерево до правок чистое (`git status` — пусто), ветка `wave6/w8`.
-- Проверено кодом (чтение): `openlogi-fixture/src/manifest.rs`
-  (`FixtureDeviceRoute`), `openlogi-core/src/hid/route.rs` (`RawHid`,
+- Проверено кодом (чтение): `gearport-fixture/src/manifest.rs`
+  (`FixtureDeviceRoute`), `gearport-core/src/hid/route.rs` (`RawHid`,
   `Display`), `fixtures/devices/g512-001/manifest.json` (фактическая
   форма `cases[]`, `identity_ledger`).
 - Правки кросс-сверены по ссылкам: `devinfo-contract.md` §1/§3/§6/§8 ↔

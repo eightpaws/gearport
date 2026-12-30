@@ -3,7 +3,7 @@
 Дата: 28.12.2026. Ветка: `wave12/w3`, worktree `D:\work\gearport-wt\w3`.
 План: `docs/specs/g502x-gshift-dpi.md` (п. 2.2, 3.1).
 
-Зона: `crates/openlogi-core/src/binding/gaming.rs` — единственный изменённый
+Зона: `crates/gearport-core/src/binding/gaming.rs` — единственный изменённый
 код; плюс этот отчёт.
 
 ## Что сделано
@@ -33,17 +33,17 @@
 
 ## Что НЕ сделано (вне зоны задачи)
 
-- `orchestrator::rebuild_dpi_cycles` (`openlogi-agent-core`) всё ещё
+- `orchestrator::rebuild_dpi_cycles` (`gearport-agent-core`) всё ещё
   стартует с `nearest.unwrap_or(0)`; перевод на `default_dpi()` —
-  отдельная задача по п. 3.1.1/3.5.10 спеки (зона `openlogi-agent-core`).
+  отдельная задача по п. 3.1.1/3.5.10 спеки (зона `gearport-agent-core`).
 - UI (`gshift_layer_bar`, Prесеты лестницы в панели мыши, `DpiToggle`
-  по `0x2202`) — п. 3.3, зона `openlogi-desktop`.
+  по `0x2202`) — п. 3.3, зона `gearport-desktop`.
 - Фикстура `g502-x-lightspeed-001` (кейсы `dpi-write`,
-  `mouse-buttons-spy`) — п. 3.5.11, зона `fixtures`/`openlogi-fixture`.
+  `mouse-buttons-spy`) — п. 3.5.11, зона `fixtures`/`gearport-fixture`.
 
 ## Проверка
 
-- `cargo test -p openlogi-core` — 529 passed, 0 failed
+- `cargo test -p gearport-core` — 529 passed, 0 failed
   (включая 24 теста `binding::gaming`).
 - Новые тесты:
   - `every_dumped_layout_boots_on_a_rung_of_its_own_ladder` —
@@ -51,8 +51,8 @@
     у `STANDARD_BUTTONS` — `None`;
   - `g502x_boots_on_its_third_dpi_level` — `default_dpi_index == 2`,
     `default_dpi() == Some(1600)`.
-- `cargo clippy -p openlogi-core --all-targets -- -D warnings` — чисто.
-- `cargo check -p openlogi-agent-core` — потребители `GamingLayout`
+- `cargo clippy -p gearport-core --all-targets -- -D warnings` — чисто.
+- `cargo check -p gearport-agent-core` — потребители `GamingLayout`
   компилируются (поле аддитивное, литералы раскладок существуют только
   внутри `gaming.rs` — проверено поиском).
 

@@ -22,11 +22,11 @@
 
 ### 2.1 `crates/gearport-qa/Cargo.toml` — разделение фич
 
-- `openlogi-fixture` стал зависим без `fs` по умолчанию:
+- `gearport-fixture` стал зависим без `fs` по умолчанию:
   `default-features = false`, фича `fs` включается только фичей `corpus`.
-- `[features]`: `default = ["corpus"]`; `corpus = ["openlogi-fixture/fs"]`.
+- `[features]`: `default = ["corpus"]`; `corpus = ["gearport-fixture/fs"]`.
   Без `corpus` крейт компилируется без файлового ввода-вывода
-  (зеркалит философию самого `openlogi-fixture`: «Default features perform
+  (зеркалит философию самого `gearport-fixture`: «Default features perform
   no file I/O»).
 - `[dev-dependencies]`: `proptest = "1.12"`, `serde_json.workspace = true`
   (обе версии уже в `Cargo.lock` — инфляция лока +2 строки, см. выше).

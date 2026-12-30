@@ -6,14 +6,14 @@
 
 ## Что сделано
 
-Собран бинарь `gearport` (crate `openlogi-cli`, `[[bin]] name = "gearport"`)
+Собран бинарь `gearport` (crate `gearport-cli`, `[[bin]] name = "gearport"`)
 и на этом ПК прогнаны две read-only команды с фиксацией вывода.
 
 ### Сборка
 
 Команда (в кавычках, из каталога бинаря):
 
-    D:\work\gearport\cargo-msvc.cmd build -p openlogi-cli --release
+    D:\work\gearport\cargo-msvc.cmd build -p gearport-cli --release
 
 `Finished release profile [optimized] ... in 3m 03s`, артефакт
 `target/release/gearport.exe` (12 376 576 байт, 28.12.2026 08:02).
@@ -110,7 +110,7 @@ Exit 0. Инвентарь прочитан **напрямую** (агент н�
   устройства этого класса не попадают в стандартное перечисление
   `devices`; для них в контракте предусмотрен `route Display` вид
   `raw 046d:c24d usage ff00:NNNN`.
-- В `crates/openlogi-device-registry` записи `c24d` нет (проверено
+- В `crates/gearport-device-registry` записи `c24d` нет (проверено
   `grep -rn c24d` по крейту — 0 совпадений); G710+ описан только в
   `fixtures/devices/g710-001` (синтетический, `fixtures/README.md`).
 - В этом прогоне G710+ к ПК не подключён; живой захват через
@@ -148,7 +148,7 @@ Exit 0, JSON валиден, секреты замаскированы. Ключ
       "notes": [
         "read-only: settings.db открывается только на чтение; ничего не пишется",
         "значения секретных ключей не раскрываются",
-        "маппинг на ButtonId: см. openlogi-core bindings/button.rs; UNPARSED = слот не распознан"
+        "маппинг на ButtonId: см. gearport-core bindings/button.rs; UNPARSED = слот не распознан"
       ]
     }
 
@@ -177,26 +177,26 @@ Exit 0, JSON валиден, секреты замаскированы. Ключ
 
 ## Чем проверено
 
-1. Сборка: `D:\work\gearport\cargo-msvc.cmd`, `build -p openlogi-cli
+1. Сборка: `D:\work\gearport\cargo-msvc.cmd`, `build -p gearport-cli
    --release` — exit 0, `target/release/gearport.exe` существует.
 2. `gearport devices --json` — exit 0; JSON разобран python-ом
    (`json.load` — без ошибок), вывод в отчёте приведён дословно.
 3. `gearport migrate plan --json` — exit 0; JSON разобран python-ом
    (без ошибок), состояние `ok: true`, `errors: []`.
 4. Симметричная проверка РЕЕСТРА (только чтение):
-   `grep -rn c24d crates/openlogi-device-registry/` — 0 совпадений
+   `grep -rn c24d crates/gearport-device-registry/` — 0 совпадений
    (G710+ в реестр не входит); `fixtures/README.md:285` — G710-001
    синтетический, живого захвата нет.
 5. Режим read-only подтверждён: `migrate plan` открывает `settings.db`
    только на чтение (описано в `notes`); `devices --json` не открывает
-   устройства на запись (код `crates/openlogi-cli/src/cmd/devices.rs`);
+   устройства на запись (код `crates/gearport-cli/src/cmd/devices.rs`);
    `apply` не вызывался, конфиги не тронуты.
 
 ## Ограничения
 
 - Агент не запущен: инвентарь прочитан напрямую
   (`"source": "direct"`); для API-ветки (`api devices`) нужен
-  работающий `openlogi-agent`, в этом прогоне не запускался.
+  работающий `gearport-agent`, в этом прогоне не запускался.
 - G710+ физически не подключён к этому ПК в момент прогона; живой
   инвентарь по нему отсутствует (см. выше).
 

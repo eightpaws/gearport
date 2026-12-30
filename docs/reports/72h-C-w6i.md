@@ -12,13 +12,13 @@
 
 Содержание (8 разделов + основания):
 
-0. что уже есть в дереве: `openlogi-camera` (DirectShow
+0. что уже есть в дереве: `gearport-camera` (DirectShow
    `CLSID_VideoInputDeviceCategory`-перебор в `uvc_windows.rs`,
    CM `IOCTL_USB_GET_NODE_CONNECTION_INFORMATION_EX{,_V2}` в
    `usb_windows.rs`, MF-форматы в `mf_formats.rs`/
    `capture_windows.rs`, `controls.rs` с `IAMVideoProcAmp`/
-   `IAMCameraControl`), `openlogi-device-registry::headset`
-   (G735, `GAMING_HEADSET_DRIVER_ID`), `openlogi-core::hid::
+   `IAMCameraControl`), `gearport-device-registry::headset`
+   (G735, `GAMING_HEADSET_DRIVER_ID`), `gearport-core::hid::
    sidetone` (`SidetoneLevel` 0..=100), `features/audio.rs`
    (UI-слайдер сайдтона); зона `gearport-audio` в
    `GEARPORT-CODE-MAP.md` §5 — «частично», крейта нет;
@@ -48,27 +48,27 @@
    render+capture, Windows N без MF, скорость/UI-поток);
 6. что не входит (запись сайдтона, HD-audio, телеметрия,
    не-Windows);
-7. куда код: без нового крейта — агент (`openlogi-agent-core`)
+7. куда код: без нового крейта — агент (`gearport-agent-core`)
    как владелец I/O, CLI `devices` аддитивно, фикстуры
    синтетические.
 
 ## Материальная основа (сверено в этом дереве)
 
-- `crates/openlogi-camera/src/` — `lib.rs` (`Camera`, `Serialize`,
+- `crates/gearport-camera/src/` — `lib.rs` (`Camera`, `Serialize`,
   `config_key`, `enumerate_cameras`), `uvc_windows.rs` (DirectShow,
   `usb_serial_from_device_path`), `usb_windows.rs` (CM_*),
   `mf_formats.rs`, `capture_windows.rs` (`MFEnumDeviceSources`),
   `controls.rs` (`CameraState`, `ControlRange`), `com_windows.rs`;
-- `crates/openlogi-camera/Cargo.toml` — `windows` 0.61 с
+- `crates/gearport-camera/Cargo.toml` — `windows` 0.61 с
   `Win32_Devices_DeviceAndDriverInstallation`/`Usb`/`Media_DirectShow`/
   `Media_MediaFoundation`/`System_Com` (текущие зависимости уже
   покрывают CM/DSSO/MF; MMDevice/WMI — новые features);
-- `crates/openlogi-device-registry/src/headset.rs` — `GAMING_HEADSETS`
+- `crates/gearport-device-registry/src/headset.rs` — `GAMING_HEADSETS`
   (G735), `GAMING_HEADSET_DRIVER_ID = "logitech-gaming-headset"`;
-- `crates/openlogi-device-registry/src/camera.rs` — `PanTilt`,
+- `crates/gearport-device-registry/src/camera.rs` — `PanTilt`,
   `find_unnamed_camera`;
-- `crates/openlogi-core/src/hid/sidetone.rs` — `SidetoneLevel`;
-- `crates/openlogi-desktop/src/features/audio.rs` — `AudioPanel`;
+- `crates/gearport-core/src/hid/sidetone.rs` — `SidetoneLevel`;
+- `crates/gearport-desktop/src/features/audio.rs` — `AudioPanel`;
 - `docs/specs/devinfo-contract.md` (обложка §1, `devices[]` §3,
   `SerialPolicy` §4, `ApiError` §5), `devinfo-extension.md` (§1
   `details`);
