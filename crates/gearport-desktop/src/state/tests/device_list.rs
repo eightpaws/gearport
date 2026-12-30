@@ -1371,7 +1371,7 @@ fn a_selected_device_survives_a_mid_refresh_key_rekey() {
 
     // Further refreshes of the same slate keep the selection on the mouse.
     for _ in 0..3 {
-        let _ = state.refresh_inventories(&[inventory.clone()], &[], &resolver, &[]);
+        let _ = state.refresh_inventories(std::slice::from_ref(&inventory), &[], &resolver, &[]);
     }
     let record = state.current_record().expect("the selection survives");
     assert_eq!(
