@@ -12,9 +12,9 @@ mod cmd;
 /// OpenLogi: a local-first companion for Logitech HID++ peripherals.
 #[derive(Debug, Parser)]
 #[command(
-    name = "openlogi",
+    name = "Gearport",
     version,
-    about = "OpenLogi: a local-first companion for Logitech HID++ peripherals.",
+    about = "Gearport: a local-first companion for Logitech HID++ peripherals.",
     long_about = None,
     // The built-in `help` subcommand would collide with `gearport advice
     // <device>` (the advice lookup, AC3; `help` stays a visible alias).

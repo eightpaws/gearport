@@ -58,8 +58,8 @@ BEGIN
             VALUE "CompanyName", "Gearport"
             VALUE "FileDescription", "Gearport Actions Ring Overlay"
             VALUE "FileVersion", "{version}"
-            VALUE "InternalName", "openlogi-overlay"
-            VALUE "OriginalFilename", "openlogi-overlay.exe"
+            VALUE "InternalName", "gearport-overlay.exe"
+            VALUE "OriginalFilename", "gearport-overlay.exe"
             VALUE "ProductName", "Gearport"
             VALUE "ProductVersion", "{version}"
         END

@@ -233,6 +233,17 @@ fn bundled_overlay_images(_executable: &Path) -> Vec<PathBuf> {
 }
 
 fn overlay_binary_path() -> Option<PathBuf> {
+    // The Windows MSI installs the overlay beside the agent as
+    // `gearport-overlay.exe` (packaging/windows/OpenLogi.wxs); a dev build
+    // in the cargo target dir still has `openlogi-overlay.exe`, which
+    // `overlay_images` (brand::Helper::Overlay) resolves. Prefer the
+    // install name, then fall back.
+    if let Some(directory) = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf)) {
+        let sibling = directory.join(format!("gearport-overlay{}", std::env::consts::EXE_SUFFIX));
+        if sibling.is_file() {
+            return Some(sibling);
+        }
+    }
     overlay_images().into_iter().find(|image| image.is_file())
 }
 

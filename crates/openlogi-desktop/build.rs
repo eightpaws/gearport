@@ -114,8 +114,8 @@ BEGIN
             VALUE "CompanyName", "Gearport"
             VALUE "FileDescription", "Gearport"
             VALUE "FileVersion", "{version}"
-            VALUE "InternalName", "openlogi-desktop"
-            VALUE "OriginalFilename", "OpenLogi.exe"
+            VALUE "InternalName", "Gearport.exe"
+            VALUE "OriginalFilename", "Gearport.exe"
             VALUE "ProductName", "Gearport"
             VALUE "ProductVersion", "{version}"
         END

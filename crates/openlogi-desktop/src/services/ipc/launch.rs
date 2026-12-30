@@ -200,15 +200,17 @@ fn current_uid() -> Option<u32> {
 pub(crate) fn agent_binary_path() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let dir = exe.parent()?;
-    // EXE_SUFFIX, or the Windows lookup misses `openlogi-agent.exe` and the
+    // EXE_SUFFIX, or the Windows lookup misses the sibling agent exe and the
     // spawn retry — the only agent restart path there — silently never works.
-    let sibling = dir.join(format!(
-        "{}{}",
-        openlogi_core::brand::Helper::Agent.executable(),
-        std::env::consts::EXE_SUFFIX
-    ));
-    if sibling.exists() {
-        return Some(sibling);
+    // The Windows MSI installs the agent beside the GUI as
+    // `gearport-agent.exe` (packaging/windows/OpenLogi.wxs); a dev build in
+    // the cargo target dir still has the crate-built `openlogi-agent.exe`,
+    // so both are tried, install layout first.
+    for name in ["gearport-agent", "openlogi-agent"] {
+        let sibling = dir.join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
+        if sibling.exists() {
+            return Some(sibling);
+        }
     }
     // Packaged: the login-item helper inside the outer bundle, at every
     // layout it has shipped under (`brand::Helper`).

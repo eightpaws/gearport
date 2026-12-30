@@ -57,8 +57,8 @@ BEGIN
             VALUE "CompanyName", "Gearport"
             VALUE "FileDescription", "Gearport Background Agent"
             VALUE "FileVersion", "{version}"
-            VALUE "InternalName", "openlogi-agent"
-            VALUE "OriginalFilename", "openlogi-agent.exe"
+            VALUE "InternalName", "gearport-agent.exe"
+            VALUE "OriginalFilename", "gearport-agent.exe"
             VALUE "ProductName", "Gearport"
             VALUE "ProductVersion", "{version}"
         END
