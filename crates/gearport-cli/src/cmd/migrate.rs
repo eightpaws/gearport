@@ -1889,7 +1889,7 @@ mod tests {
         assert!(out.exists(), "файл записан в --out");
         let text = std::fs::read_to_string(&out).expect("read");
         // пара ключ-значение до таблицы (требование TOML)
-        assert!(text.contains("schema_version = 11"), "{text}");
+        assert!(text.contains("schema_version = 12"), "{text}");
         // устройство перенесено
         assert!(text.contains("g502x-lightspeed"), "{text}");
         assert!(text.contains("card-1"), "{text}");
@@ -2069,7 +2069,7 @@ mod tests {
         let text = render_convert(&config, Path::new("sbx/config.toml"), true).expect("json");
         let value: serde_json::Value = serde_json::from_str(&text).expect("parse");
         assert_eq!(value["kind"], "gearport-converted-config");
-        assert_eq!(value["schema_version"], 11);
+        assert_eq!(value["schema_version"], 12);
         assert_eq!(
             value["out"], "sbx/config.toml",
             "путь обязан быть на печати"

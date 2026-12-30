@@ -448,7 +448,7 @@ mod tests {
         let toml = converted.to_toml().expect("to_toml");
         let parsed = ConvertedConfig::from_toml(&toml).expect("from_toml");
         assert_eq!(parsed, converted);
-        assert!(toml.contains("schema_version = 11"));
+        assert!(toml.contains("schema_version = 12"));
         assert!(toml.contains("[devices.g502x-lightspeed.bindings.G6]"));
     }
 
