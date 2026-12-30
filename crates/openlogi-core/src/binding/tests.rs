@@ -417,7 +417,7 @@ fn persisted_action_variant_names_are_stable() {
         Action::RunShellCommand(String::new()),
         Action::Workflow(Vec::new()),
         Action::OpenApplication(
-            ApplicationTarget::new("/Applications/OpenLogi.app", "OpenLogi")
+            ApplicationTarget::new("/Applications/Gearport.app", "Gearport")
                 .unwrap_or_else(|error| panic!("valid target failed: {error}")),
         ),
         Action::HoldShortcut(
@@ -726,7 +726,7 @@ fn thumbwheel_defaults_match_normalised_native_direction() {
 
 // ── Effect classification ─────────────────────────────────────────────────
 //
-// `Action::effect()` is the platform-neutral IR `openlogi-inject`'s three
+// `Action::effect()` is the platform-neutral IR `gearport-inject`'s three
 // backends dispatch on instead of matching `Action` directly. These tests
 // don't re-derive the match (that would be tautological) — they assert the
 // one property every caller actually depends on: every pickable action
@@ -962,7 +962,7 @@ fn grid_key_positions_are_the_row_major_grid_the_device_reports() {
         cells.insert(position);
     }
     assert_eq!(cells.len(), 9, "the nine keys fill distinct cells");
-    let grid = openlogi_device_registry::keypad::MX_CREATIVE_KEYPAD_GRID;
+    let grid = gearport_device_registry::keypad::MX_CREATIVE_KEYPAD_GRID;
     assert!(cells.iter().all(|cell| grid.contains(*cell)));
 }
 

@@ -1,11 +1,11 @@
-//! The names of the Linux uinput devices OpenLogi creates, and how to
+//! The names of the Linux uinput devices Gearport creates, and how to
 //! recognize them.
 //!
 //! Pure string data, so it lives here rather than beside the uinput creators
-//! in `openlogi-inject`: the hook must never grab these devices, the
+//! in `gearport-inject`: the hook must never grab these devices, the
 //! permissions probe must never count them as nodes the user needs access to,
 //! and the probe's crate should not link evdev and zbus to know that.
-//! `openlogi_inject::uinput::builder` creates the devices under these names.
+//! `gearport_inject::uinput::builder` creates the devices under these names.
 //!
 //! The name is the one identity a pass-through mouse does not mirror from the
 //! physical device it re-injects — bus, vendor, product, version, and the
@@ -18,17 +18,17 @@
 //! reports none from its lowercased name. A name that contains "pen" or
 //! "wacom" becomes a stylus, and mutter then applies the stylus button map,
 //! which swaps the middle and right buttons (#1842). "eraser", "cursor",
-//! " pad", and "touchpad" select other tablet or touchpad types. "OpenLogi"
+//! " pad", and "touchpad" select other tablet or touchpad types. "Gearport"
 //! contains "pen", so no device name can carry the product name.
 
-/// Prefix of every uinput device name OpenLogi creates.
+/// Prefix of every uinput device name Gearport creates.
 const PREFIX: &str = "OL ";
 
 /// Prefix the same devices carried in earlier releases. A development agent
 /// can run next to an older installed agent and must not grab its devices.
-const LEGACY_PREFIX: &str = "OpenLogi ";
+const LEGACY_PREFIX: &str = "Gearport ";
 
-/// A uinput device OpenLogi creates.
+/// A uinput device Gearport creates.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Device {
     /// The pass-through mouse that re-injects the events of one grabbed mouse.
@@ -54,7 +54,7 @@ impl Device {
     }
 }
 
-/// Whether `name` belongs to a uinput device that OpenLogi created, in this
+/// Whether `name` belongs to a uinput device that Gearport created, in this
 /// release or an earlier one.
 #[must_use]
 pub fn is_own_device(name: &str) -> bool {
@@ -96,8 +96,8 @@ mod tests {
 
     #[test]
     fn devices_from_earlier_releases_are_recognized_as_own() {
-        assert!(is_own_device("OpenLogi virtual mouse"));
-        assert!(is_own_device("OpenLogi action injector"));
+        assert!(is_own_device("Gearport virtual mouse"));
+        assert!(is_own_device("Gearport action injector"));
     }
 
     #[test]
@@ -110,7 +110,7 @@ mod tests {
             "OL",
             "",
         ] {
-            assert!(!is_own_device(name), "{name:?} is not an OpenLogi device");
+            assert!(!is_own_device(name), "{name:?} is not an Gearport device");
         }
     }
 }

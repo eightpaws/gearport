@@ -1,12 +1,12 @@
 [package]
-name = "openlogi-flow"
+name = "gearport-flow"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "OpenLogi Flow peer protocol, pairing, and QUIC transport."
+description = "Gearport Flow peer protocol, pairing, and QUIC transport."
 # Agent-internal protocol infrastructure; no published crate depends on it.
 publish = false
 

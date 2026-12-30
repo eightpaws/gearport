@@ -1,6 +1,6 @@
 //! Manifest and complete asset verification tests.
 
-use openlogi_core::hid::DeviceRoute;
+use gearport_core::hid::DeviceRoute;
 
 use super::*;
 
@@ -482,7 +482,7 @@ fn long(device: u8, feature: u8, function: u8, payload: &[u8]) -> Vec<u8> {
 
 #[test]
 fn easy_switch_hosts_must_be_ordered_and_fit_their_slots() {
-    use openlogi_core::hid::{EasySwitchHosts, EasySwitchSlot, HostConnection};
+    use gearport_core::hid::{EasySwitchHosts, EasySwitchSlot, HostConnection};
 
     let slot = |index, name: Option<&str>| EasySwitchSlot {
         index,

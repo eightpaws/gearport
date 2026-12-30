@@ -29,7 +29,7 @@ fn synthetic_identity_policy_has_golden_values_for_every_representation() {
         (
             SyntheticIdentityKind::RawHidProfileIdentity,
             SyntheticIdentityValue::RawHidProfileIdentity(
-                "OPENLOGI-FIXTURE-RAWHID-001".to_string(),
+                "GEARPORT-FIXTURE-RAWHID-001".to_string(),
             ),
         ),
     ];
@@ -75,7 +75,7 @@ fn synthetic_identity_policy_enforces_bounds_and_canonical_formatting() {
         .expect_err("lowercase Unifying route must fail");
     classify_synthetic_profile_identity(
         SyntheticIdentityKind::RawHidProfileIdentity,
-        "OPENLOGI-FIXTURE-RAWHID-01",
+        "GEARPORT-FIXTURE-RAWHID-01",
     )
     .expect_err("short raw-HID identity must fail");
 }

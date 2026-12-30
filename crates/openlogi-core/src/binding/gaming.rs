@@ -44,7 +44,7 @@ impl Slot {
     }
 
     /// A slot that host mode silences, with the stock function `stock` on
-    /// this model. OpenLogi performs `stock` while it captures the button.
+    /// this model. Gearport performs `stock` while it captures the button.
     #[must_use]
     pub const fn stock(button: ButtonId, stock: Action) -> Self {
         Self {

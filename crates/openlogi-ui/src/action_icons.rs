@@ -153,7 +153,7 @@ mod tests {
     use std::fs;
     use std::path::Path;
 
-    use openlogi_core::binding::ActionRingIcon;
+    use gearport_core::binding::ActionRingIcon;
 
     use super::*;
 

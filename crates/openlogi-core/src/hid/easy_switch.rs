@@ -1,7 +1,7 @@
 //! Easy-Switch host slots — pure data, no I/O.
 //!
 //! The HID++ `0x1815 HostsInfo` reads and the rename that produce and change
-//! an [`EasySwitchHosts`] live in `openlogi_device::write::easy_switch`.
+//! an [`EasySwitchHosts`] live in `gearport_device::write::easy_switch`.
 
 use std::fmt;
 

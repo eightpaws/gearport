@@ -45,7 +45,7 @@ impl fmt::Display for ProfileIndex {
 pub enum OnboardMode {
     /// A stored profile.
     Onboard,
-    /// OpenLogi.
+    /// Gearport.
     Host,
 }
 

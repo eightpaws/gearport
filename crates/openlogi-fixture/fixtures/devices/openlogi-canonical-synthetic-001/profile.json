@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "id": "openlogi-canonical-synthetic-profile",
-  "name": "OpenLogi canonical synthetic fixture",
+  "id": "gearport-canonical-synthetic-profile",
+  "name": "Gearport canonical synthetic fixture",
   "inventories": [
     {
       "receiver": {
@@ -149,10 +149,10 @@
         "product_id": 51456,
         "usage_page": 65347,
         "usage_id": 514,
-        "identity": "OPENLOGI-FIXTURE-RAWHID-001"
+        "identity": "GEARPORT-FIXTURE-RAWHID-001"
       },
       "display_name": "Synthetic Studio Light",
-      "manufacturer": "OpenLogi Test Fixture",
+      "manufacturer": "Gearport Test Fixture",
       "serial_number": null,
       "unit_id": [79, 76, 68, 4],
       "kind": "light",
@@ -389,7 +389,7 @@
           "product_id": 51456,
           "usage_page": 65347,
           "usage_id": 514,
-          "identity": "OPENLOGI-FIXTURE-RAWHID-001"
+          "identity": "GEARPORT-FIXTURE-RAWHID-001"
         }
       },
       "dpi": {

@@ -29,7 +29,7 @@ pub use light::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum DeviceKind {
-    /// Mice — the family OpenLogi's binding/DPI panels primarily target.
+    /// Mice — the family Gearport's binding/DPI panels primarily target.
     Mouse,
     /// Keyboards, including lighting-capable ones.
     Keyboard,
@@ -51,7 +51,7 @@ pub enum DeviceKind {
     Joystick,
     /// Audio headsets paired through a receiver.
     Headset,
-    /// Logitech webcam (UVC), configured through `openlogi-camera`.
+    /// Logitech webcam (UVC), configured through `gearport-camera`.
     Camera,
     /// Not classified by any source.
     Unknown,
@@ -72,7 +72,7 @@ impl DeviceKind {
         matches!(self, Self::Keyboard | Self::Numpad)
     }
 
-    /// Parse the OpenLogi asset registry's `type` string into a [`DeviceKind`].
+    /// Parse the Gearport asset registry's `type` string into a [`DeviceKind`].
     ///
     /// The registry field is free-form and case-inconsistent (both `"mouse"`
     /// and `"MOUSE"` ship), so we case-fold before matching. `None` for values
@@ -338,7 +338,7 @@ impl Capabilities {
     }
 
     /// The capabilities presumed for a HID++ 1.0 device, which has no feature
-    /// table. OpenLogi writes none of its registers, so only what the host
+    /// table. Gearport writes none of its registers, so only what the host
     /// does for it is presumed: a mouse or trackball keeps the buttons that
     /// the OS hook remaps. A DPI or lighting control would have no effect, so
     /// neither is presumed (#2161).
@@ -529,7 +529,7 @@ pub struct ReceiverInfo {
 }
 
 /// HID++ `DeviceInformation` (feature 0x0003) snapshot used to identify a
-/// device against external registries (e.g. the OpenLogi asset index).
+/// device against external registries (e.g. the Gearport asset index).
 ///
 /// `model_ids` is the per-transport PID array reported by the firmware,
 /// ordered to match the transports flagged in [`Self::transports`] (USB,
@@ -570,7 +570,7 @@ pub struct DeviceModelInfo {
 }
 
 impl DeviceModelInfo {
-    /// The model's key in the OpenLogi asset registry: the string the depot
+    /// The model's key in the Gearport asset registry: the string the depot
     /// `manifest.json` uses for its `modelId` field, formatted
     /// `{extended_model_id:x}{model_ids[0]:04x}`. An MX Master 4 with
     /// `extended_model_id = 0x02` and `model_ids[0] = 0xb042` resolves to
@@ -746,7 +746,7 @@ pub struct StandaloneDevice {
     /// This is deliberately separate from the product ID so a future family
     /// can share a protocol driver across several product variants.
     pub driver_id: String,
-    /// Optional model-level identity in the OpenLogi asset registry.
+    /// Optional model-level identity in the Gearport asset registry.
     ///
     /// This is deliberately appended: `StandaloneDevice` crosses the
     /// append-only GUI↔agent bincode wire format.
@@ -769,7 +769,7 @@ impl StandaloneDevice {
 /// [`PairedDevice`], battery/model-info/capability types). bincode encodes
 /// field and variant *order*, so reordering, retyping, or wrapping any field
 /// in this tree is a wire-format change and requires a `PROTOCOL_VERSION`
-/// bump (guarded by `openlogi-ipc/tests/wire_format.rs`).
+/// bump (guarded by `gearport-ipc/tests/wire_format.rs`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DeviceInventory {
     /// The receiver's identity — synthetic (mirroring the device itself)

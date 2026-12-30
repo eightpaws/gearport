@@ -26,7 +26,7 @@ use tokio::time::timeout;
 use crate::{generated as proto, sas::PublicKey};
 
 /// DNS-SD service type advertised by Flow peers.
-pub const SERVICE_TYPE: &str = "_openlogi-flow._udp.local.";
+pub const SERVICE_TYPE: &str = "_gearport-flow._udp.local.";
 /// UDP port used when a manual address omits one.
 ///
 /// mDNS candidates always use their SRV record's port instead. `42424` is an
@@ -39,7 +39,7 @@ pub const DEFAULT_PORT: u16 = 42_424;
 /// Separate from [`SERVICE_TYPE`] so that a session never dials a pairing
 /// endpoint for a pinned peer, and a pairing list never shows a machine that
 /// is not pairing.
-pub const PAIRING_SERVICE_TYPE: &str = "_openlogi-pair._udp.local.";
+pub const PAIRING_SERVICE_TYPE: &str = "_gearport-pair._udp.local.";
 /// UDP port a pairing endpoint binds when it is free, and the port a manual
 /// pairing address that omits one uses.
 ///
@@ -480,7 +480,7 @@ impl MdnsAdvertiser {
     pub fn start(record: MdnsRecord, port: u16) -> Result<Self, DiscoveryError> {
         Self::register(
             SERVICE_TYPE,
-            "openlogi-flow",
+            "gearport-flow",
             record.public_key,
             record.properties(),
             port,
@@ -492,7 +492,7 @@ impl MdnsAdvertiser {
     pub fn start_pairing(advert: &PairingAdvert, port: u16) -> Result<Self, DiscoveryError> {
         Self::register(
             PAIRING_SERVICE_TYPE,
-            "openlogi-pair",
+            "gearport-pair",
             advert.record.public_key,
             advert.properties(),
             port,

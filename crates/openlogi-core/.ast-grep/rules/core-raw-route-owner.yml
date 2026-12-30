@@ -1,4 +1,4 @@
-# Owner: openlogi_core — `DeviceRoute::from(&RawDeviceAddress)` and
+# Owner: gearport_core — `DeviceRoute::from(&RawDeviceAddress)` and
 # `StandaloneDevice::route()`: the route that reaches a standalone raw-HID
 # interface is its address, field for field.
 id: core-raw-route-owner
@@ -12,6 +12,6 @@ files:
   - crates/**/*.rs
   - xtask/**/*.rs
 ignores:
-  - crates/openlogi-core/**
+  - crates/gearport-core/**
 rule:
   pattern: 'DeviceRoute::RawHid { vendor_id: $ADDRESS.vendor_id, $$$REST }'

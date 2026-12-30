@@ -27,7 +27,7 @@ impl DisableKeysMask {
     pub const INSERT: Self = Self(1 << 3);
     /// Windows/Command key.
     pub const WINDOWS_COMMAND: Self = Self(1 << 4);
-    /// Every key understood by this OpenLogi version.
+    /// Every key understood by this Gearport version.
     pub const KNOWN: Self = Self(0x1f);
 
     /// Construct a mask without discarding unknown bits.

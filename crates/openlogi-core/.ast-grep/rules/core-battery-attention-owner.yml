@@ -1,4 +1,4 @@
-# Owner: openlogi_core::device::BatteryInfo::attention — whether a battery
+# Owner: gearport_core::device::BatteryInfo::attention — whether a battery
 # reading needs the user's attention, and how urgently (a discharging battery
 # at 20% or less is low, at 10% or less critical; a device without a
 # percentage falls back to its low/critical level). The settings app's warning
@@ -8,7 +8,7 @@
 id: core-battery-attention-owner
 language: rust
 severity: error
-message: Whether and how urgently a battery reading needs attention is openlogi_core::device::BatteryInfo::attention's (needs_attention for the yes/no); call it instead of comparing a battery percentage or testing for the low or critical battery levels here.
+message: Whether and how urgently a battery reading needs attention is gearport_core::device::BatteryInfo::attention's (needs_attention for the yes/no); call it instead of comparing a battery percentage or testing for the low or critical battery levels here.
 note: |
   The rule lived in the settings app (ui/battery.rs) until the agent needed
   it for its low-battery notice. A second threshold would let the overlay
@@ -18,7 +18,7 @@ note: |
 files:
   - crates/**/*.rs
 ignores:
-  - crates/openlogi-core/src/device.rs
+  - crates/gearport-core/src/device.rs
   - "**/tests.rs"
   - "**/tests/**"
 rule:

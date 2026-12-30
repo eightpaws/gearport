@@ -255,7 +255,7 @@ impl From<FlowHostSlot> for u8 {
 /// Cross-machine Flow settings.
 ///
 /// This is persisted configuration only. Discovery, transport, and device
-/// handoff live outside `openlogi-core`. Every value upholds:
+/// handoff live outside `gearport-core`. Every value upholds:
 ///
 /// - peer names and public keys are unique;
 /// - each layout entry names a configured peer, and each edge appears once;

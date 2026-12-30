@@ -13,7 +13,7 @@ use std::{
     time::Duration,
 };
 
-use openlogi_flow::{
+use gearport_flow::{
     discovery::{CandidateFuture, CandidateSource, ManualCandidateSource},
     frame::FrameKind,
     generated as proto,

@@ -1,9 +1,9 @@
-# Owner: openlogi_core::device::DeviceKind::is_keyboard_family — which kinds
+# Owner: gearport_core::device::DeviceKind::is_keyboard_family — which kinds
 # bind keys on the keyboard plane rather than pointer buttons.
 id: core-keyboard-family-owner
 language: rust
 severity: error
-message: DeviceKind::is_keyboard_family() (openlogi-core device.rs) decides which kinds are keyboard-like; call it instead of matching Keyboard and Numpad together here.
+message: DeviceKind::is_keyboard_family() (gearport-core device.rs) decides which kinds are keyboard-like; call it instead of matching Keyboard and Numpad together here.
 note: |
   The Keys-tab gate, the agent's keyboard capture filter, and its app-context
   choice each matched `Keyboard | Numpad`, so a new keyed kind would have had
@@ -11,7 +11,7 @@ note: |
 files:
   - crates/**/*.rs
 ignores:
-  - crates/openlogi-core/src/device.rs
+  - crates/gearport-core/src/device.rs
 rule:
   # A pattern that also names a kind outside the family — an exhaustive match
   # over every kind, say — decides a different set, not this one.

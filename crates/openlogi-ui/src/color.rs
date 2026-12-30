@@ -4,7 +4,7 @@
 //! the settings app's light card surfaces and on the overlay's near-black ring
 //! panel alike, so a single constant serves both. That is why it lives here
 //! rather than in either binary — the overlay cannot depend on
-//! `openlogi-desktop`, and a local copy is how the ring ended up drawing a blue
+//! `gearport-desktop`, and a local copy is how the ring ended up drawing a blue
 //! of its own, five degrees of hue off the brand.
 //!
 //! Everything else stays with its owner: the settings app's status hues and its

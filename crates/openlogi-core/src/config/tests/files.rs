@@ -381,15 +381,15 @@ fn a_failed_backup_write_leaves_the_migration_backup_still_owed() {
 #[test]
 fn saving_through_a_symlink_writes_the_target_and_keeps_the_link() {
     let dir = tempfile::tempdir().expect("tempdir");
-    let dotfiles = dir.path().join("dotfiles/openlogi");
-    let config_dir = dir.path().join("config/openlogi");
+    let dotfiles = dir.path().join("dotfiles/gearport");
+    let config_dir = dir.path().join("config/gearport");
     fs::create_dir_all(&dotfiles).expect("create dotfiles dir");
     fs::create_dir_all(&config_dir).expect("create config dir");
     let target = dotfiles.join("config.toml");
     let link = config_dir.join("config.toml");
     let original = "# dotfiles config\nschema_version = 6\nselected_device = \"one\"\n";
     fs::write(&target, original).expect("write target");
-    std::os::unix::fs::symlink("../../dotfiles/openlogi/config.toml", &link).expect("symlink");
+    std::os::unix::fs::symlink("../../dotfiles/gearport/config.toml", &link).expect("symlink");
 
     let (mut config, mut file) = ConfigFile::load_from_path(&link).expect("load through link");
     config.set_selected_device(Some("two".into()));
@@ -513,12 +513,12 @@ fn symlink_aliases_share_the_target_writer_lock() {
 #[test]
 fn saving_through_a_dangling_symlink_chain_creates_the_target() {
     let dir = tempfile::tempdir().expect("tempdir");
-    let config_dir = dir.path().join("config/openlogi");
+    let config_dir = dir.path().join("config/gearport");
     fs::create_dir_all(&config_dir).expect("create config dir");
-    let target = dir.path().join("dotfiles/openlogi/config.toml");
+    let target = dir.path().join("dotfiles/gearport/config.toml");
     let intermediate = config_dir.join("target.toml");
     let link = config_dir.join("config.toml");
-    std::os::unix::fs::symlink("../../dotfiles/openlogi/config.toml", &intermediate)
+    std::os::unix::fs::symlink("../../dotfiles/gearport/config.toml", &intermediate)
         .expect("target link");
     std::os::unix::fs::symlink("target.toml", &link).expect("config link");
     let (mut config, mut file) = ConfigFile::load_from_path(&link).expect("load dangling link");

@@ -1,6 +1,6 @@
-// OpenLogi Flow peer protocol, version 1.
+// Gearport Flow peer protocol, version 1.
 //
-// This file is the authoritative wire contract between two OpenLogi agents
+// This file is the authoritative wire contract between two Gearport agents
 // (see docs/FLOW-PROTOCOL.md for framing, stream binding, state machines, and
 // the evolution rules that bind every edit to this file).
 //
@@ -12,12 +12,12 @@
 //     default (same rule as the HID++ crate).
 //   - New messages/fields are usable only after version or capability
 //     negotiation permits sending them (send-gating).
-//   - No type in this file is shared with openlogi-core / openlogi-ipc.
-//     Conversion happens in openlogi-agent-core.
+//   - No type in this file is shared with gearport-core / gearport-ipc.
+//     Conversion happens in gearport-agent-core.
 
 syntax = "proto3";
 
-package openlogi.flow.v1;
+package gearport.flow.v1;
 
 // ---------------------------------------------------------------------------
 // Frame kinds
@@ -492,7 +492,7 @@ message ClipboardAnnounce {
 
 message ClipboardFormat {
   // IANA media type, e.g. "text/plain;charset=utf-8", "image/png", or the
-  // private "application/x-openlogi-files" whose payload is FileList.
+  // private "application/x-gearport-files" whose payload is FileList.
   // An open set by design: a new representation is a new mime string, not a
   // schema change.
   string mime = 1;
@@ -530,7 +530,7 @@ message ChunkEnd {
   optional bytes sha256 = 1;
 }
 
-// The decoded payload of "application/x-openlogi-files".
+// The decoded payload of "application/x-gearport-files".
 message FileList {
   repeated FileEntry files = 1;
 }

@@ -10,14 +10,14 @@
 //! Key parity for the shared locale catalogs in `locales/`.
 //!
 //! The negotiation over these catalogs' codes lives in
-//! [`openlogi_core::locale`] (where the GUI-less agent can reach it); the
+//! [`gearport_core::locale`] (where the GUI-less agent can reach it); the
 //! `.toml` files stay here, and this test is what keeps the two in lockstep:
 //! every catalog carries exactly `en.toml`'s keys, and every code in
-//! [`openlogi_core::locale::SUPPORTED`] has a parity-checked catalog.
+//! [`gearport_core::locale::SUPPORTED`] has a parity-checked catalog.
 
 use std::collections::BTreeSet;
 
-use openlogi_core::locale::SUPPORTED;
+use gearport_core::locale::SUPPORTED;
 
 /// Every shipped locale must carry the same keys as `en.toml`. New UI copy
 /// is added to all catalogs in the same change; Crowdin later improves the

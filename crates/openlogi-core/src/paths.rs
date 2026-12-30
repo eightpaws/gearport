@@ -19,14 +19,14 @@
 //! shipped in Windows artifacts, because moving it afterwards would strand
 //! every existing user's `config.toml` and the agent's first-run state.
 //!
-//! The Gearport rename moved the production directory from `openlogi` to
-//! `gearport`. [`config_path`] reads the pre-rename `openlogi/config.toml`
+//! The Gearport rename moved the production directory from `gearport` to
+//! `gearport`. [`config_path`] reads the pre-rename `gearport/config.toml`
 //! while the new directory holds none, so an upgraded install keeps its
 //! settings; `data`, `state`, and `runtime` have no fallback — a stale
 //! cache, log, or socket is never worth pointing at another app's.
 //!
 //! Local packaged macOS builds stamped with dev-channel identifiers use the
-//! same layout under an `openlogi-dev` app directory.
+//! same layout under an `gearport-dev` app directory.
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -38,10 +38,10 @@ use thiserror::Error;
 const APP_DIR: &str = "gearport";
 /// The pre-rename production directory. Read for `config.toml` while the
 /// Gearport directory holds none of its own.
-const LEGACY_APP_DIR: &str = "openlogi";
+const LEGACY_APP_DIR: &str = "gearport";
 /// Local macOS dev builds use a separate profile so development agents
 /// cannot take over the installed app's socket, lock, config, or asset cache.
-const DEV_APP_DIR: &str = "openlogi-dev";
+const DEV_APP_DIR: &str = "gearport-dev";
 /// The user's configuration file, under [`config_dir`].
 pub const CONFIG_FILE: &str = "config.toml";
 
@@ -183,7 +183,7 @@ pub fn home_dir() -> Result<PathBuf, PathsError> {
     Ok(xdg()?.home_dir().to_path_buf())
 }
 
-/// The raw XDG config home directory (without the `openlogi` subdirectory).
+/// The raw XDG config home directory (without the `gearport` subdirectory).
 ///
 /// Honours an absolute `$XDG_CONFIG_HOME`; falls back to `~/.config`.
 /// Useful when reading files that belong to another app's namespace under the
@@ -193,7 +193,7 @@ pub fn xdg_config_home() -> Result<PathBuf, PathsError> {
     Ok(xdg()?.config_dir())
 }
 
-/// The raw XDG data home directory (without the `openlogi` subdirectory).
+/// The raw XDG data home directory (without the `gearport` subdirectory).
 ///
 /// Honours an absolute `$XDG_DATA_HOME`; falls back to `~/.local/share`.
 /// The counterpart to [`xdg_config_home`] for files that belong to another
@@ -207,7 +207,7 @@ pub fn xdg_data_home() -> Result<PathBuf, PathsError> {
 /// Directory holding the user's `config.toml`.
 ///
 /// `$XDG_CONFIG_HOME/gearport`, default `~/.config/gearport`.
-/// Local macOS dev builds use `openlogi-dev` instead.
+/// Local macOS dev builds use `gearport-dev` instead.
 pub fn config_dir() -> Result<PathBuf, PathsError> {
     config_dir_for(Profile::current())
 }
@@ -221,7 +221,7 @@ pub fn config_dir_for(profile: Profile) -> Result<PathBuf, PathsError> {
 ///
 /// The Gearport directory's `config.toml`, except that a production
 /// process whose new directory holds none yet reads the pre-rename
-/// `openlogi/config.toml` instead, so an upgraded install keeps its
+/// `gearport/config.toml` instead, so an upgraded install keeps its
 /// settings. A fresh install — neither file present — gets the new path,
 /// which the first save creates.
 pub fn config_path() -> Result<PathBuf, PathsError> {
@@ -248,8 +248,8 @@ fn pick_config_path(current: &Path, legacy: &Path) -> PathBuf {
 /// Directory for downloaded application data; the device-render asset cache
 /// lives under `data_dir()/assets`.
 ///
-/// `$XDG_DATA_HOME/openlogi`, default `~/.local/share/openlogi`.
-/// Local macOS dev builds use `openlogi-dev` instead.
+/// `$XDG_DATA_HOME/gearport`, default `~/.local/share/gearport`.
+/// Local macOS dev builds use `gearport-dev` instead.
 pub fn data_dir() -> Result<PathBuf, PathsError> {
     Ok(xdg()?.data_dir().join(app_dir()))
 }
@@ -257,8 +257,8 @@ pub fn data_dir() -> Result<PathBuf, PathsError> {
 /// Directory for logs and other rebuildable process state — the agent's
 /// rotated log files live here.
 ///
-/// `$XDG_STATE_HOME/openlogi`, default `~/.local/state/openlogi`.
-/// Local macOS dev builds use `openlogi-dev` instead.
+/// `$XDG_STATE_HOME/gearport`, default `~/.local/state/gearport`.
+/// Local macOS dev builds use `gearport-dev` instead.
 pub fn state_dir() -> Result<PathBuf, PathsError> {
     let xdg = xdg()?;
     Ok(xdg
@@ -300,7 +300,7 @@ mod tests {
     fn pick_config_path_prefers_the_gearport_file_when_it_exists() {
         let dir = tempfile::tempdir().expect("tempdir");
         let current = dir.path().join("gearport");
-        let legacy = dir.path().join("openlogi");
+        let legacy = dir.path().join("gearport");
         std::fs::create_dir(&current).expect("create current");
         std::fs::write(current.join(CONFIG_FILE), "x").expect("write current");
         assert_eq!(
@@ -313,7 +313,7 @@ mod tests {
     fn pick_config_path_reads_the_legacy_file_when_the_new_one_is_absent() {
         let dir = tempfile::tempdir().expect("tempdir");
         let current = dir.path().join("gearport");
-        let legacy = dir.path().join("openlogi");
+        let legacy = dir.path().join("gearport");
         std::fs::create_dir(&legacy).expect("create legacy");
         std::fs::write(legacy.join(CONFIG_FILE), "x").expect("write legacy");
         assert_eq!(
@@ -326,7 +326,7 @@ mod tests {
     fn pick_config_path_defaults_to_the_new_file_when_neither_exists() {
         let dir = tempfile::tempdir().expect("tempdir");
         let current = dir.path().join("gearport");
-        let legacy = dir.path().join("openlogi");
+        let legacy = dir.path().join("gearport");
         std::fs::create_dir(&current).expect("create current");
         assert_eq!(
             pick_config_path(&current, &legacy),
@@ -358,12 +358,12 @@ mod tests {
         assert!(
             config_dir_for(Profile::Dev)
                 .expect("dev config dir")
-                .ends_with("openlogi-dev")
+                .ends_with("gearport-dev")
         );
         assert!(
             agent_socket_path_for(Profile::Dev)
                 .expect("dev socket")
-                .ends_with("openlogi-dev/agent.sock")
+                .ends_with("gearport-dev/agent.sock")
         );
         assert!(
             agent_socket_path_for(Profile::Production)

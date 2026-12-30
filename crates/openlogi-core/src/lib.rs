@@ -1,4 +1,4 @@
-//! Shared types and configuration for OpenLogi.
+//! Shared types and configuration for Gearport.
 //!
 //! Everything here is data — the device model, the action catalogue, the
 //! binding types, the shape of the config file. It must never depend on

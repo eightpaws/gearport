@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "id": "openlogi-canonical-synthetic-001",
-  "profile_id": "openlogi-canonical-synthetic-profile",
+  "id": "gearport-canonical-synthetic-001",
+  "profile_id": "gearport-canonical-synthetic-profile",
   "cases": [],
   "identity_ledger": [
     {
@@ -138,7 +138,7 @@
         },
         {
           "kind": "raw_hid_profile_identity",
-          "value": "OPENLOGI-FIXTURE-RAWHID-001",
+          "value": "GEARPORT-FIXTURE-RAWHID-001",
           "occurrences": [
             {
               "location": {

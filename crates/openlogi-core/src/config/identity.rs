@@ -115,7 +115,7 @@ impl Config {
     ///
     /// "Holding the settings" is [`DeviceConfig::holds_settings`], not mere
     /// existence: an entry carrying only the probed identity and the `links`
-    /// route index is metadata OpenLogi wrote itself, and must not out-rank a
+    /// route index is metadata Gearport wrote itself, and must not out-rank a
     /// legacy entry holding the user's actual bindings and DPI.
     ///
     /// Failing both, and for a device whose identity is unreadable (asleep),
@@ -310,9 +310,9 @@ pub(super) fn fold(device: &mut DeviceConfig, mut legacy: DeviceConfig, route_ke
     // `smooth_wheel` is a bare opt-in with no per-link slot: for the same
     // reason only a legacy `true` is evidence of a choice, so it carries over.
     device.smooth_wheel |= legacy.smooth_wheel;
-    // Handing the G-keys to OpenLogi is the same kind of bare opt-in.
-    if legacy.g_key_owner == GKeyOwner::OpenLogi {
-        device.g_key_owner = GKeyOwner::OpenLogi;
+    // Handing the G-keys to Gearport is the same kind of bare opt-in.
+    if legacy.g_key_owner == GKeyOwner::Gearport {
+        device.g_key_owner = GKeyOwner::Gearport;
     }
     // Only a mode the user picked is evidence; the default is never-set.
     if device.gaming_key_mode == GamingKeyMode::default() {

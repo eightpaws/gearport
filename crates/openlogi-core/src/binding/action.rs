@@ -18,7 +18,7 @@ use super::modifiers::BareModifiers;
 /// or renaming a variant requires a `schema_version` bump and a migration.
 ///
 /// This type is pure config data: OS-level event synthesis for each variant
-/// lives in the `openlogi-inject` crate (`openlogi_inject::execute`), keeping
+/// lives in the `gearport-inject` crate (`gearport_inject::execute`), keeping
 /// this crate platform- and IO-free.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Action {
@@ -149,7 +149,7 @@ pub enum Action {
     // ── Custom ───────────────────────────────────────────────────────────────
     /// Replay an arbitrary recorded key chord (P1.3).
     ///
-    /// Holds the structured chord data so `openlogi_inject::execute` can post the
+    /// Holds the structured chord data so `gearport_inject::execute` can post the
     /// real keystroke (macOS: CGEventPost with the encoded modifier flags).
     /// The `display` field is used by [`Action::label`] so the popover
     /// shows the user-friendly chord name.
@@ -171,7 +171,7 @@ pub enum Action {
     /// Run a timed, ordered sequence of steps — the native, no-code version of
     /// "type 'bite me', wait 5s, press Enter, wait 5s, type more, Escape". Each
     /// step is one of the power-user actions or a `Delay`. The sequencer
-    /// (`openlogi-inject`) runs them in order, awaiting `Delay`s. Power-user
+    /// (`gearport-inject`) runs them in order, awaiting `Delay`s. Power-user
     /// escape hatch — excluded from the default catalog.
     Workflow(Vec<WorkflowStep>),
     /// Open the configured Actions Ring at the current pointer position.

@@ -506,7 +506,7 @@ fn correlates(request: &[u8], report: &[u8]) -> bool {
 /// The ping (Root function 1) is the one request whose reply echoes a token
 /// of the request: the third parameter byte. hid-logitech-hidpp pings with
 /// software id 1 and data `0x5a` on every connection event, so its reply
-/// shares the header of an OpenLogi ping on the same lease and differs only
+/// shares the header of an Gearport ping on the same lease and differs only
 /// there.
 fn echoes_another_ping(request: &[u8], report: &[u8]) -> bool {
     const PING_DATA: usize = 6;

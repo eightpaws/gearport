@@ -1,4 +1,4 @@
-//! The `tracing` setup every OpenLogi process shares.
+//! The `tracing` setup every Gearport process shares.
 //!
 //! Which variable holds the filter and what a process logs without it are one
 //! decision ([`crate::env::LOG`], [`crate::env::LOG_DEFAULT`]); so is turning

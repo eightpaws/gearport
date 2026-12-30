@@ -6,7 +6,7 @@ use std::num::NonZeroU8;
 use std::str::FromStr;
 
 use num_enum::TryFromPrimitive;
-use openlogi_device_registry::keypad::{KeyPosition, MX_CREATIVE_KEYPAD_GRID};
+use gearport_device_registry::keypad::{KeyPosition, MX_CREATIVE_KEYPAD_GRID};
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 use thiserror::Error;
 
@@ -90,7 +90,7 @@ pub enum ButtonId {
     /// A key on a keypad's 3×3 LCD grid, on one of the keypad's binding pages.
     /// These keys report through a vendor report rather than `0x1b04`, so they
     /// have no control ID and no divertable state: bound or not, they emit
-    /// nothing of their own to the host, and OpenLogi only ever observes them.
+    /// nothing of their own to the host, and Gearport only ever observes them.
     ///
     /// Capture is physical: a session observes and reports a key as its
     /// first-page slot ([`ButtonId::grid`]), and the page the keypad is on
@@ -114,7 +114,7 @@ pub enum ButtonId {
     /// binding that press dispatches.
     GKey(GKeySlot),
     /// One of the keys above a G-series keyboard's G-key column — M1–M3
-    /// (HID++ `0x8020`) or MR (`0x8030`). OpenLogi only listens to them; their
+    /// (HID++ `0x8020`) or MR (`0x8030`). Gearport only listens to them; their
     /// bindings run when the cluster is set to nine independent keys.
     ModeKey(ModeKey),
 }
@@ -245,7 +245,7 @@ impl ButtonId {
         )
     }
 
-    /// Whether OpenLogi offers gesture mode for this logical control. Wheel
+    /// Whether Gearport offers gesture mode for this logical control. Wheel
     /// rotation and tilt, the primary clicks and keyboard keys stay single-action by
     /// product policy; device-specific HID++ capability checks may further
     /// narrow this set at capture time.
@@ -394,7 +394,7 @@ impl fmt::Display for ButtonId {
 /// The discriminants are the firmware's own numbering: row-major from the
 /// top-left, so [`index`](Self::index) is exactly the byte the vendor report
 /// carries. That pinning was verified by a mapping run of the
-/// `openlogi-hid` grid-key probe (`crates/openlogi-hid/examples/mx_keypad_grid_probe.rs`,
+/// `gearport-hid` grid-key probe (`crates/gearport-hid/examples/mx_keypad_grid_probe.rs`,
 /// 2026-10): pressing the keys in physical row-major order reported the index
 /// sequence `1..=9`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, TryFromPrimitive)]

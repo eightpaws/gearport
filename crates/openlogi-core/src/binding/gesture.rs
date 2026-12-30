@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 /// One of the five sub-bindings on the gesture button: hold + swipe up/down/
 /// left/right or a plain click without movement. Logi ships these as
 /// independent assignments (`SLOT_NAME_GESTURE_*_BUTTON` in the
-/// `device_gesture_buttons_image` metadata block) — OpenLogi mirrors the
+/// `device_gesture_buttons_image` metadata block) — Gearport mirrors the
 /// same shape.
 ///
 /// Variant identifiers are TOML-stable: renames are migration events.

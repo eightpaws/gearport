@@ -79,7 +79,7 @@ impl Role {
     const fn lock_file(self) -> &'static str {
         match self {
             Self::Agent => "agent.lock",
-            Self::Gui => "openlogi.lock",
+            Self::Gui => "gearport.lock",
         }
     }
 }

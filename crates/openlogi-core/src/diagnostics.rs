@@ -256,7 +256,7 @@ impl DiagnosticsReport {
     #[must_use]
     pub fn to_markdown(&self) -> String {
         let mut out = String::new();
-        let _ = writeln!(out, "### OpenLogi Diagnostics\n");
+        let _ = writeln!(out, "### Gearport Diagnostics\n");
         self.write_app(&mut out);
         self.write_assets(&mut out);
         self.write_devices(&mut out);
@@ -269,7 +269,7 @@ impl DiagnosticsReport {
         let _ = writeln!(out, "**App**");
         let _ = writeln!(
             out,
-            "- OpenLogi (GUI): v{} ({})",
+            "- Gearport (GUI): v{} ({})",
             a.gui_version, a.build_profile
         );
         let agent = match &a.agent_version {
@@ -624,7 +624,7 @@ mod tests {
             index_loaded: true,
             index_entries: Some(142),
             user_cache_present: true,
-            cache_path: "~/.local/share/openlogi/assets".to_string(),
+            cache_path: "~/.local/share/gearport/assets".to_string(),
             bundle_present: true,
         }
     }
@@ -716,13 +716,13 @@ mod tests {
     #[test]
     fn renders_header_and_sections() {
         let md = sample().to_markdown();
-        assert!(md.starts_with("### OpenLogi Diagnostics"));
+        assert!(md.starts_with("### Gearport Diagnostics"));
         assert!(md.contains("**App**"));
         assert!(md.contains("**Assets**"));
         assert!(md.contains("**Devices (2)**"));
         assert!(md.contains("**Receivers (1)**"));
         assert!(md.contains("- Logi Bolt (VID 046d / PID c548)"));
-        assert!(md.contains("- OpenLogi (GUI): v0.6.6 (release)"));
+        assert!(md.contains("- Gearport (GUI): v0.6.6 (release)"));
         assert!(md.contains("- Agent: v0.6.6 (connected)"));
         assert!(md.contains("- IPC protocol: GUI 1 / agent 1"));
         assert!(md.contains("- Inventory: ready"));

@@ -1,4 +1,4 @@
-//! OpenLogi Flow's peer-protocol core.
+//! Gearport Flow's peer-protocol core.
 //!
 //! The normative protocol is [`FLOW-PROTOCOL.md`], and the authoritative
 //! protobuf schema is [`proto/flow.v1.proto`]. The envelope layout
@@ -41,4 +41,4 @@ pub mod proto {
 }
 
 /// Generated message and enum types for protocol version 1.
-pub use proto::openlogi::flow::v1 as generated;
+pub use proto::gearport::flow::v1 as generated;

@@ -208,12 +208,12 @@ fn rejects_symlinked_fixture_assets_and_directories() {
 }
 
 fn fixture_directory() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/devices/openlogi-canonical-synthetic-001")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/devices/gearport-canonical-synthetic-001")
 }
 
 fn copied_canonical_fixture() -> (tempfile::TempDir, PathBuf) {
     let temp = tempfile::tempdir().expect("tempdir");
-    let fixture = temp.path().join("openlogi-canonical-synthetic-001");
+    let fixture = temp.path().join("gearport-canonical-synthetic-001");
     std::fs::create_dir(&fixture).expect("create fixture directory");
     std::fs::write(fixture.join(MANIFEST_FILE), CANONICAL_FIXTURE_MANIFEST_JSON)
         .expect("write manifest");

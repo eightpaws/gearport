@@ -10,7 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use openlogi_flow::{
+use gearport_flow::{
     frame::{Envelope, FrameKind, MAX_PAYLOAD_LEN},
     generated as proto,
     pairing::{PairingState, PeerKeyStore, PersistPeerKeyError},
@@ -642,8 +642,8 @@ fn pair_in_memory(
     first: &FlowConnection,
     second: &FlowConnection,
 ) -> TestResult<(
-    openlogi_flow::pairing::PairingSession,
-    openlogi_flow::pairing::PairingSession,
+    gearport_flow::pairing::PairingSession,
+    gearport_flow::pairing::PairingSession,
 )> {
     let now = Instant::now();
     let mut initiator = first.pairing_session();
@@ -672,7 +672,7 @@ async fn trusted_get_peer_info_rpc_round_trips() -> TestResult {
         };
         request
             .request()
-            .decode::<proto::GetPeerInfo>(openlogi_flow::frame::InboundRole::Request)
+            .decode::<proto::GetPeerInfo>(gearport_flow::frame::InboundRole::Request)
             .map_err(|_| "GetPeerInfo payload was invalid")?;
         request
             .respond(message_envelope(
@@ -869,7 +869,7 @@ fn hello_with_capabilities(
 
 fn decode<M: buffa::Message>(envelope: &Envelope) -> TestResult<M> {
     envelope
-        .decode(openlogi_flow::frame::InboundRole::Request)
+        .decode(gearport_flow::frame::InboundRole::Request)
         .map_err(|decision| format!("protobuf payload rejected: {decision:?}").into())
 }
 

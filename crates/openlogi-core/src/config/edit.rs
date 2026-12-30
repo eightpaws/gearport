@@ -2,7 +2,7 @@
 //! app.
 //!
 //! The settings app keeps one [`ConfigFile`] for as long as it runs. Every
-//! other writer — `openlogi api --save`, Flow pairing, and the agent's own
+//! other writer — `gearport api --save`, Flow pairing, and the agent's own
 //! device settings — reads the file, changes it, and saves it here: only
 //! while the file is still at the revision it read, so another writer's edit
 //! is never overwritten, and only after waiting out a save another writer
@@ -81,7 +81,7 @@ pub enum DeviceSetting {
     Dpi(Dpi),
     /// [`DeviceConfig::smartshift`](super::DeviceConfig::smartshift).
     SmartShift(SmartShift),
-    /// Whether OpenLogi manages the device:
+    /// Whether Gearport manages the device:
     /// [`DeviceConfig::enabled`](super::DeviceConfig::enabled).
     Enabled(bool),
     /// [`DeviceConfig::fn_lock`](super::DeviceConfig::fn_lock).

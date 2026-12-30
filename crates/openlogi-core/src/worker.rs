@@ -1,4 +1,4 @@
-//! The dedicated tokio thread OpenLogi's host crates run async work on.
+//! The dedicated tokio thread Gearport's host crates run async work on.
 //!
 //! Neither GPUI process owns an async runtime, and the agent keeps its device
 //! watchers and hardware writers off its main runtime, so each of them puts a
@@ -52,7 +52,7 @@ mod tests {
     fn a_worker_runs_its_future_on_the_named_thread() {
         let (report, reported) = std::sync::mpsc::channel();
 
-        spawn("openlogi-test-worker", move |runtime| {
+        spawn("gearport-test-worker", move |runtime| {
             runtime.block_on(async {
                 let _ = report.send(std::thread::current().name().map(str::to_owned));
             });
@@ -61,7 +61,7 @@ mod tests {
 
         assert_eq!(
             reported.recv().expect("the worker reports").as_deref(),
-            Some("openlogi-test-worker")
+            Some("gearport-test-worker")
         );
     }
 }

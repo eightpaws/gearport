@@ -33,7 +33,7 @@ pub enum GKey {
 }
 
 impl GKey {
-    /// Every G-key OpenLogi models, top to bottom. A keyboard reporting a
+    /// Every G-key Gearport models, top to bottom. A keyboard reporting a
     /// longer column keeps it on its onboard actions: taking the row would
     /// silence keys nothing can bind.
     pub const ALL: [Self; 5] = [Self::G1, Self::G2, Self::G3, Self::G4, Self::G5];

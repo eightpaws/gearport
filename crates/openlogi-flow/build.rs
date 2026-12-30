@@ -1,4 +1,4 @@
-//! Generates the `openlogi.flow.v1` wire types from `proto/flow.v1.proto`.
+//! Generates the `gearport.flow.v1` wire types from `proto/flow.v1.proto`.
 //!
 //! `protox` parses the schema in-process, so building the workspace needs no
 //! system `protoc`. The descriptor set it writes carries imports and source

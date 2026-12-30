@@ -13,16 +13,16 @@
 //!   light, which never reaches HID++ channel code.
 //!
 //! Opening the channel a HID++ route names is `open_route_channel` in
-//! `openlogi-device`'s `channel::route` — the one place both the write path
+//! `gearport-device`'s `channel::route` — the one place both the write path
 //! and the capture session resolve a route to an open channel, so the
 //! receiver-vs-direct branch lives in exactly one place.
 
 use std::fmt;
 
-pub use openlogi_device_registry::LOGITECH_VENDOR_ID;
-pub use openlogi_device_registry::keypad::KeypadDescriptor;
-use openlogi_device_registry::keypad::find_keypad;
-pub use openlogi_device_registry::receiver::{
+pub use gearport_device_registry::LOGITECH_VENDOR_ID;
+pub use gearport_device_registry::keypad::KeypadDescriptor;
+use gearport_device_registry::keypad::find_keypad;
+pub use gearport_device_registry::receiver::{
     RECEIVERS, ReceiverBrand, ReceiverDescriptor, ReceiverProtocol, find_receiver,
 };
 use serde::{Deserialize, Serialize};
@@ -37,7 +37,7 @@ pub const DIRECT_DEVICE_INDEX: u8 = 0xff;
 ///
 /// Crosses the agent↔GUI IPC (every per-device RPC takes one), so variant and
 /// field order are wire format — changes require a `PROTOCOL_VERSION` bump
-/// (guarded by `openlogi-ipc/tests/wire_format.rs`).
+/// (guarded by `gearport-ipc/tests/wire_format.rs`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum DeviceRoute {
     /// Paired to a Logi Bolt receiver. `receiver_uid` disambiguates multiple

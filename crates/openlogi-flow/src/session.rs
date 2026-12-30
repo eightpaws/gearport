@@ -122,7 +122,7 @@ pub struct TrustedInitialState {
     pub peer_state: proto::PeerState,
 }
 
-/// Embedder-owned provider for state that has no dependency on OpenLogi device types.
+/// Embedder-owned provider for state that has no dependency on Gearport device types.
 pub trait TrustedStateProvider: Send + Sync {
     /// Returns the current whole-state notifications for `peer_key`.
     fn initial_state(&self, peer_key: PublicKey) -> TrustedInitialState;

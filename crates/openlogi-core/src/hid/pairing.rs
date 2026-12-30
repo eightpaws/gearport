@@ -1,7 +1,7 @@
 //! Wire-format types for the Bolt/Unifying pairing flow — pure data, no I/O.
 //!
 //! The pairing session itself (discovery, notification decoding, the
-//! register writes) lives in `openlogi_hid::pairing`.
+//! register writes) lives in `gearport_hid::pairing`.
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -10,7 +10,7 @@ use thiserror::Error;
 ///
 /// Crosses the agent↔GUI IPC (`start_pairing`), so variant order is wire
 /// format — changes require a `PROTOCOL_VERSION` bump (guarded by
-/// `openlogi-ipc/tests/wire_format.rs`).
+/// `gearport-ipc/tests/wire_format.rs`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ReceiverSelector {
     /// The first supported receiver found — fine for the common single-receiver case.
@@ -41,7 +41,7 @@ pub enum Click {
 /// Crosses the agent↔GUI IPC (inside `PairingUpdate::Passkey`, [`Click`]
 /// included), so variant and field order are wire format — changes require a
 /// `PROTOCOL_VERSION` bump (guarded by
-/// `openlogi-ipc/tests/wire_format.rs`).
+/// `gearport-ipc/tests/wire_format.rs`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PasskeyMethod {
     /// Type these digits on the new keyboard, then press Enter.
@@ -59,9 +59,9 @@ pub enum PasskeyMethod {
 /// Errors raised by pairing operations.
 ///
 /// Pure data — no `hidpp` or HID-backend types — but not itself a wire type:
-/// the agent maps it to `openlogi_ipc::PairingFailure`, which crosses
-/// the IPC boundary. The conversion from `openlogi_hid::BackendError` lives in
-/// `openlogi_hid::pairing`, which this crate must never depend on.
+/// the agent maps it to `gearport_ipc::PairingFailure`, which crosses
+/// the IPC boundary. The conversion from `gearport_hid::BackendError` lives in
+/// `gearport_hid::pairing`, which this crate must never depend on.
 #[derive(Clone, Debug, Error)]
 pub enum PairingError {
     /// HID transport failure.

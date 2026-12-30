@@ -1,4 +1,4 @@
-//! The environment variables OpenLogi reads at runtime.
+//! The environment variables Gearport reads at runtime.
 //!
 //! Named here once because more than one place reads them — the agent, the
 //! GUI, the overlay, the CLI, and the mock agent — and a knob spelled
@@ -9,19 +9,19 @@
 /// Forces the profile a process runs under, `dev` or `prod`; see
 /// [`Profile`](crate::paths::Profile) for what that decides. Unset, the
 /// profile is detected from the bundle the executable lives in.
-pub const PROFILE: &str = "OPENLOGI_PROFILE";
+pub const PROFILE: &str = "GEARPORT_PROFILE";
 
 /// The `tracing` filter every process installs, in `EnvFilter` directive
-/// syntax (`hidpp=trace`, `openlogi_agent=debug,info`, …).
-pub const LOG: &str = "OPENLOGI_LOG";
+/// syntax (`hidpp=trace`, `gearport_agent=debug,info`, …).
+pub const LOG: &str = "GEARPORT_LOG";
 
 /// What every process logs when [`LOG`] is unset.
 pub const LOG_DEFAULT: &str = "info";
 
 /// An asset mirror that overrides the configured source, for the GUI's asset
 /// sync and the CLI's `assets sync`.
-pub const ASSETS: &str = "OPENLOGI_ASSETS";
+pub const ASSETS: &str = "GEARPORT_ASSETS";
 
 /// Pins the GUI's device renders to one depot regardless of what is attached
 /// — a development convenience read in two places.
-pub const FORCE_DEPOT: &str = "OPENLOGI_FORCE_DEPOT";
+pub const FORCE_DEPOT: &str = "GEARPORT_FORCE_DEPOT";
