@@ -1653,3 +1653,33 @@ fn the_model_grows_to_fill_a_maximized_window() {
     );
     assert_cards_on_the_canvas(&layout);
 }
+
+/// The quick-actions strip commits a ready action
+/// with one click, the way the G HUB panel assigns common actions.
+#[gpui::test]
+fn quick_actions_commit_the_selected_button_with_one_click(cx: &mut TestAppContext) {
+    let _locale = LOCALE_LOCK.lock().unwrap();
+    rust_i18n::set_locale("en");
+    cx.update(gpui_kit::init);
+    install_app_state(cx);
+    let (view, cx) = cx.add_window_view(MouseModelView::new);
+    cx.simulate_resize(size(px(1200.), px(1000.)));
+    view.update(cx, |view, _| {
+        view.select(MouseControlId::Button(ButtonId::Forward));
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+
+    assert!(
+        cx.debug_bounds("inspector-quick-actions").is_some(),
+        "the quick-actions strip renders for the selected button"
+    );
+    assert!(cx.debug_bounds("inspector-quick-Copy").is_some());
+
+    click_picker_control(cx, "inspector-quick-Copy");
+    assert_forward_binding(cx, &Action::Copy);
+    assert!(cx.debug_bounds("inspector-quick-Copy-check").is_some());
+
+    drop(view);
+    cx.update(|window, _| window.remove_window());
+    cx.run_until_parked();
+}

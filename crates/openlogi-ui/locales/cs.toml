@@ -520,6 +520,7 @@ app_profile_action_replaces_wheel_hold = "Výběr akce nahradí v %{app} posouv�
 dpi_gestures_unavailable = "Toto zařízení nehlásí podporu gest na tlačítku DPI."
 action_key_summary = "%{action} · %{key}"
 search_actions = "Hledat akce…"
+quick_actions = "Quick actions"
 workflow_key_summary = "Posloupnost akcí · %{key}"
 type_text_heading = "Napsat text"
 run_applescript_heading = "Spustit AppleScript"

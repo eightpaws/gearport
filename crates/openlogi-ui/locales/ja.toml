@@ -520,6 +520,7 @@ app_profile_action_replaces_wheel_hold = "動作を選択すると、%{app} で�
 dpi_gestures_unavailable = "このデバイスでは DPI ボタンのジェスチャー対応が確認されていません。"
 action_key_summary = "%{action} · %{key}"
 search_actions = "アクションを検索…"
+quick_actions = "Quick actions"
 workflow_key_summary = "ワークフロー · %{key}"
 type_text_heading = "テキストを入力"
 run_applescript_heading = "AppleScript を実行"

@@ -520,6 +520,7 @@ app_profile_action_replaces_wheel_hold = "동작을 선택하면 %{app}에서 �
 dpi_gestures_unavailable = "이 장치의 DPI 버튼 제스처 지원이 확인되지 않았습니다."
 action_key_summary = "%{action} · %{key}"
 search_actions = "동작 검색…"
+quick_actions = "Quick actions"
 workflow_key_summary = "워크플로 · %{key}"
 type_text_heading = "텍스트 입력"
 run_applescript_heading = "AppleScript 실행"

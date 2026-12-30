@@ -520,6 +520,7 @@ app_profile_action_replaces_wheel_hold = "Choisir une action remplace le défile
 dpi_gestures_unavailable = "Cet appareil n’a pas signalé de prise en charge des gestes avec le bouton DPI."
 action_key_summary = "%{action} · %{key}"
 search_actions = "Rechercher des actions…"
+quick_actions = "Quick actions"
 workflow_key_summary = "Flux de travail · %{key}"
 type_text_heading = "Saisir du texte"
 run_applescript_heading = "Exécuter un AppleScript"
