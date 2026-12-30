@@ -4,11 +4,11 @@
 (ветка `wave39/w3`, worktree `D:\work\gearport-wt\w3`) добавила вердикт
 чтения/управления - см. §6. Ветка
 `wave37/w6`, worktree `D:\work\gearport-wt\w6`. Код каркаса:
-`crates/openlogi-device-registry/src/category.rs`; имена моделей:
-`crates/openlogi-device-registry/src/litra.rs` (`LitraModel::name`);
-потребители: `crates/openlogi-device/src/inventory/hid_only.rs`
-(`HidOnlyProduct.kind`), `crates/openlogi-device/src/inventory/mappings.rs`
-(`IlluminationLight`), `crates/openlogi-cli/src/cmd/devices.rs`
+`crates/gearport-device-registry/src/category.rs`; имена моделей:
+`crates/gearport-device-registry/src/litra.rs` (`LitraModel::name`);
+потребители: `crates/gearport-device/src/inventory/hid_only.rs`
+(`HidOnlyProduct.kind`), `crates/gearport-device/src/inventory/mappings.rs`
+(`IlluminationLight`), `crates/gearport-cli/src/cmd/devices.rs`
 (`hid_only_row`). Фикстура: `fixtures/raw-hid/litra-keypad-0.3/records.json`;
 тесты: `crates/gearport-qa/tests/litra_keypad_skeleton.rs` + `#[cfg(test)]`
 в `category.rs`, `hid_only.rs`, `mappings.rs`.
@@ -21,11 +21,11 @@
 
 | Устройство | Идентичность | Протокол | источник |
 |---|---|---|---|
-| Litra Glow (046d:c900) | usage `ff43:0202` (записываемая vendor-коллекция) | подтверждён: HID++ `0x1990` + raw-фолбэк | `openlogi-device-registry/src/litra.rs`, `docs/DECISIONS.md` 2026-10 |
-| Litra Beam (046d:c901) | тот же usage | подтверждён: там же | `openlogi-device-registry/src/litra.rs` |
-| MX Creative Keypad (046d:c354) | только USB (wired, HID++ 4.5) | `0x0005` DeviceType = `None`; LCD-канал `0x13/0x14` подтверждён железом 2026-10 | `openlogi-device-registry/src/keypad.rs`, `openlogi-device/src/keypad_vendor.rs` |
+| Litra Glow (046d:c900) | usage `ff43:0202` (записываемая vendor-коллекция) | подтверждён: HID++ `0x1990` + raw-фолбэк | `gearport-device-registry/src/litra.rs`, `docs/DECISIONS.md` 2026-10 |
+| Litra Beam (046d:c901) | тот же usage | подтверждён: там же | `gearport-device-registry/src/litra.rs` |
+| MX Creative Keypad (046d:c354) | только USB (wired, HID++ 4.5) | `0x0005` DeviceType = `None`; LCD-канал `0x13/0x14` подтверждён железом 2026-10 | `gearport-device-registry/src/keypad.rs`, `gearport-device/src/keypad_vendor.rs` |
 
-Единственный источник ID в репозитории - таблицы `openlogi-device-registry`
+Единственный источник ID в репозитории - таблицы `gearport-device-registry`
 (`LITRA_DEVICES`, `KEYPADS`). Каркас `category::detect` - lookup в них,
 не параллельная таблица.
 
@@ -44,8 +44,8 @@
 Чего каркас **не** делает намеренно:
 
 - не добавляет ни одного нового пути записи. Запись Litra живёт в
-  `openlogi-hid` (`0x1990`, подтверждён), LCD-канал клавиатуры - в
-  `openlogi-device` (подтверждён железом). Каркас отвечает за
+  `gearport-hid` (`0x1990`, подтверждён), LCD-канал клавиатуры - в
+  `gearport-device` (подтверждён железом). Каркас отвечает за
   «опознать и назвать», не за «управлять».
 - не создаёт идентичности для продуктов, которых нет в репозитории:
   у Logitech нет Stream-Deck-класса в реестре; `ProgrammableController`
@@ -57,11 +57,11 @@
 
 ## 3. Потребители каркаса
 
-- `HidOnlyProduct.kind` (`openlogi-device`): продукт, который хост
+- `HidOnlyProduct.kind` (`gearport-device`): продукт, который хост
   перечисляет без HID++-узла, получает `kind` из таблиц, если таблица
   его называет, иначе `None` (строка остаётся `Unknown`). Свет без
   vendor-коллекции (#2188-форма) теперь заявлен как `Light`.
-- `devices --json` (`openlogi-cli`): `kind` строки `hid-only` берётся из
+- `devices --json` (`gearport-cli`): `kind` строки `hid-only` берётся из
   `HidOnlyProduct.kind`; форма строк и оставшиеся поля не менялись.
 - `map_device_type` (`mappings.rs`): `IlluminationLight` (16) больше не
   проваливается в `Unknown` - словарь HID++ сам называет свет светом.
@@ -93,15 +93,15 @@ IPC не затронут: `HidOnlyProduct` не едет по IPC-каналу,
 Волна 0.3-2 (`wave39/w3`) расширила `category::Detected` вердиктом
 чтения/управления - единственным решением «можно ли этому семейству
 читать/писать, и чем подтверждено». Владелец вердикта - реестр
-(`openlogi-device-registry::category`), владельцы путей записи - как
-и раньше: `openlogi-device::write::litra` (`0x1990 Illumination` +
+(`gearport-device-registry::category`), владельцы путей записи - как
+и раньше: `gearport-device::write::litra` (`0x1990 Illumination` +
 raw-фолбэк, подтверждены HID++ и DECISIONS 2026-10) и
-`openlogi-device::key_display`/`keypad_vendor` (канал `0x13/0x14`,
+`gearport-device::key_display`/`keypad_vendor` (канал `0x13/0x14`,
 подтверждён железом, но это **не** HID++).
 
 - `Control::Illumination` - подтверждённая HID++ 0x1990: чтение
   (`getIllumination`, `getBrightness`) и запись (`setIllumination`,
-  `setBrightness`, `setColorTemperature`) в `openlogi-hidpp`'s
+  `setBrightness`, `setColorTemperature`) в `gearport-hidpp`'s
   `IlluminationFeature`; Litra - единственная семья с этим вердиктом.
 - `Control::DryRun` - идентичность подтверждена, но подтверждённых
   HID++ чтения/записи нет: всё сверх распознавания - dry-run/план.

@@ -3,7 +3,7 @@
 Диапазон: `2c41568d..69473ea0` (17 коммитов: 9 прямых + 8 merge).
 Метод: `git show/diff` по каждому коммиту, `git grep` по дереву,
 `cargo-msvc.cmd test -p gearport-legacy -p gearport-guard -p gearport-qa
--p openlogi-cli` (все юнит-тесты зелёные, 0 падений),
+-p gearport-cli` (все юнит-тесты зелёные, 0 падений),
 `cargo-msvc.cmd fmt --all -- --check` — зелёный.
 Код не менялся; волна на 100% тесты/доки/форматирование.
 
@@ -31,7 +31,7 @@
 
 ### 2.1 `a51297f0` fmt-clippy-all — единственное изменение кода
 
-- `crates/openlogi-cli/src/cmd/devices.rs::camera_audio_sections`:
+- `crates/gearport-cli/src/cmd/devices.rs::camera_audio_sections`:
   было `-> serde_json::Value` с `#[must_use]` и `.expect(...)`
   внутри; стало `-> Result<serde_json::Value>`, вызов в `run()`
   через `?` (строка 269). `#[must_use]` для `Result` не нужен —
@@ -90,7 +90,7 @@ test-only крейт). Все тесты прошли, риска нет.
 acceptance-wave22, `32c8a78f` readme-update, `42a21ed2`-частично
 
 Документация. Проверен факт из `high-findings-status.md`:
-`crates/openlogi-desktop/build.rs:40` содержит
+`crates/gearport-desktop/build.rs:40` содержит
 `cargo:rustc-link-arg=/STACK:8388608` (и `-Wl,--stack,8388608`
 для не-MSVC) — High-находка про стек 8 МБ реально закрыта.
 `README-GEARPORT.md` — документация, риска нет.

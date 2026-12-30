@@ -48,7 +48,7 @@ LOW-5, LOW-6); на `4ccd5569` среди открытых P1/P2 не остал
 
 ### w3-1 - P2, подтверждена, уже закрыта в `develop`
 
-Цитата (база волны 50, `crates/openlogi-core/src/hid/dpi.rs:63-97`):
+Цитата (база волны 50, `crates/gearport-core/src/hid/dpi.rs:63-97`):
 `#[derive(..., Serialize, Deserialize)] pub struct DpiCapabilities { values:
 Vec<Dpi> }`, `min()`/`max()` индексируют `values` без проверки; инвариант
 «список непустой» только в `new()` (`WriteError::EmptyDpiList`). `DpiInfo`
@@ -63,7 +63,7 @@ DpiCapabilities on deserialize"): `#[serde(try_from = "DpiCapabilitiesWire")]`
 
 ### w4-1 - опровергнута
 
-Цитата (`crates/openlogi-agent-core/src/migrate.rs:164-169`):
+Цитата (`crates/gearport-agent-core/src/migrate.rs:164-169`):
 
 ```rust
 if !report.ok
@@ -161,7 +161,7 @@ if upper.contains(&format!("VID_{LOGITECH_VENDOR_ID:04X}")) {
 
 ### w6-2 - P2 -> P3, подтверждена
 
-Цитата (`crates/openlogi-cli/src/cmd/guard.rs:244-248`):
+Цитата (`crates/gearport-cli/src/cmd/guard.rs:244-248`):
 
 ```rust
 #[cfg(not(windows))]
@@ -181,7 +181,7 @@ if upper.contains(&format!("VID_{LOGITECH_VENDOR_ID:04X}")) {
 
 ### w6-3 - P3, подтверждена
 
-Цитата (`crates/openlogi-cli/src/cmd/guard.rs:162-164`):
+Цитата (`crates/gearport-cli/src/cmd/guard.rs:162-164`):
 
 ```rust
 if let Some(rotated) = rotated {
@@ -199,7 +199,7 @@ if let Some(rotated) = rotated {
 
 ### w7-1 - P2 -> P3, подтверждена
 
-Цитата (`crates/openlogi-cli/src/cmd/receiver.rs:122-123`):
+Цитата (`crates/gearport-cli/src/cmd/receiver.rs:122-123`):
 
 ```rust
 /// Mask slot unit ids and stored names with "RED" instead of hiding
@@ -207,7 +207,7 @@ if let Some(rotated) = rotated {
 ```
 
 Фактический маркер - `const REDACTED: &str = "<redacted>"`
-(`crates/openlogi-cli/src/cmd/devices.rs:99`), используется в `slot_detail`
+(`crates/gearport-cli/src/cmd/devices.rs:99`), используется в `slot_detail`
 (`receiver.rs:377`, `385-388`); контракт `docs/specs/devinfo-contract.md:169`
 фиксирует `"<redacted>"`. Help обещает маркер "RED", которого в выводе нет.
 Важность P3 (завышена): рассинхрон документация/факт, поведение не
@@ -215,7 +215,7 @@ if let Some(rotated) = rotated {
 
 ### w7-2 - P2 -> P3, подтверждена
 
-Цитаты (`crates/openlogi-cli/src/cmd/receiver.rs:916`, `:933`):
+Цитаты (`crates/gearport-cli/src/cmd/receiver.rs:916`, `:933`):
 
 ```rust
 if let Ok(Err(error)) = handle.await {
@@ -233,7 +233,7 @@ let error = failure.unwrap_or(PairingError::Timeout);
 
 ### w8-1 - P2, подтверждена, закрыта в `develop`
 
-Цитата (`crates/openlogi-desktop/src/platform/updater.rs:156-171`):
+Цитата (`crates/gearport-desktop/src/platform/updater.rs:156-171`):
 
 ```rust
 fn engine_updater(channel: UpdateChannel, cx: &mut Context<Updater>) -> Updater {
@@ -245,7 +245,7 @@ fn engine_updater(channel: UpdateChannel, cx: &mut Context<Updater>) -> Updater 
 ```
 
 Модульная документация (`updater.rs:31-34`) обещает «the engine reads that
-channel's manifest»; по всему `openlogi-desktop` нет ни `include_prereleases`,
+channel's manifest»; по всему `gearport-desktop` нет ни `include_prereleases`,
 ни чтения `channels/<channel>/latest.json` (единственные упоминания
 `channels/` - URL в тестах `manifest_host_from_url`, `updater.rs:406-439`).
 Выбор канала на движке не работает: `GitHubSource` строится без канала.
@@ -259,7 +259,7 @@ channel handling and import wizard error key"): `engine_updater` строит
 
 ### w8-2 - P2, подтверждена, закрыта в `develop`
 
-Цитаты (`crates/openlogi-desktop/src/windows/import_wizard.rs:306`, `:320`,
+Цитаты (`crates/gearport-desktop/src/windows/import_wizard.rs:306`, `:320`,
 `:1073-1079`):
 
 ```rust
@@ -276,7 +276,7 @@ tr!(key)
 В `last_error` кладётся полный ключ, рендерер матчит только короткий
 `agent_unavailable` и полный `import_wizard.error_missing_sandbox`; полное
 значение падает в `other` и показывается литералом. Ключ существует в
-каталогах (`crates/openlogi-ui/locales/en.toml`, секция `[import_wizard]`,
+каталогах (`crates/gearport-ui/locales/en.toml`, секция `[import_wizard]`,
 используется и в самом файле, строка 1060). Сопутствующее наблюдение:
 первая ветка ошибки (`import_wizard.rs:305-307`) не делает `cx.notify()`,
 в отличие от второй (`:312-321`), - гипотеза 2 отчёта w8 только усиливает
@@ -296,7 +296,7 @@ tr!(key)
 Параметр `DenyDeviceIDsRetroactive` без deny-списка безвреден (нечего
 ретроактивно блокировать) - избыточный DWORD, не поломка. Важность: P3
 (триаж; в источнике P-уровень не присваивался). Осторожно при фиксе: `JournalFile::validate`
-(`crates/openlogi-cli/src/cmd/guard.rs:525`) пересобирает политику из
+(`crates/gearport-cli/src/cmd/guard.rs:525`) пересобирает политику из
 `deny_ids` журнала - старые журналы (пустой deny + запись
 `DenyDeviceIDsRetroactive`) перестанут загружаться; фикс должен
 версионировать запись в журнале, как отмечено в отчёте w6.
@@ -314,7 +314,7 @@ tr!(key)
 
 ### LOW-5 - P3, подтверждена
 
-Цитаты (`crates/openlogi-cli/src/cmd/guard.rs:414`, `:438`): `target: 1`
+Цитаты (`crates/gearport-cli/src/cmd/guard.rs:414`, `:438`): `target: 1`
 зашит в dry-run и в «после» `rollback`, хотя цель отката - `entry.previous`
 (`None` => удалить); рендер печатает `target` как есть
 (`guard.rs:463-468`). Чистая логика вывода, P3 - верна.

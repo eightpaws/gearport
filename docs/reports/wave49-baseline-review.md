@@ -17,7 +17,7 @@
 - `cargo test -p gearport-migrate item_id_charset_is_strict` -
   1 passed (`sandbox::tests::item_id_charset_is_strict`).
 - `cargo test -p gearport-guard` - 19/19 зелёные.
-- `cargo test -p openlogi-cli guard` - 17/17 зелёные
+- `cargo test -p gearport-cli guard` - 17/17 зелёные
   (включая `apply_confirmed_then_rollback_restores_exact_snapshot`).
 
 ## Итог одной строкой
@@ -25,9 +25,9 @@
 | id | Вердикт на HEAD | Файлы и строки |
 |---|---|---|
 | `migrate-HIGH-1` | **опровергнуто** (уже исправлено в `d8bc374d`, фикс подтверждён тестами) | `Gearport-migrate/src/live.rs:475-493`, `sandbox.rs:733-739, 389-394` |
-| `guard-MED-1` | **подтверждено** (открыто) | `openlogi-cli/src/cmd/guard.rs:316-323` |
-| `guard-MED-2` | **подтверждено** (открыто) | `openlogi-cli/src/cmd/guard.rs:30, 146-156, 889-936` |
-| `guard-MED-4` | **подтверждено** (открыто) | `openlogi-cli/src/cmd/guard.rs:209, 273, 302` |
+| `guard-MED-1` | **подтверждено** (открыто) | `gearport-cli/src/cmd/guard.rs:316-323` |
+| `guard-MED-2` | **подтверждено** (открыто) | `gearport-cli/src/cmd/guard.rs:30, 146-156, 889-936` |
+| `guard-MED-4` | **подтверждено** (открыто) | `gearport-cli/src/cmd/guard.rs:209, 273, 302` |
 
 Итого: 3 подтверждены как открытые баги, 1 опровергнут (фикс уже
 в дереве), 0 спорных.
@@ -80,7 +80,7 @@
 ## 2. `guard-MED-1` - подтверждено (открыто)
 
 ### Где
-`crates/openlogi-cli/src/cmd/guard.rs`:
+`crates/gearport-cli/src/cmd/guard.rs`:
 
 ```
 316:fn rollback(opts: RollbackOptions) -> Result<()> {
@@ -135,7 +135,7 @@ LOCALAPPDATA]` в фиксированном порядке; `write_journal` (`1
 ## 3. `guard-MED-2` - подтверждено (открыто)
 
 ### Где
-- `crates/openlogi-cli/src/cmd/guard.rs:30` - `const JOURNAL_FILE:
+- `crates/gearport-cli/src/cmd/guard.rs:30` - `const JOURNAL_FILE:
   &str = "guard-journal.json"` - ОДИН файл на каталог.
 - `guard.rs:146-156` (`write_journal`) и `407-425` (`save`:
   `with_extension("json.tmp")` + `rename`) - перезапись целиком.
@@ -175,7 +175,7 @@ EXACT-возврат к исходному «не было» так не гар�
 ## 4. `guard-MED-4` - подтверждено (открыто)
 
 ### Где
-`crates/openlogi-cli/src/cmd/guard.rs` - три места:
+`crates/gearport-cli/src/cmd/guard.rs` - три места:
 
 - `209` (`status`): `previous: backend.get(&value.key, &value.name).ok().flatten(),`
 - `273` (`apply`, «до»/dry-run): тот же `.ok().flatten()`.
@@ -224,7 +224,7 @@ path. Теста на «ошибка чтения != отсутствие» не
   `guard-MED-4` - 3 находки.
 - ОПРОВЕРГНУТО (фикс уже в дереве): `migrate-HIGH-1` - 1 находка.
 - Тестовый прогон затронутых крейтов на HEAD: `gearport-migrate`
-  (точечные), `gearport-guard` 19/19, `openlogi-cli guard` 17/17 -
+  (точечные), `gearport-guard` 19/19, `gearport-cli guard` 17/17 -
   зелёные.
 
 Замечание по `bugs-summary.md`: строка 42 (`migrate-HIGH-1` «open,

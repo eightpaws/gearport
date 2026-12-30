@@ -12,33 +12,33 @@ WP2 (72-часовой план, волна 10). Статус: **специфи�
 
 Материальная основа (все пути проверены в этом дереве, 28.12.2026):
 
-- `crates/openlogi-cli/src/cmd/devices.rs` - строка `DeviceRow`
+- `crates/gearport-cli/src/cmd/devices.rs` - строка `DeviceRow`
   (`category`, `kind`, `vid`, `pid`, `product`, `serial`, `transport`,
   `driver`, `battery`, `firmware`, `features_count`), `SerialPolicy`,
   `mask_serial`, `receiver_brand`, `capability_count`, порядок
   `device_rows`; обложка `schema_version|source|count|
   private_suppressed|devices`;
-- `crates/openlogi-core/src/device.rs` - `DeviceKind`, `Capabilities`,
+- `crates/gearport-core/src/device.rs` - `DeviceKind`, `Capabilities`,
   `BatteryInfo` (`percentage`/`level`/`status`, `attention()`),
   `DeviceModelInfo` (0x0003: `entity_count`, `serial_number`,
   `unit_id`, `transports`, `model_ids`, `extended_model_id`),
   `ReceiverInfo`, `PairedDevice`, `StandaloneDevice`,
   `DeviceTransports`, `DeviceInventory`;
-- `crates/openlogi-hidpp/src/feature/` - `device_information` (0x0003
+- `crates/gearport-hidpp/src/feature/` - `device_information` (0x0003
   `getFwInfo`: `DeviceEntityFirmwareInfo`), `battery_status` (0x1000),
   `battery_voltage` (0x1001), `unified_battery` (0x1004),
   `hosts_info` (0x1815), `change_host` (0x1814),
   `wireless_device_status`, `sidetone` (0x8300), `equalizer` (0x8310);
-- `crates/openlogi-core/src/hid/easy_switch.rs` - `EasySwitchHosts`,
+- `crates/gearport-core/src/hid/easy_switch.rs` - `EasySwitchHosts`,
   `EasySwitchSlot`, `HostConnection`, `HostOsKind`;
-- `crates/openlogi-device-registry/src/` - `receiver` (бренды,
+- `crates/gearport-device-registry/src/` - `receiver` (бренды,
   слоты, 14 записей), `headset` (`G735`,
   `GAMING_HEADSET_DRIVER_ID = "logitech-gaming-headset"`),
   `camera`, `g600`, `litra`, `keypad`;
-- `crates/openlogi-camera/src/` - `Camera` (`Serialize`),
+- `crates/gearport-camera/src/` - `Camera` (`Serialize`),
   `CameraControl` (15), `ControlRange`, `AutoState`, `UsbLink`/
   `UsbSpeed`, `StreamMode(s)`, `CameraAuthorization`;
-- `crates/openlogi-ipc/src/ipc.rs` - `AgentSnapshot`
+- `crates/gearport-ipc/src/ipc.rs` - `AgentSnapshot`
   (`status`, `inventory`, `standalone`, `camera_active`, `pairing`,
   `config_revision`), `AgentStatus` (`inventory: InventoryHealth`);
 - `fixtures/devices/g502-x-lightspeed-001/profile.json` (WP1) -
@@ -48,7 +48,7 @@ WP2 (72-часовой план, волна 10). Статус: **специфи�
   на этом ПК (28.12.2026): 3 устройства (приёмник C547, G502 X, C310),
   `source: direct`, `count: 3`, `private_suppressed: true`.
 
-Имя бина в коде - `openlogi`; `gearport` - целевое имя волны (контракт,
+Имя бина в коде - `gearport`; `gearport` - целевое имя волны (контракт,
 преамбула; переименование не начато).
 
 ## 1. Границы расширения
@@ -71,15 +71,15 @@ WP2 (72-часовой план, волна 10). Статус: **специфи�
    `--include-private` - значение, `--redact-serial` - `<redacted>`;
    `private_suppressed` - на всю строку и на `details`;
 3. Всё, что не прочитано с железа/из фикстуры, - `null`, не догадка;
-4. Новая информация - только из `openlogi-hidpp` (фичи) или
-   `openlogi-device-registry` (реестр); в `AgentSnapshot` не
+4. Новая информация - только из `gearport-hidpp` (фичи) или
+   `gearport-device-registry` (реестр); в `AgentSnapshot` не
    добавлять без волны «Инспектор» (см. §12).
 
 ## 2. Прошивка (`firmware`)
 
 Сейчас (контракт §7): `firmware: null` - всегда; 0x0130 в форке
-`openlogi-hidpp` нет. Реальный источник - **0x0003, функция 1
-`getFwInfo`** (`DeviceEntityFirmwareInfo` в `openlogi-hidpp`):
+`gearport-hidpp` нет. Реальный источник - **0x0003, функция 1
+`getFwInfo`** (`DeviceEntityFirmwareInfo` в `gearport-hidpp`):
 на каждую сущность (`entity_count` предел) - 3-буквенный префикс
 имени, `number`, `revision`, `build` (4-значное поле: BCD или
 бинарное, потолок 9999), `active`, сырые 7 байт
@@ -101,13 +101,13 @@ WP2 (72-часовой план, волна 10). Статус: **специфи�
 | Поле | Тип | Источник | Статус |
 |---|---|---|---|
 | `source` | `"0x0003"` \| `null` | `getFwInfo` (0x0003, функция 1); пока не запрошено - `null` | нет (опрос не в `AgentSnapshot`) |
-| `entities[].entity` | `main\|bootloader\|hardware\|touchpad\|optical\|softdevice\|rf_companion\|factory\|rgb_effect\|motor\|other:<n>` | `DeviceEntityType` (0x0003: 0-9; 10-15 - неименованный тип) | есть (`DeviceEntityType` в `openlogi-hidpp`) |
+| `entities[].entity` | `main\|bootloader\|hardware\|touchpad\|optical\|softdevice\|rf_companion\|factory\|rgb_effect\|motor\|other:<n>` | `DeviceEntityType` (0x0003: 0-9; 10-15 - неименованный тип) | есть (`DeviceEntityType` в `gearport-hidpp`) |
 | `entities[].name` | строка \| `null` | `{prefix}{number}.{revision}.{build}` (`DeviceEntityFirmwareInfo`) | нет (в `DeviceModelInfo` версии нет) |
 | `entities[].build` | u16 \| `null` | `build` (0..=9999) | нет |
 | `entities[].active` | bool | `active` (ровно одна активна) | нет |
 
 `DeviceModelInfo::entity_count` (0x0003) - предел перебора; **есть**
-в `openlogi-core`, в `AgentSnapshot` - нет. `details.firmware` -
+в `gearport-core`, в `AgentSnapshot` - нет. `details.firmware` -
 `null`, пока строка `firmware` обязательна `null` (контракт §7).
 
 ## 3. Батарея
@@ -134,7 +134,7 @@ WP2 (72-часовой план, волна 10). Статус: **специфи�
 | `percentage` | u8 \| `null` | `0x1004` (`BatteryInfo`); `0x1000`/`0x1001` - грубо | есть (в базовой строке) |
 | `level` | `critical\|low\|good\|full\|unknown` | `0x1004` (`BatteryLevel`) | есть |
 | `status` | `discharging\|charging\|charging_slow\|full\|error\|unknown` | `0x1004` (`BatteryStatus`) | есть |
-| `attention` | `null\|"low"\|"critical"` | `BatteryInfo::attention()`: при не-зарядке ≤20 % - `low`, ≤10 % - `critical`; без `percentage` - по `level` (`critical`/`low`) | есть в `openlogi-core`, не в `AgentSnapshot` |
+| `attention` | `null\|"low"\|"critical"` | `BatteryInfo::attention()`: при не-зарядке ≤20 % - `low`, ≤10 % - `critical`; без `percentage` - по `level` (`critical`/`low`) | есть в `gearport-core`, не в `AgentSnapshot` |
 | `voltage_mv` | u16 \| `null` | `0x1001` (`BatteryVoltageFeature`) | нет (фича есть, в срез - нет) |
 | `rechargeable` | bool \| `null` | `0x1004::get_battery_capabilities` | нет |
 | `source` | `"0x1004"\|"0x1000"\|"0x1001"\|null` | `0x1004` - основной; `0x1000` - фолбэк (у MX Master 2S); `0x1001` - напряжение | нет (маркер в срез) |
@@ -188,7 +188,7 @@ WP2 (72-часовой план, волна 10). Статус: **специфи�
 
 | Поле | Тип | Источник | Статус |
 |---|---|---|---|
-| `brand` | `bolt\|unifying\|nano\|lightspeed\|unknown` | `openlogi_hid::find_receiver` | есть (`receiver_row.transport`) |
+| `brand` | `bolt\|unifying\|nano\|lightspeed\|unknown` | `gearport_hid::find_receiver` | есть (`receiver_row.transport`) |
 | `protocol` | `bolt\|unifying\|unknown` | `ReceiverProtocol` (`device-registry`) | нет в `AgentSnapshot` |
 | `pairing_slots` | u8 \| `null` | `ReceiverDescriptor::pairing_slots`; неизвестно (Nano/Lightspeed - зависят от модели) - `null`; Bolt - 6 | нет в `AgentSnapshot` |
 | `slots_used` | массив u8 | `DeviceInventory::paired` (слоты, включая офлайн) | нет в `AgentSnapshot` |
@@ -234,11 +234,11 @@ direct|receiver|bluetooth|raw }` - **нет** в `AgentSnapshot` и в
 
 ### 6.2 Easy-Switch / `0x1815` (`details.hosts`)
 
-`HostsInfoFeature` (`openlogi-hidpp`): `host_count`, `current_host`,
+`HostsInfoFeature` (`gearport-hidpp`): `host_count`, `current_host`,
 `HostInfo` (индекс, `status`, `bus_type`, длина имени; чтение
 имени - по 14 байт), `HostsInfoCapabilities`; `0x1814 ChangeHost` -
 текущий слот, `ENHANCED_HOST_SWITCH`. Проекция **есть** в
-`openlogi-core` - `EasySwitchHosts`:
+`gearport-core` - `EasySwitchHosts`:
 
 ```json
 "hosts": {
@@ -262,7 +262,7 @@ direct|receiver|bluetooth|raw }` - **нет** в `AgentSnapshot` и в
 
 ### 6.3 События связи (`WirelessDeviceStatus`, `0x1d4b`)
 
-`wireless_device_status` (ID `0x1d4b` в `openlogi-hidpp`) -
+`wireless_device_status` (ID `0x1d4b` в `gearport-hidpp`) -
 `Reconnection`/`NoRequest` (+ причина, в т.ч. включение/выключение
 питания): в `AgentSnapshot` не рендерится; в v1 - только `online`
 строки.
@@ -278,7 +278,7 @@ unique_id`) - в `id` строки, не в поля.
 `DeviceKind::Headset` - **есть** (в `DeviceKind` и в `capabilities`).
 Что есть на сегодня:
 
-- реестр `openlogi-device-registry/src/headset.rs`: `G735 Gaming
+- реестр `gearport-device-registry/src/headset.rs`: `G735 Gaming
   Headset` (046d:0ad8, `0xff00:0x0001`), `driver_id = "logitech-
   gaming-headset"`, `registry_model_id = "0ad8"`;
 - **идентичность без управления**: донгл - сырой проприетарный
@@ -286,9 +286,9 @@ unique_id`) - в `id` строки, не в поля.
   sidetone control until the wire protocol is worked out»): для G735
   `details.battery`/`details.audio`/`details.channels` - `null`;
 - сопряжение через приёмник (`Headset` в слот `paired`): `capabilities
-  .sidetone` (0x8300) - **есть**; `openlogi-hid::host` читает и
+  .sidetone` (0x8300) - **есть**; `gearport-hid::host` читает и
   пишет уровень сайдтона по маршруту; G733 на Windows - интерфейс
-  только длинный (`openlogi-hid/src/transport.rs`, #1957);
+  только длинный (`gearport-hid/src/transport.rs`, #1957);
 - UI гарнитуры - заготовка (`GEARPORT-CODE-MAP.md` §5).
 
 Форма `details.headset` (заготовка, волна «Инспектор»):
@@ -305,7 +305,7 @@ unique_id`) - в `id` строки, не в поля.
 
 ## 8. Камеры
 
-`Camera` (`openlogi-camera`, `Serialize`) - **есть**: `name`,
+`Camera` (`gearport-camera`, `Serialize`) - **есть**: `name`,
 `unique_id`, `serial_number`, `vendor_id`, `product_id`,
 `max_resolution`, `max_fps`; `config_key()` (стабильный: `camera:vid:
 pid:serial:...`). `enumerate_cameras()` - по UVC (все 046d; реестр -
@@ -333,18 +333,18 @@ pid:serial:...`). `enumerate_cameras()` - по UVC (все 046d; реестр -
 | Поле | Тип | Источник | Статус |
 |---|---|---|---|
 | `unique_id`/`max_resolution`/`max_fps` | - | `Camera` | есть |
-| `pan_tilt` | `digital\|unconfirmed` | `PanTilt`: `Digital` - панорама/наклон двигает окно кадрирования, `Unconfirmed` - не проверено (реестр `camera_pan_tilt()`) | есть (в `openlogi-camera`/реестре), не в `AgentSnapshot` |
+| `pan_tilt` | `digital\|unconfirmed` | `PanTilt`: `Digital` - панорама/наклон двигает окно кадрирования, `Unconfirmed` - не проверено (реестр `camera_pan_tilt()`) | есть (в `gearport-camera`/реестре), не в `AgentSnapshot` |
 | `usb_link.speed` | `low\|full\|high\|super\|super_plus` | `UsbSpeed` (`usb_link()`: macOS, Windows) | есть (`UsbLink`), не в `AgentSnapshot` |
 | `authorization` | `granted\|denied\|undetermined` | `CameraAuthorization` (AVFoundation) | есть (нет в `AgentSnapshot`) |
 | `in_use` | bool | `cameras_in_use()` / `camera_active` | есть (`camera_active` в `AgentSnapshot`) |
-| `controls[]` | 15 + авто | `CameraControl`/`CameraState`/`ControlRange`/`AutoToggle` | есть; `openlogi camera get/set` |
+| `controls[]` | 15 + авто | `CameraControl`/`CameraState`/`ControlRange`/`AutoToggle` | есть; `gearport camera get/set` |
 
 `SerialPolicy` - на `serial_number` (USB iSerial) как на строку.
 `StreamModes` - отдельная срез-запрос (не в `details`).
 
 ## 9. Аудио (сайдтон, эквалайзер, микрофон)
 
-Фичи **есть** в `openlogi-hidpp`, в `AgentSnapshot` - нет:
+Фичи **есть** в `gearport-hidpp`, в `AgentSnapshot` - нет:
 
 - `0x8300 Sidetone`: уровень `0..=100` (валидация; `set` - эхо
   устройства: G535 ~200 мс отдаёт прошлый уровень, замерено),
@@ -353,8 +353,8 @@ pid:serial:...`). `enumerate_cameras()` - по UVC (все 046d; реестр -
   ±`db_range` через `effective_range()`), `db_min`/`db_max` (i8),
   `get_frequencies`, `get/set_frequency_gains`, `get/set_
   mic_noise_reduction`;
-- `openlogi-hid` - чтение/запись сайдтона по маршруту (`host.rs`);
-  `openlogi-device/src/write/sidetone` - запись;
+- `gearport-hid` - чтение/запись сайдтона по маршруту (`host.rs`);
+  `gearport-device/src/write/sidetone` - запись;
   UI гарнитуры - заготовка.
 
 Форма `details.audio`:
@@ -491,7 +491,7 @@ Headset", "0ad8")`; `driver_id = "logitech-gaming-headset"`:
 
 `docs/specs/g710-protocol.md` (WP6): сырой HID (`0xff00`), не
 HID++; в текущем коде не распознаётся (реестр - `g600` -
-единственный `RawHid`): `HidOnlyProduct` (`openlogi_hid::
+единственный `RawHid`): `HidOnlyProduct` (`gearport_hid::
 enumerate_hid_only`), строка `category: "hid-only"` - **есть**
 (`hid_only_row`, тест в `devices.rs`). После волны «G710» -
 `category: "standalone"`, `id: "raw 046d:c24d usage ff00:NNNN
@@ -564,9 +564,9 @@ enumerate_hid_only`), строка `category: "hid-only"` - **есть**
 - Порядок строк - `receiver, paired, standalone, camera, hid-only`
   (`device_rows`, тест в `devices.rs`).
 - Фикстуры: `fixtures/devices/`, `fixtures/raw-hid/`; реплей без
-  железа - `gearport-qa::replay_fixture` и `openlogi fixture`
+  железа - `gearport-qa::replay_fixture` и `gearport fixture`
   (`docs/specs/fixtures-replay.md`, `GEARPORT-CODE-MAP.md` §2).
-- Имя - `openlogi` (код) / `gearport` (целевое; волна
+- Имя - `gearport` (код) / `gearport` (целевое; волна
   «Переименование» не начата).
 
 ## 12. Границы v1/«Инспектор» (есть/нет)
@@ -580,7 +580,7 @@ enumerate_hid_only`), строка `category: "hid-only"` - **есть**
 | `inventory.{health,revision,device_count}` | `InventoryHealth`, `config_revision` | **нет** (строка `inventory`, тест `api`) |
 | Прошивка (`0x0003` `getFwInfo`) | `DeviceEntityFirmwareInfo`, `entity_count` | **нет** (`firmware: null`, контракт §7) |
 | Батарея `0x1004` (+`0x1000`/`0x1001`) | `UnifiedBattery`/`BatteryStatus`/`BatteryVoltage`, `attention()` | **частично** (`paired.battery`; 1.0 - `null`) |
-| Ресивер (бренд/слоты/протокол) | `device-registry::receiver`, `openlogi-hid::find_receiver` | **частично** (`receiver_row.transport` - бренд) |
+| Ресивер (бренд/слоты/протокол) | `device-registry::receiver`, `gearport-hid::find_receiver` | **частично** (`receiver_row.transport` - бренд) |
 | Каналы/Easy-Switch (`0x1814`/`0x1815`) | `EasySwitchHosts`, `HostConnection`, `WirelessDeviceStatus` | **нет** |
 | Гарнитуры (`G735`) | реестр `headset`, `driver_id` | **частично** (`standalone.driver`, без управления) |
 | Камеры | `Camera`, `CameraControl`, `UsbLink`, `StreamMode`, `camera_active` | **частично** (`camera_row`, `camera_active`) |

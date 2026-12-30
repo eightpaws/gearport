@@ -12,7 +12,7 @@
 | `aed885e0` | 72h-итог: черновик сводки (`72h-итог.md`) |
 | `9794b407` | g710-session: `gearport-legacy/src/session.rs` (500) + экспорт |
 | `159f4ad8` | code-map-v4: `GEARPORT-CODE-MAP.md` (245) |
-| `6a1ef4a0` | receiver-api: `openlogi-device/src/slots.rs` (336) + экспорт |
+| `6a1ef4a0` | receiver-api: `gearport-device/src/slots.rs` (336) + экспорт |
 | `8e5e0b22` | camera-audio-review (`72h-C-w4b.md`) |
 | `d45e332e`..`09807d86` | merge `wave13/w2, w4, w5, w6, w7, w8` + `72h-B-w8d`, `72h-E-w2` |
 
@@ -31,8 +31,8 @@
 | Команда | Результат |
 |---|---|
 | `test -p gearport-legacy` | 54 + 3 (реплей) + 0 (doc), 0 failed |
-| `test -p openlogi-device` | 884 passed, 0 failed |
-| `clippy -p gearport-legacy -p openlogi-device --all-targets -- -D warnings` | Зелёный |
+| `test -p gearport-device` | 884 passed, 0 failed |
+| `clippy -p gearport-legacy -p gearport-device --all-targets -- -D warnings` | Зелёный |
 
 ## 4. Находки
 
@@ -92,7 +92,7 @@ Unifying-регистрацию, когда разбор Bolt-чанка дал 
 ### 4.5 (Info) `list_receiver_slots` - API-заготовка без потребителей
 
 `list_receiver_slots`/`ReceiverSlot` экспортируются из
-`openlogi-device` (`lib.rs:78`), вызывающих кодов пока нет (это
+`gearport-device` (`lib.rs:78`), вызывающих кодов пока нет (это
 соответствует «заготовка» в сообщении коммита). Напоминание: при
 подключении к `devices`/UI не дублировать формат слотов - источник
 `pairing_slots()` уже в `device-registry` (см. `receiver-slots.md`
@@ -111,14 +111,14 @@ Unifying-регистрацию, когда разбор Bolt-чанка дал 
 ### 4.7 (Info) Дубль декода чанков `BoltCodename`: `slots.rs` против `hidpp`
 
 `parse_bolt_codename` в `slots.rs` повторяет офлайн-логику из
-`openlogi-hidpp/src/receiver/bolt.rs::get_device_codename` /
+`gearport-hidpp/src/receiver/bolt.rs::get_device_codename` /
 `assemble_codename`: те же `FIRST_CHUNK_NAME_BYTES=13`,
 `SECOND_CHUNK_NAME_BYTES=14`, тот же порядок «[суб, чанк, длина,
 данные]» и тот же сценарий «вторая порция 14 байт». Это
-осознанное дублирование между крейтами (у `openlogi-hidpp`
+осознанное дублирование между крейтами (у `gearport-hidpp`
 свой `HidppChannel`), но при изменении протокола чанков правки
 нужны в двух местах. Предложение: при любом будущем изменении -
-вынести константы/разбор в `openlogi-hidpp` или общий модуль и
+вынести константы/разбор в `gearport-hidpp` или общий модуль и
 ссылаться оттуда.
 
 ## 5. Решения (код не меняли - только отчёт)
@@ -136,8 +136,8 @@ Unifying-регистрацию, когда разбор Bolt-чанка дал 
 утечек. Один Medium-дефект контрактного уровня (4.1) - в сухой
 симуляционной сессии, живое железо ещё не подключено.
 
-Проверено: `test -p gearport-legacy`, `test -p openlogi-device`,
-`clippy -p gearport-legacy -p openlogi-device --all-targets --
+Проверено: `test -p gearport-legacy`, `test -p gearport-device`,
+`clippy -p gearport-legacy -p gearport-device --all-targets --
 -D warnings` - все через `D:\work\gearport\cargo-msvc.cmd`.
 
 ## 7. Откат

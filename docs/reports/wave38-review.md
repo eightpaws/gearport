@@ -22,20 +22,20 @@
      в `0.3-legacy-more.md` (109+5+3+3, `g710_x2: 2 ℹ`).
    - `gearport-qa`: 35 либ + 3 + 3 + 3 + 5 (`legacy_skeleton`) + 4
      (`litra_keypad_skeleton`) = 53 — как заявлено.
-   - `openlogi-cli`: 420 passed, 0 failed — как заявлено в
+   - `gearport-cli`: 420 passed, 0 failed — как заявлено в
      `0.3-litra-control.md` (база 418 + тесты `light.rs`).
-   - `openlogi-camera`: 85 passed (после добавления `expect(dead_code)`
+   - `gearport-camera`: 85 passed (после добавления `expect(dead_code)`
      регрессии нет).
    - Новых `ignored`/`fail` в прогоне волны 38 не появилось.
-2. **Clippy** `-p gearport-legacy -p gearport-qa -p openlogi-cli
-   -p openlogi-camera --all-targets -- -D warnings`: exit 0, ноль
-   предупреждений. `openlogi-desktop --all-targets`: предупреждений
+2. **Clippy** `-p gearport-legacy -p gearport-qa -p gearport-cli
+   -p gearport-camera --all-targets -- -D warnings`: exit 0, ноль
+   предупреждений. `gearport-desktop --all-targets`: предупреждений
    не видно (старые `build-release.log`-предупреждения в текущем
    дереве не воспроизводятся).
 3. **Артефакты `w1\dist\`** (сверка с таблицей `0.2.1-release-verify.md`):
    все 4 хеша + размеры совпали (`gearport.exe` 14218240 `a682440b…`,
-   `openlogi-agent.exe` 25084416 `538f43ce…`, `openlogi-desktop.exe`
-   44564992 `353afb80…`, `openlogi-overlay.exe` 14341120 `7047f6a5…`,
+   `gearport-agent.exe` 25084416 `538f43ce…`, `gearport-desktop.exe`
+   44564992 `353afb80…`, `gearport-overlay.exe` 14341120 `7047f6a5…`,
    `MANIFEST.txt` 803 `9d791583…`); `gearport-0.2.1.zip` 35262956 `f720f83e…`,
    сайдкар 86 байт `a34f011f…` — содержимое сайдкара (`<хеш>  gearport-0.2.1.zip`)
    совпало с фактическим хешем зипа.
@@ -43,10 +43,10 @@
    + 6 корневых), `SHA256SUMS.txt` — 6 строк (сам себя не хеширует,
    как и заявлено), `MANIFEST.txt` чистый: `commit: 65da99cd (wave38/w1)`,
    `version: 0.9.0`, `toolchain: rustc 1.99.0 (19572c1a7 2026-10-19)`,
-   `openlogi-installation.json` = `{"source": "windows-portable"}`.
+   `gearport-installation.json` = `{"source": "windows-portable"}`.
    Leak-проверка скрипта правдоподобна: в зипе нет хостовых путей.
 5. **`gearport.exe --version`** (из распакованного зипа) →
-   `openlogi 0.9.0`. Отчёты (`0.2.1-release.md`, `0.2.1-release-verify.md`,
+   `gearport 0.9.0`. Отчёты (`0.2.1-release.md`, `0.2.1-release-verify.md`,
    `acceptance-0.2.1.md`) явно документируют, что `0.9.0` — это
    версия `Cargo.toml` (форк-наследие, протокольная), а `0.2.1` — рабочее
    имя релиза; ложного утверждения нет.
@@ -85,8 +85,8 @@
    (`0.2.1` без `v` против `v{version}`), а `0.2.1` висит на коммите
    волны 38b, не на волне 38. Уточнить у мейнтейнера в следующей волне.
 2. **Low — устаревший `build-release.log` закоммичен в корень репо**:
-   содержит `commit: 582b68f0` и список предупреждений (`openlogi-permissions`
-   вместо `openlogi-core`/`-ui` из отчётов). Документ-доказательство
+   содержит `commit: 582b68f0` и список предупреждений (`gearport-permissions`
+   вместо `gearport-core`/`-ui` из отчётов). Документ-доказательство
    расходится с `0.2.1-release-verify.md`; перезаписать или пометить.
 3. **Low — `package-release-0.2.1.cmd`:** жёстко зашитый хостовый путь к
    `%MSVC%`; `dist\` в `w8` содержит артефакты ранней версии `0.1`

@@ -36,8 +36,8 @@
   `path_check_is_case_insensitive_on_windows` (регистр),
   `path_check_catches_symlink_escape` (симлинк/джамкшен; пропускается
   без прав на симлинки), `path_check_catches_external` - в
-  `openlogi-cli`.
-- `crates/openlogi-cli/src/cmd/migrate.rs` - `run_convert`
+  `gearport-cli`.
+- `crates/gearport-cli/src/cmd/migrate.rs` - `run_convert`
   переписан на `sandbox::path_escapes_real_config_dirs`; шов
   `run_convert_with_forbidden`; тест
   `convert_run_rejects_out_path_names_real_config_dir`: прямой
@@ -47,7 +47,7 @@
 
 ## Верификация
 
-`D:\work\gearport\cargo-msvc.cmd test -p openlogi-cli -p
+`D:\work\gearport\cargo-msvc.cmd test -p gearport-cli -p
 gearport-migrate` - зелёные (см. итог в чате; логи прогонов -
 `cache\scratch`).
 

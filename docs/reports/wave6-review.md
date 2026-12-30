@@ -6,19 +6,19 @@
 
 ## Найденные проблемы
 
-### C1 (Critical): `openlogi migrate detect --json` печатает не ту обложку, которую требует контракт
+### C1 (Critical): `gearport migrate detect --json` печатает не ту обложку, которую требует контракт
 
 `docs/specs/migrate-contract.md` §1.1 и §8 (изменены в этой же волне,
 00d2a768 "contracts-fix"; `devinfo-contract.md` §1 - то же требование):
 вывод обязан быть обёрнут в `{"schema_version": 1, "ok": true, "data": {<DetectionReport>}}`,
 причём `kind` - часть `data`, а не обложки.
 
-Фактический код `crates/openlogi-cli/src/cmd/migrate.rs::render`:
+Фактический код `crates/gearport-cli/src/cmd/migrate.rs::render`:
 `report.to_json()` - голый `DetectionReport` (`schema_version`, `kind` на
 верхушке, без `ok`, без `data`). Аналогично `gearport-migrate/src/main.rs`.
 
 Хуже всего, что юнит-тест `render_json_is_contract_shaped`
-(`crates/openlogi-cli/src/cmd/migrate.rs`, mod tests) ассертит именно
+(`crates/gearport-cli/src/cmd/migrate.rs`, mod tests) ассертит именно
 нарушающую форму (`value["schema_version"]` на верхнем уровне) под
 именем "contract shaped". Тесты зелёные, контракт нарушен - ложная
 уверенность. В `crates/gearport-migrate/src/detect.rs` тесты
@@ -30,15 +30,15 @@
 
 ### H1 (High): `cargo fmt --all -- --check` красный на 74a461fb
 
-Падают (проверено на w6chk): `crates/openlogi-cli/src/cmd/devices.rs`
+Падают (проверено на w6chk): `crates/gearport-cli/src/cmd/devices.rs`
 (маркеры 206, 679),
 `crates/gearport-legacy/src/{error:28,events:56,game_mode:120,led:108,lib:55,mapping:151}.rs`,
-`crates/openlogi-core/src/binding/gaming.rs:592`.
+`crates/gearport-core/src/binding/gaming.rs:592`.
 
 Файлы вне зоны волны 6: `git log e8e5f787..74a461fb -- <эти пути>` пуст -
 дефект внесён коммитами wave3/wave4 (например 1a554dc1) и не починен в
 волне 6. CI-джоба rustfmt на develop красная. Файлы самой волны 6
-(`gearport-qa/src/differential.rs`, `openlogi-cli/src/cmd/migrate.rs`)
+(`gearport-qa/src/differential.rs`, `gearport-cli/src/cmd/migrate.rs`)
 fmt-чистые.
 
 ### M1 (Medium): `sandbox_apply.py` rollback/verify доверяют путям из state-файла
@@ -69,12 +69,12 @@ password/bearer/PRIVATE KEY/AKIA/ghp_/xox*`: совпадений нет.
 
 ## Проверка (всё на 74a461fb, через D:\work\gearport\cargo-msvc.cmd)
 
-- `test -p gearport-qa`: 26/26 OK; `test -p openlogi-cli`: 226/226 OK;
+- `test -p gearport-qa`: 26/26 OK; `test -p gearport-cli`: 226/226 OK;
   `test -p gearport-migrate`: 34/34 OK.
-- `clippy -p gearport-qa -p openlogi-cli -p gearport-migrate --all-targets
+- `clippy -p gearport-qa -p gearport-cli -p gearport-migrate --all-targets
   -- -D warnings`: чисто.
 - `fmt --all -- --check`: см. H1 (красный, файлы вне волны 6; файлы волны
-  6 - чистые: `fmt -p gearport-qa -p openlogi-cli -- --check` падает
+  6 - чистые: `fmt -p gearport-qa -p gearport-cli -- --check` падает
   только на `devices.rs`).
 - `python tools/tests/test_sandbox_apply.py`: 22/22 OK.
 

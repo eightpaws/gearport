@@ -8,7 +8,7 @@ worktree `D:\work\gearport-wt\w6`. Фаза `72h-C-w7b` (28.12.2026,
 (`cmd/diag/*.rs`, `cmd/list.rs`, `cmd/devices.rs`) — противоречий нет;
 `stock_dpi_presets` G502_X = `[800, 1200, 1600, 2400, 3200]`,
 `model_keys ["0409f", "1409f"]`, 11 слотов — подтверждено
-`openlogi-core/src/binding/gaming.rs`.
+`gearport-core/src/binding/gaming.rs`.
 
 Цель: пошаговая ручная проверка G502 X LIGHTSPEED
 (`046d:409f`) через приёмник Logitech Lightspeed
@@ -34,11 +34,11 @@ DPI и батарея — с ожидаемым результатом кажд�
 
 | Факт | Значение |
 |---|---|
-| Приёмник | `USB\VID_046D&PID_C547`, `LIGHTSPEED Receiver`, `Status OK`, `openlogi list` видит `Lightspeed Receiver (<REDACTED_SERIAL>, vid=046d pid=c547)` |
-| Мышь | `G502 X LS`, `wpid 0x409f`, слот 1; в момент проверки **в спячке**: `slot 1 ○ G502 X LS (mouse, wpid=409f, battery=—)`, `openlogi diag *` отвечают `no online HID++ device found` |
+| Приёмник | `USB\VID_046D&PID_C547`, `LIGHTSPEED Receiver`, `Status OK`, `gearport list` видит `Lightspeed Receiver (<REDACTED_SERIAL>, vid=046d pid=c547)` |
+| Мышь | `G502 X LS`, `wpid 0x409f`, слот 1; в момент проверки **в спячке**: `slot 1 ○ G502 X LS (mouse, wpid=409f, battery=—)`, `gearport diag *` отвечают `no online HID++ device found` |
 | G HUB | установлен и запущен (`lghub_agent`, `lghub_system_tray`, `lghub_updater`); мешает: удерживает хост-режим и `0x8110` |
-| Сборка | `D:\work\gearport\cargo-msvc.cmd build -p openlogi` — `Finished dev profile ... in 33.70s`, бинарь `target\debug\openlogi.exe` |
-| Агент | не запущен: `openlogi list` печатает `(no agent reachable — reading hardware directly)` |
+| Сборка | `D:\work\gearport\cargo-msvc.cmd build -p gearport` — `Finished dev profile ... in 33.70s`, бинарь `target\debug\gearport.exe` |
+| Агент | не запущен: `gearport list` печатает `(no agent reachable — reading hardware directly)` |
 
 Главное правило всего чек-листа:
 
@@ -56,12 +56,12 @@ DPI и батарея — с ожидаемым результатом кажд�
 ## 1. Инвентаризация
 
 ```text
-openlogi list
-openlogi devices
-openlogi devices --json
+gearport list
+gearport devices
+gearport devices --json
 ```
 
-Ожидаемо (`openlogi list`, агент выключен):
+Ожидаемо (`gearport list`, агент выключен):
 
 ```text
 (no agent reachable — reading hardware directly)
@@ -72,7 +72,7 @@ Lightspeed Receiver (<REDACTED_SERIAL>, vid=046d pid=c547)
 Признак бодрствования — `●`. `○` и `battery=—` — мышь
 спит: разбудить и повторить.
 
-Ожидаемо (`openlogi devices`):
+Ожидаемо (`gearport devices`):
 
 ```text
 receiver   Lightspeed Receiver (046d/c547) transport=lightspeed
@@ -81,7 +81,7 @@ camera     Logi C310 HD WebCam (046d/081b) transport=uvc
 3 devices
 ```
 
-`openlogi devices --json`: `count: 3`, `schema_version:
+`gearport devices --json`: `count: 3`, `schema_version:
 1`, у мыши `kind: "mouse"`, `pid: "409f"`, поле
 `battery` заполнено (`percentage`, `level`, `status`);
 `private_suppressed: true`, `source: "direct"` — пока
@@ -90,7 +90,7 @@ camera     Logi C310 HD WebCam (046d/081b) transport=uvc
 ## 2. Кнопки и 11 слотов `0x8110`
 
 ```text
-openlogi diag mouse-buttons --device G502 --duration 120
+gearport diag mouse-buttons --device G502 --duration 120
 ```
 
 `--device G502` не обязателен (один онлайн-девайс
@@ -116,7 +116,7 @@ device: G502 X LS (slot 1 on receiver <REDACTED_SERIAL>)
 
 Ожидаемый порядок нажатий (напрямую из
 `G502_X_LIGHTSPEED.slots` в
-`crates/openlogi-core/src/binding/gaming.rs`):
+`crates/gearport-core/src/binding/gaming.rs`):
 
 | # | Кнопка | Ожидаемая строка |
 |---|---|---|
@@ -152,7 +152,7 @@ device: G502 X LS (slot 1 on receiver <REDACTED_SERIAL>)
 ## 3. Фича-тейбл
 
 ```text
-openlogi diag features
+gearport diag features
 ```
 
 Ожидаемо: секция `device: G502 X LS (slot 1 on receiver
@@ -165,7 +165,7 @@ openlogi diag features
 ## 4. DPI
 
 ```text
-openlogi diag dpi
+gearport diag dpi
 ```
 
 Команда сама делает полный цикл: чтение → запись
@@ -190,18 +190,18 @@ device: G502 X LS (slot 1 on receiver <REDACTED_SERIAL>)
 Ручной вариант (через агент, если он запущен):
 
 ```text
-openlogi api dpi --device <ID>            # чтение
-openlogi api dpi --device <ID> --set 800  # мгновенная запись
-openlogi api dpi --device <ID> --set 1600 --save   # с сохранением в конфиг
+gearport api dpi --device <ID>            # чтение
+gearport api dpi --device <ID> --set 800  # мгновенная запись
+gearport api dpi --device <ID> --set 1600 --save   # с сохранением в конфиг
 ```
 
 Ожидаемо: `ok: true`, `current` меняется; `--save`
 пишет `[devices."receiver:<uid>:slot:1"].dpi = 800`.
 
-Откат: `openlogi api dpi --device <ID> --set 1600
---save`, либо `openlogi diag dpi` (восстанавливает сам),
+Откат: `gearport api dpi --device <ID> --set 1600
+--save`, либо `gearport diag dpi` (восстанавливает сам),
 либо `[devices."…"].dpi = 1600` в конфиге +
-`openlogi api reload`.
+`gearport api reload`.
 
 ## 5. G-Shift (слой)
 
@@ -209,7 +209,7 @@ G-Shift — действие `Action::GShift` («G-Shift
 (Hold)», в каталоге `not_pickable` — только для
 удержания). Проверка через GUI:
 
-1. Запустить `cargo run -p openlogi-desktop` (или
+1. Запустить `cargo run -p gearport-desktop` (или
    установленное приложение), выбрать `G502 X LS` →
    вкладка **Buttons**. Для C547-маршрута устройство
    персистентно, слой виден.
@@ -225,9 +225,9 @@ G-Shift — действие `Action::GShift` («G-Shift
    на Normal-слое.
 
 Тот же сценарий через `config.toml`
-(`%USERPROFILE%\.config\openlogi\config.toml`,
+(`%USERPROFILE%\.config\gearport\config.toml`,
 ключ — `receiver:<uid>:slot:1`, uid приёмника из
-`openlogi list`):
+`gearport list`):
 
 ```toml
 [devices."receiver:<REDACTED_SERIAL>:slot:1"]
@@ -235,7 +235,7 @@ bindings = { G7 = "GShift" }
 gshift_bindings = { G8 = "Copy" }
 ```
 
-`openlogi api reload` — агент перечитывает. Ожидания
+`gearport api reload` — агент перечитывает. Ожидания
 (по `docs/CONFIGURATION.md` § «Shape»):
 
 - слой `gshift_bindings` переопределяет действия
@@ -252,7 +252,7 @@ gshift_bindings = { G8 = "Copy" }
 1. Удалить `gshift_bindings` и запись `bindings`
    для `G7` из `config.toml` (или в GUI: снять
    назначения, оставить слой Normal).
-2. `openlogi api reload`.
+2. `gearport api reload`.
 3. `config.toml.backup.1..5` — автоматические бэкапы
    рядом с файлом (GUI пишет атомарно); при правке
    руками — вернуть `"G7"` без `gshift_bindings`.
@@ -260,13 +260,13 @@ gshift_bindings = { G8 = "Copy" }
 ## 6. Батарея
 
 ```text
-openlogi diag battery
+gearport diag battery
 ```
 
 Ожидаемо: одна строка — сырые поля батареи. G502 X
 репортит через `0x1004`: `device: G502 X LS (slot 1 on
 receiver <REDACTED_SERIAL>)` + строка с `level`/`status`.
-Сверка: `openlogi list` → `battery=69% good
+Сверка: `gearport list` → `battery=69% good
 (discharging)` — те же цифры.
 
 Ожидаемый отказ (мышь спит/выключена):
@@ -287,7 +287,7 @@ Error: no online HID++ device found — is a Logi device paired and awake?
 1. `bindings`/`gshift_bindings` — убрать тестовые
    записи из `config.toml` (или откатить
    `config.toml.backup.*`).
-2. `openlogi api reload` (агент) без перезагрузки
+2. `gearport api reload` (агент) без перезагрузки
    конфига хвост не оставляет.
 3. Хост-режим: если прервали `diag mouse-buttons` —
    выключить мышь и включить (питание); иначе слот-спай
@@ -297,8 +297,8 @@ Error: no online HID++ device found — is a Logi device paired and awake?
 5. Финальная сверка:
 
 ```text
-openlogi list
-openlogi diag features
+gearport list
+gearport diag features
 ```
 
 Ожидаемо: `slot 1 ● G502 X LS … battery=…`; фича-тейбл
@@ -306,49 +306,49 @@ openlogi diag features
 
 ## 8. Критерии приёмки
 
-- [ ] `openlogi list` показывает `slot 1 ● G502 X LS`
+- [ ] `gearport list` показывает `slot 1 ● G502 X LS`
       с `battery=<NN>% <level> (<status>)`;
-- [ ] `openlogi diag mouse-buttons` печатает `slots: 11`
+- [ ] `gearport diag mouse-buttons` печатает `slots: 11`
       и все 11 строк `slot <n> (G<n+1>)` по нажатию;
 - [ ] `spy stopped, onboard mode restored` после
       полной остановки слот-спая;
-- [ ] `openlogi diag features` — фича-тейбл совпадает
+- [ ] `gearport diag features` — фича-тейбл совпадает
       с кассетой `g502-x-lightspeed-001`;
-- [ ] `openlogi diag dpi` — `✓ DPI round-trip OK`,
+- [ ] `gearport diag dpi` — `✓ DPI round-trip OK`,
       `current DPI` восстановлен;
 - [ ] G-Shift: слой `G8 = "Copy"` срабатывает только
       при зажатом `G7 = "GShift"`; откат возвращает
       обычные назначения;
-- [ ] `openlogi diag battery` читается, `list`
+- [ ] `gearport diag battery` читается, `list`
       совпадает;
 - [ ] сборка: `D:\work\gearport\cargo-msvc.cmd build -p
-      openlogi` — `Finished`, без ошибок.
+      gearport` — `Finished`, без ошибок.
 
 ## 9. Источники
 
-- `crates/openlogi-core/src/binding/gaming.rs` —
+- `crates/gearport-core/src/binding/gaming.rs` —
   `G502_X_LIGHTSPEED`: 11 слотов (`model_keys
   ["0409f", "1409f"]`), снайпер на слоте 4, «вперёд» на
   слоте 5, `stock_dpi_presets = [800, 1200, 1600, 2400,
   3200]` (прочитаны из ROM-профиля 1 через `0x8100`,
   дефолтный индекс — третий уровень);
-- `crates/openlogi-cli/src/cmd/diag/mouse_buttons.rs` —
+- `crates/gearport-cli/src/cmd/diag/mouse_buttons.rs` —
   форматы `device:`, `slots:`, `host-mode mapping:`,
   `slot <n> (G<n+1>)`, `spy stopped, onboard mode
   restored`, условие `HostMode`-ошибки;
-- `crates/openlogi-cli/src/cmd/diag/{dpi,battery,features,onboard}.rs`,
-  `crates/openlogi-cli/src/cmd/api.rs` — выходы
+- `crates/gearport-cli/src/cmd/diag/{dpi,battery,features,onboard}.rs`,
+  `crates/gearport-cli/src/cmd/api.rs` — выходы
   `✓ DPI round-trip OK`, `current DPI`, батареи,
   `--set`/`--save`;
-- `crates/openlogi-core/src/binding/action.rs` —
+- `crates/gearport-core/src/binding/action.rs` —
   `Action::GShift` («G-Shift (Hold)», `not_pickable`);
-- `crates/openlogi-core/src/config/device.rs` —
+- `crates/gearport-core/src/config/device.rs` —
   `gshift_bindings: BTreeMap<ButtonId, Action>`;
-- `crates/openlogi-core/src/config/tests/device_settings.rs`
+- `crates/gearport-core/src/config/tests/device_settings.rs`
   — `gshift_layer_roundtrips_and_needs_host_mode`,
   `gshift_is_held_only_by_a_plain_binding` (только
   `Binding::Single` держит G-Shift, не `LongPress`);
-- `crates/openlogi-desktop/src/app/detail.rs` —
+- `crates/gearport-desktop/src/app/detail.rs` —
   `gshift_layer_bar` (`Normal | G-Shift`) показывается
   только для персистентного устройства с гейминг-лейаутом;
 - `fixtures/devices/g502-x-lightspeed-001/profile.json` —

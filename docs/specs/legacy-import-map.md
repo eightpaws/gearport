@@ -12,14 +12,14 @@
 
 - `gearport-migrate`: детекция обоих источников + план для G HUB
   (`crates/gearport-migrate/src/plan.rs`, утилита `tools/migrate_plan.py`);
-- `openlogi migrate detect` в CLI (только детекция);
+- `gearport migrate detect` в CLI (только детекция);
 - `gearport-legacy`: декодер G710+ raw-HID (только чтение, без записи).
 
 ## 1. Целевая модель Gearport (куда маппим)
 
 Всё живёт в `config.toml` (см. `docs/CONFIGURATION.md`); сущности -
 `[devices."<physical-key>"]` + `[apps.<alias>]`
-(`crates/openlogi-core/src/config/device.rs`, `.../app.rs`):
+(`crates/gearport-core/src/config/device.rs`, `.../app.rs`):
 
 | Сущность | Поле | Тип |
 |---|---|---|
@@ -39,7 +39,7 @@
 | Режим колеса | `smooth_wheel`, `invert_scroll`, `scroll_resolution` | булевы/`ScrollResolution` |
 
 Каталог действий (`Action`,
-`crates/openlogi-core/src/binding/action.rs`) - единственный словарь
+`crates/gearport-core/src/binding/action.rs`) - единственный словарь
 действий кнопок: `None`, `LeftClick`, `RightClick`, `MiddleClick`,
 `MouseBack`, `MouseForward`, `Copy`, `Paste`, `Cut`, `Undo`, `Redo`,
 `SelectAll`, `Find`, `Save`, `BrowserBack`, `BrowserForward`, `NewTab`,
@@ -110,7 +110,7 @@
   памяти на борту и не дивертируются (раздел 5.2).
 - `G1..G5`, `KeyM1..KeyM3`, `KeyMR` (категория `Keyboard`, GPC
   `0x8010`, например G913/G915): `KeyG1..KeyG5` на M1, `M2:KeyG1..` на
-  M2/M3, `KeyM1..KeyM3`, `KeyMR` - 1:1 при `g_key_owner = "openlogi"`.
+  M2/M3, `KeyM1..KeyM3`, `KeyMR` - 1:1 при `g_key_owner = "gearport"`.
 
 ### 2.3 Типы макросов LGS -> `Action`
 
@@ -295,7 +295,7 @@ Back = "PrevTab"
 втором USB-интерфейсе (usage page `0xff00`), и LGS пишет их в
 onboard-память - они работают и без LGS. У Gearport для G710 нет
 рантайм-привязок: продукт учитывается как `hid_only`
-(`openlogi-device/src/inventory/hid_only.rs`), `gearport-legacy`
+(`gearport-device/src/inventory/hid_only.rs`), `gearport-legacy`
 декодирует его сырые репорты (3, 6, 8, 9, `0x0305`), но ничего не
 писать не может.
 
@@ -325,8 +325,8 @@ onboard-память - они работают и без LGS. У Gearport для
     python tools/migrate_plan.py --lgs
 
     # Детекция источников (CLI, контракт §1.1)
-    openlogi migrate detect --json
-    openlogi migrate detect --source lgs
+    gearport migrate detect --json
+    gearport migrate detect --source lgs
 
 Примечание: `plan` для LGS в текущей реализации нет - LGS-сторона
 покрыта детекцией и утилитами `tools/`; заполнение LGS-плана -

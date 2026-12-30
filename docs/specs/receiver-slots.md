@@ -3,16 +3,16 @@
 Дата: 28.12.2026. Ветка: `wave9/w6`, worktree `D:\work\gearport-wt\w6`.
 Статус: спецификация; код не менялся.
 
-Замечание к постановке: крейта `openlogi-receiver` в репозитории нет
+Замечание к постановке: крейта `gearport-receiver` в репозитории нет
 (см. `Cargo.toml`: членов воркспейса такой нет). Логика ресиверов
 распределена по четырём местам:
 
 | Место | Ответственность |
 |---|---|
-| `crates/openlogi-device-registry/src/receiver.rs` | идентичности ресиверов: USB VID/PID, бренд, протокол, число слотов |
-| `crates/openlogi-core/src/hid/route.rs` | адресация: `DeviceRoute` (ресивер + слот, прямой, raw) |
-| `crates/openlogi-device/src/pairing/` (+ `pairing.rs`) | сессии пейринга, команды, выбор ресивера, фазы регистров |
-| `crates/openlogi-hidpp/src/receiver/` (либ-имя `hidpp::receiver`) | протокольный слой: `Bolt`, `Unifying`, `NotificationFlags` |
+| `crates/gearport-device-registry/src/receiver.rs` | идентичности ресиверов: USB VID/PID, бренд, протокол, число слотов |
+| `crates/gearport-core/src/hid/route.rs` | адресация: `DeviceRoute` (ресивер + слот, прямой, raw) |
+| `crates/gearport-device/src/pairing/` (+ `pairing.rs`) | сессии пейринга, команды, выбор ресивера, фазы регистров |
+| `crates/gearport-hidpp/src/receiver/` (либ-имя `hidpp::receiver`) | протокольный слой: `Bolt`, `Unifying`, `NotificationFlags` |
 
 `046d:c547` - Lightspeed-ресивер (реестр), проверен на этом ПК с G502
 X (слот 1; см. ниже и `docs/reports/72h-C-w6e.md`).
@@ -34,7 +34,7 @@ X (слот 1; см. ниже и `docs/reports/72h-C-w6e.md`).
   несут software id: без блокировки два процесса принимают ответы
   друг друга за свои.
 
-## 2. Реестр (`crates/openlogi-device-registry/src/receiver.rs`)
+## 2. Реестр (`crates/gearport-device-registry/src/receiver.rs`)
 
 14 записей `RECEIVERS`; 30 тестов крейта, зелёные на 28.12.2026:
 
@@ -68,7 +68,7 @@ X (слот 1; см. ниже и `docs/reports/72h-C-w6e.md`).
 
 ## 3. Модель слотов (адресация)
 
-`crates/openlogi-core/src/hid/route.rs`:
+`crates/gearport-core/src/hid/route.rs`:
 
 - `DeviceRoute` - четыре режима:
   - `Bolt { receiver_uid, slot }` - канал ресивера + слот;
@@ -98,9 +98,9 @@ X (слот 1; см. ниже и `docs/reports/72h-C-w6e.md`).
   выдавать Lightspeed/Nano за Unifying.
 - `DeviceRoute` - wire-тип (каждый per-device RPC): порядок
   вариантов и полей - протокол, изменения требуют `PROTOCOL_VERSION`
-  (`crates/openlogi-ipc/AGENTS.md`).
+  (`crates/gearport-ipc/AGENTS.md`).
 
-Инвентарь (`crates/openlogi-device/src/inventory.rs`):
+Инвентарь (`crates/gearport-device/src/inventory.rs`):
 
 - `DeviceInventory { receiver: ReceiverInfo, paired: Vec<PairedDevice> }`;
   `ReceiverInfo { name, vendor_id, product_id, unique_id }`.
@@ -122,7 +122,7 @@ X (слот 1; см. ниже и `docs/reports/72h-C-w6e.md`).
 
 ## 4. Команды
 
-`crates/openlogi-device/src/pairing.rs`, `pairing/registers.rs`,
+`crates/gearport-device/src/pairing.rs`, `pairing/registers.rs`,
 `pairing/notification.rs`. HID++ 1.0; `RECEIVER_INDEX = 0xff` -
 адрес самого ресивера. Реверс-инжиниринг по Solaar + `hidpp 0.2`
 `0x41`-парсер; `hidpp 0.2` умеет только читать существующие
@@ -182,7 +182,7 @@ X (слот 1; см. ниже и `docs/reports/72h-C-w6e.md`).
   Слот освобождается: устройство вернётся к этому хосту только
   после повторного пейринга.
 - Выбор ресивера: `ReceiverSelector::First`, `BoltUid(String)`,
-  `ReceiverUid { product_id, uid }` (`openlogi-core/src/hid/
+  `ReceiverUid { product_id, uid }` (`gearport-core/src/hid/
   pairing.rs`). Явный `ReceiverUid` - ошибка открытия не
   маскируется переходом на другой товар (сначала сверка
   инвентарных идентичностей, иначе `warn!` + `continue`);
@@ -197,11 +197,11 @@ X (слот 1; см. ниже и `docs/reports/72h-C-w6e.md`).
 
 ### 4.4 Слои поверх
 
-- Агент (`crates/openlogi-agent/src/pairing.rs`): `start_pairing`,
+- Агент (`crates/gearport-agent/src/pairing.rs`): `start_pairing`,
   `pair_device`, `cancel_pairing`, `next_pairing` (long-poll,
   длится до `OBSERVE_HOLD`), `unpair`; одна сессия на агент
   (`AlreadyActive`); ожидание освобождения ресивера - `ReceiverBusy`.
-- IPC (`crates/openlogi-ipc/src/ipc.rs`): `PairingPhase`
+- IPC (`crates/gearport-ipc/src/ipc.rs`): `PairingPhase`
   (`Searching`, `Found(Vec<FoundDevice>)`, `Pairing`, `Passkey`,
   `Paired { slot }`, `Failed(PairingFailure)`), `PairingUpdate`,
   `PairingFailure` (`Hid`, `ReceiverNotFound`, `Register`,
@@ -216,7 +216,7 @@ X (слот 1; см. ниже и `docs/reports/72h-C-w6e.md`).
   пейринг» (остаток, слитый в карточку устройства) удаляется со
   своей строки (`unpair_device`). `capacity == None` -> на
   странице только занятые слоты.
-- CLI (`crates/openlogi-cli/src/cmd/list.rs`): `openlogi list`
+- CLI (`crates/gearport-cli/src/cmd/list.rs`): `gearport list`
   печатает «slot N (dot) codename (kind, wpid, battery)» на каждый
   `PairedDevice`; пустые слоты не печатаются.
 
@@ -229,11 +229,11 @@ X (слот 1; см. ниже и `docs/reports/72h-C-w6e.md`).
   «LIGHTSPEED Receiver», `Status OK`; в паре G502 X LIGHTSPEED
   (`046d:409f`), слот 1, батарея 69 %/good (кассета
   `g502-x-lightspeed-001`). На момент замера мышь спала:
-  `openlogi list` показывал `slot 1 (офлайн) G502 X LS (mouse,
+  `gearport list` показывал `slot 1 (офлайн) G502 X LS (mouse,
   wpid=409f, battery=--)`; живые `diag *` - «no online HID++
   device found».
 - Linux-sysfs подтверждает «дочка под ресивер»:
-  `0003:046D:C547.0003/0003:046D:407C.0004` (`crates/openlogi-hid/
+  `0003:046D:C547.0003/0003:046D:407C.0004` (`crates/gearport-hid/
   src/transport/tests.rs`, `LIGHTSPEED_CHILD`; G915 на `c547`).
 - `pairing_slots()` для `0xc547` = `None`: сколько слотов ещё
   свободно, реестр не знает.
@@ -245,13 +245,13 @@ X (слот 1; см. ниже и `docs/reports/72h-C-w6e.md`).
    пер-пID-`slots: Option<u8>` в `RECEIVERS` с подтверждением
    (железо/Solaar), не «магическая 6» в UI.
 2. **Сводка слотов в CLI.** Пустой слот виден только в
-   `Settings -> Receivers`; в `openlogi list` печатаются только
+   `Settings -> Receivers`; в `gearport list` печатаются только
    спаренные устройства. Кандидат: флаг вроде `--all-slots`.
 3. **Терминология «слот».** У `Direct`/`RawHid`
    `device_index() = 0xff` - корректно, но в отчётах «слот» и
    «адрес 0xff» регулярно путают; эта спека - первый шаг.
 4. **Ключ `config.toml`.** Формат `receiver:{uid}:slot:{n}`
-   (`crates/openlogi-core/src/config/device.rs`,
+   (`crates/gearport-core/src/config/device.rs`,
    `docs/CONFIGURATION.md`); `receiver:`-ключи не переименовываются
    загрузочной миграцией (`config/identity.rs`). Смена
    `receiver_uid` (другой порт/ресивер/ОС) оставляет настройки в
@@ -277,7 +277,7 @@ X (слот 1; см. ниже и `docs/reports/72h-C-w6e.md`).
 - **Wire-формат.** `DeviceRoute`, `PairingUpdate`,
   `ReceiverSelector` - только append; `PROTOCOL_VERSION` поднимается при
   изменении поля; два dev-билда одной версии могут разойтись, пока
-  `master` не двигает версию (`crates/openlogi-ipc/AGENTS.md`).
+  `master` не двигает версию (`crates/gearport-ipc/AGENTS.md`).
 - **Гонка за регистры.** Без `ReceiverRegisterPhase` два процесса
   ловят чужие ответы (`host_lock.rs`: один спящий слот
   превращается в «нечитаемый», оба инвентаря падают, канал уносят в
@@ -294,36 +294,36 @@ X (слот 1; см. ниже и `docs/reports/72h-C-w6e.md`).
 
 ## 8. Источники
 
-- `crates/openlogi-device-registry/src/receiver.rs` - `RECEIVERS`,
+- `crates/gearport-device-registry/src/receiver.rs` - `RECEIVERS`,
   `pairing_slots()`, `find_receiver()`, тесты.
-- `crates/openlogi-core/src/hid/route.rs` - `DeviceRoute`,
+- `crates/gearport-core/src/hid/route.rs` - `DeviceRoute`,
   `device_index`, `for_slot`, `receiver_display_name`,
   `shares_transport`, тесты.
-- `crates/openlogi-core/src/hid/pairing.rs` - `ReceiverSelector`,
+- `crates/gearport-core/src/hid/pairing.rs` - `ReceiverSelector`,
   `PasskeyMethod`, `PairingError`, `Click`.
-- `crates/openlogi-core/src/device.rs` - `ReceiverInfo`,
+- `crates/gearport-core/src/device.rs` - `ReceiverInfo`,
   `PairedDevice` (`slot` 1..=6, `wpid`, `online`,
   `settings_revision`, `hidpp10`).
-- `crates/openlogi-device/src/pairing.rs` - `run_pairing`,
+- `crates/gearport-device/src/pairing.rs` - `run_pairing`,
   `pair_bolt_device`, `unpair`, `RECEIVER_INDEX`, таймауты.
-- `crates/openlogi-device/src/pairing/registers.rs` - `0xb2`,
+- `crates/gearport-device/src/pairing/registers.rs` - `0xb2`,
   `0xc0`, `0xc1`, `PAIRING_NOTIFICATIONS`, `ReceiverFull`.
-- `crates/openlogi-device/src/pairing/notification.rs` -
+- `crates/gearport-device/src/pairing/notification.rs` -
   `0x41`, `0x4a`, `0x4d`, `0x4f`, `0x53`, `0x54`, форматы кадров.
-- `crates/openlogi-hidpp/src/receiver/` - `Bolt`/`Unifying`,
+- `crates/gearport-hidpp/src/receiver/` - `Bolt`/`Unifying`,
   `get_device_pairing_information`, `0x50 + (device_index & 0x0f)`.
-- `crates/openlogi-device/src/channel/route.rs` -
+- `crates/gearport-device/src/channel/route.rs` -
   `open_route_channel`, «чужая фаза - мимо».
-- `crates/openlogi-device/src/host_lock.rs` -
+- `crates/gearport-device/src/host_lock.rs` -
   `RECEIVER_REGISTER_TIMEOUT = 10 s`, `ReceiverRegisterPhase`.
-- `crates/openlogi-agent/src/pairing.rs` - `start_pairing`,
+- `crates/gearport-agent/src/pairing.rs` - `start_pairing`,
   `unpair`, `AlreadyActive`, `ReceiverBusy`.
-- `crates/openlogi-ipc/src/ipc.rs` - `PairingPhase`, `PairingUpdate`,
+- `crates/gearport-ipc/src/ipc.rs` - `PairingPhase`, `PairingUpdate`,
   `PairingFailure`, `OBSERVE_HOLD`, `next_pairing`, `unpair_device`.
-- `crates/openlogi-desktop/src/state/receivers.rs`,
-  `crates/openlogi-desktop/src/windows/settings/receivers.rs` -
+- `crates/gearport-desktop/src/state/receivers.rs`,
+  `crates/gearport-desktop/src/windows/settings/receivers.rs` -
   `ReceiverSlots`, `SlotOccupant`, `OldPairing`.
-- `crates/openlogi-hid/src/transport/tests.rs` - `LIGHTSPEED_CHILD`
+- `crates/gearport-hid/src/transport/tests.rs` - `LIGHTSPEED_CHILD`
   (`046d:c547` -> `046d:407c`).
 - `docs/PAIRING.md`, `docs/specs/g502x-live-checklist.md`,
   `docs/reports/72h-C-w6e.md` - поведение C547 на этой машине.

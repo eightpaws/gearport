@@ -3,21 +3,21 @@
 Дата: 28.12.2026. Ветка: `wave18/w2`. Документ - план интерфейса,
 код не меняется. Опорные контракты репозитория:
 `docs/specs/migrate-contract.md` (импорт), `docs/specs/devinfo-contract.md`
-(данные устройств), `crates/openlogi-desktop/AGENTS.md` (граница
-desktop-крейта), `crates/openlogi-ipc/AGENTS.md` (wire-формат,
+(данные устройств), `crates/gearport-desktop/AGENTS.md` (граница
+desktop-крейта), `crates/gearport-ipc/AGENTS.md` (wire-формат,
 append-only).
 
 ## 0. Область и принципы
 
-1. UI-план для `openlogi-desktop` (GPUI) вокруг четырёх сущностей:
+1. UI-план для `gearport-desktop` (GPUI) вокруг четырёх сущностей:
    единый список устройств, панель инспектора, мастер импорта, статус
    песочницы.
-2. Жёсткая граница: `openlogi-desktop` - чистый IPC-клиент. Всё новое
-   значение устройства - через новый вызов в `openlogi-ipc` (append-only,
-   версия протокола) + обработчик в `openlogi-agent(-core)`; никогда -
-   прямой `openlogi-hid`-вызов из UI.
+2. Жёсткая граница: `gearport-desktop` - чистый IPC-клиент. Всё новое
+   значение устройства - через новый вызов в `gearport-ipc` (append-only,
+   версия протокола) + обработчик в `gearport-agent(-core)`; никогда -
+   прямой `gearport-hid`-вызов из UI.
 3. Брендинг: `brand::APP_NAME = "Gearport"`, `APP_ID = org.gearport.gearport`
-   (`openlogi-core::brand`); в UI-текстах - "Gearport".
+   (`gearport-core::brand`); в UI-текстах - "Gearport".
 4. Готовые контракты и факты не строим заново: справочник экранов в части 1,
    источники данных в части 5.
 
@@ -25,7 +25,7 @@ append-only).
 
 | Экран | Файл | Назначение сейчас |
 |---|---|---|
-| Главное окно | `crates/openlogi-desktop/src/windows/main_window.rs` | Синглтон через `WindowRegistry`; содержит `AppView` |
+| Главное окно | `crates/gearport-desktop/src/windows/main_window.rs` | Синглтон через `WindowRegistry`; содержит `AppView` |
 | Галерея (Home) | `src/app/home.rs` + `src/app/home/views/` | Галерея устройств: grid/list/carousel (`DeviceViewMode`, сохраняется в конфиге); карточки `DeviceModelInfo`; пустые/загрузочные состояния |
 | Детали устройства | `src/app/detail.rs` + `src/app/detail/` | Табы `DetailTab`: Buttons, ActionsRing, Keys, Pointer, Lighting, Camera, Light, Audio, Device |
 | Панель функций | `src/features/` | `mouse`, `pointer`, `keyboard`, `lighting`, `camera`, `action_ring`, `profiles`, `binding_editor`, `audio` (sidetone гарнитуры) |
@@ -34,14 +34,14 @@ append-only).
 | Настройки | `src/windows/settings.rs` | Settings; About/Updates - страницы внутри Settings |
 | Служебные | `windows/unpair_failed.rs`, `windows/update_consent.rs` | Диалоги состояний |
 | Статус-хром | `src/app/status.rs` | `loading_body`, `notice_body`, кадры до/после подключения |
-| Shared-презентация | `crates/openlogi-ui/src/` | `action_icons.rs`, `color.rs`; общий для desktop и overlay |
+| Shared-презентация | `crates/gearport-ui/src/` | `action_icons.rs`, `color.rs`; общий для desktop и overlay |
 | Тема/палитра | `src/ui/theme.rs` | `Palette`, `Typography`, `ContentWidth` |
-| Галерея компонентов | `src/ui/gallery.rs` | `OPENLOGI_COMPONENT_GALLERY=1`; обновлять в том же коммите, что и компонент |
+| Галерея компонентов | `src/ui/gallery.rs` | `GEARPORT_COMPONENT_GALLERY=1`; обновлять в том же коммите, что и компонент |
 
 Вывод: экраны есть, но **гарнитуры/камеры/микрофоны не живут в общем
 списке** (только в табах деталей), **инспектора устройств нет** (есть
-только CLI `openlogi devices --json`), **импорт и песочница в UI не
-представлены** (только CLI `openlogi migrate` + `gearport-migrate`),
+только CLI `gearport devices --json`), **импорт и песочница в UI не
+представлены** (только CLI `gearport migrate` + `gearport-migrate`),
 **статуса песочницы нет**.
 
 ## 2. Единый список устройств
@@ -98,16 +98,16 @@ append-only).
 
 Список - один снапшот: `inventory` + `routes` + слоты (уже есть в
 `AgentSnapshot`) + `camera_audio`. Если `camera_audio` не доезжает до
-агентского снапшота - новый вызов в `openlogi-ipc` (обязательно
-append-only; см. `crates/openlogi-ipc/AGENTS.md`), обработчик в
-`openlogi-agent`. GUI не ходит в `openlogi-hid` сам.
+агентского снапшота - новый вызов в `gearport-ipc` (обязательно
+append-only; см. `crates/gearport-ipc/AGENTS.md`), обработчик в
+`gearport-agent`. GUI не ходит в `gearport-hid` сам.
 
 ## 3. Панель инспектора
 
 ### 3.1 Цель
 
 Правая панель главного окна, доступная из любого экрана: read-only
-«рентген» устройства - то, что сейчас даёт только `openlogi devices
+«рентген» устройства - то, что сейчас даёт только `gearport devices
 --json`.
 
 ### 3.2 Макет
@@ -132,8 +132,8 @@ append-only; см. `crates/openlogi-ipc/AGENTS.md`), обработчик в
 |  [Показать JSON] [Копировать] [Сохранить]  |
 +--------------------------------------------+
 | Диагностика                               |
-|  [Проверить] (запуск `openlogi diag`/       |
-|   `openlogi fixture` через агент)          |
+|  [Проверить] (запуск `gearport diag`/       |
+|   `gearport fixture` через агент)          |
 +--------------------------------------------+
 ```
 
@@ -161,7 +161,7 @@ JSON-дамп = ответ `devices --json` (контракт `devinfo-contract`
 
 Пошаговое окно `windows/import_wizard.rs` (синглтон в `WindowRegistry`,
 соседствует с `add_device`/`flow`), закрывающее текущую дыру: импорт
-G HUB/LGS существует только в CLI (`openlogi migrate`, `gearport-migrate`).
+G HUB/LGS существует только в CLI (`gearport migrate`, `gearport-migrate`).
 
 ### 4.2 Макет
 
@@ -217,8 +217,8 @@ G HUB/LGS существует только в CLI (`openlogi migrate`, `gearpor
 ### 4.4 Оркестрация
 
 Окно - тонкий клиент: либо агентские вызовы (если `migrate` пойдёт
-через `openlogi-ipc` - новый append-only вызов + обработчик в
-`openlogi-agent`), либо `Command::new("openlogi")`-подпроцесс к
+через `gearport-ipc` - новый append-only вызов + обработчик в
+`gearport-agent`), либо `Command::new("gearport")`-подпроцесс к
 установленному CLI (как делает `scripts/demo-dry-run.cmd`). Выбор
 оркестрации - за Этапом 2; до тех пор мастер не обещает ни один из
 путей.
@@ -273,23 +273,23 @@ G HUB/LGS существует только в CLI (`openlogi migrate`, `gearpor
 |---|---|---|
 | Единый список | `app/home.rs` (`AppView::Home`), фильтр в `AppState` | `device_gallery`, `DeviceViewMode`, `widgets::*`, `app/status.rs` |
 | Инспектор | правая панель `AppView`; данные из снапшота + `devices --json`; `features/inspector.rs` (новый, только чтение) | `DetailTab.Device` как точка входа; `DescriptionList` |
-| Мастер импорта | `windows/import_wizard.rs` (новый синглтон) | `WindowRegistry`, `top_bar`/`bar_action`; оркестрация `openlogi migrate --json` |
+| Мастер импорта | `windows/import_wizard.rs` (новый синглтон) | `WindowRegistry`, `top_bar`/`bar_action`; оркестрация `gearport migrate --json` |
 | Статус песочницы | вкладка мастера + статус-бар | `status.rs`, `connectivity_dot` |
 | Гарнитуры в списке | карточка типа `headset` в `Home` | `features/audio.rs` (существующий таб), `camera_audio` (`camera-audio-cli.md`) |
 
 Если любой компонент нужен и overlay - он обязан жить в
-`openlogi-ui` (правило `AGENTS.md`; `openlogi-overlay` не линкует
-`openlogi-desktop`).
+`gearport-ui` (правило `AGENTS.md`; `gearport-overlay` не линкует
+`gearport-desktop`).
 
 ## 7. Чего НЕ делаем (границы WP8)
 
-1. Не переименовываем крейты и бинарь `openlogi` (волна 0.1: брендинг
-   только через `brand::APP_NAME`; `openlogi`-крейт и packaging не
+1. Не переименовываем крейты и бинарь `gearport` (волна 0.1: брендинг
+   только через `brand::APP_NAME`; `gearport`-крейт и packaging не
    трогаем; импортируемый источник - бинарь `gearport` в
-   `openlogi-cli`).
+   `gearport-cli`).
 2. Не добавляем `apply` вне песочницы - там его нет намеренно
    (`migrate-contract`).
-3. Не трогаем `openlogi-flow` (отдельный MVP).
+3. Не трогаем `gearport-flow` (отдельный MVP).
 4. Не делаем второй список устройств - один список, группировка.
 5. Не храним секреты в UI: `SerialPolicy`-маскирование как в
    `devinfo-contract §4`; пароли и токены не рисуем.
@@ -299,15 +299,15 @@ G HUB/LGS существует только в CLI (`openlogi migrate`, `gearpor
 | Этап | Содержание | Проверка |
 |---|---|---|
 | 1 (этот PR) | Этот документ | read-only рендер, линк-чек |
-| 2 | Инспектор: `features/inspector.rs`, флаг `show_inspector`, данные из снапшота | `cargo test -p openlogi-desktop`, галерея-компонент |
-| 3 | Единый список: группировка в `Home`, гарнитуры/камеры из `camera_audio` (при необходимости - новый append-only вызов `openlogi-ipc`) | `cargo test -p openlogi-ipc -p openlogi-desktop` |
-| 4 | Мастер импорта: `windows/import_wizard.rs`, статус песочницы, оркестрация `openlogi migrate --json` | прогон `scripts/demo-dry-run.cmd`; `migrate detect/plan --json` |
+| 2 | Инспектор: `features/inspector.rs`, флаг `show_inspector`, данные из снапшота | `cargo test -p gearport-desktop`, галерея-компонент |
+| 3 | Единый список: группировка в `Home`, гарнитуры/камеры из `camera_audio` (при необходимости - новый append-only вызов `gearport-ipc`) | `cargo test -p gearport-ipc -p gearport-desktop` |
+| 4 | Мастер импорта: `windows/import_wizard.rs`, статус песочницы, оркестрация `gearport migrate --json` | прогон `scripts/demo-dry-run.cmd`; `migrate detect/plan --json` |
 | 5 | Полировка: статус-бар, откаты, отчёты | `cargo xtask ci` (`.agents/rules/ci.md`) |
 
 ## 9. Итого
 
 Единый список, инспектор, мастер импорта и статус песочницы встраиваются
-в существующий `openlogi-desktop` (GPUI) поверх готовых контрактов
+в существующий `gearport-desktop` (GPUI) поверх готовых контрактов
 (`devices --json`, `migrate`, `sandbox`, `rollback_manifest`); ни один
 существующий экран не ломается; код в этом PR - отсутствует (только
 спека и отчёт).

@@ -6,7 +6,7 @@
 Цель: единый список «старых» устройств Logitech (эпоха LGS: G15/G13/G510/G600/
 G710+ и ранние беспроводные), их реальный статус в этом репозитории и
 апстриме, что требуется для ветки HID++ 1.0 и приоритеты дальнейшей работы.
-Основа - код `openlogi-device-registry`, `openlogi-device`, `openlogi-hidpp`,
+Основа - код `gearport-device-registry`, `gearport-device`, `gearport-hidpp`,
 `gearport-legacy` и существующие спеки (`g710-protocol.md`,
 `g710-hidpp10-ids.md`, `receiver-slots.md`, `legacy-import-map.md`); всё,
 чего нет в репозитории, помечено «[гипотеза]».
@@ -15,9 +15,9 @@ G710+ и ранние беспроводные), их реальный стат�
 
 | Путь | Кто отвечает | Что умеет сейчас |
 |---|---|---|
-| HID++ 2.0/4.x (приёмники Bolt/Unifying/Lightspeed, прямой USB) | `openlogi-hid` + `openlogi-hidpp` + `openlogi-device` | Полный: сессия, чтение/запись (~23 булевых capabilities), сопряжение |
-| HID++ 1.0 (беспроводные устройства старой эпохи на случайном слоте/ресивере) | `openlogi-hidpp::protocol::v10` + `openlogi-device::inventory::features::probe_hidpp10` | Только опознавание: `PairedDevice::hidpp10 = true`, `Capabilities::presumed_for_hidpp10` (только кнопки), регистры не пишутся |
-| Raw LGS-протокол (не HID++ вообще) | `gearport-legacy` (декод+энкод-кадры) + `openlogi-device::inventory` (идентичность) | G600 - идентичность; G710+ - декод/энкод в памяти, USB-путь не реализован (ждёт USBPcap-капчура) |
+| HID++ 2.0/4.x (приёмники Bolt/Unifying/Lightspeed, прямой USB) | `gearport-hid` + `gearport-hidpp` + `gearport-device` | Полный: сессия, чтение/запись (~23 булевых capabilities), сопряжение |
+| HID++ 1.0 (беспроводные устройства старой эпохи на случайном слоте/ресивере) | `gearport-hidpp::protocol::v10` + `gearport-device::inventory::features::probe_hidpp10` | Только опознавание: `PairedDevice::hidpp10 = true`, `Capabilities::presumed_for_hidpp10` (только кнопки), регистры не пишутся |
+| Raw LGS-протокол (не HID++ вообще) | `gearport-legacy` (декод+энкод-кадры) + `gearport-device::inventory` (идентичность) | G600 - идентичность; G710+ - декод/энкод в памяти, USB-путь не реализован (ждёт USBPcap-капчура) |
 
 Ключевой факт: **устройства LGS-эпохи не отвечают на HID++ 2.0**. У G710+
 (046d:c24d) в LGS-манифесте есть `hid_probe usagepage="0xff00"` и ни одного
@@ -31,11 +31,11 @@ HID++-идентификатора фич (`g710-hidpp10-ids.md` § 0); G600 (04
 
 | Устройство | Путь | Статус здесь |
 |---|---|---|
-| G600 MMO (046d:c24a, `0xff80/0x0080`) | Raw LGS, второй USB-интерфейс | Идентичность есть (`openlogi-device-registry/src/g600.rs`, `standalone_device` в инвентаре); репорты `0xf0`/`0xf3`-`0xf5` не читаются и не пишутся. Источник репортов - libratbag (`driver-logitech-g600.c`) |
-| G710+ (046d:c24d, `0xff00`) | Raw LGS (NKRO-репорт 1 + 4-байтный ответ 3 + LED-фича 6 + подсветка 8 + маппинг 9 + `0x0305`) | `gearport-legacy`: декод (Г-клавиши/M-клавиши/LED/игра) и энкод; спеки `g710-protocol.md`, `g710-hidpp10-ids.md`, план захвата `g710-usbpcap-plan.md`. USB-путь в `openlogi-device` - не реализован (есть фикстура `g710-001`, только профиль) |
+| G600 MMO (046d:c24a, `0xff80/0x0080`) | Raw LGS, второй USB-интерфейс | Идентичность есть (`gearport-device-registry/src/g600.rs`, `standalone_device` в инвентаре); репорты `0xf0`/`0xf3`-`0xf5` не читаются и не пишутся. Источник репортов - libratbag (`driver-logitech-g600.c`) |
+| G710+ (046d:c24d, `0xff00`) | Raw LGS (NKRO-репорт 1 + 4-байтный ответ 3 + LED-фича 6 + подсветка 8 + маппинг 9 + `0x0305`) | `gearport-legacy`: декод (Г-клавиши/M-клавиши/LED/игра) и энкод; спеки `g710-protocol.md`, `g710-hidpp10-ids.md`, план захвата `g710-usbpcap-plan.md`. USB-путь в `gearport-device` - не реализован (есть фикстура `g710-001`, только профиль) |
 | MX Revolution (ресивер 046d:c51a, «пре-Unifying» Nano) | HID++ 1.0 через слот ресивера | Ресивер распознаётся (`receiver.rs`, сверено с Solaar `NANO_RECEIVER_C51A`); зонд `hidpp10` существует, тест на `Performance MX` (регистр `0x07`) есть (`features.rs` тесты) |
-| G15 / G13 / G510 / G510X / G35 / G25 / G19 | LGS-сырые или LGS-проприетарные пути | **Нет**: в `openlogi-device-registry` записей нет. Упоминаются в LGS-логах (`G15Device`, …, `lgs-settings-sample.md`) и в спеках только как источник сравнения (маппинг G510 - 1 байт/клавиша, у G710+ - 2) |
-| G700 / G700n | Ранняя беспроводная G-серия (LGS-эпоха) | **Нет** записи в `openlogi-device-registry`; [гипотеза] требовал бы отдельного зонда - в репозитории не подтверждено |
+| G15 / G13 / G510 / G510X / G35 / G25 / G19 | LGS-сырые или LGS-проприетарные пути | **Нет**: в `gearport-device-registry` записей нет. Упоминаются в LGS-логах (`G15Device`, …, `lgs-settings-sample.md`) и в спеках только как источник сравнения (маппинг G510 - 1 байт/клавиша, у G710+ - 2) |
+| G700 / G700n | Ранняя беспроводная G-серия (LGS-эпоха) | **Нет** записи в `gearport-device-registry`; [гипотеза] требовал бы отдельного зонда - в репозитории не подтверждено |
 
 Важный вывод: ветка «поддержки старых устройств» в этом репозитории
 существует ровно на двух уровнях - *идентичность* (ресиверы + G600) и *чтение*
@@ -55,10 +55,10 @@ MX Revolution), 0xc534 (Nano, MK270/MK295), 0xc537 (Nano, G602), 0xc53e
    регистры аккумулятора `0x0D` (процент) и `0x07` (грубый уровень), по
    образцу Solaar. Для_Unifying_-ресивера зонд идёт в фазе регистров лёгкого
    дропа; для прямого USB 1.0-ответ считается «не наш путь» и убирает узел.
-2. **Capabilities** - только `presumed_for_hidpp10` (`openlogi-core::device`):
+2. **Capabilities** - только `presumed_for_hidpp10` (`gearport-core::device`):
    кнопки хоста. Запись в регистры не выполняется - а Dpi, подсветка и
    пр. невозможны: у них нет фич, и результат не подтверждён.
-3. **wire** - `openlogi-hidpp::protocol::v10` (`MessageHeader`, `Short`/`Long`
+3. **wire** - `gearport-hidpp::protocol::v10` (`MessageHeader`, `Short`/`Long`
    4/17-байтный, `Hidpp10Error`) + `read_long_register` / чтение-запись
    коротких 3-байтных регистров.
 4. **Чего не хватает для «настоящей» поддержки 1.0** (список на будущее,
@@ -66,7 +66,7 @@ MX Revolution), 0xc534 (Nano, MK270/MK295), 0xc537 (Nano, G602), 0xc53e
    намеренно не выполняется), подтверждённые регистры по моделям, интерфейс
    в CLI с явным «1.0-устройство не пишется», и единый вердикт: не
    смешивать `kind`-словари (правило в
-   `crates/openlogi-device/AGENTS.md`).
+   `crates/gearport-device/AGENTS.md`).
 
 Замечание для честности: числа «0x8110/DPI» из фикстур и `binding::gaming`
 относятся к 2.0/4.x-ветке, не к 1.0 - у 1.0 нет `DeviceInformation 0x0003`
@@ -93,4 +93,4 @@ MX Revolution), 0xc534 (Nano, MK270/MK295), 0xc537 (Nano, G602), 0xc53e
 - Не путать 1.0-уровень с 2.0 в JSON-инспекторе: `wpid`, `model_id`,
   `model_info`, `live` для 1.0 = `null`/`unknown` (контракт
   `devinfo-contract.md`).
-- Не создавать второй список ID: источник - `openlogi-device-registry`.
+- Не создавать второй список ID: источник - `gearport-device-registry`.

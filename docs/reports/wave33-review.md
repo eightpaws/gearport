@@ -9,15 +9,15 @@
 ## Метод
 
 - Чтение затронутых модулей: `gearport-migrate/src/{live,sandbox,rollback_manifest,options_plus,main}.rs`,
-  `openlogi-core/src/{macros,battery_health}.rs`, `openlogi-core/src/config{,/device,/per_app}.rs`,
-  `openlogi-cli/src/cmd/{migrate,mic,receiver}.rs`, `openlogi-camera/src/inventory.rs`,
-  `openlogi-desktop/src/windows/import_wizard.rs`, 11 локателей `openlogi-ui/locales/`.
+  `gearport-core/src/{macros,battery_health}.rs`, `gearport-core/src/config{,/device,/per_app}.rs`,
+  `gearport-cli/src/cmd/{migrate,mic,receiver}.rs`, `gearport-camera/src/inventory.rs`,
+  `gearport-desktop/src/windows/import_wizard.rs`, 11 локателей `gearport-ui/locales/`.
 - Прогон через `D:\work\gearport\cargo-msvc.cmd`:
-  - `test -p openlogi-core` — 561 passed, 0 failed;
+  - `test -p gearport-core` — 561 passed, 0 failed;
   - `test -p gearport-migrate` — 110 passed, 0 failed;
-  - `test -p openlogi-cli` — 398 passed, 0 failed;
-  - `test -p openlogi-camera` — 85 passed, 0 failed, 1 ignored;
-  - `test -p openlogi-desktop` — 976 passed, 0 failed.
+  - `test -p gearport-cli` — 398 passed, 0 failed;
+  - `test -p gearport-camera` — 85 passed, 0 failed, 1 ignored;
+  - `test -p gearport-desktop` — 976 passed, 0 failed.
   Все зелёные; счётчики выше, чем в отчётах волн 33 (390/109/543) — рост за счёт
   добавленных тестов волн 34, не расхождение.
 
@@ -25,7 +25,7 @@
 
 ### HIGH-1. `migrate live` НЕ отклоняет реальные конфиг-каталоги, хотя документация обещает
 
-`crates/openlogi-cli/src/cmd/migrate.rs:126-130` (справка `LiveArgs::dir`):
+`crates/gearport-cli/src/cmd/migrate.rs:126-130` (справка `LiveArgs::dir`):
 «Пересечение с реальными конфиг-каталогами (G HUB/LGS, `.config/gearport`)
 отклоняется до записи». То же обещание в шапке модуля (строка 17) и в комментарии
 `run_convert` (строка ~475).

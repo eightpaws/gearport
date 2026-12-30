@@ -11,7 +11,7 @@
 
 План амбициозен и местами противоречит сам себе. Семь главных дефектов:
 
-1. Блок A требует живого ПК владельца (baseline, `openlogi devices`, установка
+1. Блок A требует живого ПК владельца (baseline, `gearport devices`, установка
    0.1.0), но стартует в 23:40, когда владелец спит; снятие блокировки
    `secret-drop` - тоже действие владельца. Ночной блок не может завершиться,
    ни один из его выходов не достижим без дневного окна.
@@ -25,8 +25,8 @@
    `docs/specs/g710-usbpcap-etalon.md`). Реальная проблема - не «записи
    нет», а «верификация на живом железе», что физически требует владельца.
 4. Ребрендинг переоценён: `AprilNEA` живёт в 7+ местах (включая
-   `openlogi-desktop/Cargo.toml`, `openlogi-assets/src/http.rs`,
-   `themes/openlogi.json`, GNOME/KDE-екстеншены), не в 3 `build.rs`.
+   `gearport-desktop/Cargo.toml`, `gearport-assets/src/http.rs`,
+   `themes/gearport.json`, GNOME/KDE-екстеншены), не в 3 `build.rs`.
    Иконки требуют мастер-SVG и приёмки владельцем - второй артефакт с
    живым владельцем.
 5. Четыре релиза за 72 часа (0.1.0-0.1.4) - это три живых окна владельца
@@ -49,7 +49,7 @@
 
 - Блок A включает: снятие блокировки `secret-drop` (действие владельца),
   ребрендинг 0.1.0 (7+ файлов + MSI + мета), иконки («первый набор»),
-  baseline-замер на ПК владельца, `openlogi devices`, сборку и публикацию
+  baseline-замер на ПК владельца, `gearport devices`, сборку и публикацию
   MSI, живую установку поверх 0.9.2.
 - Три живых пункта (baseline, список устройств, установка 0.1.0) требуют
   ПК владельца. Владелец в 23:40 29.12 спит. Снятие блокировки `secret-drop`
@@ -78,16 +78,16 @@
 ### 1.3 Коллизии потоков
 
 - Задача «до 300 строк, красный тест до фикса» на 1-3 файла - при 8 потоках
-  это гонка за одни и те же файлы: `openlogi-desktop` (`state.rs`,
-  `features/*`, `app.rs`), `openlogi-cli/src/cmd/*`, `gearport-migrate`.
-  Три потока в `openlogi-desktop/src/state/` в один вечер (импорт +
+  это гонка за одни и те же файлы: `gearport-desktop` (`state.rs`,
+  `features/*`, `app.rs`), `gearport-cli/src/cmd/*`, `gearport-migrate`.
+  Три потока в `gearport-desktop/src/state/` в один вечер (импорт +
   ресивер + панель G710) - гарантированные конфликты мержей, не считая
   того, что IPC-контракт - append-only и требует общей версии.
 - Правило «не более 4 сборок одновременно» - 8 потоков могут упереться
   в лимит сборок, если каждый задачу строит сам.
 - «Задача > 100 шагов дробится; при 150 шагах без коммита поток
   останавливается» - дробление серии фиксов по одному файлу (волна 52
-  `openlogi-cli`) убивает параллельность: их нельзя делать одновременно.
+  `gearport-cli`) убивает параллельность: их нельзя делать одновременно.
 
 ### 1.4 Владелец и календарь
 
@@ -109,7 +109,7 @@
   против «0.1.0» не видна из дерева и не проверяема без живого теста;
   понижающее обновление - нестандартный сценарий.
 - На дереве уже есть теги `v0.9.1`, `v0.9.2`, `v0.9.1-beta.144`.
-- `packaging/windows/OpenLogi.wxs`: `UpgradeCode` фиксирован (строки 28-35,
+- `packaging/windows/Gearport.wxs`: `UpgradeCode` фиксирован (строки 28-35,
   по одному на архитектуру). «Ручная установка поверх 0.9.2» с тем же
   `UpgradeCode` - это `MajorUpgrade` (переустановка) или удаление с
   реакцией апдейтера; сценарий не описан и не протестирован.
@@ -121,14 +121,14 @@
 
 ### 2.2 Ребрендинг больше, чем в плане
 
-- `grep -rln 'AprilNEA'` - 7+ мест: `openlogi-core/src/brand.rs`,
-  `openlogi-agent/build.rs`, `openlogi-desktop/build.rs`,
-  `openlogi-overlay/build.rs`, `openlogi-desktop/Cargo.toml`,
-  `openlogi-assets/src/http.rs`, `themes/openlogi.json`,
-  `openlogi-hook/gnome-shell-extension/`, `kwin-script/`.
-- Полный ребрендинг затрагивает иконки, `design/icon/openlogi.icon`
-  (мастер-документ Icon Composer, требует Xcode 26+), схему URI `openlogi://`,
-  ключи автозапуска, `packaging/windows/OpenLogi.wxs` (ProductName),
+- `grep -rln 'AprilNEA'` - 7+ мест: `gearport-core/src/brand.rs`,
+  `gearport-agent/build.rs`, `gearport-desktop/build.rs`,
+  `gearport-overlay/build.rs`, `gearport-desktop/Cargo.toml`,
+  `gearport-assets/src/http.rs`, `themes/gearport.json`,
+  `gearport-hook/gnome-shell-extension/`, `kwin-script/`.
+- Полный ребрендинг затрагивает иконки, `design/icon/gearport.icon`
+  (мастер-документ Icon Composer, требует Xcode 26+), схему URI `gearport://`,
+  ключи автозапуска, `packaging/windows/Gearport.wxs` (ProductName),
   трей-иконки. Это не «один поток за ночь».
 
 ### 2.3 G710+ запись - риск на живом HW
@@ -169,7 +169,7 @@
   `release-plz` по тегу. Ручной «GitHub Release 0.1.0 alpha» с тегом
   `v0.1.0` конфликтует с AGENTS.md («только `release-plz` создаёт
   стабильный тег») и с самим форматом релизов.
-- WXS-имя продукта и `MSI`-каталог - «OpenLogi» до переименования;
+- WXS-имя продукта и `MSI`-каталог - «Gearport» до переименования;
   на ПК владельца после «поверхностной» установки останется страница
   Programs & Features со старым именем.
 
@@ -185,7 +185,7 @@
 - Иконки: `xtask/src/icon.rs` (`AppIcon`, `IconPipeline`), реализация
   только `icon/macos.rs`. Windows-путь не реализован: генерация
   `ICO 16/20/.../256` + MSI-иконка - это новый код и тесты, а не «один
-  поток за ночь». Tray/PNG живут в `openlogi-agent/assets/`, единый
+  поток за ночь». Tray/PNG живут в `gearport-agent/assets/`, единый
   «мастер» не описан.
 - Валидация MSI/обновления с новым именем и `UpgradeCode` требует
   чистой машины (Windows), а не «чистая ВМ/профиль» из плана -
@@ -204,7 +204,7 @@
 | Метрика | Порог | Как мерить |
 |---|---|---|
 | Безопасность | 0 подтверждённых P1/P2 на HEAD; все закрытые guard-находки - тесты зелёные | локальный гейт по крейтам после каждого релиза |
-| Тесты | `openlogi-desktop >= 1036`, `openlogi-cli >= 464`, `gearport-migrate >= 146`, `gearport-guard >= 19`, все `0 failed` | локальный гейт `cargo test -p <crate>` |
+| Тесты | `gearport-desktop >= 1036`, `gearport-cli >= 464`, `gearport-migrate >= 146`, `gearport-guard >= 19`, все `0 failed` | локальный гейт `cargo test -p <crate>` |
 | UI-отклик | p95 кадра < 33 мс, p99 < 50 мс, 0 фреймов > 200 мс в 3-минутном сценарии | `GEARPORT_PERF=1`, WPR/ETW |
 | Ввод -> отклик | <= 100 мс до видимого изменения, 5 основных действий | `perf-smoke.ps1`, запись экрана |
 | Память | рабочий набор <= 150 МБ, приватные <= 100 МБ, пик при импорте <= 300 МБ | `Get-Counter`, фикс. окно 5 мин |
@@ -235,7 +235,7 @@
 
 ### 4.2 Порядок блоков
 
-1. Дневной A (30.12, день): снятие `secret-drop`, `openlogi devices`,
+1. Дневной A (30.12, день): снятие `secret-drop`, `gearport devices`,
    baseline-замер на ПК владельца. Более этого - не делать (не проверено).
 2. B (30.12, вечер-ночь): ребрендинг-код по P0 + фикстуры G710+ из
    существующего `control.rs` (без написания нового протокола).
@@ -248,7 +248,7 @@
 
 ### 4.3 Контрольные точки (go/no-go)
 
-- G0 (после Блока A): `secret-drop` снят, `openlogi devices` даёт список,
+- G0 (после Блока A): `secret-drop` снят, `gearport devices` даёт список,
   baseline записан -> продолжаем.
 - G1 (после Блока B): версия + ссылки + MSI 0.1.0 собираются + 0 P1/P2
   -> продолжаем.

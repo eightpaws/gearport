@@ -18,23 +18,23 @@ wave1-review), `d57a0e37` (контракт `gearport migrate`), `92e6b93e` и
 
 ## Что проверено (методика)
 
-1. Локали (24 файла, `crates/openlogi-ui/locales/*.toml`): попарное
+1. Локали (24 файла, `crates/gearport-ui/locales/*.toml`): попарное
    сравнение `b93d9976^` <-> `b93d9976` парсером TOML (Python `tomllib`):
    - все 24 файла парсятся;
    - набор ключей не изменился (проверено на `ru`/`de`/`zh-CN` пофайлово -
      по 1040 ключей, равенство множеств; плюс `catalog_parity` тест);
    - плейсхолдеры `{...}` не потеряны ни в одном файле (посимвольное
      сравнение мультимножеств) - 0 расхождений;
-   - заменено ровно 1528 вхождений `OpenLogi -> Gearport` в значениях
+   - заменено ровно 1528 вхождений `Gearport -> Gearport` в значениях
      (1552 до, 24 после - все 24 остатка это строки-комментарии
-     `# OpenLogi ...` в первой строке файлов, что совпадает с заявкой
+     `# Gearport ...` в первой строке файлов, что совпадает с заявкой
      отчёта);
-   - строчные идентификаторы (`openlogi-agent.exe`,
-     `programs.openlogi.enable`, ключи `app.hide_openlogi` и т.п.) не
+   - строчные идентификаторы (`gearport-agent.exe`,
+     `programs.gearport.enable`, ключи `app.hide_gearport` и т.п.) не
      тронуты - подтверждено.
 2. Крейты/бинарники/лицензии: `git show --name-status b93d9976` - ни один
    `Cargo.toml`, LICENSE, имя крейта или бинарника не изменены; имена
-   крейтов остались `openlogi-*`.
+   крейтов остались `gearport-*`.
 3. Строковые форматы: CRLF/LF в локалях не повреждены (все файлы
    парсятся; `git ls-files --eol` - хранилище LF); в коммитах нет
    смешения EOL внутри файлов.
@@ -43,11 +43,11 @@ wave1-review), `d57a0e37` (контракт `gearport migrate`), `92e6b93e` и
    `xox*` - 0 совпадений. Упоминания «секрет»/«пароль» в контракте -
    только в правилах запрета (секция 4.3), это не утечки.
 5. Тесты через `D:\work\gearport\cargo-msvc.cmd` (HEAD `58aa00cb`):
-   - `test -p openlogi-core` - 516/516 OK;
-   - `test -p openlogi-desktop` - 945/945 OK (21.26s);
-   - `test -p openlogi-ui` - 7 + 1 (каталог/паритет) OK;
-   - `test -p openlogi-fixture` - 33/33 OK;
-   - `test -p openlogi-device --lib replay` - 83/83 OK (790 filtered).
+   - `test -p gearport-core` - 516/516 OK;
+   - `test -p gearport-desktop` - 945/945 OK (21.26s);
+   - `test -p gearport-ui` - 7 + 1 (каталог/паритет) OK;
+   - `test -p gearport-fixture` - 33/33 OK;
+   - `test -p gearport-device --lib replay` - 83/83 OK (790 filtered).
 6. Контракт `docs/specs/migrate-contract.md` - прочитан целиком, сверен
    с `ghub-settings-schema.md` (`signature`/`type`/`serialNumber` -
    совпадают) и `lgs-settings.md` (`pointers[].dpitable` x5,
@@ -90,7 +90,7 @@ M3. Секция 1.5 требует «после `rollback` обязателен
 
 ### Low
 
-L1. `docs/reports/72h-B-w2.md` заявляет `test -p openlogi-core` =
+L1. `docs/reports/72h-B-w2.md` заявляет `test -p gearport-core` =
 514/514; фактический прогон на текущем дереве даёт 516/516 (и
 `wave1-review.md` тоже фиксирует 516). Число устарело относительно
 базы ветки - формально не воспроизводится. Правка: в следующем отчёте
@@ -101,10 +101,10 @@ L2. `72h-B-w2.md` и `migrate-contract.md` чекаутятся как CRLF
 функционально чисто; правка - привести ворк-три к одному EOL-режиму
 (`.gitattributes`), если команда хочет единообразия.
 
-L3. Контракт нигде не фиксирует, что бинарник `openlogi` в будущем
+L3. Контракт нигде не фиксирует, что бинарник `gearport` в будущем
 станет `gearport` (брендинг-отчёт прямо откладывает переименование
 крейтов/бинарников). Реализующей волне это надо решить до WP7:
-уйти на `openlogi migrate` или переименовать бинарник. Правка: одна
+уйти на `gearport migrate` или переименовать бинарник. Правка: одна
 строка в секции 0 контракта о статусе имени бинарника.
 
 ## Итог

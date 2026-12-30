@@ -2,7 +2,7 @@
 
 Дата: 29.12.2026 (RTZ 2, зима). Worktree `D:\work\gearport-wt\w4`,
 ветка `wave43/w4`. Зона ревью: `git diff 14b500ac..821c60fa` - 14
-файлов; код только в трёх файлах (`openlogi-cli/src/cmd/light.rs`
+файлов; код только в трёх файлах (`gearport-cli/src/cmd/light.rs`
 +294/-26, `gearport-legacy/src/legacy/g600.rs` +52, `.../mod.rs` +57 -
 все изменения legacy - тесты), остальное - отчёты, CHANGELOG,
 README-GEARPORT, USAGE. Состав волны: 87907498 (72h-status-report),
@@ -22,7 +22,7 @@ c79001f3 (legacy-final-0.3), 9b145844 (review-wave41), 1b0985db
 **High: не найдено.** H-1 волны 41 закрыт внутри самой волны 42
 (`1b0985db` перевёл три `assert!(..is_err())` на `unwrap_err()`,
 `821c60fa` - на `expect_err`); на финальном хеде
-`clippy -p openlogi-cli -p gearport-advice -p gearport-legacy
+`clippy -p gearport-cli -p gearport-advice -p gearport-legacy
 --all-targets -- -D warnings` - exit 0 (перепроверено ниже).
 Релизные артефакты сверены побайтово и совпадают с отчётами.
 
@@ -35,31 +35,31 @@ c79001f3 (legacy-final-0.3), 9b145844 (review-wave41), 1b0985db
 **Low: 3** - L-1: владелец кодировщика и обещанный «вердикт» в
 `0.3-litra-write.md`; L-2: `0.3-light-detect-verify.md`
 прислоняется к опровергнутому утверждению; L-3: неиспользуемая
-зависимость `openlogi-desktop` (не фатально, не воспроизводимо
+зависимость `gearport-desktop` (не фатально, не воспроизводимо
 дешёво).
 
-## M-1. `0.3-verification-final.md`: чужие 1020 в строке `openlogi-cli main`, десктоп - 0 (MEDIUM)
+## M-1. `0.3-verification-final.md`: чужие 1020 в строке `gearport-cli main`, десктоп - 0 (MEDIUM)
 
 Отчёт `946df597` (14:21, база `14b500ac`) - «итоговая верификация»
 волны. Две проблемы в его сводной таблице:
 
-1. Строка «`openlogi-cli (unittests, main / бинарь `gearport`) | 1020
+1. Строка «`gearport-cli (unittests, main / бинарь `gearport`) | 1020
    passed, 0 failed`» - ложна. Прямой прогон на хеде волны
-   (`cargo-msvc.cmd test -p openlogi-cli`): `Running unittests
-   src\main.rs ... test result: ok. 0 passed` - у `openlogi-cli` нет
+   (`cargo-msvc.cmd test -p gearport-cli`): `Running unittests
+   src\main.rs ... test result: ok. 0 passed` - у `gearport-cli` нет
    ни `tests/`, ни тестов в `main.rs` (каталог крейта содержит
    только `Cargo.toml`, `CHANGELOG.md`, `src`). Цифра 1020
-   в этой волне закреплена за `openlogi-desktop`: `acceptance-0.3.md`
-   («`openlogi-desktop` (bin) | 1020 passed»), `0.3-verification.md`
-   («`openlogi-desktop (bin)` | ok, 1020»), `wave40-review.md`
-   (`test -p openlogi-desktop`: 1020), `0.3-ui-light-keypad.md`
+   в этой волне закреплена за `gearport-desktop`: `acceptance-0.3.md`
+   («`gearport-desktop` (bin) | 1020 passed»), `0.3-verification.md`
+   («`gearport-desktop (bin)` | ok, 1020»), `wave40-review.md`
+   (`test -p gearport-desktop`: 1020), `0.3-ui-light-keypad.md`
    («1018 до волны + новые тесты» = 1020). Сам отчет
-   `946df597` тут же противоречит себе: строка «`openlogi-desktop
+   `946df597` тут же противоречит себе: строка «`gearport-desktop
    (unittests, lib)` | 0 тестов». Итоговый аргумент «1608 passed»
    сложен из строк таблицы, то есть завышен ровно на чужую 1020
    (реальная сумма без неё - 588; на текущем хеде - 593: 433 + 123 +
    17 + 14 интеграционных).
-2. Вердикт «полный гейт `clippy -- -D warnings` для `openlogi-cli`
+2. Вердикт «полный гейт `clippy -- -D warnings` для `gearport-cli`
    непроходим» верен только для его собственной базы `14b500ac` -
    и устарел на хеде волны: три `assertions_on_result_states`
    исправлены в этой же волне (`1b0985db` 14:33, `821c60fa` 14:34),
@@ -68,13 +68,13 @@ c79001f3 (legacy-final-0.3), 9b145844 (review-wave41), 1b0985db
    волны: читатель, принимающий его за состояние волны, получает
    красный гейт, которого на хеде уже нет.
 
-Попутно подтверждено само тело отчёта: `test -p openlogi-cli` -
+Попутно подтверждено само тело отчёта: `test -p gearport-cli` -
 433/0 (lib; на базе `14b500ac` - 431, +2 теста из `1b0985db`),
 `gearport-legacy` - 123/0 (lib) + 5 + 6 + 6 + 3 (интеграционные),
 2 ignored (g710); `gearport-advice` - 17/0. Все зелёные.
 
 Правка - документная: исправить строки таблицы (desktop = 1020,
-`openlogi-cli` main = 0), пересчитать итог, указать, что на хеде
+`gearport-cli` main = 0), пересчитать итог, указать, что на хеде
 волны клippy зелёный.
 
 ## M-2. `72h-progress.md`: тег `0.3-alpha` и хеши, противоречащие дереву (MEDIUM)
@@ -97,7 +97,7 @@ c79001f3 (legacy-final-0.3), 9b145844 (review-wave41), 1b0985db
 2. §2.1, колонка `14b500ac`: «`clippy --all-targets -D warnings` -
    8/8 крейтов волн 41 (`0.3-gates-final.md`)» - ложное
    приписывание. `wave41-review.md` (H-1) прямо измерил на
-   `14b500ac`: `clippy -p openlogi-cli --all-targets -- -D
+   `14b500ac`: `clippy -p gearport-cli --all-targets -- -D
    warnings` - exit 101 (3 ошибки), `--workspace` - то же.
    `0.3-gates-final.md` (`3587c8c0`, ветка w5/w6) не фиксирует
    свой хеш и был запущен до `14b500ac` (его база - волны до H-1);
@@ -152,7 +152,7 @@ c79001f3 (legacy-final-0.3), 9b145844 (review-wave41), 1b0985db
 
 ## M-4. Help-текст `--confirm` читается наоборот (MEDIUM)
 
-`crates/openlogi-cli/src/cmd/light.rs:83-86` (`ConfirmDeviceArgs`):
+`crates/gearport-cli/src/cmd/light.rs:83-86` (`ConfirmDeviceArgs`):
 документ-комментарий к полю `confirm` - «Perform the write. Without
 it the command prints the dry-run plan and touches the light.» -
 потеряно отрицание. Живой вывод: `gearport light on --help` ->
@@ -168,16 +168,16 @@ dry-run plan and touches the light». То есть справка гейта б
 
 ## L-1. `0.3-litra-write.md` / `light.rs`: чужой владелец кодировщика и обещанный «вердикт» (LOW)
 
-- `0.3-litra-write.md` §2: «байты берутся из `openlogi-hidpp`'s
+- `0.3-litra-write.md` §2: «байты берутся из `gearport-hidpp`'s
   `encode_command`» - неверный владелец. Кодировщик -
-  `openlogi-device/src/write/litra.rs::encode_command` (ре-экспорт
-  `openlogi-device/src/write.rs:91` как `encode_litra_command`;
-  `openlogi-hid` ре-экспортит `openlogi_device::write`), а
-  `openlogi-hidpp` - форк протокола, своего `encode_command` не
+  `gearport-device/src/write/litra.rs::encode_command` (ре-экспорт
+  `gearport-device/src/write.rs:91` как `encode_litra_command`;
+  `gearport-hid` ре-экспортит `gearport_device::write`), а
+  `gearport-hidpp` - форк протокола, своего `encode_command` не
   имеет. Сам код в `light.rs:405` зовёт верный символ
-  (`openlogi_hid::write::encode_litra_command`), а doc-комментарий
+  (`gearport_hid::write::encode_litra_command`), а doc-комментарий
   `print_plan` (строки 383-385) ссылается на носуществующий
-  `[openlogi_hid::write::encode_command]` - битая ссылка.
+  `[gearport_hid::write::encode_command]` - битая ссылка.
 - §2 обещает, что `plan` печатает «имя модели и вердикт
   (`illumination`)»: в `plan_text` (модель, control, канал, raw
   отчёт, диапазоны) строки вердикта/категории нет.
@@ -190,19 +190,19 @@ dry-run plan and touches the light». То есть справка гейта б
 нет»)». Это утверждение `0.3-verification.md` - ровно тот M-1
 из `wave41-review.md`, признанный ложным («`advice` - основная
 команда, `help` - видимый алиас»). Вывод самого отчёта верен и
-независим: `AdviceArgs` (`crates/openlogi-cli/src/cmd/advice.rs:19-24`)
+независим: `AdviceArgs` (`crates/gearport-cli/src/cmd/advice.rs:19-24`)
 - одна позиционная `QUERY`, подкоманд `list`/`search` у `advice`
 нет; живой прогон это подтверждает (`advice list` - поиск
 подстроки, RC 0; `advice search battery --json` - RC 2). Но
 ссылка на опровергнутое доказательство в отчёте, написанном через
 полчаса после ревью, - повтор тот же класс ошибки.
 
-## L-3. Неиспользуемая зависимость `openlogi-desktop` (LOW, повтор)
+## L-3. Неиспользуемая зависимость `gearport-desktop` (LOW, повтор)
 
-`946df597` фиксирует «`warning: unused dependency openlogi-device`
-(манифест `openlogi-desktop`)». Зависимость действительно
-неиспользуема (`grep openlogi_device` - пусто в `src/` и
-`build.rs`; `openlogi-desktop/Cargo.toml:93`). Воспроизвести
+`946df597` фиксирует «`warning: unused dependency gearport-device`
+(манифест `gearport-desktop`)». Зависимость действительно
+неиспользуема (`grep gearport_device` - пусто в `src/` и
+`build.rs`; `gearport-desktop/Cargo.toml:93`). Воспроизвести
 предупреждение без полного gpui-сборки не удалось (дорого);
 отчёт сам классифицирует его как не-фатальный, тест-гейт
 зелёный. Оставлено как есть.
@@ -212,11 +212,11 @@ dry-run plan and touches the light». То есть справка гейта б
 Все прогоны - `D:\work\gearport\cargo-msvc.cmd`, хед `821c60fa`.
 
 1. **Состав волны**: `git diff 14b500ac..HEAD --stat` - 14 файлов;
-   код: `openlogi-cli/src/cmd/light.rs` (+294/-26), `gearport-legacy`
+   код: `gearport-cli/src/cmd/light.rs` (+294/-26), `gearport-legacy`
    (`g600.rs` +52, `mod.rs` +57 - только тесты), `docs/USAGE.md`,
    `CHANGELOG.md`, `README-GEARPORT.md`, 9 отчётов. `git show
    14b500ac` - правка только `light.rs` (+27/-2).
-2. **Тесты**: `test -p openlogi-cli` - 433/0 (lib), 0 (main), 0
+2. **Тесты**: `test -p gearport-cli` - 433/0 (lib), 0 (main), 0
    (doc); `test -p gearport-legacy` - 123/0 (lib), 5/0
    (`decode_corrupt`), 6/0 (`fixture_evidence`), 6/0
    (`fixture_parsers`), 3/0 (`replay`), 1+1 ignored (`g710_*`);
@@ -229,9 +229,9 @@ dry-run plan and touches the light». То есть справка гейта б
    `light_plan_parses_each_control`,
    `plan_text_shows_the_exact_report_a_confirmed_write_would_send`,
    `usb_ids_accept_hex_prefix_and_decimal` с `expect_err`).
-3. **Клippy/form**: `clippy -p openlogi-cli -p gearport-advice -p
+3. **Клippy/form**: `clippy -p gearport-cli -p gearport-advice -p
    gearport-legacy --all-targets -- -D warnings` - exit 0 (H-1
-   закрыт); `fmt -p openlogi-cli -- --check` - RC 0.
+   закрыт); `fmt -p gearport-cli -- --check` - RC 0.
 4. **Живой прогон** (`target/debug/gearport.exe`, только чтение):
    `light --help` - `plan ... [aliases: describe]` виден;
    `light detect --vid 046d --pid c900` -> `046d:c900 - Litra Glow
@@ -247,10 +247,10 @@ dry-run plan and touches the light». То есть справка гейта б
    зип 35 254 656 байт, SHA-256 `1D9BC0D3...3DA091` - пересчитан,
    совпадает с сайдкаром; внутри `SHA256SUMS.txt` - 6/6 записей
    сходятся (независимый пересчёт по членам архива);
-   `openlogi-installation.json` - 38 байт, `A192A5B3...9EB67F`;
+   `gearport-installation.json` - 38 байт, `A192A5B3...9EB67F`;
    `MANIFEST.txt` - 803 байта, `D5D44555...6D484B1F`... хеши
-   `openlogi-agent.exe` (`129AD2F1...`), `openlogi-desktop.exe`
-   (`90AEB15C...`), `openlogi-overlay.exe` (`4DAD577D...`)
+   `gearport-agent.exe` (`129AD2F1...`), `gearport-desktop.exe`
+   (`90AEB15C...`), `gearport-overlay.exe` (`4DAD577D...`)
    побайтово равны хешам прогона на `b9da9769` (утверждение
    «не перекомпилировались, кэш» - правда); `gearport.exe`
    (14 273 024, `748376E4...FBADA60C`) - новый, H-1 + wave41-код.
@@ -266,16 +266,16 @@ dry-run plan and touches the light». То есть справка гейта б
 7. **Данные и реестр**: 6 файлов `gearport-advice/data/*.json` -
    20/21/20/21/20/20 пунктов (независимый подсчёт);
    `category::detect(0x046d, 0xc354)` -> `Keypad`/`DryRun`
-   (`openlogi-device-registry/src/category.rs`); G600:
+   (`gearport-device-registry/src/category.rs`); G600:
    `0xf0` - любая длина, `0xf3`-`0xf5` - ровно 154 байта,
    `G600_PROFILE_LEN = 154`; канал записи - `0x1990` + raw-фолбэк
    (`write/litra.rs`, `DECISIONS.md` 2026-10) - заявление
    `channel_label()` в `light.rs` соответствует драйверу.
 8. **Инкрементальность сборки** (утверждение `fbfa6df6`):
    `git diff --stat b9da9769..14b500ac` - код только в
-   `openlogi-cli` (`cmd.rs`, `advice.rs`, `light.rs`, `lib.rs`),
+   `gearport-cli` (`cmd.rs`, `advice.rs`, `light.rs`, `lib.rs`),
    остальное - документы/скрипты; «перекомпилирован только
-   `openlogi-cli`, остальные из кэша» - не противоречит.
+   `gearport-cli`, остальные из кэша» - не противоречит.
 
 ## Вывод
 

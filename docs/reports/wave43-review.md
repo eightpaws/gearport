@@ -11,7 +11,7 @@
 `git diff 97009a35..2e521ac5` (волна 43 целиком): 38 файлов, из них
 код - только два файла:
 
-- `crates/openlogi-cli/src/cmd/light.rs` (+79/-6): правка doc-текстов
+- `crates/gearport-cli/src/cmd/light.rs` (+79/-6): правка doc-текстов
   гейта `--confirm` (поле `confirm` и структура
   `ConfirmDeviceArgs`) + два новых теста + `expect_err` в трёх
   `unwrap_err` теста `usb_ids_accept_hex_prefix_and_decimal`;
@@ -30,11 +30,11 @@
 - `set_power`/`set_brightness`/`set_temperature`
   (`light.rs:310,320,344`) - каждая проверка `if !args.confirm`
   возвращает `print_plan`; `apply` (единственный вызов
-  `openlogi_hid::apply_litra` в `openlogi-cli` - подтверждено grep
-  по воркспейсу: второй вызов в `openlogi-agent-core`, вне CLI)
+  `gearport_hid::apply_litra` в `gearport-cli` - подтверждено grep
+  по воркспейсу: второй вызов в `gearport-agent-core`, вне CLI)
   достижим только с `--confirm`. Утверждение
   `0.3-light-write-gate.md` §1 («единственный вызов `apply_litra`
-  во всём `openlogi-cli` - внутри `apply`») - истинно.
+  во всём `gearport-cli` - внутри `apply`») - истинно.
 - `plan`/`describe` не пишет; `--confirm` в `plan` принимается и
   игнорируется (контракт заявлен честно).
 - Рантайм (прогон через `cargo-msvc.cmd run`):
@@ -42,8 +42,8 @@
   nothing»; `light on` без подключённого света - «no supported
   standalone light found», в железо не отправлено ничего. Совпадает
   с `0.3-light-write-gate.md` §4.
-- Тесты: `test -p openlogi-cli -p gearport-advice` - RC 0,
-  `openlogi-cli` 435 passed / 0 failed (совпадает с заявленным
+- Тесты: `test -p gearport-cli -p gearport-advice` - RC 0,
+  `gearport-cli` 435 passed / 0 failed (совпадает с заявленным
   433+2), `gearport-advice` 18 passed / 0 failed (совпадает).
 - `fmt --all -- --check` - RC 0; `clippy -p gearport-advice
   --all-targets -- -D warnings` - RC 0.
@@ -58,16 +58,16 @@ c547=7, common=2, g502x=0, g710=0, mic-c310=8 - совпадает с §3.
 дубль `c310` действительно удалён, `mic-c310` остался на 20
 (подсветка покрыта оставшимся ответом - `подсвет` в `q`/`a` есть).
 Новый ответ `mic-c310` про `--uid` соответствует `pick()`
-(`crates/openlogi-cli/src/cmd/mic.rs:118-141`): точный id ->
+(`crates/gearport-cli/src/cmd/mic.rs:118-141`): точный id ->
 подстрока id/USB-пути -> первый эндпоинт -> ошибка.
-`common.json`: путь `.claude/skills/openlogi-macos-permissions/
+`common.json`: путь `.claude/skills/gearport-macos-permissions/
 SKILL.md` существует (`.agents/...` - действительно нет) - исправление
 корректно.
 
 ### 2.3 Пост-merge-верификация (w1)
 
 `.verify-logs/test-workspace.log`: 68 таргетов, 5605 passed,
-7 failed, 7 ignored; красных таргета 2 (openlogi-overlay 4,
+7 failed, 7 ignored; красных таргета 2 (gearport-overlay 4,
 xtask 3) - цифры в отчёте совпадают с фактическим логом; утверждение
 «67/68» в `72h-final.md` §2.3 относится к более раннему прогону
 (база `04c01084`), не противоречит.
@@ -114,13 +114,13 @@ merge-хед линии, и текст тега другой. Это либо т
 тексты под фактический(`2e521ac5`) или пересоздать тег на
 `821c60fa` явно.
 
-### H-2 (предсуществующее, не регрессия wave43). `openlogi
+### H-2 (предсуществующее, не регрессия wave43). `gearport
 backlight` - запись в NVRAM без `--confirm`
 
-`crates/openlogi-cli/src/cmd/backlight.rs`: `Off`/`On`/`Auto`/
+`crates/gearport-cli/src/cmd/backlight.rs`: `Off`/`On`/`Auto`/
 `Level`/`BatterySaving`/`Duration` вызывают
 `client.set_backlight` (постоянная запись в память клавиатуры,
-`setBacklightConfig`) без любого гейта - `openlogi backlight off`
+`setBacklightConfig`) без любого гейта - `gearport backlight off`
 применяется сразу. Введёно коммитом `fe60c43f` (до волны 43) и не
 является регрессией волны 43, но `0.3-light-write-gate.md` §1
 заявляет соответствие контракту «соседних поверхностей»

@@ -2,18 +2,18 @@
 
 Дата: 2026-12-29. Ветка: `wave48/w4`. Область: `crates/gearport-advice`
 (`src/search.rs`, `src/validate.rs`, `src/lib.rs`, `data/*.json`) и
-`crates/openlogi-cli/src/cmd/advice.rs`.
+`crates/gearport-cli/src/cmd/advice.rs`.
 
 Основание: `docs/reports/bugs-wave46-7-advice.md` (5 medium, 6 low; все
 воспроизводимы). Исправлены все находки, на каждую добавлен тест.
-Проверка: `cargo-msvc.cmd test -p gearport-advice -p openlogi-cli`.
+Проверка: `cargo-msvc.cmd test -p gearport-advice -p gearport-cli`.
 
 ---
 
 ## Что исправлено
 
 ### M1 (medium) - `matched_devices` завышался при `--topic`
-`crates/openlogi-cli/src/cmd/advice.rs`: `matched_devices` строится из
+`crates/gearport-cli/src/cmd/advice.rs`: `matched_devices` строится из
 фактически выданных `items` (`distinct_devices(&items)` вместо
 `distinct_devices(&selections)`); файл, у которого фильтр оставил ни одного
 пункта, в список не попадает. Документация поля и комментарий обновлены.
@@ -80,19 +80,19 @@ doc-комментарий `is_key` обновлён. Тест:
 `search_prefers_device_then_words_then_substring`.
 
 ### M10 (low) - «нет советов по ``» и падеж в c547
-`crates/openlogi-cli/src/cmd/advice.rs`: `no_advice_error` не печатает
+`crates/gearport-cli/src/cmd/advice.rs`: `no_advice_error` не печатает
 «по ``» при пустом запросе (только тема -> «нет советов по теме `...`»).
 `data/c547.json` items[18]: «Заряжайте мышь кабелю USB-C» -> «Заряжайте
 мышь кабелем USB-C». Тесты: `empty_query_error_has_no_empty_quotes` (CLI),
 `c547_battery_step_wording_is_correct` (lib).
 
 ### M11 (medium) - команды и флаги, которых нет в CLI
-`data/c310.json`: `openlogi camera <control> <value>` -> `openlogi camera
-set <control> <value>` (items[0], [10], [17]); `openlogi camera zoom 50` /
-`openlogi camera exposure 50` -> `camera set zoom 50` /
+`data/c310.json`: `gearport camera <control> <value>` -> `gearport camera
+set <control> <value>` (items[0], [10], [17]); `gearport camera zoom 50` /
+`gearport camera exposure 50` -> `camera set zoom 50` /
 `camera set exposure <value>`; `--include-serial` -> `--include-private`
 (items[2]) и `--include-private`/`--redact-serial` (items[15]);
-справочник имён контролов -> `openlogi camera set --help`. Тест:
+справочник имён контролов -> `gearport camera set --help`. Тест:
 `advice_data_references_real_cli_surface` - `camera set zoom 50` и
 `devices --include-private`/`--redact-serial` разбираются, `camera zoom 50`
 и `devices --include-serial` - нет.
@@ -101,14 +101,14 @@ set <control> <value>` (items[0], [10], [17]); `openlogi camera zoom 50` /
 
 ## Проверка
 
-- `cargo-msvc.cmd test -p gearport-advice -p openlogi-cli` - зелёные,
+- `cargo-msvc.cmd test -p gearport-advice -p gearport-cli` - зелёные,
   включая новые регрессионные тесты: в `gearport-advice` -
   `unconfirmed_vid_pid_is_not_a_match_key`,
   `g710_registers_its_own_vid_pid`, `matches_have_no_bare_vendor_id`,
   `battery_advice_avoids_deep_discharge`, `g502x_marks_409f_as_wireless_wpid`,
   `c547_battery_step_wording_is_correct`,
   `is_key_charset_matches_the_error_message`,
-  `search_multiword_matches_like_cli`; в `openlogi-cli` -
+  `search_multiword_matches_like_cli`; в `gearport-cli` -
   `matched_devices_reflect_emitted_items`, `redact_serial_keeps_output_identical`,
   `empty_query_error_has_no_empty_quotes`, `match_keys_are_real_device_ids`,
   `advice_data_references_real_cli_surface`.

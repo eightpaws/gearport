@@ -8,19 +8,19 @@
 
 Зона задачи:
 
-- `crates/openlogi-core/src/binding/gaming.rs` (`GamingLayout`, `Slot`,
+- `crates/gearport-core/src/binding/gaming.rs` (`GamingLayout`, `Slot`,
   `GamingButtons`), `binding::{action, value, defaults, button}`;
-- `crates/openlogi-agent-core`: `capture_plan` (хост-режим, G-Shift-
+- `crates/gearport-agent-core`: `capture_plan` (хост-режим, G-Shift-
   слой), `watchers/gesture/dispatch` (`start_gshift`/`end_gshift`),
   `dpi` (`DpiCycles`/`DpiCycleState`), `runtime` (`HeldDpiShifts`),
   `orchestrator::rebuild_dpi_cycles`;
-- `crates/openlogi-desktop/src/features/mouse` (`view.rs`,
+- `crates/gearport-desktop/src/features/mouse` (`view.rs`,
   `inspector.rs`, `app/detail.rs::gshift_layer_bar`) и
   `features/pointer/dpi.rs`;
 - фикстуры: `fixtures/devices/g502-x-lightspeed-001/` (7 кейсов,
   включая `feature-table` и `dpi-info`), `fixtures/README.md`
   § «g502-x-lightspeed-001»;
-- тесты: `crates/openlogi-fixture` (`CassetteReplay`, `load_fixture`),
+- тесты: `crates/gearport-fixture` (`CassetteReplay`, `load_fixture`),
   `crates/gearport-qa` (`trace_fixture`).
 
 ## 1. Что уже есть (проверено по коду)
@@ -95,8 +95,8 @@
   из конфига, иначе из `GamingLayout::stock_dpi_presets`; `index` -
   `same_presets` → `nearest.unwrap_or(0)`.
 - IPC: `set_dpi(route, dpi)` и `read_dpi(route)`
-  (`openlogi-ipc/src/ipc.rs:1013, 1022`); запись
-  `openlogi-device/src/write/dpi.rs` (`set_dpi`, `set_dpi_on`,
+  (`gearport-ipc/src/ipc.rs:1013, 1022`); запись
+  `gearport-device/src/write/dpi.rs` (`set_dpi`, `set_dpi_on`,
   `get_dpi_info`); `0x2202` Extended Adjustable DPI есть в таблице
   фич G502 X (`fixtures/.../feature-table.json`).
 - Desktop: `DpiPanel` + `PresetChip` + `add_preset_chip`
@@ -170,7 +170,7 @@
 
 ## 3. План реализации
 
-### 3.1. Данные (openlogi-core, `binding::gaming`)
+### 3.1. Данные (gearport-core, `binding::gaming`)
 
 1. Дать `GamingLayout` поле `default_dpi_index: usize` (или метод
    `default_dpi()`) - единственный владелец «дефолтной
@@ -188,7 +188,7 @@
    модели.
 4. `HeldDpiShifts` не менять - возврат (`restore`) уже есть.
 
-### 3.3. UI (openlogi-desktop)
+### 3.3. UI (gearport-desktop)
 
 5. `gshift_layer_bar` - не требовать `current_gaming_layout()` для
    устройств с уже настроенным G-Shift: показывать бар при
@@ -208,11 +208,11 @@
 8. `set_dpi`/`read_dpi` уже есть (`ipc.rs:1013, 1022`). Новых методов
    не вводить; если потенциально появится «выбор номера ступени» -
    только ДОБАВЛЕНИЕМ в конец сервиса и с `PROTOCOL_VERSION`
-   (`crates/openlogi-ipc/AGENTS.md`).
+   (`crates/gearport-ipc/AGENTS.md`).
 
 ### 3.5. Тесты
 
-9. Юнит (openlogi-core, `gaming.rs` после 3.1.1):
+9. Юнит (gearport-core, `gaming.rs` после 3.1.1):
    `default_dpi_index` на всех дампленных раскладках (порядок
    возрастания уже есть в `every_dumped_layout_carries_an_ordered_dpi_ladder`)
    + новый тест на значение по умолчанию у G502_X.
@@ -221,8 +221,8 @@
     `nearest.unwrap_or(0)` - `orchestrator.rs:1494`).
 11. Фикстура (`fixtures/devices/g502-x-lightspeed-001`):
     - кейс `dpi-write` - запись `0x2202 set_dpi`
-      (`openlogi-device/src/write/dpi.rs::set_dpi`), проигрывание
-      через `openlogi-fixture` `CassetteReplay` +
+      (`gearport-device/src/write/dpi.rs::set_dpi`), проигрывание
+      через `gearport-fixture` `CassetteReplay` +
       `gearport-qa::trace_fixture` (`load_fixture`);
     - кейс `mouse-buttons-spy` - `0x8110` на `channel: target`,
       `device-1`: слот-спай `get`/`set`/`clear` (хост-режим);
@@ -236,11 +236,11 @@
 
 ## 4. Критерии приёмки
 
-- `cargo test -p openlogi-core binding::gaming` - зелёный (слоты,
+- `cargo test -p gearport-core binding::gaming` - зелёный (слоты,
   `default_dpi_index`, лестницы).
 - `cargo test -p gearport-qa` + новый `CassetteReplay`-тест на
   `g502-x-lightspeed-001` (`set_dpi`, `0x8110`) - зелёный.
-- `cargo test -p openlogi-agent-core`: `gshift_captures_every_
+- `cargo test -p gearport-agent-core`: `gshift_captures_every_
   remappable_button`, `a_reapplied_dpi_is_what_a_shift_returns_to`,
   `step_stops_at_both_ends...` - зелёные.
 - UI: бар G-Shift и пресеты лестницы видны и для не-дампленной G
@@ -255,5 +255,5 @@
   в коде» - источник 2.1/2.2.
 - `fixtures/README.md:259-265` - что фиксирует кассета и чего в ней
   нет.
-- `crates/openlogi-ipc/AGENTS.md` - правила для `set_dpi`-подобных
+- `crates/gearport-ipc/AGENTS.md` - правила для `set_dpi`-подобных
   добавлений.

@@ -6,9 +6,9 @@
 
 | Зона | Файлов | Строк |
 |---|---|---|
-| `crates/openlogi-ipc/src/*` (client, ipc, transport, testing, lib) | 5 | 2 418 |
-| `crates/openlogi-agent-core/src/*` (без test-файлов) | 76 | 39 032 |
-| `crates/openlogi-agent/src/{pairing,server,lifecycle}*.rs` | 6 | 4 130 |
+| `crates/gearport-ipc/src/*` (client, ipc, transport, testing, lib) | 5 | 2 418 |
+| `crates/gearport-agent-core/src/*` (без test-файлов) | 76 | 39 032 |
+| `crates/gearport-agent/src/{pairing,server,lifecycle}*.rs` | 6 | 4 130 |
 | Итого глубокое чтение | 18 | 18 362 |
 
 Паттерн-скан (`rg`/`grep`) про пределах по всем файлам зоны (76 + 5 + 6);
@@ -29,7 +29,7 @@
 
 ## Находки
 
-### w4-1 · P3 · `crates/openlogi-agent-core/src/migrate.rs:168`
+### w4-1 · P3 · `crates/gearport-agent-core/src/migrate.rs:168`
 
 ```rust
 if !report.ok
@@ -58,10 +58,10 @@ readonly-папка + `execute(Rollback)` → ответ должен отраж
 
 ## Гипотезы (не проверялись без запуска)
 
-1. `crates/openlogi-ipc/src/client.rs` — поведение `Observer::next()`: если
+1. `crates/gearport-ipc/src/client.rs` — поведение `Observer::next()`: если
    `arm()` внутри `in_flight` паникует, `Observer` останется с рассинхроном.
    Не проверяемо статически; нужен тест с «взрывным» arm.
-2. `crates/openlogi-agent-core/src/orchestrator.rs` — `reapply_disabled_keys`
+2. `crates/gearport-agent-core/src/orchestrator.rs` — `reapply_disabled_keys`
    возвращает `Option<JoinHandle<()>>` (строка 619), так что `let _ =` не теряет
    ошибку; но `log`-колбэк `submit_background_write` глотает результат.
    Реальная потеря видна только при runtime-прогоне с отказом HID.

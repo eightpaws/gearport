@@ -12,7 +12,7 @@ WP11 (72-часовой план, волна 11, задача «camera-audio-spe
 
 ## 0. Что уже есть в дереве (28.12.2026, `GEARPORT-CODE-MAP.md`)
 
-- `crates/openlogi-camera/` — обнаружение UVC-камер и управление:
+- `crates/gearport-camera/` — обнаружение UVC-камер и управление:
   - `uvc_windows.rs` — перебор видео-входов через DirectShow
     (`CLSID_SystemDeviceEnum` → `CLSID_VideoInputDeviceCategory`),
     разбор `vid_xxxx&pid_xxxx&…<SERIAL>…` из пути устройства
@@ -27,15 +27,15 @@ WP11 (72-часовой план, волна 11, задача «camera-audio-spe
     `MFCreateSourceReaderFromMediaSource`), форматы (`mf_formats.rs`);
   - `controls.rs` — `CameraState` (контролы + авто) через
     `IAMVideoProcAmp`/`IAMCameraControl`.
-- `crates/openlogi-device-registry/src/headset.rs` — `GAMING_HEADSETS`
+- `crates/gearport-device-registry/src/headset.rs` — `GAMING_HEADSETS`
   (пока только G735, `046d:0ad8`, `0xff00:0x0001`),
   `GAMING_HEADSET_DRIVER_ID = "logitech-gaming-headset"`;
   идентичность без управления (сырой протокол не разобран).
-- `crates/openlogi-device-registry/src/camera.rs` — реестр безымянных
+- `crates/gearport-device-registry/src/camera.rs` — реестр безымянных
   камер, `PanTilt`.
-- Аудио-фичи гарнитур: `openlogi-core/src/hid/sidetone.rs`
+- Аудио-фичи гарнитур: `gearport-core/src/hid/sidetone.rs`
   (`SidetoneLevel` 0..=100, чистые данные), запись через
-  `openlogi-device::write::sidetone`; UI — `openlogi-desktop/src/features/audio.rs`
+  `gearport-device::write::sidetone`; UI — `gearport-desktop/src/features/audio.rs`
   (сайдтон-слайдер); `tray_model.controls.sidetone: bool`.
 - Зона `gearport-audio` в `GEARPORT-CODE-MAP.md` §5 помечена
   «частично (фичи есть, UI нет)»; крейта `gearport-audio` нет.
@@ -125,9 +125,9 @@ WP11 (72-часовой план, волна 11, задача «camera-audio-spe
 
 Описание полей:
 
-- `cameras[]` — из `openlogi-camera` напрямую:
+- `cameras[]` — из `gearport-camera` напрямую:
   - `name`/`unique_id`/`vendor_id`/`product_id`/`max_resolution`/
-    `max_fps` — поля `Camera` (`openlogi-camera/src/lib.rs`,
+    `max_fps` — поля `Camera` (`gearport-camera/src/lib.rs`,
     `Serialize`);
   - `usb_link` — `UsbLink` + `UsbSpeed` (`usb_link.rs`), если
     `usb_windows::observe_links` нашёл линк, иначе `null`;
@@ -148,7 +148,7 @@ WP11 (72-часовой план, волна 11, задача «camera-audio-spe
     `GetDefaultAudioEndpoint(eRender/eCapture)`;
   - `id` — строка `IMMDevice::GetId` (в JSON не отдаётся наружу как
     есть, если содержит серийник — см. §3).
-- `headsets[]` — из `openlogi-device-registry::headset`
+- `headsets[]` — из `gearport-device-registry::headset`
   (`GAMING_HEADSETS`, `GAMING_HEADSET_DRIVER_ID`), плюс `device_path`
   из CM; `managed: false`, пока нет сырого протокола гарнитуры.
 
@@ -204,7 +204,7 @@ WP11 (72-часовой план, волна 11, задача «camera-audio-spe
 ## 6. Что НЕ входит в спеку
 
 - Запись `SidetoneLevel` (`0x8300`) — за пределами: это существующий
-  `openlogi-device::write::sidetone`, не сборщик.
+  `gearport-device::write::sidetone`, не сборщик.
 - HD-audio регистры (`HdaCtrl`), `KSPROPERTY_*` — только если волна
   «гарнитуры» решит лезть в контролы Logitech.
 - Фоновый сбор/телеметрия — нет; только по запросу (`devices --json`
@@ -216,21 +216,21 @@ WP11 (72-часовой план, волна 11, задача «camera-audio-spe
 Новый крейт не начинать (пока); зона `gearport-audio` из
 `GEARPORT-CODE-MAP.md` §5 остаётся «частично». Для v1:
 
-- `openlogi-camera::enumerate` — уже есть; `usb_link` — `usb_windows`;
-- `openlogi-agent-core`/`openlogi-agent` — точка сборки
+- `gearport-camera::enumerate` — уже есть; `usb_link` — `usb_windows`;
+- `gearport-agent-core`/`gearport-agent` — точка сборки
   `camera_audio` (агент владеет I/O, десктоп — чистый IPC-клиент,
-  `openlogi-desktop/AGENTS.md`);
-- `openlogi-cli::devices` — поле `details.camera_audio`
+  `gearport-desktop/AGENTS.md`);
+- `gearport-cli::devices` — поле `details.camera_audio`
   (аддитивно, как `devinfo-extension.md` §1);
 - фикстура `fixtures/devices/…` — синтетические `ID`/`serial`
   (`privacy_domain: synthetic_test_identity`).
 
 ## 8. Материальная основа
 
-- `crates/openlogi-camera/src/{lib,uvc_windows,usb_windows,mf_formats,capture_windows,controls,com_windows}.rs`
-- `crates/openlogi-device-registry/src/{headset,camera}.rs`
-- `crates/openlogi-core/src/hid/sidetone.rs`
-- `crates/openlogi-desktop/src/features/audio.rs`
+- `crates/gearport-camera/src/{lib,uvc_windows,usb_windows,mf_formats,capture_windows,controls,com_windows}.rs`
+- `crates/gearport-device-registry/src/{headset,camera}.rs`
+- `crates/gearport-core/src/hid/sidetone.rs`
+- `crates/gearport-desktop/src/features/audio.rs`
 - `docs/specs/devinfo-contract.md` §1–5
 - `docs/specs/devinfo-extension.md` §1
 - `docs/GEARPORT-CODE-MAP.md` §5, §5.1

@@ -10,11 +10,11 @@
 |---|---|---|
 | `bbedf57b` | cli-fmt-clippy | `gearport-migrate`: извлечение `device_plans`/`profile_plans`, let-chains, rustfmt; `receiver.rs` — формат |
 | `2ceb6043` | e2e-real-lgs | `scripts/e2e-migrate.cmd`: удалён демо-план-фолбэк, падение вслух |
-| `6f91fdf4` | diag-legacy-live | `openlogi-cli`: только тесты в `diag/legacy.rs` |
+| `6f91fdf4` | diag-legacy-live | `gearport-cli`: только тесты в `diag/legacy.rs` |
 | `46507ef6` | legacy-corrupt-fuzz | `gearport-legacy/tests/decode_corrupt.rs` — фазз-тесты |
 | `802fcc30` | tools-tests | `tools/tests/test_vendor_autostart_audit.py` |
 | `3d8ebb0d`, `fbdb2d13`, `0e89549a` | отчёты | только `docs/` |
-| `f7e08293` (флеш, `528f636c`) | gui-stack-overflow | `openlogi-desktop/build.rs`: `/STACK:8388608`; `smoke-launch.py` |
+| `f7e08293` (флеш, `528f636c`) | gui-stack-overflow | `gearport-desktop/build.rs`: `/STACK:8388608`; `smoke-launch.py` |
 
 ## Итог: 0 critical, 0 high
 
@@ -42,9 +42,9 @@
   `-Wl,--stack,8388608` (gcc) — 8 МиБ.
 - Независимая проверка стендом (отдельный крейт с тем же `build.rs`,
   `cargo-msvc.cmd` + `dumpbin /headers`): `SizeOfStackReserve = 0x800000`.
-- Реальный артефакт `target/debug/openlogi-desktop.exe`:
+- Реальный артефакт `target/debug/gearport-desktop.exe`:
   `dumpbin /headers` → `size of stack reserve = 0x800000`, `machine (x64)`.
-- `python crates/openlogi-desktop/scripts/smoke-launch.py`:
+- `python crates/gearport-desktop/scripts/smoke-launch.py`:
   `PASS: process stayed alive for 5s`, exit 0.
 
 ### 3. Тесты (только `cargo-msvc.cmd`, дерево чистое)
@@ -53,7 +53,7 @@
 |---|---|
 | `test -p gearport-migrate` | 103/103 |
 | `test -p gearport-legacy` | 68 + 5 (фазз) + 3 (реплей) = 76/76 |
-| `test -p openlogi-cli` | 318/318 |
+| `test -p gearport-cli` | 318/318 |
 
 Фазз-тесты (`decode_corrupt.rs`): детерминированный PRNG, 4 класса
 коррупции, проверяется отсутствие паники и стабильность разбора —
@@ -66,7 +66,7 @@
 - Секреты: звонок по `scripts/`, `tools/` не показал учёток/ключей
   (только маскированные поля).
 - Предупреждения манифеста (`workspace.package.description`,
-  неиспользуемый `openlogi-permissions` в `openlogi-desktop`) —
+  неиспользуемый `gearport-permissions` в `gearport-desktop`) —
   существовали до волны, не регрессия.
 
 ## Замечания (информационно, не блокируют)

@@ -16,8 +16,8 @@ wave39/w9); хед волны 40: `b9da9769` (merge wave40: wave40/w8).
 | `efd02280` | demo-0.3 | `scripts/demo-dry-run.cmd`, лог, отчёт |
 | `0ded9233` | advice-20 | `gearport-advice` данные + гейт + отчёт |
 | `137beb33` | legacy-spec-advance | `gearport-legacy` досье + фикстура + отчёт |
-| `c314b841` | ui-light-keypad | `openlogi-desktop` unified/inspector + отчёт |
-| `7ffbad3d` | litra-keypad-3 | `openlogi-cli` `light detect` + отчёт |
+| `c314b841` | ui-light-keypad | `gearport-desktop` unified/inspector + отчёт |
+| `7ffbad3d` | litra-keypad-3 | `gearport-cli` `light detect` + отчёт |
 | `81baffe5` | review wave39 | отчёт |
 
 ## Итог
@@ -27,7 +27,7 @@ wave39/w9); хед волны 40: `b9da9769` (merge wave40: wave40/w8).
 поверхность сузила (убрала `guard apply`/`migrate live`/`migrate plan`
 из демонстрации), тесты волны зелёные.
 
-**High: 1** - `openlogi light detect --vid/--pid`: документация и
+**High: 1** - `gearport light detect --vid/--pid`: документация и
 отчёт обещают десятичные ID и `0x`-префикс, реализация принимает
 только голую шестнадцатерицу, а десятичный ввод молча
 интерпретируется как шестнадцатерица (см. H-1).
@@ -38,7 +38,7 @@ Medium/Low — устаревшее утверждение в демо-отчё�
 ## H-1. `light detect`: ложное обещание парсера и молчаливо
 неверный разбор (HIGH)
 
-`crates/openlogi-cli/src/cmd/light.rs:39-50` (коммит `7ffbad3d`):
+`crates/gearport-cli/src/cmd/light.rs:39-50` (коммит `7ffbad3d`):
 
 - докстринг `DetectArgs.vid/pid`: «(hex or decimal)»;
 - докстринг `parse_hex_u16`: «hexadecimal (`c900`), with an optional
@@ -51,12 +51,12 @@ Medium/Low — устаревшее утверждение в демо-отчё�
 шестнадцатерица. Живой прогон (работает, только чтение):
 
 ```
-> openlogi light detect --vid 0x046d --pid 0xc900
+> gearport light detect --vid 0x046d --pid 0xc900
 error: '0x046d' is not a valid hexadecimal USB id        (RC=2)
-> openlogi light detect --vid 1133 --pid 1024
+> gearport light detect --vid 1133 --pid 1024
 046d... нет: '1133:1024 - не опознано ни одной семьёй'    (RC=0)
    ^ 1133 разобран как 0x1133, а не 0x046d - тихий неверный вердикт
-> openlogi light detect --vid 1133 --pid 51456
+> gearport light detect --vid 1133 --pid 51456
 error: '51456' is not a valid hexadecimal USB id:
        number too large to fit in target type             (RC=2)
    ^ 51456 - это десятичное 0xC900, но ошибка вводит в заблуждение
@@ -79,7 +79,7 @@ error: '51456' is not a valid hexadecimal USB id:
 `docs/reports/0.3-demo.md` (коммит `efd02280`) утверждает: «Отдельной
 команды `light detect` в CLI нет; `list` и есть детекция». На момент
 прогона (база `04c01084`) это было правдой, но в той же волне
-`7ffbad3d` добавил `openlogi light detect` (подтверждено: команда
+`7ffbad3d` добавил `gearport light detect` (подтверждено: команда
 существует, `light --help` её печатает, живой прогон верен). На хede
 волны 40 утверждение отчёта ложно. Дополнительно: сам
 `scripts/demo-dry-run.cmd` новую команду не покрывает - `light detect`
@@ -111,12 +111,12 @@ error: '51456' is not a valid hexadecimal USB id:
 ## Что проверено и чем
 
 1. **Состав волны**: `git diff 04c01084 HEAD --stat` - 29 файлов, все в
-   зоне ревью; `Cargo.lock` +1 строка (`openlogi-device-registry` в
-   зависимостях `openlogi-cli`) - единственное изменение вне кода/отчётов.
+   зоне ревью; `Cargo.lock` +1 строка (`gearport-device-registry` в
+   зависимостях `gearport-cli`) - единственное изменение вне кода/отчётов.
 
 2. **Тесты (все прогнаны через `D:\work\gearport\cargo-msvc.cmd`, всё
    зелёное)**:
-   - `test -p openlogi-cli -p openlogi-device-registry`: 423 + 38
+   - `test -p gearport-cli -p gearport-device-registry`: 423 + 38
      passed, 0 failed (423 = 420 существующих + 3 новых волны:
      `light_detect_parses_and_needs_both_ids_together`,
      `detect_lines_carry_the_registry_verdict_and_nothing_invented`,
@@ -129,20 +129,20 @@ error: '51456' is not a valid hexadecimal USB id:
      `0.3-workspace-tests.md` (122 на базе);
    - `test -p gearport-advice`: 17, включая `content_coverage_gate`
      с новым гейтом `MIN_ITEMS_PER_DEVICE = 20`;
-   - `test -p openlogi-desktop`: **1020 passed, 0 failed** - подтверждает
+   - `test -p gearport-desktop`: **1020 passed, 0 failed** - подтверждает
      цифры `0.3-ui-light-keypad.md`;
-   - `gearport-qa`/`openlogi-device` волна 40 не трогала, их прогоны
+   - `gearport-qa`/`gearport-device` волна 40 не трогала, их прогоны
      из `0.3-workspace-tests.md` не перепроверялись (вне зоны).
 
 3. **Clippy/fmt по изменённым крейтам**:
    `clippy -p gearport-legacy -p gearport-migrate -p gearport-advice
    --all-targets -- -D warnings` - 0;
-   `clippy -p openlogi-cli --all-targets -- -D warnings` - 0;
-   `fmt -p openlogi-cli -p gearport-legacy -p gearport-migrate
-   -p gearport-advice -p openlogi-desktop -- --check` - без диффов.
+   `clippy -p gearport-cli --all-targets -- -D warnings` - 0;
+   `fmt -p gearport-cli -p gearport-legacy -p gearport-migrate
+   -p gearport-advice -p gearport-desktop -- --check` - без диффов.
 
-4. **Живой прогон CLI (только чтение, сборка `build -p openlogi
-   --bin openlogi`, 8.78s)**:
+4. **Живой прогон CLI (только чтение, сборка `build -p gearport
+   --bin gearport`, 8.78s)**:
    - `light list` -> `No supported standalone lights found.`, RC=0
      (совпадает с утверждением скрипта и отчёта);
    - `light detect` (голый) -> `No recognized standalone lights found.`,
@@ -181,7 +181,7 @@ error: '51456' is not a valid hexadecimal USB id:
    потребляется нигде более (единственные потребители - `unified.rs` и
    `views.rs:section_heading`, рендер генерический); ключи заголовков
    `device.numpad`/`device.lighting` существуют в `[device]`-таблице
-   `openlogi-ui/locales/en.toml` (и ru), новых ключей i18n нет,
+   `gearport-ui/locales/en.toml` (и ru), новых ключей i18n нет,
    `views.rs` не менялся; `group_for_record` - Numpad выделен в
    собственную секцию (намеренное изменение, закреплено тестами).
 

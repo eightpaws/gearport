@@ -10,10 +10,10 @@ w7 — `3b7ef42b` (lgs-settings); w8 — `9b8bd6f6` (fixtures-replay).
 
 ## Итог по тестам (переписано, не по отчётам)
 
-- `cargo-msvc.cmd test -p openlogi-core --lib` → **516 passed, 0 failed** (совпадает с w4).
-- `cargo-msvc.cmd test -p openlogi-agent-core --lib` → **957 passed, 0 failed** (совпадает с w4).
-- `cargo-msvc.cmd test -p openlogi-fixture --lib` → **33 passed, 0 failed** (совпадает с w8).
-- `cargo-msvc.cmd test -p openlogi-device --lib replay` → **83 passed, 0 failed, 790 filtered** (совпадает с w8).
+- `cargo-msvc.cmd test -p gearport-core --lib` → **516 passed, 0 failed** (совпадает с w4).
+- `cargo-msvc.cmd test -p gearport-agent-core --lib` → **957 passed, 0 failed** (совпадает с w4).
+- `cargo-msvc.cmd test -p gearport-fixture --lib` → **33 passed, 0 failed** (совпадает с w8).
+- `cargo-msvc.cmd test -p gearport-device --lib replay` → **83 passed, 0 failed, 790 filtered** (совпадает с w8).
 
 ## Находки
 
@@ -46,7 +46,7 @@ w7 — `3b7ef42b` (lgs-settings); w8 — `9b8bd6f6` (fixtures-replay).
    Спека утверждает `ReplayRawWriter { write_oids, allow_writes }` и метод
    `write_reports(report_id, payload)`, а также `ReplayError::InvalidState
    { asset: "writes", message: "writes disabled" }`. Фактически
-   (`crates/openlogi-device/src/replay/channel.rs:396-411`): `ReplayRawWriter`
+   (`crates/gearport-device/src/replay/channel.rs:396-411`): `ReplayRawWriter`
    содержит `written`/`connected`, запись идёт через `RawWriter::write_output_report(&[u8])`;
    строки «writes disabled» в коде нет; `write_oids`/`allow_writes` в крейтах не
    встречаются. `ReplayError::InvalidState { asset, message }` существует
@@ -55,12 +55,12 @@ w7 — `3b7ef42b` (lgs-settings); w8 — `9b8bd6f6` (fixtures-replay).
    `ReplayRawWriterHandle`, `RebindSoftwareId`) или явно пометить как «предлагаемый API».
 
 4. **`docs/specs/g710-protocol.md` §8 (пример `manifest.json`) не проходит схему проекта.**
-   Фактическая модель (`crates/openlogi-fixture/src/manifest.rs`): `FixtureCase`
+   Фактическая модель (`crates/gearport-fixture/src/manifest.rs`): `FixtureCase`
    — объект `{name, channel, relationship}`, а не строка `[...]`; элемент
    `identity_ledger[]` — объект с `principal` (это `FixturePrincipal`, не строка
    `"RawHidRouteIdentity"`), `representations[]`, `deny_unknown_fields`.
    «RawHidRouteIdentity» существует только как `ProfileIdentityField`
-   (`openlogi-fixture/src/profile.rs:147`) — поле репрезентации, а не сущность.
+   (`gearport-fixture/src/profile.rs:147`) — поле репрезентации, а не сущность.
    Правка: скопировать реальный скелет (`fixtures/devices/g512-001/manifest.json`
    или `g502-x-lightspeed-001`), убрать `kind`/`kind_value`, `principal` на
    `{"kind": ..., "id": ..., "route": ...}`.

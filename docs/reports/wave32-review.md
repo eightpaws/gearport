@@ -25,8 +25,8 @@ g710 IPC+agent (`22ca7000`), g502 UI, фиксы интегратора (`3e054e
 документировано, тесты `allowlist_accepts_decided_policy_pairs` /
 `non_policy_path_is_refused_before_registry` покрывают).
 
-Но `grep -rn "WindowsRegistryBackend" crates/openlogi-cli crates/openlogi-agent*`
-пуст: усиленный бэкенд не используется нигде. CLI (`openlogi-cli/src/cmd/guard.rs:395-460`)
+Но `grep -rn "WindowsRegistryBackend" crates/gearport-cli crates/gearport-agent*`
+пуст: усиленный бэкенд не используется нигде. CLI (`gearport-cli/src/cmd/guard.rs:395-460`)
 реализует собственный `live::WindowsBackend`, который проверяет **только
 префикс `HKLM\`**. Отсюда два следствия:
 
@@ -93,8 +93,8 @@ decoder and never produced here». Фактически: `GAME_MODE_REPORT_LEN =
 ## Верификация
 
 Тесты (MSVC, `D:\work\gearport\cargo-msvc.cmd`, `--offline`):
-`gearport-guard` 15/15, `gearport-legacy` 93+5+3, `openlogi-agent-core` 969,
-`openlogi-cli` 384, `openlogi-ipc` 11+41, `openlogi-desktop` 973 — все
+`gearport-guard` 15/15, `gearport-legacy` 93+5+3, `gearport-agent-core` 969,
+`gearport-cli` 384, `gearport-ipc` 11+41, `gearport-desktop` 973 — все
 прошли.
 
 ## Рекомендации (вне зоны правок этого ревю)

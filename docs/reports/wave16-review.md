@@ -6,7 +6,7 @@
 
 | Коммит | Содержание |
 |---|---|
-| `20699ef4` | `devices-camera-audio` — `openlogi-cli/src/cmd/devices.rs` (+196): `camera_audio`-секция, `SerialPolicy`, баг-гейт онлайн-батареи |
+| `20699ef4` | `devices-camera-audio` — `gearport-cli/src/cmd/devices.rs` (+196): `camera_audio`-секция, `SerialPolicy`, баг-гейт онлайн-батареи |
 | `449b1375` | `ci-final` — прогон CI-гейта волна 16 (отчёт, код не менялся) |
 | `af7c67eb` | `autoinstall-review` — ревью спеки `vendor-autoinstall-block.md` |
 | `38c16900` | `review-wave15` — отчёт (документ) |
@@ -83,10 +83,10 @@
 
 ## Проверка (только через `D:\work\gearport\cargo-msvc.cmd`)
 
-- `cargo check -p openlogi-device -p gearport-migrate -p openlogi-cli
+- `cargo check -p gearport-device -p gearport-migrate -p gearport-cli
   --tests` — GREEN (18.09 s, 0 ошибок; единственное предупрежение —
   манифест-поле `description` в `workspace.package`, вне волны).
-- `cargo test -p openlogi-device -p gearport-migrate -p openlogi-cli` —
+- `cargo test -p gearport-device -p gearport-migrate -p gearport-cli` —
   GREEN: 100 + 282 + 891 = 1273 теста, 0 падений (unit + doc).
 - `receiver.rs`/`roster.rs` в зоне волны не менялись (проверено `git diff`).
 

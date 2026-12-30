@@ -1,7 +1,7 @@
 # UI-инспектор: ревью коммита f203ea97 — 28.12.2026
 
-Ревью артефакта `f203ea97` (`wave25: ui-inspector`, `crates/openlogi-desktop`
-+ `crates/openlogi-ui/locales`). Код не менялся; ниже — итог проверки по
+Ревью артефакта `f203ea97` (`wave25: ui-inspector`, `crates/gearport-desktop`
++ `crates/gearport-ui/locales`). Код не менялся; ниже — итог проверки по
 пяти осям и список наблюдений.
 
 ## Вердикт
@@ -16,7 +16,7 @@
 - Все данные — из `AppState::try_read`/`from_state`: `current_record()`,
   `receivers()`, `camera_audio`, флаг `show_inspector` чисто
   презентационный (`set_show_inspector` не пишет ни в конфиг, ни в
-  снапшот) — соответствует контракту `openlogi-desktop`.
+  снапшот) — соответствует контракту `gearport-desktop`.
 - `set_camera_audio` возвращает `StateEvent::CameraChanged` только при
   реальном изменении (сравнение `==`), т.е. лишний repaint не
   генерируется — хорошо.
@@ -26,10 +26,10 @@
 
 ## 2. IO-граница (нет прямого HID)
 
-- Проверено `git grep openlogi-hid` по `crates/openlogi-desktop`:
-  совпадений нет. Инспектор импортирует только `openlogi-core`
+- Проверено `git grep gearport-hid` по `crates/gearport-desktop`:
+  совпадений нет. Инспектор импортирует только `gearport-core`
   (`DeviceRoute`, `LOGITECH_VENDOR_ID`, `ReceiverBrand`) и
-  `openlogi-camera` (host-инвентарь микрофонов/гарнитур) — это не
+  `gearport-camera` (host-инвентарь микрофонов/гарнитур) — это не
   HID++-канал.
 - `CameraAudio::scan()` вызывается только из `runtime.rs` внутри
   `background_executor` (строки 160, 217), никогда в render-пути —
@@ -69,7 +69,7 @@
   вхождения в окно.
 - Паритет каталогов: `catalog_parity` — `ok` (1 passed) прогнан
   `cargo-msvc.cmd`.
-- `cargo-msvc.cmd test -p openlogi-desktop --bins features::inspector` —
+- `cargo-msvc.cmd test -p gearport-desktop --bins features::inspector` —
   `5 passed; 0 failed; ... 947 filtered out` (этот прогон) — все
   юнит-тесты инспектора зелёные.
 
@@ -99,13 +99,13 @@
 ## Верификация
 
 - `MSYS2_ARG_CONV_EXCL='*' MSYS_NO_PATHCONV=1 cmd /c
-  'D:\work\gearport\cargo-msvc.cmd test -p openlogi-ui --test
+  'D:\work\gearport\cargo-msvc.cmd test -p gearport-ui --test
   catalog_parity'` — 1 passed.
 - `MSYS2_ARG_CONV_EXCL='*' MSYS_NO_PATHCONV=1 cmd /c
-  'D:\work\gearport\cargo-msvc.cmd test -p openlogi-desktop --bins
+  'D:\work\gearport\cargo-msvc.cmd test -p gearport-desktop --bins
   features::inspector'` — `5 passed; 0 failed`.
-- Статический анализ: `git grep` по `unwrap/expect/panic/openlogi-hid`
-  в `crates/openlogi-desktop/src/features/inspector.rs` и по
-  `openlogi-hid` в `crates/openlogi-desktop` — пусто.
+- Статический анализ: `git grep` по `unwrap/expect/panic/gearport-hid`
+  в `crates/gearport-desktop/src/features/inspector.rs` и по
+  `gearport-hid` в `crates/gearport-desktop` — пусто.
 - Паритет 24 каталогов по ключам/порядку/плейсхолдерам `[inspector]` —
   скриптом, все `set_ok: True`, `order_ok: True`, `_ph_ok: True`.

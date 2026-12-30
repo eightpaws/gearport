@@ -2,7 +2,7 @@
 
 Дата: 29.12.2026 (RTZ 2, зима). Worktree `D:\work\gearport-wt\w4`,
 ветка `wave47/w4`, база `3c8fd49d` (merge wave46: wave46/w8).
-Зона: `crates/openlogi-cli/src/cmd/{receiver,light}.rs`.
+Зона: `crates/gearport-cli/src/cmd/{receiver,light}.rs`.
 Исправлены находки волны 46 (Часть 1) F-2 и F-3
 (`docs/reports/bugs-wave46-1-cli.md`), категория MEDIUM.
 
@@ -74,13 +74,13 @@ boundary` вместо штатной ошибки, причём на обоих
 
 ## 3. Верификация
 
-`cargo-msvc.cmd test -p openlogi-cli` (VsDevCmd amd64,
+`cargo-msvc.cmd test -p gearport-cli` (VsDevCmd amd64,
 `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc`): 446 тестов,
 0 провалов, `CARGO_EXIT=0` (441 база + 5 новых: три на
 `bolt_address`, два на `light`-политику; плюс обновлённый
 `light_control_surface_parses_into_commands`). `cargo clippy
--p openlogi-cli --all-targets -- -D warnings` — 0 замечаний;
-`cargo fmt -p openlogi-cli -- --check` — чисто.
+-p gearport-cli --all-targets -- -D warnings` — 0 замечаний;
+`cargo fmt -p gearport-cli -- --check` — чисто.
 
 ## 4. Итог
 

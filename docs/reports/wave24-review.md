@@ -5,11 +5,11 @@
 
 | Коммит | Тема | Файлы |
 |---|---|---|
-| `e7038881` | msi-gearport-exe | `packaging/windows/OpenLogi.wxs`, `docs/reports/0.1-msi.md` |
+| `e7038881` | msi-gearport-exe | `packaging/windows/Gearport.wxs`, `docs/reports/0.1-msi.md` |
 | `c8c01cca` | review-wave23 | `docs/reports/wave23-review.md` |
 | `7a0044b4` | g710-live-backend | `crates/gearport-legacy/src/live.rs` (+383), `crates/gearport-legacy/src/lib.rs` (+21), `crates/gearport-legacy/examples/g710_live.rs` (+87), `docs/reports/hw-g710-live.md` (+107) |
-| `a841504d` | g502-device-fields | `crates/openlogi-cli/src/cmd/{devices,device_id}.rs` (+283), `docs/reports/hw-g502-fields.md` (+97) |
-| `50e83dc4` | c310-microphone-fix | `crates/openlogi-camera/src/inventory.rs` (+168), `docs/reports/hw-c310-mic.md` (+82) |
+| `a841504d` | g502-device-fields | `crates/gearport-cli/src/cmd/{devices,device_id}.rs` (+283), `docs/reports/hw-g502-fields.md` (+97) |
+| `50e83dc4` | c310-microphone-fix | `crates/gearport-camera/src/inventory.rs` (+168), `docs/reports/hw-c310-mic.md` (+82) |
 
 Вердикт по коду волны: **критических и блокирующих дефектов не найдено**.
 Ниже — два высочайших риска (требуют подтверждения на железе), два средних
@@ -22,7 +22,7 @@
 `devices.rs::run()` вызывает `collect()` (строка 251), затем безусловно
 `enrich_firmware(&mut rows, &inventories)` (строка 270), и только потом
 различает `source == "direct"` / `"agent"` для вывода. При запущенном агенте,
-который держит HID-хэндлы обоеднований, прямой `openlogi_hid::dump_firmware_entities`
+который держит HID-хэндлы обоеднований, прямой `gearport_hid::dump_firmware_entities`
 (стр. 370-373) лезет к тому же устройству вторым открытием. На Windows это
 обычно допустимо (shared read), но в лучшим случае — лишнее isOpen без
 гарантии эксклюзивности; в худшем — конфликт с сессией агента. Рекомендация:
@@ -43,19 +43,19 @@
 
 ## Medium
 
-### M1. CI по-прежнему кладёт в MSI файл `openlogi.exe` под именем `gearport.exe`
+### M1. CI по-прежнему кладёт в MSI файл `gearport.exe` под именем `gearport.exe`
 
-`OpenLogi.wxs` (коммит `e7038881`) переименовывает устанавливаемый файл
+`Gearport.wxs` (коммит `e7038881`) переименовывает устанавливаемый файл
 в `gearport.exe`, но `.github/workflows/build.yml` (строки 810-813)
-передаёт `-d CliExeFile="$(...)\openlogi.exe"` — бинарь-обёртку `openlogi`.
-Функционально обёртка тонкая (вызывает `openlogi_cli::main`), но имя продукта
+передаёт `-d CliExeFile="$(...)\gearport.exe"` — бинарь-обёртку `gearport`.
+Функционально обёртка тонкая (вызывает `gearport_cli::main`), но имя продукта
 в MSI и имя файла в CI разошлись. В `docs/reports/0.1-msi.md` это
 признано отложенным («подключение CI — отдельная волна»); зафиксировать
 как техдолг, не баг.
 
-### M2. Документация всё ещё обучает `openlogi`
+### M2. Документация всё ещё обучает `gearport`
 
-`docs/USAGE.md`: `grep -c gearport` = 0, `grep -c openlogi` = 51.
+`docs/USAGE.md`: `grep -c gearport` = 0, `grep -c gearport` = 51.
 `README.md`/`DEVELOPMENT.md` — упоминаний `gearport` нет. Если rename
 предполагал смену команды для пользователя, волна его не довела до
 документации; если нет — это осознанный техдолг MSI-волны (см. M1).
@@ -81,18 +81,18 @@
 
 - `cargo test -q -p gearport-legacy` — ok, 0 failed (включая док-тесты;
   1 `#[ignore]` на живой G710+ — ожидаемо).
-- `cargo test -q -p openlogi-cli` — **325 passed, 0 failed**.
-- `cargo test -q -p openlogi-camera` — **84 passed, 0 failed, 1 skipped**;
+- `cargo test -q -p gearport-cli` — **325 passed, 0 failed**.
+- `cargo test -q -p gearport-camera` — **84 passed, 0 failed, 1 skipped**;
   новый `c310`-тест `probe_capture_endpoint_property_stores` помечен
   `#[ignore]` (нужно живое устройство), синтетические
   `strips_only_the_audio_engine_index_prefix` /
   `reported_device_paths_are_bare_instance_ids` — прошли.
-- `cargo clippy -p gearport-legacy -p openlogi-cli -p openlogi-camera
+- `cargo clippy -p gearport-legacy -p gearport-cli -p gearport-camera
   --all-targets -- -D warnings` — **exit 0**, предупреждений от кода нет
   (единственный warning — `unused field description in workspace.package`,
   не из этих крейтов).
 - Созданы `cargo check`-совместимые зависимости: `futures`, `futures-lite`,
-  `openlogi-async-hid` (форк 0.5.3) — все в `[target.'cfg(windows)']`,
+  `gearport-async-hid` (форк 0.5.3) — все в `[target.'cfg(windows)']`,
   не ломают Linux-сборку.
 
 ## Выводы

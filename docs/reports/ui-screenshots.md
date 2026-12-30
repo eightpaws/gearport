@@ -4,7 +4,7 @@
 
 ## Задание
 
-Снять скриншоты двух панелей UI 0.1 из собранного `openlogi-desktop.exe`:
+Снять скриншоты двух панелей UI 0.1 из собранного `gearport-desktop.exe`:
 главное окно (уже есть `docs/reports/ui-0.1-main.png`), панель **Инспектор**
 и окно **Мастера импорта**. Всю автоматизацию - через PowerShell + user32
 (`SetCursorPos`/`mouse_event`). Отчёт - этот файл.
@@ -12,15 +12,15 @@
 ## Что сделано
 
 1. **Сборка из HEAD.** `dist/` и `target/release/` содержали только
-   `gearport.exe` + `openlogi-desktop.exe` (релиз от 14:06, коммит `66b595b9`,
+   `gearport.exe` + `gearport-desktop.exe` (релиз от 14:06, коммит `66b595b9`,
    без агента). Собрал через `D:\work\gearport\cargo-msvc.cmd`:
-   `build -p openlogi-agent -p openlogi-desktop --release` -> `BUILD_EXIT=0`,
+   `build -p gearport-agent -p gearport-desktop --release` -> `BUILD_EXIT=0`,
    `Finished release profile in 10m 51s` (только предупреждения:
-   `dead_code` в `openlogi-desktop` и `unused dependency openlogi-permissions`
-   в манифесте - предсуществующие, не блокируют). `openlogi-agent.exe` (24.7 МБ)
-   и `openlogi-desktop.exe` (43.7 МБ) легли в `target/release/` рядом.
-2. **Запуск.** `target/release/openlogi-desktop.exe` (GUI, чистый IPC-клиент)
-   сам поднял соседний `openlogi-agent.exe`; реальное железо на машине
+   `dead_code` в `gearport-desktop` и `unused dependency gearport-permissions`
+   в манифесте - предсуществующие, не блокируют). `gearport-agent.exe` (24.7 МБ)
+   и `gearport-desktop.exe` (43.7 МБ) легли в `target/release/` рядом.
+2. **Запуск.** `target/release/gearport-desktop.exe` (GUI, чистый IPC-клиент)
+   сам поднял соседний `gearport-agent.exe`; реальное железо на машине
    подхвачено: мышь **G502 X LS** (`046d:409f`), **Lightspeed receiver
    `046dc547`**, камера **Logi C310 HD WebCam**.
 3. **Клик по «Инспектор»** (кнопка в шапке, иконка `Info`) -> открылась правая
@@ -35,12 +35,12 @@
    (`%TEMP%\gearport-migrate-69376`), `Применить/Сверка/Откатить`, статус
    `Готово (код 0)`. -> `ui-0.1-import.png`.
 5. **Завершение.** Процесс GUI + дочерний агент остановлены; висящих процессов
-   `openlogi-desktop`/`openlogi-agent` не осталось.
+   `gearport-desktop`/`gearport-agent` не осталось.
 
 ## Ключевые факты (как требует задание)
 
 1. **Агента в сборке не было.** `dist/` и `target/release/` не содержали
-   `openlogi-agent.exe`; GUI его не находил и показывал экран
+   `gearport-agent.exe`; GUI его не находил и показывал экран
    «Не удаётся связаться с фоновой службой». Лечится только сборкой агента из
    того же коммита (сделано). Панели без агента -   пустые/ошибочные, поэтому
    агент обязателен для осмысленного кадра.
@@ -71,14 +71,14 @@
 
 ## Проверка
 
-- Сборка: `cargo-msvc.cmd build -p openlogi-agent -p openlogi-desktop
+- Сборка: `cargo-msvc.cmd build -p gearport-agent -p gearport-desktop
   --release` -> `BUILD_EXIT=0`, `Finished … in 10m 51s`.
 - PNG валидны (PIL): `ui-0.1-inspector.png` 1282x821 RGBA,
   `ui-0.1-import.png` 762x732 RGBA; `ui-0.1-main.png` 1280x820 (существующий,
   wave28 - не трогал).
 - Содержимое подтверждено визуально (панель `Инспектор: G502 X LS`,
   мастер с `Найден G HUB settings.db` / `Найдены профили LGS`).
-- После прогона `Get-Process openlogi-desktop,openlogi-agent` пуст - процесс
+- После прогона `Get-Process gearport-desktop,gearport-agent` пуст - процесс
   и агент завершены.
 
 ## Итог

@@ -13,9 +13,9 @@
 Цель: после установки Gearport (MSI) на машине, где тянется Logi-стек,
 ни один из встроенных каналов загрузки софта производителя (Logitech
 G HUB, Logi Options+, LGS) не должен срабатывать сам. Железо
-оставаем рабочим: `openlogi-hid` работает с Logitech-устройствами
+оставаем рабочим: `gearport-hid` работает с Logitech-устройствами
 через инбоксовый HID-класс Windows (композитный канал,
-`crates/openlogi-hid/src/transport/windows.rs:42-60`), и запрещать
+`crates/gearport-hid/src/transport/windows.rs:42-60`), и запрещать
 инбоксовый драйвер устройства нельзя.
 
 Ключевой принцип: **блокируется софт производителя, а не устройство**.
@@ -26,12 +26,12 @@ G HUB, Logi Options+, LGS) не должен срабатывать сам. Же
 
 | Факт | Путь |
 |---|---|
-| `LOGITECH_VENDOR_ID: u16 = 0x046d` — единый источник истины | `crates/openlogi-device-registry/src/lib.rs:22` |
-| Реестр приёмников Bolt/Unifying/Nano/Lightspeed | `crates/openlogi-device-registry/src/receiver.rs:6-79` |
-| Композитный Windows-транспорт (репорт по коллекциям) | `crates/openlogi-hid/src/transport/windows.rs` |
-| MSI-регистрация: `HKCU\Software\OpenLogi`, `Installed=1`, `InstallLocation` | `crates/openlogi-desktop/src/platform/installation/windows.rs:14-18` |
-| Автозапуск агента — HKCU Run, без супервизора | `crates/openlogi-agent/src/autostart/windows.rs:11-13` |
-| Хук «только Logitech-узлы» | `docs/DECISIONS.md` (2026-11), `crates/openlogi-hook/src/linux.rs:241` |
+| `LOGITECH_VENDOR_ID: u16 = 0x046d` — единый источник истины | `crates/gearport-device-registry/src/lib.rs:22` |
+| Реестр приёмников Bolt/Unifying/Nano/Lightspeed | `crates/gearport-device-registry/src/receiver.rs:6-79` |
+| Композитный Windows-транспорт (репорт по коллекциям) | `crates/gearport-hid/src/transport/windows.rs` |
+| MSI-регистрация: `HKCU\Software\Gearport`, `Installed=1`, `InstallLocation` | `crates/gearport-desktop/src/platform/installation/windows.rs:14-18` |
+| Автозапуск агента — HKCU Run, без супервизора | `crates/gearport-agent/src/autostart/windows.rs:11-13` |
+| Хук «только Logitech-узлы» | `docs/DECISIONS.md` (2026-11), `crates/gearport-hook/src/linux.rs:241` |
 | Сейчас политики в репозитории отсутствуют | `git grep` по четырём именам — 0 совпадений (проверено в этой волне) |
 
 ## 2. Каналы автоустановки, которые надо перекрыть
@@ -96,7 +96,7 @@ reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions" /v
 ## 6. Канал 4: PnP-наблюдение против гонки установщика
 
 У Logi-установщиков нет супервизора: они стартуют по PnP-событию
-подключения. `openlogi-hook` уже фильтрует «только Logitech-узлы»
+подключения. `gearport-hook` уже фильтрует «только Logitech-узлы»
 (`DECISIONS.md`, 2026-11: «Only Logitech nodes raise hotplug
 events») — это готовая точка сигнала «устройство подключено».
 
@@ -128,15 +128,15 @@ events») — это готовая точка сигнала «устройст
 
 Один белый список для всех каналов §3-§7 — источник истины:
 
-- `crates/openlogi-device-registry` — `LOGITECH_VENDOR_ID`
+- `crates/gearport-device-registry` — `LOGITECH_VENDOR_ID`
   и реестр приёмников. Дубли `0x046d` в имплементации не создавать:
   `vendor-modularity.md` §4 п.1 фиксирует риск дублей, путь один —
   перенос в `device-registry`.
-- Белый список = устройства, которые `openlogi-*` обслуживает
+- Белый список = устройства, которые `gearport-*` обслуживает
   (Logitech + будущие вендоры по `vendor-modularity.md`).
 - Это список *разрешённого железа*, а не запрета: он разрешает
   инбоксовый драйвер, но не даёт ход вендорскому софту.
-  `DeviceRoute::{Direct, RawHid}` (`crates/openlogi-core/src/hid/route.rs:42`)
+  `DeviceRoute::{Direct, RawHid}` (`crates/gearport-core/src/hid/route.rs:42`)
   — маршрутизация по `VID`/`PID` как данных; блокировка не трогает
   маршрутизацию.
 
@@ -145,13 +145,13 @@ events») — это готовая точка сигнала «устройст
 Перед любой записью в реестр (§3-§7):
 
 1. Снимок в `HKCU\Software\Gearport\AutoinstallBackup` (по образцу
-   `HKCU\Software\OpenLogi`): путь → старое значение (или
+   `HKCU\Software\Gearport`): путь → старое значение (или
    «отсутствовало»), дата, версия приложения, под каким бэкап
    сделан.
 2. Формат — JSON, читаемый: откат не обязан парсить реестр.
 3. Откат по журналу: точечный возврат записанных значений —
    без пересборки и без «оставляем чистым». Для `WindowsPortable`
-   (метка `openlogi-installation.json`, `installation/windows.rs:32-38`)
+   (метка `gearport-installation.json`, `installation/windows.rs:32-38`)
    — тот же журнал в `%LOCALAPPDATA%`.
 4. Бэкап и откат всегда идут по журналу (§9.1-9.2): без снимка
    изменения не применяются; без журнала откат невозможен.
@@ -198,7 +198,7 @@ Windows Update по умолчанию:
 - `docs/specs/vendor-modularity.md` — границы вендора, `0x046d`,
   дубли `LOGITECH_VENDOR_ID`.
 - `docs/DECISIONS.md` — «Only Logitech nodes raise hotplug events»
-  (2026-11); `crates/openlogi-hid/src/transport/windows.rs:42-117`.
+  (2026-11); `crates/gearport-hid/src/transport/windows.rs:42-117`.
 - Реестровые контракты §3-§7 — по открытым источникам
   (Microsoft MDM/`DeviceInstallation`, CIS-аудиты, woshub); имена и
   значения проверяются на чистой ВМ (§10), это источник истины

@@ -12,7 +12,7 @@ release-doc-draft, `034b5e72` g502-live-check, `343ce0f3`, `90e3f939`.
 
 Проверено: диффы каждого коммита, `enrich_firmware`/`g710_row*`/
 `mask_serial`/`rollback`/`migrate verify` (актуальный код), локализации
-(`openlogi-ui/locales`, все 24 файла), `build-release.log`, гейты
+(`gearport-ui/locales`, все 24 файла), `build-release.log`, гейты
 агента в `devices.rs`.
 
 ## Вердикт: 1 HIGH, критических дефектов кода не найдено
@@ -40,7 +40,7 @@ release-doc-draft, `034b5e72` g502-live-check, `343ce0f3`, `90e3f939`.
 
 ### H2 (наследие, не закрыто в wave25) — `enrich_firmware` без гейта агента
 
-`crates/openlogi-cli/src/cmd/devices.rs:303, 410-455`: чтение `0x0003`
+`crates/gearport-cli/src/cmd/devices.rs:303, 410-455`: чтение `0x0003`
 выполняется безусловно, даже когда инвентаризация пришла от живого
 агента (`--source agent`); прямой `read(route)` идёт параллельно с
 HID++-сессией агента. Нарушение H1 из wave24; в wave25 не тронуто.
@@ -49,7 +49,7 @@ HID++-сессией агента. Нарушение H1 из wave24; в wave25 
 ## Medium / Low (кратко, без действий в этом обходе)
 
 - M1 — `g710_row_from_live()` (devices.rs:405-415) выполняется на каждый
-  `openlogi devices`, в том числе под `--source agent`: синхронный
+  `gearport devices`, в том числе под `--source agent`: синхронный
   `future::block_on` + полная HID-энумерация на каждый вызов. Только
   чтение (GET-фичи), дедуп `already_listed` по vid/pid есть; шум при
   `Err(_)` уже гасится (`DeviceNotFound`/`Unsupported` → `None`).
@@ -65,13 +65,13 @@ HID++-сессией агента. Нарушение H1 из wave24; в wave25 
 
 ## Проверки (выполнено через `D:\work\gearport\cargo-msvc.cmd`)
 
-- `test -p openlogi-cli` — 356/356 OK.
-- `test -p openlogi-desktop inspector` — 18/18 OK (включая
+- `test -p gearport-cli` — 356/356 OK.
+- `test -p gearport-desktop inspector` — 18/18 OK (включая
   `sidebar_toggles_respect_the_second_click_contract`,
   `keys_and_state_agree_after_real_hardware_refresh`,
   `camera_table_matches_the_scan_result_filter`).
 - `test -p gearport-legacy` — OK (юнит-тесты декодера).
-- `clippy -p openlogi-cli --all-targets -- -D warnings` — OK.
+- `clippy -p gearport-cli --all-targets -- -D warnings` — OK.
 - i18n: 31 ключ `[inspector]` во всех 24 локалях; все `device.*` и
   `camera.camera` присутствуют во всех 24 файлах.
 - `build-release.log` — паттерны `token|password|secret|private key|BEGIN`

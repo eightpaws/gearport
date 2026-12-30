@@ -5,7 +5,7 @@
 worktree `D:\work\gearport-wt\w3`.
 Статус: спецификация; код не менялся.
 
-Область: `openlogi-device` — энкодеры регистров ресивера
+Область: `gearport-device` — энкодеры регистров ресивера
 (`pairing::requests`), запись/чтение регистров и сессия
 (`pairing::registers`, `pairing::notification`, `pairing.rs`),
 чистый план пейринга и симулятор (`pairing::plan`), таблица слотов
@@ -82,7 +82,7 @@ worktree `D:\work\gearport-wt\w3`.
 - Если не прочитан **ни один** слот — `SlotsError::Register
   ("no pairing slot could be read")`.
 - `MAX_SLOTS = BOLT_PAIRING_SLOTS = 6`
-  (`openlogi-device-registry`); согласие с реестром
+  (`gearport-device-registry`); согласие с реестром
   фиксируется тестом `the_slot_table_is_bounded_by_the_receiver_family_register`.
 
 ## 2. Нотификации ресивера (`pairing/notification.rs`)
@@ -302,7 +302,7 @@ dry-run, тесты и проверка до записи в ресивер.
 
 ## 6. Выбор ресивера
 
-`ReceiverSelector` (`openlogi-core/src/hid/pairing.rs`): `First`,
+`ReceiverSelector` (`gearport-core/src/hid/pairing.rs`): `First`,
 `BoltUid(String)`, `ReceiverUid { product_id, uid }`. Явный
 `ReceiverUid` не «перепрыгивает» на чужой товар: ошибка открытия
 на узле, чья идентичность совпадает с кэшем инвентаря
@@ -315,12 +315,12 @@ dry-run, тесты и проверка до записи в ресивер.
 инвентарь в другие процессы в это время проходит мимо, подхватит
 новые пейринг-события после освобождения.
 
-## 7. CLI: `openlogi receiver` (`crates/openlogi-cli/src/cmd/receiver.rs`)
+## 7. CLI: `gearport receiver` (`crates/gearport-cli/src/cmd/receiver.rs`)
 
 `slots` — живое чтение `0xB5` (только чтение, под фазой; чужие узлы
 пропускаются с пометкой в `stderr`). `pair`/`unpair` — **только**
 распечатка байтов: ровно те пайлоады, что выдают
-`openlogi-device`-энкодеры, и ничего не отправляется.
+`gearport-device`-энкодеры, и ничего не отправляется.
 
 Без `--dry-run` команда **падает** с объяснением, что живой
 пейринг — за агентом:
@@ -331,23 +331,23 @@ session is the agent's)» (тесты `pair_refuses_without_dry_run`,
 Фактический вывод (проверено на рабочем дереве):
 
 ```text
-$ openlogi receiver pair bolt --dry-run --address aa:bb:cc:dd:ee:ff
+$ gearport receiver pair bolt --dry-run --address aa:bb:cc:dd:ee:ff
 bolt pair dry-run (nothing sent):
   0xc0 short: 1e 01 00  - open discovery
   0xc1 long: 01 00 aa bb cc dd ee ff 00 0a 00 00 00 00 00 00  - pair device (auto slot)
   0xc1 long: 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  - cancel pairing
   0xc0 short: 1e 02 00  - close discovery
 
-$ openlogi receiver unpair bolt --dry-run --slot 2
+$ gearport receiver unpair bolt --dry-run --slot 2
 bolt unpair dry-run (nothing sent):
   0xc1 long: 03 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00  - remove slot
 
-$ openlogi receiver pair unifying --dry-run
+$ gearport receiver pair unifying --dry-run
 unifying pair dry-run (nothing sent):
   0xb2 short: 01 00 1e  - open pairing lock
   0xb2 short: 02 00 00  - close pairing lock
 
-$ openlogi receiver unpair unifying --dry-run --slot 4
+$ gearport receiver unpair unifying --dry-run --slot 4
 unifying unpair dry-run (nothing sent):
   0xb2 short: 03 04 00  - remove slot
 ```
@@ -389,7 +389,7 @@ unifying unpair dry-run (nothing sent):
   восстанавливает исходное слово, а не пишет значение по умолчанию.
 - **Одна сессия на агент:** параллельный `start_pairing` —
   `AlreadyActive`; смена ресивера только после `Cancel`/завершения
-  (`docs/PAIRING.md`, `crates/openlogi-agent/src/pairing.rs`).
+  (`docs/PAIRING.md`, `crates/gearport-agent/src/pairing.rs`).
 - **`MAX_SLOTS = 6` жёстко:** слот-адрес `0xff` — индекс самого
   ресивера, а не слот устройства; новая команда с `0xff`-слотом —
   ошибка адресации.
@@ -401,37 +401,37 @@ unifying unpair dry-run (nothing sent):
 
 ## 9. Источники
 
-- `crates/openlogi-device/src/pairing/plan.rs` — `ReceiverPairingPlan`,
+- `crates/gearport-device/src/pairing/plan.rs` — `ReceiverPairingPlan`,
   `PlanStep`, `ReceiverSimulator`, `SimulatorReject`, `PlanError`,
   `Verification`, `encode`, `verify_with`, тесты плана.
-- `crates/openlogi-device/src/pairing.rs` — `RECEIVER_INDEX`,
+- `crates/gearport-device/src/pairing.rs` — `RECEIVER_INDEX`,
   `SESSION_TIMEOUT`, `DISCOVERY_TIMEOUT`,
   `LOCK_CONFIRMATION_TIMEOUT`, `SessionState`, `run_pairing`,
   `unpair`, `passkey_to_clicks`, `entropy`.
-- `crates/openlogi-device/src/pairing/requests.rs` —
+- `crates/gearport-device/src/pairing/requests.rs` —
   `ReceiverRequest`, `RequestPayload`, `EncodedRequest`,
   `slot_read`, `PAIRING_SUB_REGISTER_BASE`, тесты байтов.
-- `crates/openlogi-device/src/pairing/registers.rs` — `0xb2`,
+- `crates/gearport-device/src/pairing/registers.rs` — `0xb2`,
   `0xc0`, `0xc1`, `PAIRING_NOTIFICATIONS`, `ReceiverFull`.
-- `crates/openlogi-device/src/pairing/notification.rs` — `0x41`,
+- `crates/gearport-device/src/pairing/notification.rs` — `0x41`,
   `0x4a`, `0x4d`, `0x4f`, `0x53`, `0x54`, `decode`,
   `parse_notification`, `subscribe`.
-- `crates/openlogi-device/src/slots.rs` — `MAX_SLOTS`,
+- `crates/gearport-device/src/slots.rs` — `MAX_SLOTS`,
   `list_receiver_slots`, `parse_pairing_reply`,
   `parse_bolt_codename`, `parse_unifying_codename`,
   `CODENAME_TIMEOUT`.
-- `crates/openlogi-device/src/host_lock.rs` —
+- `crates/gearport-device/src/host_lock.rs` —
   `RECEIVER_REGISTER_TIMEOUT`, `ReceiverRegisterPhase`,
   `lock_receiver_registers`.
-- `crates/openlogi-core/src/hid/pairing.rs` — `ReceiverSelector`,
+- `crates/gearport-core/src/hid/pairing.rs` — `ReceiverSelector`,
   `PasskeyMethod`, `Click`, `PairingError`.
-- `crates/openlogi-hidpp/src/receiver.rs`, `receiver/bolt.rs` —
+- `crates/gearport-hidpp/src/receiver.rs`, `receiver/bolt.rs` —
   `RECEIVER_DEVICE_INDEX`, `NotificationFlags`, `Bolt::Register`
   (`0xb5`, `0xc0`, `0xc1`), `get_unique_id`.
-- `crates/openlogi-cli/src/cmd/receiver.rs` — `ReceiverCmd`,
+- `crates/gearport-cli/src/cmd/receiver.rs` — `ReceiverCmd`,
   `PacketJson`, `print_packets`, `unpair_packets`, тесты
   ди-рай-путов.
-- `crates/openlogi-agent/src/pairing.rs` — `ReceiverBusy`,
+- `crates/gearport-agent/src/pairing.rs` — `ReceiverBusy`,
   `AlreadyActive`.
 - `docs/specs/receiver-slots.md`, `docs/PAIRING.md`,
   `docs/specs/g502x-live-checklist.md` — соседние спецификации.

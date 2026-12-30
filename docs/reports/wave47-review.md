@@ -14,9 +14,9 @@
 | Коммит | Ветка | Тип |
 |---|---|---|
 | `98b4ce5e` wave47: fix-legacy-overflow | w2 | код + тесты (`gearport-legacy/mapping.rs`) |
-| `25bd6ff5` wave47: fix-cli-receiver-light | w4 | код + тесты (`openlogi-cli` receiver/light) |
-| `3c8f5e44` wave47: fix-migrate-sandbox | w1 | код + тесты (`gearport-migrate/sandbox.rs`, `openlogi-cli/migrate.rs`) |
-| `c0b714a1` wave47: fix-guard-journal | w3 | код + тесты (`gearport-guard/apply.rs`, `openlogi-cli/guard.rs`) |
+| `25bd6ff5` wave47: fix-cli-receiver-light | w4 | код + тесты (`gearport-cli` receiver/light) |
+| `3c8f5e44` wave47: fix-migrate-sandbox | w1 | код + тесты (`gearport-migrate/sandbox.rs`, `gearport-cli/migrate.rs`) |
+| `c0b714a1` wave47: fix-guard-journal | w3 | код + тесты (`gearport-guard/apply.rs`, `gearport-cli/guard.rs`) |
 | `304513ef` wave47: bugs-g710-ipc-deep | w8 | только отчёт |
 | `10362694` wave47: bugs-migrate-deep | w6 | только отчёт |
 | `4457016f` wave47: bugs-desktop-deep | w7 | только отчёт |
@@ -27,11 +27,11 @@
   6 + 6 + 3 др., все зелёные, 0 failed.
 - `cargo-msvc.cmd test -p gearport-migrate` - 128 unit + 5 fixtures, зелёные.
 - `cargo-msvc.cmd test -p gearport-guard` - 19 passed, 0 failed.
-- `cargo-msvc.cmd test -p openlogi-cli` - 451 passed, 0 failed.
+- `cargo-msvc.cmd test -p gearport-cli` - 451 passed, 0 failed.
 
 Расхождение с отчётом w4, где заявлено «446 тестов»: на общем HEAD
 волны 47 количество больше (451), что объясняется тестами из других
-веток той же волны, добавленными в `openlogi-cli` (migrate-тесты w1).
+веток той же волны, добавленными в `gearport-cli` (migrate-тесты w1).
 Не ложное утверждение, но цифры в отчётах веток стоит читать как
 «на base ветки».
 
@@ -59,7 +59,7 @@
   (12 UTF-8 байт) исключена. Тесты реальные: валидные формы, F-2-репродукция,
   длина, не-hex, цитирование ввода в ошибке.
 - `light list`: политика маскировки через общий `SerialPolicy`
-  (`crates/openlogi-cli/src/cmd/devices.rs:72`), а не второе определение -
+  (`crates/gearport-cli/src/cmd/devices.rs:72`), а не второе определение -
   в соответствии с правилом single source of truth. Флаги `--include-private` /
   `--redact-serial` взаимно исключающие, конфликт проверяется тестом
   через `clap` (`parse_light(...).expect_err`).
@@ -104,7 +104,7 @@ apply+повторный apply+rollback с EXACT-снимком.
 
 НАЙДЕНО (лёгкий регресс, только отображение):
 
-- `crates/openlogi-cli/src/cmd/guard.rs`, функция `apply`, режим
+- `crates/gearport-cli/src/cmd/guard.rs`, функция `apply`, режим
   `"applied"` (строки ~290-302): поле `previous` в `EntryView` теперь
   читается через `backend.get(...)` ПОСЛЕ `commit_policy`, то есть
   показывает СВЕЖЕЗАПИСАННОЕ значение (== `target`), а не старый
@@ -132,7 +132,7 @@ apply+повторный apply+rollback с EXACT-снимком.
   (`item.id` в `sibling_tmp` не санитизируется) в волне 47 НЕ
   исправлены - код на HEAD не изменился (`live.rs:468` строит `.tmp`
   из `id` без валидации).
-- `bugs-desktop-deep`: вывод «1024 passed» про `openlogi-desktop`
+- `bugs-desktop-deep`: вывод «1024 passed» про `gearport-desktop`
   не перепроверялся (вне зоны фиксов волны); найденный там High
   (`manual_override` после камера-перехода) в волне 47 не исправлен.
 

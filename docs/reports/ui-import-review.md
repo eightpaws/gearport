@@ -2,8 +2,8 @@
 
 Дата: 28.12.2026. Worktree `D:\work\gearport-wt\w7`, ветка `wave28/w7`.
 Объект: коммит `3c9e0229` (`wave27: ui-import-panel`): `Agent::run_migrate`,
-`MigrateSource`/`MigrateRequest`/`MigrateResponse`, `openlogi-agent-core::migrate`,
-окно `openlogi-desktop::windows::import_wizard`, 24 локали.
+`MigrateSource`/`MigrateRequest`/`MigrateResponse`, `gearport-agent-core::migrate`,
+окно `gearport-desktop::windows::import_wizard`, 24 локали.
 Вердикт: ПРИНЯТО (PASS) с незначительными замечаниями ниже.
 
 ## 1. Границы IPC (нет shell/HID из UI)
@@ -14,11 +14,11 @@
   дефолтной временной папки, без спавна процессов.
 - Все файловые операции исполняются в агенте (`server.rs::run_migrate`
   через `spawn_blocking`) поверх существующей `gearport-migrate`; она HID
-  не трогает. `openlogi-desktop` не зависит от `gearport-migrate` - барьер
+  не трогает. `gearport-desktop` не зависит от `gearport-migrate` - барьер
   структурный, не только по конвенции.
 - Заглушка `TestAgent::run_migrate` в CLI-тестах зафиксирована как
   `unreachable!` - попадание миграции в путь захвата профиля невозможно.
-- Замечание (низкий приоритет): клиента `openlogi_ipc::Agent` в десктопе
+- Замечание (низкий приоритет): клиента `gearport_ipc::Agent` в десктопе
   не проверяется here на `"device"`/`"settings"`; дляМиграции это не
   критично, но единая политика `connect_as(kind)` уже покрывает вопрос.
 
@@ -28,7 +28,7 @@
   `protocol_version` остаётся методом 0. Новые сериализуемые типы
   объявлены в конце модуля, индексы существующих не сдвинуты.
 - `PROTOCOL_VERSION` 47 -> 48 корректен: `origin/master` стоит на релизном
-  47, значит по правилам `openlogi-ipc/AGENTS.md` версия инкрементируется;
+  47, значит по правилам `gearport-ipc/AGENTS.md` версия инкрементируется;
   пин `assert_eq!(PROTOCOL_VERSION, 48)` в `wire_format.rs` обновлён.
 - Замечание (главный тестовый пробел): три новых wire-типа
   (`MigrateSource`, `MigrateRequest`, `MigrateResponse`) не покрыты
@@ -69,7 +69,7 @@
   Все записи - строго в песочницу: `gearport-migrate::sandbox` до записи
   отклоняет пересечение с реальными конфиг-каталогами
   (`%LOCALAPPDATA%\LGHUB`, `%LOCALAPPDATA%\Logitech`,
-  `~/.config/gearport|openlogi`) в обе стороны, абсолютные пути, `..`
+  `~/.config/gearport|gearport`) в обе стороны, абсолютные пути, `..`
   и джамкшены (`ensure_sandbox`, `resolve_target`) - проверено по коду
   библиотеки (`sandbox.rs`, раздел гарантий).
 - Замечание (низкий приоритет): при убийстве агента посреди `Apply`
@@ -109,14 +109,14 @@
 
 Локально через `D:\work\gearport\cargo-msvc.cmd` (ветка `wave28/w7`):
 
-- `test -p openlogi-ipc --test wire_format` - 38 passed, 0 failed.
-- `test -p openlogi-agent-core migrate` - 4 passed, 0 failed.
-- `test -p openlogi-desktop windows::import_wizard` - 6 passed, 0 failed.
-- `test -p openlogi-desktop i18n` - 3 passed, 0 failed.
-- `test -p openlogi-ui --test catalog_parity` - 1 passed (ключи
+- `test -p gearport-ipc --test wire_format` - 38 passed, 0 failed.
+- `test -p gearport-agent-core migrate` - 4 passed, 0 failed.
+- `test -p gearport-desktop windows::import_wizard` - 6 passed, 0 failed.
+- `test -p gearport-desktop i18n` - 3 passed, 0 failed.
+- `test -p gearport-ui --test catalog_parity` - 1 passed (ключи
   `[import_wizard]`: 51 в каждом из 24 каталогов; все использованы,
   сравнение `comm` ключей каталога и `tr!`-строки дало пустую разницу).
-- `check -p openlogi-agent --all-targets` - ok (сервер и mock-агент).
+- `check -p gearport-agent --all-targets` - ok (сервер и mock-агент).
 
 Замечание: `Apply`/`Verify`/`Rollback` покрыты только на уровне
 библиотеки и юнит-парсеров; раунд-трип `MigrateRequest` через настоящий

@@ -1,9 +1,9 @@
 # Формат фикстур и Replay — спецификация (WP1)
 
-Дата: 27.12.2026. Основано на: `fixtures/README.md`, `crates/openlogi-fixture/src/`
-(`lib.rs`, `manifest.rs`, `schema.rs`, `fs.rs`), `crates/openlogi-device/src/replay*`
+Дата: 27.12.2026. Основано на: `fixtures/README.md`, `crates/gearport-fixture/src/`
+(`lib.rs`, `manifest.rs`, `schema.rs`, `fs.rs`), `crates/gearport-device/src/replay*`
 (`backend.rs`, `channel.rs`, `barrier.rs`, `fixture.rs`, `slots.rs`),
-`crates/openlogi-cli/src/cmd/fixture.rs` (+ `verify.rs`, `contribute.rs`,
+`crates/gearport-cli/src/cmd/fixture.rs` (+ `verify.rs`, `contribute.rs`,
 `record_case.rs`, `record_profile.rs`), фикстуры `fixtures/devices/g502-x-lightspeed-001`
 и `fixtures/devices/g512-001`, `docs/reports/wp0-build.md`.
 
@@ -24,8 +24,8 @@
 ### 1.1 `manifest.json`
 
 - `schema_version: 1`, `deny_unknown_fields` — неизвестное поле = ошибка (строгий
-  парсинг через `openlogi_fixture::schema::validate_*`). Состав по
-  `openlogi-fixture/src/manifest.rs`: `schema_version`, `id`, `profile_id`,
+  парсинг через `gearport_fixture::schema::validate_*`). Состав по
+  `gearport-fixture/src/manifest.rs`: `schema_version`, `id`, `profile_id`,
   `cases`, `identity_ledger` — других полей нет.
 - `id`, `profile_id` — имя каталога и `profile.json` (= `<id>-profile`).
 - `cases[]` — `{ name, channel, relationship }`; `relationship`
@@ -54,7 +54,7 @@
 `fn_lock` и `report_rate` (`current: 1000`, `supported: [125..1000]`) поддержаны;
 `dpi`, `smartshift`, `wheel`, `backlight` — `unsupported`; `hidpp10: false`.
 `settings[].route` (`Bolt`/`Unifying`/`Direct`/`RawHid` — `DeviceRoute`,
-`openlogi-core/src/hid/route.rs`) задаёт транспорт для `record`/`replay`-цепочки.
+`gearport-core/src/hid/route.rs`) задаёт транспорт для `record`/`replay`-цепочки.
 
 ## 2. Формат кассеты (`cases/<name>.json`)
 
@@ -99,11 +99,11 @@
 3. Вписать в каталог устройства, зарегистрированного в реестре
    (`DeviceRegistry`), и подкрепить `identity_ledger` — иначе `validate`
    ругается на каждое `device_unit_id`/`host_hidpp` сопоставление.
-4. Для теста запустить `cargo test -p openlogi-fixture` (парсинг и валидация
-   схемы) и `cargo test -p openlogi-device --lib replay` (сопоставление кассеты).
+4. Для теста запустить `cargo test -p gearport-fixture` (парсинг и валидация
+   схемы) и `cargo test -p gearport-device --lib replay` (сопоставление кассеты).
    Критерий сборки: `cargo-msvc.cmd` (`RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc`,
    Visual Studio 2022 BuildTools через `VsDevCmd.bat`) — см. `docs/reports/wp0-build.md`;
-   27.12.2026 MSVC-путь работает: `check -p openlogi-fixture` проходит.
+   27.12.2026 MSVC-путь работает: `check -p gearport-fixture` проходит.
 5. Изменение кассеты/`report_support` обязательно для критического пути записи
    (`write_oids`) — иначе `ReplayRawWriter` вернёт `InvalidState "writes disabled"`.
 
@@ -159,13 +159,13 @@
 - `ReplayMismatch` — структурированный контекст ошибки: только
   `{ actual, normalized }` (обе — `hex` нижнего регистра); готовый
   дельта-отчёт.
-- CLI (`crates/openlogi-cli/src/cmd/fixture.rs`): `fixture contribute <slug>`
+- CLI (`crates/gearport-cli/src/cmd/fixture.rs`): `fixture contribute <slug>`
   (`contribute.rs`), `fixture record` (`record_case.rs`: `--corpus`,
   `--only`, `--profile VID/PID:SERIAL`, `record_profile.rs`),
   `fixture verify` (`verify.rs`) — открытие/валидация по каталогу.
-- Потребители фикстур: `crates/openlogi-agent-core/src/watchers/{pairing,
+- Потребители фикстур: `crates/gearport-agent-core/src/watchers/{pairing,
   inventory}/replay_tests.rs`, `hardware/*`, `flow/test_support.rs` (воспроизведение
-  через `openlogi-device::replay`).
+  через `gearport-device::replay`).
 
 ## 5. Дельта-раннер (сравнение исходящих записей)
 

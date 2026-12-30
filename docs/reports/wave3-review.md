@@ -15,7 +15,7 @@
 | `9af7418f` | devinfo-contract | `docs/specs/devinfo-contract.md` (~243 строки) |
 | `5405db48` | review-wave2 | `docs/reports/wave2-review.md` |
 | `ada25b1f` | wp0-paths | `brand.rs` (APP_ID), `paths.rs` (переименование каталогов) |
-| `85643cee` | wp2-devices | `crates/openlogi-cli`: `devices --json` |
+| `85643cee` | wp2-devices | `crates/gearport-cli`: `devices --json` |
 | `71015f0c` | g710-hidpp10-ids | `docs/specs/g710-hidpp10-ids.md` |
 | `81b16783` | g710-spec-review | `docs/reports/g710-spec-review.md` |
 | `ebb6e426` | fixtures-review | `docs/reports/fixtures-review.md` |
@@ -38,19 +38,19 @@ HIGH-контрактному расхождению. Остальное — med
     got: app: CFBundleIdentifier is Some("org.gearport.gearport-dev"),
     expected "org.gearport.gearport" on the production channel
 
-Причина: `ada25b1f` поменял `brand::APP_ID` с `org.openlogi.openlogi` на
+Причина: `ada25b1f` поменял `brand::APP_ID` с `org.gearport.gearport` на
 `org.gearport.gearport`. `Channel::Dev::identity()` (`identity.rs:161`) давно
 выводится из `brand::dev_id(&brand::APP_ID)`, поэтому код возвращает
 `org.gearport.gearport-dev`, а тест в `xtask/src/commands/macos/bundle/identity/tests.rs:116`
-по-прежнему хардкодит `"org.openlogi.openlogi-dev"`.
+по-прежнему хардкодит `"org.gearport.gearport-dev"`.
 
 Влияние: `.github/workflows/ci.yml:324` — `cargo test --workspace --exclude
-openlogi-desktop` — гейт краснеет на Linux и macOS-раннерах. Соседние тесты
+gearport-desktop` — гейт краснеет на Linux и macOS-раннерах. Соседние тесты
 того же модуля (`stamping_a_channel_makes_it_verify`,
 `a_shipped_bundle_fails_dev_verification`) зелёные: они сверяются с фактическим
 выводом `verify`, а не с литералом.
 
-Правка (одна строка в тесте, xtask уже импортирует `openlogi_core::brand`):
+Правка (одна строка в тесте, xtask уже импортирует `gearport_core::brand`):
 
     let dev_id = brand::dev_id(&brand::APP_ID);
     assert!(
@@ -107,25 +107,25 @@ openlogi-desktop` — гейт краснеет на Linux и macOS-раннер
 
 ## MEDIUM-1. `config_path()` читает legacy, но миграции нет — стейт разошёлся
 
-`ada25b1f` (`paths.rs:227-253`) оставил чтение `~/.config/openlogi/config.toml`
+`ada25b1f` (`paths.rs:227-253`) оставил чтение `~/.config/gearport/config.toml`
 при наличии «старого» файла, но не переносит его. При этом:
 
 - чтение и запись конфига идут через `paths::config_path()`
-  (`crates/openlogi-core/src/config/file.rs:133`, `296`) — то есть при
+  (`crates/gearport-core/src/config/file.rs:133`, `296`) — то есть при
   наличии старого файла старый файл остаётся истиной навечно;
-- `LockFile` (`crates/openlogi-core/src/single_instance.rs:101`),
+- `LockFile` (`crates/gearport-core/src/single_instance.rs:101`),
   `RuntimeDir` (`paths.rs:317-333`, используется в
-  `crates/openlogi-agent/src/input_monitoring.rs:137`), `data_dir()` и
+  `crates/gearport-agent/src/input_monitoring.rs:137`), `data_dir()` и
   `state_dir()` (`paths.rs:254-269`) уже смотрят в `gearport/`.
 
-Итог: после апгрейда конфиг живёт в `openlogi/`, а локи/трей/рантайм — в
+Итог: после апгрейда конфиг живёт в `gearport/`, а локи/трей/рантайм — в
 `gearport/`. Ничего не ломается, но и сходимости нет; любой, кто ищет
 «где теперь конфиг», получит два ответа. Это осознанный хвост волны, но
 он не задокументирован в коде как решение.
 
 Правка (на выбор владельца): либо однократная миграция при старте
 (скопировать `config.toml` + логи в `gearport/`, логнуть), либо явная
-заметка в `paths.rs` и `DEVELOPMENT.md`, что `openlogi/` остаётся
+заметка в `paths.rs` и `DEVELOPMENT.md`, что `gearport/` остаётся
 постоянным для конфигов. Сейчас — ни то, ни другое.
 
 ## MEDIUM-2. Два xtask-теста падают из-за глобальных git-хуков хоста
@@ -148,9 +148,9 @@ release_commit_subject_wins_over_manifest_history}` — падают на
 
 ## LOW
 
-- `brand.rs:186` — комментарий «does not include the `openlogi`
+- `brand.rs:186` — комментарий «does not include the `gearport`
   subdirectory» устарел (каталог `gearport`); `paths.rs:259`, `paths.rs:268` —
-  комментарии `$XDG_DATA_HOME/openlogi`, `$XDG_STATE_HOME/openlogi` — код
+  комментарии `$XDG_DATA_HOME/gearport`, `$XDG_STATE_HOME/gearport` — код
   возвращает `gearport`.Doc-rot в файлах, переименованных этой же волной.
 - `crates/gearport-qa/src/lib.rs:209-220` — `corpus_ids()` глотает ошибку
   `read_dir` и возвращает пустой лист: без коррепуса `every_repository_specimen_replays`
@@ -158,9 +158,9 @@ release_commit_subject_wins_over_manifest_history}` — падают на
 - `cargo test -p gearport-qa` — 6/6 зелёные; в отчёте волны
   (`docs/reports/72h-C-w3.md`) заявлено, что всё зелёное, — но про
   xtask-гейт (HIGH-1) в отчёте не сказано.
-- `brand.rs:51` `DEV_APP_DIR = "openlogi-dev"` — осознанно заморожено
+- `brand.rs:51` `DEV_APP_DIR = "gearport-dev"` — осознанно заморожено
   (комментарий), при том что продакшн-идентификатор теперь
-  `org.gearport.gearport`. Смешение неймспейсов (процессы `openlogi-*`,
+  `org.gearport.gearport`. Смешение неймспейсов (процессы `gearport-*`,
   идентификатор `org.gearport.*`) — будущий источник путаницы; зафиксировать
   в `DEVELOPMENT.md`.
 - `gearport-qa` `send()` пересчитывает `request_key(&exchange.request)` на
@@ -182,13 +182,13 @@ release_commit_subject_wins_over_manifest_history}` — падают на
 
 Все команды из `D:\work\gearport-wt\w5` через `D:\work\gearport\cargo-msvc.cmd`:
 
-- `test -p openlogi-core` — 519/519 зелёные, включая новые `paths::*`.
+- `test -p gearport-core` — 519/519 зелёные, включая новые `paths::*`.
 - `test -p gearport-qa` — 6/6 зелёные (`every_repository_specimen_replays`
-  гоняет настоящий корпус `crates/openlogi-fixture/tests/data/cassettes`).
-- `test -p openlogi-cli devices` — 18/18 зелёные.
+  гоняет настоящий корпус `crates/gearport-fixture/tests/data/cassettes`).
+- `test -p gearport-cli devices` — 18/18 зелёные.
 - `test -p xtask` — 200/203; 3 красных: 1 — HIGH-1 (`a_dev_bundle_fails_production_verification`),
   2 — MEDIUM-2 (хостовые git-хуки).
-- `clippy -p gearport-qa -p openlogi-cli --all-targets` — чисто;
+- `clippy -p gearport-qa -p gearport-cli --all-targets` — чисто;
   Единственное предупреждение — `workspace.package.description` не
   используется (существовавшее до волны).
 - Вручную: `git commit` в чистой тестовой директории — проходит —

@@ -6,11 +6,11 @@
 
 ## Проверено (реальные прогоны, `D:\work\gearport\cargo-msvc.cmd`, MSVC)
 
-- `check -p openlogi-cli --all-targets` - зелёный, ошибок нет.
+- `check -p gearport-cli --all-targets` - зелёный, ошибок нет.
 - `test -p gearport-guard` - 17/17.
 - `test -p gearport-advice` - 16/16.
-- `test -p openlogi-cli` - 411/411 (`lib.rs`), `main.rs` - 0 тестов.
-- `test -p openlogi-agent` - 40/40 (тестовый таржет мета), ошибки сборки нет.
+- `test -p gearport-cli` - 411/411 (`lib.rs`), `main.rs` - 0 тестов.
+- `test -p gearport-agent` - 40/40 (тестовый таржет мета), ошибки сборки нет.
 
 Примечание к методу: часть содержимого, возвращённого `read_file`, не
 совпала с файлами на диске (в частности, `cmd/battery.rs`: символы
@@ -54,12 +54,12 @@ JSON-схема `StatusView` покрывает тестом (`json_status_view_
   любым `version` (например, будущий v2 с иной семантикой полей)
   принимается как есть. Практический риск невысок (записывает только
   сам агент в свой формат), но проверка версии - дешёвая страховка,
-  которой сейчас нет. Файл: `crates/openlogi-cli/src/cmd/guard.rs`,
+  которой сейчас нет. Файл: `crates/gearport-cli/src/cmd/guard.rs`,
   `fn JournalFile::load` (валидация без `version`).
 - **M2. Манифест winget не готов к подаче.**
   `packaging/winget/EightPaws.Gearport.installer.yaml`:
   `InstallerSha256` - 64 нуля (плейсхолдер), `InstallerUrl` ведёт на
-  `openlogi-<...>-windows-<arch>.msi` под тегом `v0.2.0` апстрим-воркфлоу;
+  `gearport-<...>-windows-<arch>.msi` под тегом `v0.2.0` апстрим-воркфлоу;
   `Silent`/`SilentWithProgress` - `/passive`, не `/quiet`. Отчёт
   `docs/reports/0.2-package.md` сам помечает плейсхолдеры как «заполнить
   при первой публичной выгрузке», т.е. это документированное состояние,
@@ -77,7 +77,7 @@ JSON-схема `StatusView` покрывает тестом (`json_status_view_
   (`clap::error::ErrorKind::DisplayHelp` в тесте `lib.rs`) - поведение
   стандартное, в отчётах `0.2-battery-cli.md`/`0.2-advice-base.md`
   задокументировано.
-- **L4.** Везде в коде и отчётах имена пакетов были `openlogi-*`, а
+- **L4.** Везде в коде и отчётах имена пакетов были `gearport-*`, а
   в манифестах `EightPaws.Gearport.*`; это две разных оси (пакеты
   репозитория против идентификатора winget-пакета), противоречия нет.
   Отмечено, чтобы не было ложных «расхождений».
@@ -88,7 +88,7 @@ JSON-схема `StatusView` покрывает тестом (`json_status_view_
 
 - `0.2-guard-review-fixes.md`: утверждения (`WindowsRegistryBackend`
   в CLI, валидация журнала, `remove_result`, докстринг `encode_game_mode`
-  7/8 байт) соответствуют коду; счётчик `openlogi-cli (399)` устарел
+  7/8 байт) соответствуют коду; счётчик `gearport-cli (399)` устарел
   относительно текущего 411 - это рост тестов в более поздних
   коммитах волны, не расхождение.
 - `0.2-wp9.md`: Mio-патч (`rev aa2fb046`) и `allow-git` в

@@ -14,9 +14,9 @@ HEAD `aa7c19c1` (`chore: bump version to 0.9.2 for auto-update live test`),
 |---|---|---|---|---|
 | 1 | gearport-migrate | `test -p gearport-migrate` | 0 | PASS: 132 + 5 = 137 passed, 0 failed |
 | 2 | gearport-guard | `test -p gearport-guard` | 0 | PASS: 19 passed, 0 failed |
-| 3 | openlogi-cli, guard | `test -p openlogi-cli guard` | 0 | PASS: 17 passed, 0 failed, 439 filtered out |
-| 4 | openlogi-cli, advice | `test -p openlogi-cli advice` | 0 | PASS: 21 passed, 0 failed, 435 filtered out |
-| 5 | openlogi-desktop, `state::inventory` | `test -p openlogi-desktop state::inventory` | 0 | 0 passed, 0 failed, 1025 filtered out: фильтр не совпал ни с одним тестом (см. ниже) |
+| 3 | gearport-cli, guard | `test -p gearport-cli guard` | 0 | PASS: 17 passed, 0 failed, 439 filtered out |
+| 4 | gearport-cli, advice | `test -p gearport-cli advice` | 0 | PASS: 21 passed, 0 failed, 435 filtered out |
+| 5 | gearport-desktop, `state::inventory` | `test -p gearport-desktop state::inventory` | 0 | 0 passed, 0 failed, 1025 filtered out: фильтр не совпал ни с одним тестом (см. ниже) |
 
 Падений нет ни в одном наборе.
 
@@ -34,20 +34,20 @@ HEAD `aa7c19c1` (`chore: bump version to 0.9.2 for auto-update live test`),
   `windows`).
 - Doc-тесты: 0.
 
-## 3. `cargo-msvc.cmd test -p openlogi-cli guard` — PASS (RC 0)
+## 3. `cargo-msvc.cmd test -p gearport-cli guard` — PASS (RC 0)
 
-- Фильтр `guard` внутри `openlogi-cli`: 17 тестов в `cmd::guard::tests`,
+- Фильтр `guard` внутри `gearport-cli`: 17 тестов в `cmd::guard::tests`,
   все `ok`, 0.03 с, 439 отфильтровано.
 - Бинарный таргет: 0 тестов.
 - Сборка после перекомпиляции зависимостей: 30.36 с.
 
-## 4. `cargo-msvc.cmd test -p openlogi-cli advice` — PASS (RC 0)
+## 4. `cargo-msvc.cmd test -p gearport-cli advice` — PASS (RC 0)
 
-- Фильтр `advice` внутри `openlogi-cli`: 21 тест в `cmd::advice::tests`,
+- Фильтр `advice` внутри `gearport-cli`: 21 тест в `cmd::advice::tests`,
   все `ok`, 0.01 с, 435 отфильтровано.
 - Бинарный таргет: 0 тестов.
 
-## 5. `cargo-msvc.cmd test -p openlogi-desktop state::inventory` — 0 тестов
+## 5. `cargo-msvc.cmd test -p gearport-desktop state::inventory` — 0 тестов
 
 Формальный результат команды: RC 0, `0 passed; 0 failed; 1025 filtered out`
 (только таргет `src\main.rs`, у крейта нет либ-таргета; сборка 1 мин 09 с).
@@ -59,7 +59,7 @@ HEAD `aa7c19c1` (`chore: bump version to 0.9.2 for auto-update live test`),
 `state::devices::tests::*`.
 
 Диагностический прогон (не входит в задание, чтобы описать фактическое
-покрытие): `test -p openlogi-desktop inventory` — 2 теста, оба `ok`:
+покрытие): `test -p gearport-desktop inventory` — 2 теста, оба `ok`:
 
 - `state::devices::tests::zero_unit_direct_inventory_is_transient`
 - `state::tests::device_list::an_empty_receiver_appearing_is_an_inventory_change`

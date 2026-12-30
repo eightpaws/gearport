@@ -35,19 +35,19 @@
 Из 16 задач волны 55 влита 2 (rename, ui-resize). 14 веток на базе
 `b337a4bc` без единого коммита; `git status` в каждом worktree чистый
 (единственное исключение - untracked `.hermes-tmp.M4KGYU` в
-`w3/crates/openlogi-agent-core/src/`, не трогать). Логи сессий
+`w3/crates/gearport-agent-core/src/`, не трогать). Логи сессий
 `scratch/wave55/w*.log` пишутся до ~06:58 MSK: потоки в работе.
 
 ## 2. P0 по плану 0.1.1: статус
 
 1. **Имена Gearport** - ГОТОВ, влит (`4e96e0c0`): MSI
-   (`packaging/windows/OpenLogi.wxs`), `build.rs` трёх бинарников,
+   (`packaging/windows/Gearport.wxs`), `build.rs` трёх бинарников,
    `services/ipc/launch.rs`. Осталось: проверка на ПК владельца
-   (нет `OpenLogi.exe`/`openlogi-agent.exe` в диспетчере, ярлык,
+   (нет `Gearport.exe`/`gearport-agent.exe` в диспетчере, ярлык,
    `Gearport 0.1.0` в выводе CLI).
 
 2. **Версия внизу справа** - НЕ НАЧАТ. `wave55/ui-version` пуст;
-   `CARGO_PKG_VERSION` в `openlogi-desktop` используется только в
+   `CARGO_PKG_VERSION` в `gearport-desktop` используется только в
    `platform/updater.rs:162` и `platform/registration/macos.rs:109`,
    строки статуса версии нет.
 
@@ -57,10 +57,10 @@
    окно, ручной ресайз).
 
 4. **Живой импорт из мастера** - НЕ НАЧАТ. Бэкенд готов:
-   `MigrateRequest::Commit` в `crates/openlogi-ipc/src/ipc.rs:1366-1370`
+   `MigrateRequest::Commit` в `crates/gearport-ipc/src/ipc.rs:1366-1370`
    (v50, строка 209), агент
-   `crates/openlogi-agent/src/server.rs:605`, ядро
-   `crates/openlogi-agent-core/src/migrate.rs:321`. Но
+   `crates/gearport-agent/src/server.rs:605`, ядро
+   `crates/gearport-agent-core/src/migrate.rs:321`. Но
    `windows/import_wizard.rs` `Commit` не вызывает (единственное
    вхождение - комментарий `:623` про inline-редактор). W3 не начат.
 
@@ -71,12 +71,12 @@
    захардкожены по-английски (`send_button("g710-backup", "Backup",
    ...)` `:148`). Кнопка Rollback шлёт `G710Request::Backup`
    (`:149`) - это не откат, а повторный бэкап; баг для W1. В
-   `openlogi-ui/locales/*.toml` (24 файла) ключей `g710` НЕТ
+   `gearport-ui/locales/*.toml` (24 файла) ключей `g710` НЕТ
    (0 вхождений в `en.toml`/`ru.toml`); `panel.rs` `tr!` не
    использует. W1 не начат.
 
 6. **Отключение/возврат вендоров из GUI** - НЕ НАЧАТ. `GuardRequest`
-   в `openlogi-ipc/src/ipc.rs` отсутствует; `windows/settings/`
+   в `gearport-ipc/src/ipc.rs` отсутствует; `windows/settings/`
    без `vendor_disable.rs`; `cmd/guard.rs` (CLI) не подключает
    `vendor_process` (вхождение `vendor` - только ссылка на спеку в
    шапке `:3`). Бэкенд `crates/gearport-guard/src/vendor_process.rs`
@@ -143,7 +143,7 @@
 
 Для 0.1.1 осталось закрыть:
 - P0-2: версия внизу справа (`wave55/ui-version`,
-  `openlogi-desktop` - строка статуса).
+  `gearport-desktop` - строка статуса).
 - P0-4: `MigrateRequest::Commit` в `import_wizard.rs` (W3).
 - P0-5: G710 панель + i18n 24 локали (W1; `features/g710/panel.rs`,
   `locales/*.toml`).
@@ -167,14 +167,14 @@
    `develop` менялся дважды; при мерже W1/W3/W5/W15 возможен
    конфликт
    в `ipc.rs` (версия протокола) и `panel.rs`/`receivers.rs`.
-   Мержить по одной ветке, с `cargo test -p openlogi-ipc --test
+   Мержить по одной ветке, с `cargo test -p gearport-ipc --test
    wire_format` после каждого `ipc.rs`-мержа.
 3. **Баг отката в панели G710** (`panel.rs:149`): Rollback шлёт
    `Backup`; W1 должен заменить на явный запрос отката или пометить
    кнопку честно.
 4. **Версия протокола.** Бэкенд `Commit` уже в v50 (`ipc.rs:209,
    212`); W15 (`GuardRequest`) обязан дописать строку `/// vN:` и
-   не ломать append-only (правило `crates/openlogi-ipc/AGENTS.md`).
+   не ломать append-only (правило `crates/gearport-ipc/AGENTS.md`).
 5. **`publish-release.cmd` опасен**: без `GEARPORT_NO_PUSH` и с
    дефолтным пушем запуск из git-bash может у уйти в `git push
    origin HEAD:develop` до готовности (известный инцидент W6).

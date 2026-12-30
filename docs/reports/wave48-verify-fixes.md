@@ -82,7 +82,7 @@
 фикса не продемонстрирована (механизм `normalized_path` канонизирует
 и симлинк-хвост - по чтению кода).
 
-Регрессий нет: `gearport-migrate` 128+5 зелёные, `openlogi-cli` 451
+Регрессий нет: `gearport-migrate` 128+5 зелёные, `gearport-cli` 451
 зелёные; `ensure_sandbox`/`apply_sandbox` не тронуты.
 
 ## Overflow (Находка 1, High): `decode_gkey_mapping`
@@ -137,7 +137,7 @@ got: payload.len() }` (тот же класс, что и для существу
 - `gearport-guard`: `plan_read_failure_produces_no_journal` (сбой `get`
   -> ошибка, бэкенд не меняется), `commit_failure_midway_is_rolled_back_from_earlier_journal`
   (сбой на втором `set` -> откат по раннему журналу -> EXACT);
-- `openlogi-cli`: `journal_write_failure_leaves_registry_untouched`
+- `gearport-cli`: `journal_write_failure_leaves_registry_untouched`
   (пустой список кандидатов: `set` не вызван ни разу), `partial_apply_failure_points_at_written_journal`
   (ошибка содержит `rollback`+путь журнала, журнал на диске полон,
   откат возвращает «нет»), `apply_confirmed_then_rollback_restores_exact_snapshot`
@@ -149,7 +149,7 @@ got: payload.len() }` (тот же класс, что и для существу
 1. **fmt-регрессия**: `c0b714a1` ввёл неотформатированный тестовый код -
    `cargo fmt --all -- --check` на HEAD даёт 8 диффов
    (`gearport-guard/src/apply.rs` x3: 286, 296, 320;
-   `openlogi-cli/src/cmd/guard.rs` x5: 795, 809, 850, 857, 941);
+   `gearport-cli/src/cmd/guard.rs` x5: 795, 809, 850, 857, 941);
    дерево до фикса (`3c8fd49d`) было fmt-чистым (проверено), и все 8
    диффов присутствуют уже в `c0b714a1`. CI-задача `rustfmt`
    (`cargo fmt --all -- --check`) на этом дереве упадёт. Отчёт фикса
@@ -165,7 +165,7 @@ got: payload.len() }` (тот же класс, что и для существу
    промежуточное состояние) и MED-4 (`get`-ошибки глотаются
    `.ok().flatten()` в `status`/`before`).
 
-Регрессий нет: `gearport-guard` 19 + `openlogi-cli` 451 зелёные;
+Регрессий нет: `gearport-guard` 19 + `gearport-cli` 451 зелёные;
 `write_journal` вызывается единственным местом (`apply_confirmed`),
 dry-run журнал не пишет (как прежде).
 
@@ -195,7 +195,7 @@ F-3: `light list` получил `ListArgs` (`--include-private`,
 старый код печатал `address.identity` открыто (подтверждается
 диффом `25bd6ff5`).
 
-Регрессий нет: `openlogi-cli` 451 зелёные; `light list` без флагов
+Регрессий нет: `gearport-cli` 451 зелёные; `light list` без флагов
 работает как прежде (обратная совместимость CLI).
 
 ## Прогоны (только `D:\work\gearport\cargo-msvc.cmd`, из корня w5)
@@ -203,10 +203,10 @@ F-3: `light list` получил `ListArgs` (`--include-private`,
 - `test -p gearport-legacy`: 146 тестов (126+5+6+6+3), 0 failed, 2 ignored;
 - `test -p gearport-guard`: 19 passed, 0 failed;
 - `test -p gearport-migrate`: 133 (128+5), 0 failed;
-- `test -p openlogi-cli`: 451 passed, 0 failed (база волны 46 - 441,
+- `test -p gearport-cli`: 451 passed, 0 failed (база волны 46 - 441,
   +10 новых: 3 receiver, 2 light, 4 guard, 1 migrate);
 - `clippy -p gearport-legacy -p gearport-guard -p gearport-migrate
-  -p openlogi-cli --all-targets -- -D warnings`: чисто;
+  -p gearport-cli --all-targets -- -D warnings`: чисто;
 - `fmt --all -- --check`: 8 диффов (все в файлах `c0b714a1`; см.
   наблюдение 1);
 - старый код: временный worktree `3c8fd49d`, все четыре бага

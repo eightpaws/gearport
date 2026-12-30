@@ -14,7 +14,7 @@ names, types, and counts are recorded here.
 two-table blob store in which the **entire G HUB configuration is one JSON
 document** kept in a single row of `data.file`. Devices, profiles, the
 application list, and every scalar setting are paths inside that JSON,
-not SQL columns. Any Gearport/OpenLogi reader that expects device or
+not SQL columns. Any Gearport/Gearport reader that expects device or
 profile *tables* will find none - it must parse the one JSON blob.
 
 ## File / journal facts
@@ -116,7 +116,7 @@ blob); empty on this host.
   by application uuid -> `detectedTime`), `lighting_custom_palette`,
   `lighting_sleep`, and assorted migration/version flags.
 
-## Implications for Gearport / OpenLogi
+## Implications for Gearport / Gearport
 
 1. There are no per-device or per-profile SQL tables in `settings.db`.
    Device identity lives in `devices/known.knownList[]`; per-application

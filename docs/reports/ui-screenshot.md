@@ -4,7 +4,7 @@
 
 ## Задание
 
-Скрипт `scripts/capture-ui.ps1`: запуск собранного `openlogi-desktop.exe`
+Скрипт `scripts/capture-ui.ps1`: запуск собранного `gearport-desktop.exe`
 (из `target\release`, затем `dist\`), ожидание главного окна, скриншот через
 `System.Drawing` `CopyFromScreen` в `docs/reports/ui-0.1-main.png`, завершение
 процесса. Прогон скрипта.
@@ -13,8 +13,8 @@
 
 - `scripts/capture-ui.ps1` (PowerShell 5.1, UTF-8 BOM — без BOM кириллица
   ломает парсер PowerShell 5.1; это учтено):
-  - резолвит exe: `target\release\openlogi-desktop.exe` -> `dist\openlogi-desktop.exe`;
-  - отказывается стартовать при уже запущенном `openlogi-desktop` (single-instance);
+  - резолвит exe: `target\release\gearport-desktop.exe` -> `dist\gearport-desktop.exe`;
+  - отказывается стартовать при уже запущенном `gearport-desktop` (single-instance);
   - ждёт окно процесса до 60 c;
   - закрывает модальные first-run диалоги клавишей Escape
     (окно согласия на проверку обновлений = "Не сейчас");
@@ -23,8 +23,8 @@
   - проверка "не пустой": >= 2 уникальных цветов на сетке пикселей;
   - завершает главный процесс и его детей (агент).
 - Собраны бинарники из HEAD через `D:\work\gearport\cargo-msvc.cmd`:
-  `openlogi-agent --release` (9m ...) и `openlogi-desktop --release` (9m 09s).
-  Предыдущий `target\release\openlogi-desktop.exe` был из 2c41568d (wave23/w4,
+  `gearport-agent --release` (9m ...) и `gearport-desktop --release` (9m 09s).
+  Предыдущий `target\release\gearport-desktop.exe` был из 2c41568d (wave23/w4,
   см. `dist\MANIFEST.txt`) — старый.
 
 ## Факты, зафиксированные по ходу (как требует задание)
@@ -37,8 +37,8 @@
    (2c41568d) + новым агентом из HEAD окно показывало экран
    "обновлён/перезапустите". Причина: рассинхрон версий GUI и агента.
    Лечится пересборкой обоих из одного коммита — сделано.
-3. **Агента в `target\release` не было** — только `openlogi-desktop.exe` и
-   `gearport.exe`. `openlogi-agent.exe` собран и положен рядом, скрипт его
+3. **Агента в `target\release` не было** — только `gearport-desktop.exe` и
+   `gearport.exe`. `gearport-agent.exe` собран и положен рядом, скрипт его
    находит сам (GUI спавнит соседний бинарник).
 4. Итоговый PNG — 1280x820, 106 уникальных цветов на сетке, не пустой.
    На снимке: главная галерея "Устройства" (счётчик 2): мышь G502 X LS в
@@ -50,9 +50,9 @@
 - `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\capture-ui.ps1`
   -> RC=0, окно найдено, PNG записан, агент (pid 97236) и GUI завершены.
 - `docs/reports/ui-0.1-main.png` просмотрен визуально (см. выше).
-- Сборка: `cargo-msvc.cmd build -p openlogi-agent --release` и
-  `-p openlogi-desktop --release` — обе зелёные (warning про
-  `openlogi-permissions` в манифесте — предсуществующий, не блокирующий).
+- Сборка: `cargo-msvc.cmd build -p gearport-agent --release` и
+  `-p gearport-desktop --release` — обе зелёные (warning про
+  `gearport-permissions` в манифесте — предсуществующий, не блокирующий).
 
 ## Итог
 

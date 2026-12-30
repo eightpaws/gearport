@@ -1,8 +1,8 @@
-# Wave 50 — Аудит кода: `crates/openlogi-core`
+# Wave 50 — Аудит кода: `crates/gearport-core`
 
 - Branch: `wave50/w3`
 - Date: 2026-12-29
-- Scope: `crates/openlogi-core` (config, bindings, identity, paths, macros, device model)
+- Scope: `crates/gearport-core` (config, bindings, identity, paths, macros, device model)
 - Method: grep/паттерн-поиск по репозиторию `unwrap/expect/panic/todo/unreachable/let _ =/.ok().flatten()/
   [a..b]/as-casts/checked-арифметика/serde-десериализация/cfg-gated пути`, затем ручное чтение
   каждого кандидата вне тестов. Код не менялся, сборка не запускалась.
@@ -11,7 +11,7 @@
 
 ### w3-1 — P2 — `DpiCapabilities`/`DpiInfo`: Deserialize обходит проверку на пустой список, `min()`/`max()` паникуют
 
-- `crates/openlogi-core/src/hid/dpi.rs:63-97`
+- `crates/gearport-core/src/hid/dpi.rs:63-97`
 - Цитата:
 
 ```rust
@@ -45,16 +45,16 @@ impl DpiCapabilities {
 - Сценарий сбоя: инвариант «список непустой» проверен только в `new()`. Десериализация
   (TOML/JSON/bincode) заполняет приватное поле `values` напрямую, поэтому
   `DpiCapabilities { values: [] }` строится без ошибки. `DpiInfo` этот тип вложенно
-  (`crates/openlogi-core/src/hid/dpi.rs:159-165`), и `DpiInfo` едет по IPC-каналу
-  (`read_dpi`, `crates/openlogi-ipc/src/ipc.rs:1032`). Любое испорченное
+  (`crates/gearport-core/src/hid/dpi.rs:159-165`), и `DpiInfo` едет по IPC-каналу
+  (`read_dpi`, `crates/gearport-ipc/src/ipc.rs:1032`). Любое испорченное
   значение `values = []` на приёме приводит к панике индексации в `min()`/`max()`/
   `nearest()`. GUI уже вызывает `capabilities.min()`/`capabilities.max()`
-  (`crates/openlogi-desktop/src/features/pointer/dpi.rs:100-101, 213, 281-282, 311-313`).
+  (`crates/gearport-desktop/src/features/pointer/dpi.rs:100-101, 213, 281-282, 311-313`).
   Для доверенного агента риск невелик — поэтому P2, не P1, — но это дыра
   тип-инварианта, расходящаяся с практикой остальных типов этого крейта:
   `RingAction`, `KeyTrigger`, `Macro` проверяют себя в `try_from`/`TryFrom` и
   десериализруются только в валидном виде (см. тест
-  `crates/openlogi-core/src/binding/action_ring.rs:573`, где `ShowActionsRing`
+  `crates/gearport-core/src/binding/action_ring.rs:573`, где `ShowActionsRing`
   отвергается на десериализации).
 - Воспроизведение:
 
@@ -72,19 +72,19 @@ info.capabilities.min(); // panics: index out of bounds
 
 ## Гипотезы (не подтверждены как баг)
 
-- H1 — `crates/openlogi-core/src/color.rs:56-64`: `Rgb::from_str` принимает
+- H1 — `crates/gearport-core/src/color.rs:56-64`: `Rgb::from_str` принимает
   `"+xxxxx"` (6 символов с ведущим `+`): `u32::from_str_radix` допускает знак,
   так что строка вида `"+ff000"` проходит как валидный цвет вопреки ошибке
   «expected 6 hex digits». Практического сбоя нет (значение остаётся у
   допустимого диапазона), это лакуна валидации, а не паника.
-- H2 — `crates/openlogi-core/src/config/key_trigger.rs:81-118`: `KeyTrigger`
+- H2 — `crates/gearport-core/src/config/key_trigger.rs:81-118`: `KeyTrigger`
   публично конструируется с произвольным `keycode` (`crate`-потребители,
-  например `crates/openlogi-desktop/src/features/keyboard/function_row/key_points.rs:618`);
+  например `crates/gearport-desktop/src/features/keyboard/function_row/key_points.rs:618`);
   `Display`/`Serialize` для неизвестного keycode вернут ошибку формата
   (`ok_or(std::fmt::Error)`), а не паника — но ошибка всплывёт далеко от места
   постройки. Все текущие потребители берут keycode из `FunctionKey`, так что
   путь не достигнут.
-- H3 — `crates/openlogi-core/src/device_order.rs:313-318`: `receiver_key_is_valid`
+- H3 — `crates/gearport-core/src/device_order.rs:313-318`: `receiver_key_is_valid`
   принимает `slot` с ведущим `+` (`"+5".parse::<u8>() == Ok(5)`), так что
   `receiver:abc:slot:+5` валидируется как ключ slot 5. Косметика парсинга, не
   сбой.
@@ -119,7 +119,7 @@ info.capabilities.min(); // panics: index out of bounds
 
 ## Покрытие
 
-- Просмотрено файлов: ~55 `.rs` в `crates/openlogi-core/src` (все не-тестовые
+- Просмотрено файлов: ~55 `.rs` в `crates/gearport-core/src` (все не-тестовые
   модули зоны перечислены и либо прочитаны, либо покрыты паттерн-сканом).
 - Проверено строк: 29 997 (весь крейт, включая тесты); 24 539 — не-тестовый код.
 - Кандидатов по паттернам: ~210 совпадений `unwrap/expect/panic/let _ =/.ok()/

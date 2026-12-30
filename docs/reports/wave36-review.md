@@ -2,8 +2,8 @@
 
 Дата: 29.12.2026 (RTZ 2). Метки: `Ревью`, `0.2`, `гейты`.
 Ветка: `wave36/w8`, worktree `D:\work\gearport-wt\w8`.
-Зона: `openlogi-core`, `openlogi-advice`, `openlogi-migrate`, `openlogi-guard`,
-`openlogi-legacy`, `openlogi-cli`, `openlogi-desktop`, `openlogi-ipc`,
+Зона: `gearport-core`, `gearport-advice`, `gearport-migrate`, `gearport-guard`,
+`gearport-legacy`, `gearport-cli`, `gearport-desktop`, `gearport-ipc`,
 `dist/`, `docs/reports/*`, `docs/CONFIGURATION.md`, `docs/USAGE.md`,
 `CHANGELOG.md`, `README-GEARPORT.md`.
 Сборка/тесты: только `D:\work\gearport\cargo-msvc.cmd`
@@ -45,12 +45,12 @@
 ### Средний — артефакты 0.2 не воспроизводятся из тела этого дерева
 
 `README-GEARPORT.md:23-27` («0.2 - запуск из `dist`») утверждает, что
-`dist\` содержит четыре бинаря (`gearport.exe`, `openlogi-agent.exe`,
-`openlogi-desktop.exe`, `openlogi-overlay.exe`), `MANIFEST.txt` и
+`dist\` содержит четыре бинаря (`gearport.exe`, `gearport-agent.exe`,
+`gearport-desktop.exe`, `gearport-overlay.exe`), `MANIFEST.txt` и
 `gearport-0.2.0.zip`. Фактический `dist/` в этом worktree содержит
 только `gearport-0.1.zip`, `MANIFEST.txt` (коммит `b9cb5262`, эпоха
-`wave30`, версия 0.1), `gearport.exe` и `openlogi-desktop.exe` —
-`openlogi-agent.exe`, `openlogi-overlay.exe` и `gearport-0.2.0.zip`
+`wave30`, версия 0.1), `gearport.exe` и `gearport-desktop.exe` —
+`gearport-agent.exe`, `gearport-overlay.exe` и `gearport-0.2.0.zip`
 здесь нет. `docs/reports/0.2-release.md:3,22` честно оговаривает, что
 артефакты собраны в `D:\work\gearport-wt\w1`, не здесь. Следствие:
 проверяющий, открывший `w8`, не может воспроизвести 0.2-релиз из
@@ -104,11 +104,11 @@ Security/безопасность не затрагивает.
   с `0.2-gates-final.md:52`.
 - `test -p gearport-advice` — **17 passed, 0 failed**. Совпадает
   с `0.2-gates-final.md:50`.
-- `clippy -p gearport-{advice,migrate,guard,legacy} -p openlogi-{core,ipc,
+- `clippy -p gearport-{advice,migrate,guard,legacy} -p gearport-{core,ipc,
   agent-core,cli,desktop} --all-targets -- -D warnings` — **exit 0,
   0 предупреждений**. Подтверждает `0.2-gates-final.md:44`.
 - `fmt --all -- --check` — **exit 0**, без диффа.
-- `PROTOCOL_VERSION = 49` (`openlogi-ipc/src/ipc.rs:209`) — совпадает
+- `PROTOCOL_VERSION = 49` (`gearport-ipc/src/ipc.rs:209`) — совпадает
   с `CHANGELOG.md:40` («48 -> 49»).
 - Версия воркспейса `0.9.0` (`Cargo.toml:48`) — согласуется с
   `0.2-release.md` («рабочее имя 0.2, версия 0.9.0»).
