@@ -4,14 +4,14 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use clap::Parser as _;
-use openlogi_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
-use openlogi_core::hid::{
+use gearport_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
+use gearport_core::hid::{
     DeviceRoute, DpiCapabilities, DpiInfo, FnLockState, SmartShiftAutoDisengage, SmartShiftStatus,
     TunableTorque,
 };
-use openlogi_ipc::client::{ConnectError, ProtocolSkew};
-use openlogi_ipc::testing::in_memory_agent;
-use openlogi_ipc::{
+use gearport_ipc::client::{ConnectError, ProtocolSkew};
+use gearport_ipc::testing::in_memory_agent;
+use gearport_ipc::{
     AgentRequest, AgentResponse, AgentStatus, FlowStatus, ForegroundApps, InventoryHealth,
 };
 
@@ -34,8 +34,8 @@ fn snapshot() -> AgentSnapshot {
             agent_version: "test-agent".into(),
             input_monitoring_granted: true,
             hid_open_failures: false,
-            secure_input: openlogi_ipc::SecureInput::Off,
-            virtual_keyboard: openlogi_ipc::VirtualKeyboardStatus::Unsupported,
+            secure_input: gearport_ipc::SecureInput::Off,
+            virtual_keyboard: gearport_ipc::VirtualKeyboardStatus::Unsupported,
         },
         inventory: vec![DeviceInventory {
             receiver: ReceiverInfo {
@@ -66,7 +66,7 @@ fn snapshot() -> AgentSnapshot {
         },
         lights: Vec::new(),
         flow: FlowStatus::default(),
-        config_revision: openlogi_core::config::ConfigRevision::default(),
+        config_revision: gearport_core::config::ConfigRevision::default(),
     }
 }
 
@@ -128,7 +128,7 @@ async fn reload_reports_acknowledgement() {
 async fn reload_reports_agent_rejection() {
     let step: Step = Box::new(|request| {
         assert!(matches!(request, AgentRequest::ReloadConfig {}));
-        AgentResponse::ReloadConfig(Err(openlogi_ipc::ConfigReloadError {
+        AgentResponse::ReloadConfig(Err(gearport_ipc::ConfigReloadError {
             message: "invalid config".into(),
         }))
     });
@@ -195,7 +195,7 @@ async fn reload_rejects_save_without_sending_an_rpc() {
         snapshot(),
         ApiCommand::Reload,
         vec![],
-        Some(Path::new(openlogi_core::paths::CONFIG_FILE)),
+        Some(Path::new(gearport_core::paths::CONFIG_FILE)),
     )
     .await;
     assert_eq!(result["ok"], false);
@@ -249,9 +249,9 @@ async fn inventory_json_keeps_unknowns_and_does_not_open_devices() {
 
 #[tokio::test]
 async fn inventory_projects_mixed_devices_without_unrelated_private_state() {
-    use openlogi_core::hid::PasskeyMethod;
-    use openlogi_fixture::{CANONICAL_DEVICE_PROFILE_JSON, DeviceProfile};
-    use openlogi_ipc::PairingPhase;
+    use gearport_core::hid::PasskeyMethod;
+    use gearport_fixture::{CANONICAL_DEVICE_PROFILE_JSON, DeviceProfile};
+    use gearport_ipc::PairingPhase;
 
     let profile: DeviceProfile = serde_json::from_str(CANONICAL_DEVICE_PROFILE_JSON).unwrap();
     let mut snapshot = snapshot();
@@ -721,10 +721,10 @@ fn connection_failures_have_stable_codes() {
 #[test]
 fn parser_requires_an_id_and_rejects_out_of_range_values() {
     for args in [
-        vec!["openlogi", "api", "dpi", "--set", "1200"],
-        vec!["openlogi", "api", "dpi", "--device", "id", "--set", "65536"],
+        vec!["gearport", "api", "dpi", "--set", "1200"],
+        vec!["gearport", "api", "dpi", "--device", "id", "--set", "65536"],
         vec![
-            "openlogi",
+            "gearport",
             "api",
             "smartshift",
             "--device",
@@ -733,7 +733,7 @@ fn parser_requires_an_id_and_rejects_out_of_range_values() {
             "0",
         ],
         vec![
-            "openlogi",
+            "gearport",
             "api",
             "smartshift",
             "--device",
@@ -746,7 +746,7 @@ fn parser_requires_an_id_and_rejects_out_of_range_values() {
     }
     for value in ["1", "254", "255"] {
         crate::Cli::try_parse_from([
-            "openlogi",
+            "gearport",
             "api",
             "smartshift",
             "--device",

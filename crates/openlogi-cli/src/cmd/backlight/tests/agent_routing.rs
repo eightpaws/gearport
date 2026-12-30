@@ -2,11 +2,11 @@ use std::collections::VecDeque;
 use std::future::pending;
 use std::sync::{Arc, Mutex};
 
-use openlogi_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
-use openlogi_core::hid::WriteError;
-use openlogi_ipc::client::ProtocolSkew;
-use openlogi_ipc::testing::{Answer, in_memory_agent};
-use openlogi_ipc::{AgentRequest, AgentResponse, AgentStatus, ForegroundApps};
+use gearport_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
+use gearport_core::hid::WriteError;
+use gearport_ipc::client::ProtocolSkew;
+use gearport_ipc::testing::{Answer, in_memory_agent};
+use gearport_ipc::{AgentRequest, AgentResponse, AgentStatus, ForegroundApps};
 
 use super::*;
 
@@ -23,8 +23,8 @@ fn snapshot() -> AgentSnapshot {
             agent_version: "test-agent".into(),
             input_monitoring_granted: true,
             hid_open_failures: false,
-            secure_input: openlogi_ipc::SecureInput::Off,
-            virtual_keyboard: openlogi_ipc::VirtualKeyboardStatus::Unsupported,
+            secure_input: gearport_ipc::SecureInput::Off,
+            virtual_keyboard: gearport_ipc::VirtualKeyboardStatus::Unsupported,
         },
         inventory: vec![DeviceInventory {
             receiver: ReceiverInfo {
@@ -54,8 +54,8 @@ fn snapshot() -> AgentSnapshot {
             recent: Vec::new(),
         },
         lights: Vec::new(),
-        flow: openlogi_ipc::FlowStatus::default(),
-        config_revision: openlogi_core::config::ConfigRevision::default(),
+        flow: gearport_ipc::FlowStatus::default(),
+        config_revision: gearport_core::config::ConfigRevision::default(),
     }
 }
 
@@ -420,7 +420,7 @@ async fn connection_refusals_do_not_fall_back_or_print_device_output() {
         )
         .await;
         let error = format!("{:#}", result.unwrap_err());
-        assert!(error.contains("same OPENLOGI_PROFILE"));
+        assert!(error.contains("same GEARPORT_PROFILE"));
         assert!(error.contains("no direct hardware fallback"));
         assert!(error.contains(&expected));
         assert!(out.is_empty());

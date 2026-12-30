@@ -1,8 +1,8 @@
 use std::fs;
 
-use openlogi_core::config::Config;
-use openlogi_core::device::{DeviceModelInfo, DeviceTransports};
-use openlogi_core::paths::CONFIG_FILE;
+use gearport_core::config::Config;
+use gearport_core::device::{DeviceModelInfo, DeviceTransports};
+use gearport_core::paths::CONFIG_FILE;
 
 use super::*;
 
@@ -132,7 +132,7 @@ async fn failed_reload_reports_that_the_setting_is_already_saved() {
             dpi_read(1200),
             Box::new(|request| {
                 assert!(matches!(request, AgentRequest::ReloadConfig {}));
-                AgentResponse::ReloadConfig(Err(openlogi_ipc::ConfigReloadError {
+                AgentResponse::ReloadConfig(Err(gearport_ipc::ConfigReloadError {
                     message: "reload refused".into(),
                 }))
             }),
@@ -229,7 +229,7 @@ async fn smartshift_save_validates_the_floor_and_preserves_torque() {
                 .unwrap()
                 .smartshift("unit:12345678")
                 .unwrap();
-            assert_eq!(saved.mode, openlogi_core::config::WheelMode::Free);
+            assert_eq!(saved.mode, gearport_core::config::WheelMode::Free);
             assert_eq!(u8::from(saved.auto_disengage), threshold);
             assert_eq!(saved.tunable_torque.unwrap().into_inner(), 83);
         }
@@ -286,9 +286,9 @@ fn os_layout_command(set: Switch) -> ApiCommand {
 /// [`identified_snapshot`] with measured capabilities.
 fn measured_snapshot(os_layout: bool) -> AgentSnapshot {
     let mut snapshot = identified_snapshot();
-    snapshot.inventory[0].paired[0].capabilities = Some(openlogi_core::device::Capabilities {
+    snapshot.inventory[0].paired[0].capabilities = Some(gearport_core::device::Capabilities {
         os_layout,
-        ..openlogi_core::device::Capabilities::default()
+        ..gearport_core::device::Capabilities::default()
     });
     snapshot
 }
@@ -360,7 +360,7 @@ async fn unmeasured_capabilities_do_not_refuse_os_layout() {
 #[tokio::test]
 async fn saves_a_verified_report_rate_then_reloads() {
     use super::report_rate::{info, report_rate_command, report_rate_read, report_rate_write};
-    use openlogi_core::hid::ReportRate;
+    use gearport_core::hid::ReportRate;
 
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join(CONFIG_FILE);
@@ -418,7 +418,7 @@ async fn report_rate_readback_mismatch_never_saves() {
 #[test]
 fn parser_accepts_save_after_the_setting() {
     let cli = crate::Cli::try_parse_from([
-        "openlogi", "api", "dpi", "--device", "id", "--set", "1200", "--save",
+        "gearport", "api", "dpi", "--device", "id", "--set", "1200", "--save",
     ])
     .unwrap();
     assert!(matches!(

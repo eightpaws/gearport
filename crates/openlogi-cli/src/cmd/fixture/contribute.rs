@@ -6,19 +6,19 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, anyhow, bail};
 use clap::Args;
-use openlogi_core::device::DeviceModelInfo;
-use openlogi_core::hid::DeviceRoute;
-use openlogi_fixture::{
+use gearport_core::device::DeviceModelInfo;
+use gearport_core::hid::DeviceRoute;
+use gearport_fixture::{
     DeviceProfile, FixtureCaseBinding, FixtureManifest, HidCassette, SyntheticIdentityKind,
     classify_synthetic_profile_identity, generate_synthetic_identity,
 };
-use openlogi_hid::recording::{HidCassetteIdentityPlan, SanitizedIdentityKind};
+use gearport_hid::recording::{HidCassetteIdentityPlan, SanitizedIdentityKind};
 use serde::{Deserialize, Serialize};
 
 use super::record_case::{self, FixtureOperation};
 use super::record_profile;
 
-const STATE_FILE: &str = ".openlogi-contribution.json";
+const STATE_FILE: &str = ".gearport-contribution.json";
 const PROFILE_FILE: &str = "profile.json";
 const MANIFEST_FILE: &str = "manifest.json";
 const CASES_DIRECTORY: &str = "cases";
@@ -71,7 +71,7 @@ pub async fn run(args: ContributeArgs) -> Result<()> {
         .context("could not inspect contribution state")?
     {
         bail!(
-            "{} already exists but is not an in-progress OpenLogi contribution; run `openlogi \
+            "{} already exists but is not an in-progress Gearport contribution; run `gearport \
              fixture verify {}` to inspect it",
             args.output.display(),
             args.output.display()
@@ -82,7 +82,7 @@ pub async fn run(args: ContributeArgs) -> Result<()> {
 
 async fn start(args: ContributeArgs, state_path: &Path) -> Result<()> {
     let profile_id = format!("{}-profile", args.id);
-    println!("Step 1/2: reading semantic state through the running OpenLogi Agent…");
+    println!("Step 1/2: reading semantic state through the running Gearport Agent…");
     let captured = record_profile::capture_for_contribution(
         profile_id.clone(),
         args.name.clone(),
@@ -125,7 +125,7 @@ async fn start(args: ContributeArgs, state_path: &Path) -> Result<()> {
         args.output.display()
     );
     println!(
-        "Stop the OpenLogi Agent, keep the same physical device connected, then rerun the same command."
+        "Stop the Gearport Agent, keep the same physical device connected, then rerun the same command."
     );
     println!(
         "The second step uses this CLI process's own HID permission and records eight read-only \
@@ -346,7 +346,7 @@ fn identity_plan(
         DeviceRoute::Direct { .. } => selected_model(
             profile,
             selected_route,
-            openlogi_core::hid::DIRECT_DEVICE_INDEX,
+            gearport_core::hid::DIRECT_DEVICE_INDEX,
         )?,
         DeviceRoute::RawHid { .. } => {
             bail!("raw-HID devices support profile-only contributions")
@@ -511,7 +511,7 @@ fn reject_symlink(path: &Path, asset: &str) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_fixture::CANONICAL_DEVICE_PROFILE_JSON;
+    use gearport_fixture::CANONICAL_DEVICE_PROFILE_JSON;
 
     use super::*;
 

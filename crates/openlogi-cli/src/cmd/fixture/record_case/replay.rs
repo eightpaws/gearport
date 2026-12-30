@@ -1,10 +1,10 @@
 //! Sanitized route derivation and strict production-operation self-replay.
 
 use anyhow::{Result, bail};
-use openlogi_device::DeviceRoute;
-use openlogi_device::replay::{ReplayBackend, ReplayTopology};
-use openlogi_fixture::HidCassette;
-use openlogi_hid::recording::{HidCassetteAudit, SanitizedIdentityKind};
+use gearport_device::DeviceRoute;
+use gearport_device::replay::{ReplayBackend, ReplayTopology};
+use gearport_fixture::HidCassette;
+use gearport_hid::recording::{HidCassetteAudit, SanitizedIdentityKind};
 
 use super::{
     FixtureOperation, SanitizedCandidate, SemanticObservation, TargetCandidate, uppercase_hex,
@@ -134,18 +134,18 @@ fn unique_replacement(audit: &HidCassetteAudit, kind: SanitizedIdentityKind) -> 
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::hid::{
+    use gearport_core::hid::{
         BacklightControls, BacklightMode, BacklightState, BacklightStatus, SmartShiftAutoDisengage,
         SmartShiftMode, SmartShiftStatus, SmartShiftThreshold,
     };
-    use openlogi_device::reprog_controls::CidFlags;
-    use openlogi_device::write::{FeatureEntry, ReprogControlEntry};
-    use openlogi_device::{Dpi, DpiCapabilities, DpiInfo};
-    use openlogi_fixture::{
+    use gearport_device::reprog_controls::CidFlags;
+    use gearport_device::write::{FeatureEntry, ReprogControlEntry};
+    use gearport_device::{Dpi, DpiCapabilities, DpiInfo};
+    use gearport_fixture::{
         CassetteExchange, FIXTURE_SCHEMA_VERSION, HidCassette, ReportSupport, RequestMatch,
     };
-    use openlogi_hid::FeatureType;
-    use openlogi_hid::recording::IdentityReplacement;
+    use gearport_hid::FeatureType;
+    use gearport_hid::recording::IdentityReplacement;
 
     use super::*;
 
@@ -704,7 +704,7 @@ mod tests {
         case: &str,
         target: TargetCandidate,
     ) -> Option<(ReplayBackend, DeviceRoute)> {
-        let corpus = openlogi_fixture::fs::repository_corpus().expect("valid corpus")?;
+        let corpus = gearport_fixture::fs::repository_corpus().expect("valid corpus")?;
         let fixture = corpus
             .iter()
             .find(|fixture| fixture.manifest().id == specimen)

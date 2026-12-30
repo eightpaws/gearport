@@ -1,8 +1,8 @@
 //! Reviewed corpus contracts, independent of the production decoder output.
 
 use super::{FixtureOperation, SemanticObservation, WriteError};
-use openlogi_device::replay::ReplayBackend;
-use openlogi_fixture::{ProfileSetting, fs::repository_corpus};
+use gearport_device::replay::ReplayBackend;
+use gearport_fixture::{ProfileSetting, fs::repository_corpus};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 

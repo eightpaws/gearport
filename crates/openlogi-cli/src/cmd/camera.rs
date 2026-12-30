@@ -1,12 +1,12 @@
-//! `openlogi camera` — read and write device-level UVC image controls.
+//! `gearport camera` — read and write device-level UVC image controls.
 //!
-//! Exercises the `openlogi-camera` UVC path (the same primitive the GUI controls
+//! Exercises the `gearport-camera` UVC path (the same primitive the GUI controls
 //! panel uses). Changes land in the camera's own registers, so other apps
 //! (Google Meet, Zoom, OBS) see them too.
 
 use anyhow::{Result, anyhow};
 use clap::{Args, Subcommand};
-use openlogi_camera::{AutoToggle, CameraControl};
+use gearport_camera::{AutoToggle, CameraControl};
 
 use crate::cmd::devices::SerialPolicy;
 
@@ -80,7 +80,7 @@ pub fn run(args: CameraArgs) -> Result<()> {
     let policy = args.serial_policy();
     let uid = match args.camera {
         Some(id) => id,
-        None => openlogi_camera::enumerate_cameras()
+        None => gearport_camera::enumerate_cameras()
             .into_iter()
             .next()
             .map(|c| c.unique_id)
@@ -90,7 +90,7 @@ pub fn run(args: CameraArgs) -> Result<()> {
     match args.cmd.unwrap_or(CameraCmd::Get) {
         CameraCmd::Get => {
             println!("controls for {}:", uid_label(&uid, policy));
-            match openlogi_camera::read_camera_state(&uid) {
+            match gearport_camera::read_camera_state(&uid) {
                 Ok(state) if !state.controls.is_empty() => {
                     for (control, r) in &state.controls {
                         println!(
@@ -118,11 +118,11 @@ pub fn run(args: CameraArgs) -> Result<()> {
         CameraCmd::Set { control, value } => {
             let raw = control.to_ascii_lowercase();
             if let Some(toggle) = AutoToggle::ALL.iter().find(|t| t.name() == raw) {
-                openlogi_camera::set_auto(&uid, *toggle, value != 0).map_err(|e| anyhow!("{e}"))?;
+                gearport_camera::set_auto(&uid, *toggle, value != 0).map_err(|e| anyhow!("{e}"))?;
                 println!("set {} = {}", toggle.name(), value != 0);
             } else {
                 let control = parse_control(&raw)?;
-                openlogi_camera::set_control(&uid, control, value).map_err(|e| anyhow!("{e}"))?;
+                gearport_camera::set_control(&uid, control, value).map_err(|e| anyhow!("{e}"))?;
                 println!("set {} = {value}", control.name());
             }
         }
@@ -153,7 +153,7 @@ mod tests {
     /// The real CLI parser, for the parsing tests. `disable_help_subcommand`
     /// - как в живом `Cli`: `help` занята командой советов (AC3).
     fn camera_command() -> clap::Command {
-        Command::augment_subcommands(clap::Command::new("openlogi").disable_help_subcommand(true))
+        Command::augment_subcommands(clap::Command::new("gearport").disable_help_subcommand(true))
     }
 
     /// The privacy flags parse on their own, and each rejects the other.
@@ -161,7 +161,7 @@ mod tests {
     fn privacy_flags_parse_exclusively() {
         for flag in ["--include-private", "--redact-serial"] {
             let top = camera_command()
-                .try_get_matches_from(["openlogi", "camera", "get", flag])
+                .try_get_matches_from(["gearport", "camera", "get", flag])
                 .expect("each privacy flag parses alone");
             let camera = top
                 .subcommand_matches("camera")
@@ -180,7 +180,7 @@ mod tests {
         }
         camera_command()
             .try_get_matches_from([
-                "openlogi",
+                "gearport",
                 "camera",
                 "get",
                 "--include-private",

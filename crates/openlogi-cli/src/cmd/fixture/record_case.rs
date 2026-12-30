@@ -1,4 +1,4 @@
-//! `openlogi fixture record case` capture and publication boundary.
+//! `gearport fixture record case` capture and publication boundary.
 
 use std::fmt::Write as _;
 use std::io;
@@ -6,17 +6,17 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result, anyhow, bail};
 use clap::{Args, ValueEnum};
-use openlogi_core::device::DeviceInventory;
-use openlogi_core::single_instance::{self, InstanceGuard, Role};
-use openlogi_device::write::{
+use gearport_core::device::DeviceInventory;
+use gearport_core::single_instance::{self, InstanceGuard, Role};
+use gearport_device::write::{
     self, FeatureEntry, FirmwareEntity, ReprogControlEntry, ScrollWheelMode, WriteError,
 };
-use openlogi_device::{BacklightState, DeviceRoute, DpiInfo, HidBackend, SmartShiftStatus};
-use openlogi_fixture::HidCassette;
-use openlogi_hid::recording::{
+use gearport_device::{BacklightState, DeviceRoute, DpiInfo, HidBackend, SmartShiftStatus};
+use gearport_fixture::HidCassette;
+use gearport_hid::recording::{
     HidCassetteAudit, HidCassetteIdentityPlan, NativeRecorder, NativeRecording,
 };
-use openlogi_ipc::client::{self, ConnectError};
+use gearport_ipc::client::{self, ConnectError};
 
 use super::target_selection::{self, FixtureTarget};
 
@@ -261,7 +261,7 @@ pub(super) async fn prepare_contribution_target(selector: Option<&str>) -> Resul
     let agent_guard = acquire_capture_ownership().await?;
     eprintln!(
         "warning: fixture case capture reads hardware directly with this CLI process's own HID \
-         permission and identity, not the OpenLogi agent"
+         permission and identity, not the Gearport agent"
     );
     eprintln!(
         "warning: discovery may enable wireless notifications and request arrival reports on \
@@ -270,7 +270,7 @@ pub(super) async fn prepare_contribution_target(selector: Option<&str>) -> Resul
     );
     #[cfg(target_os = "macos")]
     crate::cmd::input_monitoring::request().await?;
-    let inventories = openlogi_hid::enumerate()
+    let inventories = gearport_hid::enumerate()
         .await
         .map_err(|_| anyhow!("failed to enumerate HID++ devices for direct fixture capture"))?;
     let candidates = online_targets(&inventories);
@@ -309,14 +309,14 @@ async fn acquire_capture_ownership() -> Result<InstanceGuard> {
     // alone misses both early startup and a relaunch after the probe returns.
     let guard = single_instance::acquire(Role::Agent).context(
         "refusing direct fixture capture: could not take the agent's instance lock; \
-         stop the OpenLogi agent and any other fixture capture before retrying",
+         stop the Gearport agent and any other fixture capture before retrying",
     )?;
     match client::probe_version().await {
         Err(ConnectError::Endpoint(error)) if endpoint_is_unreachable(&error) => Ok(guard),
         Ok(_) | Err(_) => bail!(
             "refusing direct fixture capture because the agent endpoint is active or accepted a \
              connection without completing a healthy handshake; this command uses the CLI's own \
-             HID permission and identity, so stop the OpenLogi agent before retrying"
+             HID permission and identity, so stop the Gearport agent before retrying"
         ),
     }
 }
@@ -393,8 +393,8 @@ fn uppercase_hex(bytes: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::device::{DeviceKind, PairedDevice, ReceiverInfo};
-    use openlogi_device::write::{HidppFeatureErrorKind, HidppOperation};
+    use gearport_core::device::{DeviceKind, PairedDevice, ReceiverInfo};
+    use gearport_device::write::{HidppFeatureErrorKind, HidppOperation};
 
     use super::*;
 
@@ -478,10 +478,10 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn direct_capture_ownership() {
-        use openlogi_core::single_instance::InstanceError;
+        use gearport_core::single_instance::InstanceError;
 
         const TEST: &str = "cmd::fixture::record_case::tests::direct_capture_ownership";
-        const MODE: &str = "OPENLOGI_CAPTURE_OWNERSHIP_TEST";
+        const MODE: &str = "GEARPORT_CAPTURE_OWNERSHIP_TEST";
         let child = |mode: &str| {
             let mut command = std::process::Command::new(std::env::current_exe().unwrap());
             command
@@ -505,8 +505,8 @@ mod tests {
                     .env("XDG_CONFIG_HOME", home.path())
                     .env_remove("XDG_RUNTIME_DIR")
                     .env(
-                        openlogi_core::env::PROFILE,
-                        openlogi_core::paths::Profile::Production.env_value(),
+                        gearport_core::env::PROFILE,
+                        gearport_core::paths::Profile::Production.env_value(),
                     )
                     .output()
                     .unwrap();
@@ -520,7 +520,7 @@ mod tests {
             }
         }
 
-        openlogi_core::worker::runtime().unwrap().block_on(async {
+        gearport_core::worker::runtime().unwrap().block_on(async {
             {
                 let _agent = single_instance::acquire(Role::Agent).unwrap();
                 let error = prepare_contribution_target(None)
@@ -549,7 +549,7 @@ mod tests {
 
             // An endpoint accepting connections but not serving a handshake
             // must still fail closed, even when no agent holds the lock.
-            let _listener = openlogi_ipc::transport::bind().unwrap();
+            let _listener = gearport_ipc::transport::bind().unwrap();
             acquire_capture_ownership()
                 .await
                 .err()
@@ -629,7 +629,7 @@ mod tests {
             },
             paired: vec![
                 PairedDevice {
-                    slot: openlogi_device::DIRECT_DEVICE_INDEX,
+                    slot: gearport_device::DIRECT_DEVICE_INDEX,
                     codename: Some("Online".to_string()),
                     wpid: None,
                     kind: DeviceKind::Mouse,
@@ -653,7 +653,7 @@ mod tests {
                     hidpp10: false,
                 },
                 PairedDevice {
-                    slot: openlogi_device::DIRECT_DEVICE_INDEX,
+                    slot: gearport_device::DIRECT_DEVICE_INDEX,
                     codename: Some("Offline".to_string()),
                     wpid: None,
                     kind: DeviceKind::Mouse,

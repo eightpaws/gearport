@@ -1,12 +1,12 @@
-//! `openlogi diag controls` — dump HID++ reprogrammable controls, and with
+//! `gearport diag controls` — dump HID++ reprogrammable controls, and with
 //! `--reset` land every one of them on native reporting.
 
 use std::fmt;
 
 use anyhow::{Context, Result};
 use clap::Args;
-use openlogi_hid::ReprogControlEntry;
-use openlogi_hid::reprog_controls::CidReporting;
+use gearport_hid::ReprogControlEntry;
+use gearport_hid::reprog_controls::CidReporting;
 
 use crate::cmd::diag::select_device;
 
@@ -16,7 +16,7 @@ pub struct ControlsArgs {
     /// raw-XY off — before dumping the table. Recovers a device some process
     /// left captured (a killed or uninstalled agent, another Logitech client)
     /// whose pointer or buttons stopped responding. Refuses to run while the
-    /// OpenLogi agent runs: quit it first.
+    /// Gearport agent runs: quit it first.
     #[arg(long)]
     pub reset: bool,
 
@@ -40,7 +40,7 @@ pub async fn run(args: ControlsArgs) -> Result<()> {
     println!("device: {name} ({route})");
 
     if args.reset {
-        let released = openlogi_hid::release_reprog_controls(&route)
+        let released = gearport_hid::release_reprog_controls(&route)
             .await
             .context("release HID++ 0x1b04 controls to native reporting")?;
         if released.is_empty() {
@@ -55,7 +55,7 @@ pub async fn run(args: ControlsArgs) -> Result<()> {
         }
     }
 
-    let controls = openlogi_hid::dump_reprog_reporting(&route)
+    let controls = gearport_hid::dump_reprog_reporting(&route)
         .await
         .context("dump HID++ 0x1b04 reprogrammable controls")?;
     if controls.is_empty() {
@@ -153,7 +153,7 @@ impl fmt::Display for ControlCapabilitiesDisplay {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use openlogi_hid::reprog_controls::{CidFlags, ControlId};
+    use gearport_hid::reprog_controls::{CidFlags, ControlId};
 
     fn reporting(diverted: bool, raw_xy: bool, force_raw_xy: bool) -> CidReporting {
         CidReporting {
@@ -248,11 +248,11 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn reset_refuses_while_an_agent_holds_the_devices() {
-        use openlogi_core::single_instance::{self, InstanceError, Role};
+        use gearport_core::single_instance::{self, InstanceError, Role};
 
         const TEST: &str =
             "cmd::diag::controls::tests::reset_refuses_while_an_agent_holds_the_devices";
-        const CHILD: &str = "OPENLOGI_CONTROLS_RESET_TEST";
+        const CHILD: &str = "GEARPORT_CONTROLS_RESET_TEST";
 
         if std::env::var_os(CHILD).is_none() {
             let home = tempfile::tempdir().unwrap();
@@ -273,7 +273,7 @@ mod tests {
         }
 
         let _agent = single_instance::acquire(Role::Agent).unwrap();
-        let error = openlogi_core::worker::runtime()
+        let error = gearport_core::worker::runtime()
             .unwrap()
             .block_on(run(ControlsArgs {
                 reset: true,

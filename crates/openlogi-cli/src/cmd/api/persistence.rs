@@ -2,10 +2,10 @@
 
 use std::path::Path;
 
-use openlogi_core::config::{ConfigError, DeviceEdit, DeviceEditError, DeviceSetting};
-use openlogi_core::device_order::{DeviceIdentity, DeviceStableId};
-use openlogi_core::hid::{DeviceRoute, Dpi, ReportRate, SmartShiftStatus};
-use openlogi_ipc::{AgentClient, AgentSnapshot};
+use gearport_core::config::{ConfigError, DeviceEdit, DeviceEditError, DeviceSetting};
+use gearport_core::device_order::{DeviceIdentity, DeviceStableId};
+use gearport_core::hid::{DeviceRoute, Dpi, ReportRate, SmartShiftStatus};
+use gearport_ipc::{AgentClient, AgentSnapshot};
 use tarpc::context;
 
 use super::{ApiCommand, ApiError, select_device};

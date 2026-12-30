@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::Args;
-use openlogi_fixture::fs::Fixture;
+use gearport_fixture::fs::Fixture;
 
 /// Arguments for strict fixture corpus verification.
 #[derive(Args, Debug)]
@@ -34,12 +34,12 @@ pub fn run(args: &VerifyArgs) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use openlogi_fixture::{CANONICAL_DEVICE_PROFILE_JSON, CANONICAL_FIXTURE_MANIFEST_JSON};
+    use gearport_fixture::{CANONICAL_DEVICE_PROFILE_JSON, CANONICAL_FIXTURE_MANIFEST_JSON};
 
     #[test]
     fn packaged_canonical_fixture_is_complete_and_valid() {
         let temp = tempfile::tempdir().expect("fixture directory");
-        let directory = temp.path().join("openlogi-canonical-synthetic-001");
+        let directory = temp.path().join("gearport-canonical-synthetic-001");
         std::fs::create_dir(&directory).expect("create specimen");
         std::fs::write(
             directory.join("profile.json"),
@@ -57,7 +57,7 @@ mod tests {
 
     #[test]
     fn contributed_fixture_corpus_is_complete_and_valid() {
-        openlogi_fixture::fs::repository_corpus()
+        gearport_fixture::fs::repository_corpus()
             .expect("every contributed fixture must pass strict verification");
     }
 }

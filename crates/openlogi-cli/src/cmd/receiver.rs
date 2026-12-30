@@ -1,22 +1,22 @@
-//! `openlogi receiver` — a view of receiver pairing: read-only slots,
+//! `gearport receiver` — a view of receiver pairing: read-only slots,
 //! dry-run previews, and — with an explicit `--confirm` — live pairing
-//! sessions through the `openlogi-device` pairing layer.
+//! sessions through the `gearport-device` pairing layer.
 //!
 //! `slots` is a live read of the receiver's own `0xB5` registers through
-//! [`openlogi_device::list_receiver_slots`]: every slot the receiver
+//! [`gearport_device::list_receiver_slots`]: every slot the receiver
 //! answers, paired or empty, with the device name it stores for it.
 //! `pair` and `unpair` without `--confirm` are dry-run previews: they
-//! print the exact register packets the `openlogi-device` encoders
-//! ([`openlogi_device::pairing::requests::ReceiverRequest`]) produce for
+//! print the exact register packets the `gearport-device` encoders
+//! ([`gearport_device::pairing::requests::ReceiverRequest`]) produce for
 //! a pairing flow, and send nothing — no device is opened, no radio
 //! state changes. `pair`/`unpair --confirm` drive a real session through
-//! [`openlogi_device::pairing::run_pairing`] /
-//! [`openlogi_device::pairing::unpair`].
+//! [`gearport_device::pairing::run_pairing`] /
+//! [`gearport_device::pairing::unpair`].
 //!
 //! A `slots` node counts as a receiver only when the device registry names
 //! its vendor/product pair; a paired device's own node is skipped. Register
 //! reads happen under [`lock_receiver_registers`], like every other
-//! receiver-register consumer: a node another OpenLogi process still holds
+//! receiver-register consumer: a node another Gearport process still holds
 //! is passed over instead of reading into its replies.
 //!
 //! Slot `device_id`s (unit ids) and stored names are private
@@ -33,14 +33,14 @@ use serde_json::json;
 use tokio::sync::mpsc;
 use tokio::task::JoinError;
 
-use openlogi_device::DeviceRoute;
-use openlogi_device::pairing::heal as pairing_heal;
-use openlogi_device::pairing::unpair as pairing_unpair;
-use openlogi_device::pairing::{
+use gearport_device::DeviceRoute;
+use gearport_device::pairing::heal as pairing_heal;
+use gearport_device::pairing::unpair as pairing_unpair;
+use gearport_device::pairing::{
     DiscoveredDevice, PairingCommand, PairingError, PairingEvent, PairingReceiver, PasskeyMethod,
     ReceiverSelector, list_pairing_receivers, run_pairing,
 };
-use openlogi_hid::{
+use gearport_hid::{
     BackendError, HealReport, NodeInfo, ReceiverBrand, ReceiverDescriptor, ReceiverFamily,
     ReceiverSlot, find_receiver,
     host::backend,
@@ -74,7 +74,7 @@ pub enum ReceiverCmd {
     /// Print the packets a Bolt or Unifying pairing flow would write —
     /// discovery, pairing, cancellation — without opening any receiver
     /// (`--dry-run`), or drive a live pairing session (`--confirm`). The
-    /// bytes are exactly the `openlogi-device` encoders' output.
+    /// bytes are exactly the `gearport-device` encoders' output.
     Pair(PairArgs),
     /// Remove one device from a receiver's slot: preview the packet
     /// (`--dry-run`) or free the slot for real (`--confirm`).
@@ -298,7 +298,7 @@ impl From<&ReceiverSlot> for SlotJson {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ProblemKind {
     /// Another process holds the receiver - Logi G HUB (`lghub_agent`) or a
-    /// second OpenLogi process - so nothing else can open it or read its
+    /// second Gearport process - so nothing else can open it or read its
     /// registers.
     Busy,
     /// The receiver was opened and is not held, but the slot registers did
@@ -467,7 +467,7 @@ fn brand_label(brand: ReceiverBrand) -> &'static str {
 #[must_use]
 fn project(descriptor: ReceiverDescriptor, slots: &[ReceiverSlot]) -> ReceiverJson {
     ReceiverJson {
-        name: openlogi_hid::receiver_display_name(descriptor.product_id).to_string(),
+        name: gearport_hid::receiver_display_name(descriptor.product_id).to_string(),
         vendor_id: hex_id(descriptor.vendor_id),
         product_id: hex_id(descriptor.product_id),
         brand: brand_label(descriptor.brand),
@@ -511,7 +511,7 @@ fn skip_open_failure<T>(
 /// Enumerate the host's HID nodes, keep the ones the registry names as
 /// receivers, and read each one's slot table. A node that cannot be opened
 /// (the receiver is held, e.g. by `lghub_agent`) or whose registers another
-/// OpenLogi process still holds is passed over rather than aborting the
+/// Gearport process still holds is passed over rather than aborting the
 /// whole discovery; each skip is recorded as a problem the JSON document
 /// reports instead of silently showing `count: 0`.
 async fn discover_receivers() -> Result<(Vec<ReceiverReport>, Vec<ReceiverProblem>)> {
@@ -604,7 +604,7 @@ fn print_receiver(report: &ReceiverReport, policy: SerialPolicy) {
     );
     println!(
         "{} ({}:{}) - {}",
-        openlogi_hid::receiver_display_name(report.descriptor.product_id),
+        gearport_hid::receiver_display_name(report.descriptor.product_id),
         hex_id(report.descriptor.vendor_id),
         hex_id(report.descriptor.product_id),
         capacity
@@ -724,7 +724,7 @@ fn family_label(family: ReceiverFamily) -> &'static str {
 
 /// Print the packet list as a table or as one JSON document with
 /// `--json`. Nothing is sent: the bytes come straight from the
-/// `openlogi-device` encoders.
+/// `gearport-device` encoders.
 fn print_packets(
     action: &str,
     family: ReceiverFamily,
@@ -937,7 +937,7 @@ fn send_pair(
     }
 }
 
-/// A live pairing session: drives the `openlogi-device` flow, forwards the
+/// A live pairing session: drives the `gearport-device` flow, forwards the
 /// user's Bolt device pick, and reports the slot or a named failure.
 async fn live_pair(args: &PairArgs) -> Result<ExitCode> {
     let family = args.family.receiver_family();
@@ -1489,7 +1489,7 @@ mod tests {
     /// through.
     #[test]
     fn brand_labels_cover_every_registry_family() {
-        for descriptor in openlogi_hid::RECEIVERS {
+        for descriptor in gearport_hid::RECEIVERS {
             let label = brand_label(descriptor.brand);
             assert!(matches!(label, "bolt" | "unifying" | "nano" | "lightspeed"));
         }
@@ -1498,7 +1498,7 @@ mod tests {
     #[test]
     fn a_receiver_that_fails_to_open_is_skipped_not_fatal() {
         let node = NodeInfo {
-            id: openlogi_hid::NodeId::from("rec-1".to_owned()),
+            id: gearport_hid::NodeId::from("rec-1".to_owned()),
             vendor_id: 0x046d,
             product_id: 0xc548,
             usage_page: 0xff00,
@@ -1806,7 +1806,7 @@ mod tests {
     #[test]
     fn busy_receiver_failure_message_is_named_not_raw() {
         let error = PairingError::Register(
-            "the receiver's registers are held by another OpenLogi process".to_string(),
+            "the receiver's registers are held by another Gearport process".to_string(),
         );
         let message = pairing_error_message(&error);
         assert!(message.contains("ресивер занят"), "{message}");
@@ -2012,7 +2012,7 @@ mod tests {
         let device = DiscoveredDevice {
             address: [0xaa; 6],
             authentication: 0,
-            kind: openlogi_device::pairing::BoltDeviceKind::Unknown,
+            kind: gearport_device::pairing::BoltDeviceKind::Unknown,
             name: "Test".to_string(),
         };
         assert_eq!(
@@ -2029,7 +2029,7 @@ mod tests {
         let device = DiscoveredDevice {
             address: [0xbb; 6],
             authentication: 0,
-            kind: openlogi_device::pairing::BoltDeviceKind::Unknown,
+            kind: gearport_device::pairing::BoltDeviceKind::Unknown,
             name: "Test".to_string(),
         };
         send_pair(device, &command_tx).expect("открытая сессия принимает Pair");

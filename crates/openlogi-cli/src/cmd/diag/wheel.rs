@@ -1,8 +1,8 @@
-//! `openlogi diag wheel` — inspect or set the HiResWheel reporting mode.
+//! `gearport diag wheel` — inspect or set the HiResWheel reporting mode.
 
 use anyhow::{Context, Result};
 use clap::{Args, ValueEnum};
-use openlogi_hid::{ScrollReportingTarget, ScrollResolution, ScrollWheelMode};
+use gearport_hid::{ScrollReportingTarget, ScrollResolution, ScrollWheelMode};
 
 use crate::cmd::diag::select_device;
 
@@ -40,7 +40,7 @@ pub async fn run(args: WheelArgs) -> Result<()> {
     let (route, name) = select_device(args.device.as_deref(), &[0x2121]).await?;
     println!("device: {name} ({route})");
 
-    let before = openlogi_hid::get_scroll_wheel_mode(&route)
+    let before = gearport_hid::get_scroll_wheel_mode(&route)
         .await
         .context("read HiResWheel mode")?;
     print_mode("current", before);
@@ -49,7 +49,7 @@ pub async fn run(args: WheelArgs) -> Result<()> {
         return Ok(());
     };
 
-    let after = openlogi_hid::set_scroll_resolution(&route, requested)
+    let after = gearport_hid::set_scroll_resolution(&route, requested)
         .await
         .context("set wheel resolution")?;
     print_mode("read-back", after);

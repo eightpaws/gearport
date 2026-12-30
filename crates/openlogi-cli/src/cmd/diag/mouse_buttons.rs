@@ -1,6 +1,6 @@
-//! `openlogi diag mouse-buttons` — print which HID++ `0x8110` slot each
+//! `gearport diag mouse-buttons` — print which HID++ `0x8110` slot each
 //! button of a G-series mouse lands on, the data a `GamingLayout` needs,
-//! or `--slots`: dump the G502 X slot table straight from OpenLogi's
+//! or `--slots`: dump the G502 X slot table straight from Gearport's
 //! binding catalog, read-only — no device, no host mode, no writes.
 
 use std::fmt::{self, Write as _};
@@ -8,8 +8,8 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 use clap::Args;
-use openlogi_core::binding::{G502_X_LIGHTSPEED, GamingLayout};
-use openlogi_hid::ButtonSpyError;
+use gearport_core::binding::{G502_X_LIGHTSPEED, GamingLayout};
+use gearport_hid::ButtonSpyError;
 
 use crate::cmd::diag::select_device;
 
@@ -47,7 +47,7 @@ pub struct MouseButtonsArgs {
     #[arg(long, value_name = "SECS", default_value_t = 60)]
     pub duration: u64,
 
-    /// Print the G502 X `0x8110` slot table from OpenLogi's binding
+    /// Print the G502 X `0x8110` slot table from Gearport's binding
     /// catalog instead of watching a live mouse. Read-only: no device
     /// access, no host mode, nothing written anywhere.
     #[arg(long)]
@@ -66,7 +66,7 @@ pub async fn run(args: MouseButtonsArgs) -> Result<()> {
     let (route, name) = select_device(args.device.as_deref(), &[0x8110]).await?;
     println!("device: {name} ({route})");
 
-    let mut watch = match openlogi_hid::watch_button_spy(&route).await {
+    let mut watch = match gearport_hid::watch_button_spy(&route).await {
         Ok(watch) => watch,
         Err(ButtonSpyError::HostMode) => bail!(
             "the mouse is in host mode, so G HUB or another program owns its button spy; \

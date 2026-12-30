@@ -1,4 +1,4 @@
-//! `openlogi diag legacy` — read-only review of a recorded G710+ raw-HID
+//! `gearport diag legacy` — read-only review of a recorded G710+ raw-HID
 //! fixture.
 //!
 //! The command never touches a device: it decodes every recorded step of a

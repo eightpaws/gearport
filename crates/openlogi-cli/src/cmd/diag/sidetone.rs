@@ -1,8 +1,8 @@
-//! `openlogi diag sidetone` — read or set a headset's HID++ 0x8300 sidetone.
+//! `gearport diag sidetone` — read or set a headset's HID++ 0x8300 sidetone.
 
 use anyhow::{Context, Result, bail};
 use clap::Args;
-use openlogi_hid::SidetoneLevel;
+use gearport_hid::SidetoneLevel;
 
 use crate::cmd::diag::select_device;
 
@@ -23,7 +23,7 @@ pub async fn run(args: SidetoneArgs) -> Result<()> {
     let (route, name) = select_device(args.device.as_deref(), &[0x8300]).await?;
     println!("device: {name} ({route})");
 
-    let before = openlogi_hid::get_sidetone(&route)
+    let before = gearport_hid::get_sidetone(&route)
         .await
         .context("read sidetone")?;
     println!("  current sidetone: {before}%");
@@ -32,7 +32,7 @@ pub async fn run(args: SidetoneArgs) -> Result<()> {
         return Ok(());
     };
     let requested = SidetoneLevel::try_new(raw).context("sidetone level")?;
-    let applied = openlogi_hid::set_sidetone(&route, requested)
+    let applied = gearport_hid::set_sidetone(&route, requested)
         .await
         .context("set sidetone")?;
     println!("  confirmed: {applied}%");

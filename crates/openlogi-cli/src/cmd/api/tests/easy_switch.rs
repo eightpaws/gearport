@@ -1,5 +1,5 @@
-use openlogi_core::hid::{EasySwitchHosts, EasySwitchSlot, HostConnection, HostOsInfo, HostOsKind};
-use openlogi_core::paths::CONFIG_FILE;
+use gearport_core::hid::{EasySwitchHosts, EasySwitchSlot, HostConnection, HostOsInfo, HostOsKind};
+use gearport_core::paths::CONFIG_FILE;
 
 use super::*;
 
@@ -162,7 +162,7 @@ async fn easy_switch_refuses_save_before_any_device_rpc() {
 #[test]
 fn parser_takes_one_based_channels_and_needs_both_halves_of_a_rename() {
     let cli = crate::Cli::try_parse_from([
-        "openlogi",
+        "gearport",
         "api",
         "easy-switch",
         "--device",
@@ -186,7 +186,7 @@ fn parser_takes_one_based_channels_and_needs_both_halves_of_a_rename() {
     ));
     for args in [
         vec![
-            "openlogi",
+            "gearport",
             "api",
             "easy-switch",
             "--device",
@@ -197,7 +197,7 @@ fn parser_takes_one_based_channels_and_needs_both_halves_of_a_rename() {
             "x",
         ],
         vec![
-            "openlogi",
+            "gearport",
             "api",
             "easy-switch",
             "--device",
@@ -206,7 +206,7 @@ fn parser_takes_one_based_channels_and_needs_both_halves_of_a_rename() {
             "1",
         ],
         vec![
-            "openlogi",
+            "gearport",
             "api",
             "easy-switch",
             "--device",

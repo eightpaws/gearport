@@ -1,6 +1,6 @@
-//! `openlogi snapshot` — grab one frame from a Logitech webcam to a PNG.
+//! `gearport snapshot` — grab one frame from a Logitech webcam to a PNG.
 //!
-//! Exercises the `openlogi-camera` capture path (the same primitive the GUI
+//! Exercises the `gearport-camera` capture path (the same primitive the GUI
 //! preview uses). Capturing needs Camera permission; from this unbundled CLI
 //! macOS may deny access (no `NSCameraUsageDescription`), which is reported
 //! rather than fatal.
@@ -23,7 +23,7 @@ pub struct SnapshotArgs {
 pub fn run(args: SnapshotArgs) -> Result<()> {
     let unique_id = match args.camera {
         Some(id) => id,
-        None => openlogi_camera::enumerate_cameras()
+        None => gearport_camera::enumerate_cameras()
             .into_iter()
             .next()
             .map(|camera| camera.unique_id)
@@ -31,7 +31,7 @@ pub fn run(args: SnapshotArgs) -> Result<()> {
     };
 
     println!("capturing one frame from {unique_id} …");
-    let frame = openlogi_camera::capture_frame(&unique_id, Duration::from_secs(5))
+    let frame = gearport_camera::capture_frame(&unique_id, Duration::from_secs(5))
         .map_err(|e| anyhow!("{e}"))?;
     // Frames are stored BGRA (gpui's order); PNG wants RGBA, so swap R/B once.
     let mut rgba = frame.bgra;

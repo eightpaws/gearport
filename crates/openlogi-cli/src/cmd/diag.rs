@@ -1,8 +1,8 @@
-//! `openlogi diag` — real-device smoke tests for the HID++ write path.
+//! `gearport diag` — real-device smoke tests for the HID++ write path.
 //!
 //! Most subcommands exercise direct HID++ reads and verified writes. The
 //! intent is diagnosis, not persistent configuration: nothing here touches
-//! `config.toml` or talks to the GUI. They run through the same `openlogi_hid`
+//! `config.toml` or talks to the GUI. They run through the same `gearport_hid`
 //! API the GPUI app uses, so a green diag means the GUI's write path works on
 //! this host. `host-switch` instead goes through the running agent, because
 //! the agent owns the device's HID channel and the device leaves this
@@ -10,8 +10,8 @@
 
 use anyhow::{Result, anyhow};
 use clap::Subcommand;
-use openlogi_core::device::DeviceInventory;
-use openlogi_hid::{DeviceRoute, dump_features};
+use gearport_core::device::DeviceInventory;
+use gearport_hid::{DeviceRoute, dump_features};
 
 pub mod battery;
 pub mod controls;
@@ -110,7 +110,7 @@ struct Candidate {
 
 /// Enumerate inventories and resolve every *online* paired device to a route.
 async fn online_devices() -> Result<Vec<Candidate>> {
-    let inventories = openlogi_hid::enumerate().await?;
+    let inventories = gearport_hid::enumerate().await?;
     let mut out = Vec::new();
     for inventory in &inventories {
         out.extend(online_candidates(inventory));
@@ -277,10 +277,10 @@ pub(crate) async fn select_device(
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::device::{
+    use gearport_core::device::{
         Capabilities, DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo,
     };
-    use openlogi_hid::{DIRECT_DEVICE_INDEX, DeviceRoute};
+    use gearport_hid::{DIRECT_DEVICE_INDEX, DeviceRoute};
 
     use super::{
         Candidate, no_match_err, online_candidates, select_inventory_device, select_named_device,

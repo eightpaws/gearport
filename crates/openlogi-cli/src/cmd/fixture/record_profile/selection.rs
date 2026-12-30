@@ -1,8 +1,8 @@
 //! Physical target projection for semantic profile capture.
 
 use anyhow::Result;
-use openlogi_core::device::{DeviceInventory, StandaloneDevice};
-use openlogi_core::hid::DeviceRoute;
+use gearport_core::device::{DeviceInventory, StandaloneDevice};
+use gearport_core::hid::DeviceRoute;
 
 use super::super::target_selection::{self, FixtureTarget};
 

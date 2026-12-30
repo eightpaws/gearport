@@ -1,4 +1,4 @@
-//! `openlogi light` — discovery and manual control for standalone lights.
+//! `gearport light` — discovery and manual control for standalone lights.
 //!
 //! The CLI intentionally uses the same Litra driver as the agent. It is a
 //! small hardware-facing surface for validating discovery, the HID++ `0x1990`
@@ -6,9 +6,9 @@
 
 use anyhow::{Context, Result, anyhow};
 use clap::{Args, Subcommand};
-use openlogi_core::device::{LightCapabilities, LightState, StandaloneDevice};
-use openlogi_device_registry::category;
-use openlogi_hid::{LightCommand, LitraModel, find_litra};
+use gearport_core::device::{LightCapabilities, LightState, StandaloneDevice};
+use gearport_device_registry::category;
+use gearport_hid::{LightCommand, LitraModel, find_litra};
 
 use crate::cmd::devices::SerialPolicy;
 
@@ -178,7 +178,7 @@ impl LightCmd {
 
 /// Standalone devices that are lights; other standalone families share the scan.
 async fn standalone() -> Result<Vec<StandaloneDevice>> {
-    let devices = openlogi_hid::enumerate_standalone()
+    let devices = gearport_hid::enumerate_standalone()
         .await
         .context("failed to enumerate standalone HID devices")?;
     Ok(devices
@@ -190,7 +190,7 @@ async fn standalone() -> Result<Vec<StandaloneDevice>> {
 /// Read-only identity detection for `light`: a bare USB VID/PID, or every
 /// recognized light the host lists. Prints the family name, the category and
 /// the confirmed read/control verdict from the single owner of that decision
-/// (`openlogi-device-registry`'s `category::detect`); the control commands
+/// (`gearport-device-registry`'s `category::detect`); the control commands
 /// themselves stay in the driver layer. A `DryRun` verdict (identity confirmed,
 /// no HID++ read/write — e.g. the keypad) prints a plan and writes nothing.
 async fn detect(args: DetectArgs) -> Result<()> {
@@ -199,7 +199,7 @@ async fn detect(args: DetectArgs) -> Result<()> {
         return Ok(());
     }
     // No explicit identity: walk the host's standalone devices.
-    let devices = openlogi_hid::enumerate_standalone()
+    let devices = gearport_hid::enumerate_standalone()
         .await
         .context("failed to enumerate standalone HID devices")?;
     let lights: Vec<&StandaloneDevice> = devices
@@ -236,7 +236,7 @@ fn detect_line(vendor_id: u16, product_id: u16) -> String {
         None => format!(
             "{vendor_id:04x}:{product_id:04x} - не опознано ни одной семьёй; вердикта нет \
              (таблицы `category::detect` не называют эту пару). \
-             Чтение/запись не подключены: только `openlogi light list`.",
+             Чтение/запись не подключены: только `gearport light list`.",
         ),
     }
 }
@@ -301,7 +301,7 @@ async fn list(args: ListArgs) -> Result<()> {
 async fn status(query: Option<&str>) -> Result<()> {
     let devices = standalone().await?;
     let device = select(&devices, query)?;
-    let state = openlogi_hid::read_litra_state(&device.route(), litra_model(device)?)
+    let state = gearport_hid::read_litra_state(&device.route(), litra_model(device)?)
         .await
         .context("failed to read the light")?;
     print_state(device, state.as_ref());
@@ -396,7 +396,7 @@ async fn set_temperature(args: TemperatureArgs) -> Result<()> {
 /// The dry-run plan for a light write: the same command a confirmed write
 /// would send, resolved for `device`, without touching the light. Nothing is
 /// encoded against hardware; the byte report comes from the driver's own
-/// [`openlogi_hid::write::encode_command`], so the plan is exactly what a
+/// [`gearport_hid::write::encode_command`], so the plan is exactly what a
 /// `--confirm` write would place on the wire.
 fn print_plan(device: &StandaloneDevice, command: LightCommand) -> Result<()> {
     let model = litra_model(device)?;
@@ -448,7 +448,7 @@ fn plan_text(
     lines.push(format!("  channel: {}", channel_label()));
     // The encoded report is exactly what `apply` sends for this command, so a
     // plan that encodes cleanly is a plan the driver accepts.
-    match openlogi_hid::write::encode_litra_command(model, command) {
+    match gearport_hid::write::encode_litra_command(model, command) {
         Ok(report) => {
             let hex: Vec<String> = report.iter().map(|byte| format!("{byte:02x}")).collect();
             lines.push(format!(
@@ -527,7 +527,7 @@ fn litra_model(device: &StandaloneDevice) -> Result<LitraModel> {
 }
 
 async fn apply(device: &StandaloneDevice, command: LightCommand) -> Result<()> {
-    let state = openlogi_hid::apply_litra(&device.route(), litra_model(device)?, command)
+    let state = gearport_hid::apply_litra(&device.route(), litra_model(device)?, command)
         .await
         .context("failed to write the light command")?;
     print_state(device, state.as_ref());
@@ -575,7 +575,7 @@ mod tests {
         select,
     };
     use crate::cmd::Command;
-    use openlogi_core::device::{
+    use gearport_core::device::{
         DeviceKind, LightCapabilities, LightState, LightValueRange, LightValueUnit,
         RawDeviceAddress, StandaloneDevice,
     };
@@ -680,10 +680,10 @@ mod tests {
 
     use clap::Parser;
 
-    /// Parse the `openlogi light` control surface through the real CLI tree:
+    /// Parse the `gearport light` control surface through the real CLI tree:
     /// each case is exactly the arguments the user would type.
     fn parse_light(args: &[&str]) -> Result<Command, clap::Error> {
-        let mut command_line = vec!["openlogi", "light"];
+        let mut command_line = vec!["gearport", "light"];
         command_line.extend(args);
         crate::Cli::try_parse_from(command_line).map(|cli| cli.cmd.expect("subcommand present"))
     }
@@ -846,7 +846,7 @@ mod tests {
             vec!["brightness", "--percent", "1"],
             vec!["temperature", "--kelvin", "4600"],
         ] {
-            let mut command_line = vec!["openlogi", "light"];
+            let mut command_line = vec!["gearport", "light"];
             command_line.extend(args.iter().copied());
             command_line.push("--help");
             let error = crate::Cli::try_parse_from(command_line)

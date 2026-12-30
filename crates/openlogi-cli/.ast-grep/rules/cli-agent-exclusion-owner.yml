@@ -1,4 +1,4 @@
-# Owner: openlogi_cli::agent::exclude — how a subcommand that must not run
+# Owner: gearport_cli::agent::exclude — how a subcommand that must not run
 # beside the agent keeps it off the devices.
 id: cli-agent-exclusion-owner
 language: rust
@@ -10,10 +10,10 @@ note: |
   See "Single source of truth" in AGENTS.md. Fixture recording is exempt: it
   also refuses an endpoint that fails for any reason but being absent.
 files:
-  - crates/openlogi-cli/**/*.rs
+  - crates/gearport-cli/**/*.rs
 ignores:
-  - crates/openlogi-cli/src/agent.rs
-  - crates/openlogi-cli/src/cmd/fixture/record_case.rs
+  - crates/gearport-cli/src/agent.rs
+  - crates/gearport-cli/src/cmd/fixture/record_case.rs
   - "**/tests.rs"
   - "**/tests/**"
 rule:

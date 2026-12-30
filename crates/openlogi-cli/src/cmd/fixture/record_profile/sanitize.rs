@@ -1,16 +1,16 @@
 //! Relation-preserving synthetic identity projection for semantic profiles.
 
 use anyhow::{Result, anyhow};
-use openlogi_core::device::{DeviceInventory, StandaloneDevice};
-use openlogi_core::hid::EasySwitchHosts;
-use openlogi_fixture::{
+use gearport_core::device::{DeviceInventory, StandaloneDevice};
+use gearport_core::hid::EasySwitchHosts;
+use gearport_fixture::{
     SyntheticIdentityKind, SyntheticIdentityOrdinal, SyntheticIdentityValue,
     generate_synthetic_identity,
 };
 
 pub(super) fn inventory(inventory: &mut DeviceInventory) -> Result<()> {
     if inventory.receiver.unique_id.is_some() {
-        let kind = if openlogi_core::hid::speaks_unifying_protocol(inventory.receiver.product_id) {
+        let kind = if gearport_core::hid::speaks_unifying_protocol(inventory.receiver.product_id) {
             SyntheticIdentityKind::UnifyingReceiverRoute
         } else {
             SyntheticIdentityKind::BoltReceiverUid
