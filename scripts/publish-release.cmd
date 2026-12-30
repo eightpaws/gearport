@@ -109,7 +109,7 @@ if errorlevel 1 (
 echo [1/5] release build
 call scripts\build-release.cmd
 if errorlevel 1 exit /b 1
-call "%~dp0..\cargo-msvc.cmd" build --release -p openlogi-overlay --bin openlogi-overlay
+call cargo-msvc.cmd build --release -p openlogi-overlay --bin openlogi-overlay
 if errorlevel 1 exit /b 1
 copy /y target\release\openlogi-overlay.exe dist\openlogi-overlay.exe >nul
 
