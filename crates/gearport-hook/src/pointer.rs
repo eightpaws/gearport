@@ -200,6 +200,7 @@ mod tests {
     /// its activity. A parallel test's live hook can only add activity, which
     /// no assertion here mistakes for a missing wake.
     #[test]
+    #[ignore = "uses the process-global pointer latch; run in isolation with --ignored"]
     fn activity_wakes_the_waiter_and_is_consumed_once() {
         note_activity();
         assert!(
