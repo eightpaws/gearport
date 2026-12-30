@@ -67,7 +67,7 @@ pub enum AssetError {
     },
     /// Every built-in asset mirror failed its catalog probe.
     #[error(
-        "all asset sources are unavailable (assets.openlogi.org: {production}; Pages: {pages}; jsDelivr: {jsdelivr})"
+        "all asset sources are unavailable (assets.gearport.org: {production}; Pages: {pages}; jsDelivr: {jsdelivr})"
     )]
     SourcesUnavailable {
         /// Failure from the production custom domain.
@@ -83,7 +83,7 @@ pub enum AssetError {
     /// The npm routing catalog uses a schema this client does not understand.
     #[error("unsupported npm route schema {found}; expected {expected}")]
     UnsupportedNpmRoutesSchema {
-        /// Schema version required by this OpenLogi build.
+        /// Schema version required by this Gearport build.
         expected: u32,
         /// Schema version returned by the catalog.
         found: u32,
@@ -92,7 +92,7 @@ pub enum AssetError {
     /// asset release line.
     #[error("npm route version {found} is not in asset release line {expected}")]
     NpmRoutesVersionMismatch {
-        /// Asset release line this OpenLogi build reads, such as `0.1.x`.
+        /// Asset release line this Gearport build reads, such as `0.1.x`.
         expected: String,
         /// Asset package version returned by the catalog.
         found: String,

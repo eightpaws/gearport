@@ -6,9 +6,9 @@ use super::{
     ReplayTopology,
 };
 use crate::{DeviceRoute, NodeId, NodeInfo};
-use openlogi_fixture::{DeviceProfile, HidCassette};
+use gearport_fixture::{DeviceProfile, HidCassette};
 
-const NODE: &str = "openlogi-sanitized-replay-node";
+const NODE: &str = "gearport-sanitized-replay-node";
 
 impl ReplayTopology {
     /// Build the isolated HID++ node used by capture self-replay and corpus tests.
@@ -36,8 +36,8 @@ impl ReplayTopology {
                     product_id,
                     usage_page: 0xff00,
                     usage_id: 0x0001,
-                    name: "OpenLogi sanitized replay node".to_string(),
-                    manufacturer: Some("OpenLogi synthetic fixture".to_string()),
+                    name: "Gearport sanitized replay node".to_string(),
+                    manufacturer: Some("Gearport synthetic fixture".to_string()),
                     serial_number: None,
                 },
                 presence: NodePresence::Present,
@@ -123,13 +123,13 @@ mod tests {
     #[test]
     fn a_multi_device_profile_cannot_silently_select_the_first_route() {
         let profile: DeviceProfile =
-            serde_json::from_str(openlogi_fixture::CANONICAL_DEVICE_PROFILE_JSON)
+            serde_json::from_str(gearport_fixture::CANONICAL_DEVICE_PROFILE_JSON)
                 .expect("canonical profile");
         let cassette = HidCassette {
-            schema_version: openlogi_fixture::FIXTURE_SCHEMA_VERSION,
+            schema_version: gearport_fixture::FIXTURE_SCHEMA_VERSION,
             name: "operation".into(),
             channel: "target".into(),
-            report_support: openlogi_fixture::ReportSupport::LongOnly,
+            report_support: gearport_fixture::ReportSupport::LongOnly,
             exchanges: Vec::new(),
         };
         let error = ReplayBackend::from_profile(&profile, &cassette)

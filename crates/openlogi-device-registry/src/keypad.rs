@@ -5,7 +5,7 @@
 //! `DeviceType` on feature `0x0005`, so the protocol cannot name a kind — and
 //! kind decides the capture plane. This table is the direct-path sibling of
 //! the receiver pairing register: a per-product identity fact claimed here,
-//! which `openlogi-device` converts to a `DeviceKind` at its own boundary.
+//! which `gearport-device` converts to a `DeviceKind` at its own boundary.
 //!
 //! An entry also carries its LCD key panel's geometry, the one hardware fact
 //! no protocol feature reports: the panel is driven over a vendor report, so
@@ -118,7 +118,7 @@ impl KeyDisplay {
 }
 
 /// The MX Creative Keypad's 480×480 panel: nine 118-pixel keys, 40 pixels
-/// apart. Verified on hardware 2026-10 (`openlogi-hid`'s
+/// apart. Verified on hardware 2026-10 (`gearport-hid`'s
 /// `mx_keypad_lcd_probe`): solid tiles written at these positions filled
 /// each key edge to edge, in row-major order.
 const MX_CREATIVE_KEYPAD_DISPLAY: KeyDisplay = KeyDisplay {
@@ -128,11 +128,11 @@ const MX_CREATIVE_KEYPAD_DISPLAY: KeyDisplay = KeyDisplay {
     grid: MX_CREATIVE_KEYPAD_GRID,
 };
 
-/// All standalone keypad identities OpenLogi recognizes.
+/// All standalone keypad identities Gearport recognizes.
 pub const KEYPADS: &[KeypadDescriptor] = &[
     // MX Creative Keypad — wired USB-C only, HID++ 4.5. Its `0x0005` marketing
     // name reads correctly, but its DeviceType is `None`, so this entry is the
-    // only kind source for it (see `openlogi-device`'s direct-path resolve).
+    // only kind source for it (see `gearport-device`'s direct-path resolve).
     KeypadDescriptor::logitech(0xc354, "MX Creative Keypad", MX_CREATIVE_KEYPAD_DISPLAY),
 ];
 

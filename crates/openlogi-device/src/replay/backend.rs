@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use hidpp::channel::HidppChannel;
-use openlogi_fixture::{HidCassette, ReportSupport, RequestMatch};
+use gearport_fixture::{HidCassette, ReportSupport, RequestMatch};
 use tokio::sync::mpsc;
 
 use crate::backend::{BackendError, HidBackend, HotplugEvent, HotplugStream, NodeId, NodeInfo};

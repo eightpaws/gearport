@@ -11,7 +11,7 @@ use hidpp::{
     channel::HidppChannel, device::Device, feature::CreatableFeature,
     feature::pointer_motion_scaling::PointerMotionScalingFeature,
 };
-use openlogi_core::hid::PointerSpeed;
+use gearport_core::hid::PointerSpeed;
 use tracing::debug;
 
 use super::{HidppOperation, WriteError, classify_hidpp_error, open_feature, with_route};

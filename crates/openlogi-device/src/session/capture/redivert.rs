@@ -1,7 +1,7 @@
 //! What a capture session does when another client changes one of its
 //! `0x1b04` controls.
 //!
-//! Another client (Logi Options+, for example, or another OpenLogi channel to
+//! Another client (Logi Options+, for example, or another Gearport channel to
 //! the same HID node) can write `setCidReporting` for a control that this
 //! session diverted. The device answers that client, and the response reaches
 //! every open handle of the node; the `0x1b04` event stream publishes it

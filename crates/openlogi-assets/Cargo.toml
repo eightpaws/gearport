@@ -1,13 +1,13 @@
 [package]
-name = "openlogi-assets"
+name = "gearport-assets"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "Asset registry schema, mirror discovery, and blocking HTTP fetch helpers. Shared by the openlogi CLI (bundle sync) and openlogi-desktop (runtime cache)."
-keywords = ["logitech", "openlogi", "assets", "hid"]
+description = "Asset registry schema, mirror discovery, and blocking HTTP fetch helpers. Shared by the gearport CLI (bundle sync) and gearport-desktop (runtime cache)."
+keywords = ["logitech", "gearport", "assets", "hid"]
 categories = ["hardware-support"]
 
 [dependencies]

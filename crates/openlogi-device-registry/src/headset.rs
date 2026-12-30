@@ -27,7 +27,7 @@ pub struct GamingHeadsetDescriptor {
     pub usage_id: u16,
     /// Marketed product name.
     pub name: &'static str,
-    /// Model ID the openlogi-org/assets index lists for this headset, used to
+    /// Model ID the gearport-org/assets index lists for this headset, used to
     /// resolve its device image.
     pub registry_model_id: &'static str,
 }
@@ -51,7 +51,7 @@ impl GamingHeadsetDescriptor {
     }
 }
 
-/// All standalone gaming-headset raw-HID identities OpenLogi recognizes.
+/// All standalone gaming-headset raw-HID identities Gearport recognizes.
 pub const GAMING_HEADSETS: &[GamingHeadsetDescriptor] = &[
     // G735 LIGHTSPEED. Its dongle (046D:0AD8) exposes vendor collections on
     // 0xff00/0x0001 and 0xff03/0x0001..0x0003; 0xff00/0x0001 is used here as

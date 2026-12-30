@@ -19,7 +19,7 @@ use tracing::debug;
 use crate::SharedChannel;
 use crate::backend::HidBackend;
 use crate::channel::route::DeviceRoute;
-use openlogi_core::hid::smartshift::{
+use gearport_core::hid::smartshift::{
     SmartShiftAutoDisengage, SmartShiftMode, SmartShiftStatus, TunableTorque,
 };
 
@@ -119,9 +119,9 @@ fn encode_tunable_torque(torque: TunableTorque) -> TorquePercent {
     percent
 }
 
-/// Map the fork's `0x2110` [`WheelMode`] onto OpenLogi's [`SmartShiftMode`].
+/// Map the fork's `0x2110` [`WheelMode`] onto Gearport's [`SmartShiftMode`].
 /// A future `#[non_exhaustive]` variant maps to [`SmartShiftMode::Ratchet`],
-/// the "safe" clicky default OpenLogi uses elsewhere. (Reserved wire bytes
+/// the "safe" clicky default Gearport uses elsewhere. (Reserved wire bytes
 /// never reach here — the fork's `get_ratchet_control_mode` rejects them.)
 pub(super) fn wheel_mode_to_smartshift(wheel: WheelMode) -> SmartShiftMode {
     if matches!(wheel, WheelMode::Freespin) {
@@ -131,7 +131,7 @@ pub(super) fn wheel_mode_to_smartshift(wheel: WheelMode) -> SmartShiftMode {
     }
 }
 
-/// Map OpenLogi's [`SmartShiftMode`] onto the fork's `0x2110` [`WheelMode`] —
+/// Map Gearport's [`SmartShiftMode`] onto the fork's `0x2110` [`WheelMode`] —
 /// the inverse of [`wheel_mode_to_smartshift`], used when writing the legacy
 /// ratchet-control mode.
 pub(super) fn smartshift_to_wheel(mode: SmartShiftMode) -> WheelMode {

@@ -43,7 +43,7 @@ pub struct FeatureEntry {
 
 /// Snapshot of one HID++ `0x1b04` reprogrammable control. Returned by
 /// [`dump_reprog_controls`] for diagnostics so new device controls can be
-/// identified before OpenLogi maps them to a first-class button.
+/// identified before Gearport maps them to a first-class button.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ReprogControlEntry {
     /// HID++ control ID.
@@ -109,7 +109,7 @@ impl ReprogControlReporting {
 }
 
 /// Enumerate every HID++ feature the device on `route` reports — used by
-/// `openlogi diag features` to confirm which DPI / SmartShift / etc.
+/// `gearport diag features` to confirm which DPI / SmartShift / etc.
 /// feature IDs a given peripheral actually exposes (e.g. whether a mouse
 /// speaks `0x2201 AdjustableDpi`, `0x2202 ExtendedAdjustableDpi`, or both —
 /// `write::dpi` drives either).
@@ -250,7 +250,7 @@ pub struct RawFeatureAnswers {
 /// A call that gets no answer stops the rest, and the answers before it are
 /// kept: earlier calls may already have changed the device.
 ///
-/// For `openlogi diag hidpp`, to learn an undocumented feature's functions
+/// For `gearport diag hidpp`, to learn an undocumented feature's functions
 /// from their answers. Nothing checks what a function does: a call can write
 /// as easily as read, so the caller picks the functions.
 pub async fn raw_feature_calls(
@@ -349,7 +349,7 @@ pub const RAW_BATTERY_FEATURES: [u16; 4] = [
 
 /// Read every `0x1b04` control of the device on `route` together with its
 /// current reporting state — [`dump_reprog_controls`] plus one
-/// `getCidReporting` per control. For `openlogi diag controls`: a diversion a
+/// `getCidReporting` per control. For `gearport diag controls`: a diversion a
 /// dead process left in device RAM is seen in the table, not inferred from a
 /// pointer that stopped moving.
 pub async fn dump_reprog_reporting(
@@ -379,8 +379,8 @@ pub(crate) async fn dump_reprog_reporting_on_channel(
 /// diversion the host kernel made on `route` is not a leak and stays.
 ///
 /// The recovery for a device some process left captured — an agent that was
-/// killed or uninstalled, an older OpenLogi, another Logitech client on
-/// another host — without waiting for an OpenLogi session to arm and
+/// killed or uninstalled, an older Gearport, another Logitech client on
+/// another host — without waiting for an Gearport session to arm and
 /// release it. The same `release_change` the sessions use decides each
 /// write, so a control already native costs no write and a refused write is
 /// an error, not a shrug: the caller asked for the device to be fixed. Returns
@@ -491,7 +491,7 @@ async fn read_control_table(
 /// fields, the legacy `0x1000` `discharge_level`/`next_level`/`status`, the
 /// `0x1001` measured voltage and charging flags, or the `0x1F20` ADC voltage
 /// and charging state. For
-/// `openlogi diag battery`: surfaces exactly what the firmware reports so a
+/// `gearport diag battery`: surfaces exactly what the firmware reports so a
 /// claim like "MX2S shows 0% while charging" can be confirmed against the wire
 /// instead of guessed (the GUI only ever shows the mapped value).
 ///
@@ -689,7 +689,7 @@ pub enum FirmwareEntity {
 /// Read every firmware entity the device on `route` reports.
 ///
 /// A device lists its main application firmware alongside its bootloader and,
-/// on many models, a separate radio stack. `openlogi diag features` prints
+/// on many models, a separate radio stack. `gearport diag features` prints
 /// them so a bug report names the firmware that produced the behaviour rather
 /// than just the model.
 ///

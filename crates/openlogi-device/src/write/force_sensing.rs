@@ -19,7 +19,7 @@ use hidpp::{
     },
     protocol::v20::Hidpp20Error,
 };
-use openlogi_core::hid::ForceSensingInfo;
+use gearport_core::hid::ForceSensingInfo;
 use tracing::debug;
 
 use super::{
@@ -27,7 +27,7 @@ use super::{
 };
 use crate::SharedChannel;
 
-/// Read the metadata of the button OpenLogi drives: the first, and on the
+/// Read the metadata of the button Gearport drives: the first, and on the
 /// MX Master 4 the only one, its Haptic Sense Panel. The probe offers the
 /// press force for this button too.
 pub(crate) async fn panel_button(

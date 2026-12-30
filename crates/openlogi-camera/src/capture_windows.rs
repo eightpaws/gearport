@@ -162,7 +162,7 @@ pub fn start_stream(
     let thread_shared = Arc::clone(&shared);
     let id = unique_id.to_string();
     let reader = std::thread::Builder::new()
-        .name("openlogi-camera-reader".into())
+        .name("gearport-camera-reader".into())
         .spawn(move || reader_thread(&id, mode, &thread_shared, &setup_tx))
         .map_err(|e| CaptureError::Setup(e.to_string()))?;
 

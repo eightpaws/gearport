@@ -228,7 +228,7 @@ fn clear_cached_location() {
 /// reported after the write.
 ///
 /// Only arming creates one, and only when its own write set the flag, so
-/// [`restore_haptics_on`] can undo nothing but an enable OpenLogi made.
+/// [`restore_haptics_on`] can undo nothing but an enable Gearport made.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct HapticRestore {
     /// The `0x0003` unit ID, or `None` for a device without that feature.
@@ -243,7 +243,7 @@ pub enum HapticRestoreOutcome {
     /// is clear again.
     Restored,
     /// The configuration differs from the one arming left: another writer
-    /// (another app or host, or the firmware) changed it after OpenLogi, so
+    /// (another app or host, or the firmware) changed it after Gearport, so
     /// it is theirs now. Nothing was written.
     Superseded,
     /// Another device answers on the route: one paired to the same receiver
@@ -334,7 +334,7 @@ pub async fn ensure_haptics_armed_on(
 /// ([`HapticRestoreOutcome::OtherDevice`]). The device is written only while
 /// its configuration is still exactly the one arming left. Any difference
 /// means another writer changed it since, so the state is no longer
-/// OpenLogi's to undo and is left alone
+/// Gearport's to undo and is left alone
 /// ([`HapticRestoreOutcome::Superseded`]). The restore counts only once the
 /// device's reply reports the flag clear; a reply that still shows it set
 /// fails with [`WriteError::UnsupportedResponse`].
@@ -612,7 +612,7 @@ mod tests {
             .expect("the scripted device answers")
     }
 
-    /// Another app or host writing the configuration after OpenLogi armed.
+    /// Another app or host writing the configuration after Gearport armed.
     async fn write_elsewhere(shared: &SharedChannel, flags: u8, intensity: u8) {
         let (feature, _) = resolve_feature(&mut scripted_device(shared).await)
             .await

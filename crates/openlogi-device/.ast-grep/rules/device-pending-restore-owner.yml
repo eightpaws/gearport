@@ -1,4 +1,4 @@
-# Owner: openlogi_device::session::restore — the pending-restore token: the
+# Owner: gearport_device::session::restore — the pending-restore token: the
 # weak reference to the retired channel, the policy that says whether a retry
 # may write through it, and the retry that accepts a restore only on a
 # publication that stayed current. A session supplies a RestorePlan.
@@ -11,9 +11,9 @@ note: |
   each kept a Weak to the retired channel beside an identical retry. See
   "Single source of truth" in AGENTS.md.
 files:
-  - crates/openlogi-device/src/session/**/*.rs
+  - crates/gearport-device/src/session/**/*.rs
 ignores:
-  - crates/openlogi-device/src/session/restore.rs
+  - crates/gearport-device/src/session/restore.rs
 rule:
   any:
     - pattern: Arc::downgrade($SHARED.channel())

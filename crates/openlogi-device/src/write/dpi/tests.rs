@@ -821,7 +821,7 @@ async fn cached_dpi_read_reopens_after_invalid_function() -> Result<(), WriteErr
 
 #[test]
 fn cache_identity_probe_budget_fits_inside_write_deadline() {
-    // Caller background writes (`openlogi-agent-core`'s WRITE_TIMEOUT) and
+    // Caller background writes (`gearport-agent-core`'s WRITE_TIMEOUT) and
     // channel responses share the 5 s SEND_RESPONSE_TIMEOUT budget. Even a
     // worst-case timed-out cache check plus timed-out re-probe must leave
     // almost the entire write budget for the actual DPI write.

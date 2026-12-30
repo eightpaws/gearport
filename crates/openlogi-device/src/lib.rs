@@ -1,9 +1,9 @@
-//! OpenLogi's HID++ device layer: everything that knows Logitech's protocol
+//! Gearport's HID++ device layer: everything that knows Logitech's protocol
 //! and nothing about a host.
 //!
 //! [`backend::HidBackend`] is the seam. Above it sits this crate — enumeration
 //! and probing, the write layer, capture sessions, pairing. Below it sits one
-//! implementation per host HID API: `openlogi-hid` over `async-hid`, a
+//! implementation per host HID API: `gearport-hid` over `async-hid`, a
 //! scripted device tree in tests, WebHID under wasm if that is ever built.
 //!
 //! Nothing here opens a device by itself; everything that needs one is handed
@@ -49,12 +49,12 @@ pub use device_io::{DeviceIoGate, DeviceIoSignal, IoSuspended, device_io_channel
 pub use inventory::hotplug::watch_hotplug;
 pub use inventory::standalone::enumerate_standalone;
 pub use inventory::{Enumerator, InventoryError, enumerate};
-pub use openlogi_core::hid::FnLockState;
-pub use openlogi_core::hid::smartshift;
-pub use openlogi_core::hid::smartshift::{
+pub use gearport_core::hid::FnLockState;
+pub use gearport_core::hid::smartshift;
+pub use gearport_core::hid::smartshift::{
     SmartShiftAutoDisengage, SmartShiftMode, SmartShiftStatus, SmartShiftThreshold, TunableTorque,
 };
-pub use openlogi_core::hid::{OnboardMode, OnboardProfile, OnboardState};
+pub use gearport_core::hid::{OnboardMode, OnboardProfile, OnboardState};
 pub use pairing::{
     Click, DiscoveredDevice, HealReport, PairingCommand, PairingError, PairingEvent,
     PairingReceiver, PasskeyMethod, ReceiverFamily, ReceiverSelector, list_pairing_receivers,

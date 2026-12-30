@@ -28,9 +28,9 @@ use crate::index::INDEX_NAME;
 use crate::index::{FileEntry, Index};
 
 const USER_AGENT: &str = concat!(
-    "openlogi-assets/",
+    "gearport-assets/",
     env!("CARGO_PKG_VERSION"),
-    " (+https://github.com/AprilNEA/OpenLogi)"
+    " (+https://github.com/AprilNEA/Gearport)"
 );
 
 /// Bound on DNS + TCP + TLS connect. Deliberately does *not* cap body-read
@@ -77,7 +77,7 @@ pub enum FetchOutcome {
 }
 
 impl AssetClient {
-    /// Build a client for `base` (e.g. `https://assets.openlogi.org`).
+    /// Build a client for `base` (e.g. `https://assets.gearport.org`).
     #[must_use]
     pub fn new(base: &str) -> Self {
         Self {
@@ -368,15 +368,15 @@ mod tests {
 
     #[test]
     fn uniform_source_preserves_the_cloudflare_path() {
-        let client = AssetClient::new("https://assets.openlogi.org/");
+        let client = AssetClient::new("https://assets.gearport.org/");
 
-        assert_eq!(client.index_url(), "https://assets.openlogi.org/index.json");
+        assert_eq!(client.index_url(), "https://assets.gearport.org/index.json");
         assert_eq!(
             client
                 .asset_url("v1/devices/mx_master_3s/", "front_core.png")
                 .ok()
                 .as_deref(),
-            Some("https://assets.openlogi.org/v1/devices/mx_master_3s/front_core.png")
+            Some("https://assets.gearport.org/v1/devices/mx_master_3s/front_core.png")
         );
     }
 

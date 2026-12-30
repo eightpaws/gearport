@@ -25,7 +25,7 @@ use hidpp::{
     },
     register::battery::{self as register_battery, BatteryRegister},
 };
-use openlogi_core::device::{
+use gearport_core::device::{
     BatteryInfo, BatteryLevel, Capabilities, DeviceKind, DeviceModelInfo, DeviceTransports,
 };
 use serde::{Deserialize, Serialize};
@@ -124,7 +124,7 @@ impl ProbedFeatures {
     }
 
     /// Whether the device answered as HID++ 1.0, which carries over to
-    /// [`PairedDevice::hidpp10`](openlogi_core::device::PairedDevice::hidpp10).
+    /// [`PairedDevice::hidpp10`](gearport_core::device::PairedDevice::hidpp10).
     pub(super) fn is_hidpp10(&self) -> bool {
         matches!(self.protocol, ProbedProtocol::Hidpp10)
     }
@@ -599,7 +599,7 @@ async fn probe_hidpp20(
 /// or device-side identity to read, and the receiver supplies its name and
 /// kind; what is left to learn is which register reports its battery.
 ///
-/// These are register reads, which carry no software id, so another OpenLogi
+/// These are register reads, which carry no software id, so another Gearport
 /// process could take their replies. They go out only under the receiver's
 /// register phase, which `_registers` proves the caller holds. The Unifying
 /// slot walk holds it to its end; the direct path and the Bolt slot walk run
@@ -850,7 +850,7 @@ mod tests {
         disable_keys::DisableKeysFeature, unified_battery::UnifiedBatteryFeature,
     };
 
-    use openlogi_core::device::{BatteryInfo, BatteryLevel, BatteryStatus};
+    use gearport_core::device::{BatteryInfo, BatteryLevel, BatteryStatus};
 
     use super::{
         BatteryProbe, BatteryRead, ProbedFeatures, ProbedProtocol, Refreshed,
@@ -936,7 +936,7 @@ mod tests {
 
     #[tokio::test]
     async fn hidpp10_device_outside_the_register_phase_is_recognised_without_register_reads() {
-        // A wired HID++ 1.0 mouse, or one behind a receiver OpenLogi does not
+        // A wired HID++ 1.0 mouse, or one behind a receiver Gearport does not
         // recognize: no register phase is held, so its registers stay unread.
         // The responder answers them anyway, so a stray read fails the
         // assertion below instead of timing out.

@@ -2,10 +2,10 @@ use hidpp::protocol::v20::{ErrorType, Hidpp20Error};
 
 // WriteError, HidppOperation, and HidppFeatureErrorKind are pure IPC wire
 // data with no HID++/backend I/O, so they live in
-// `openlogi_core::hid::error`; the write path names them through here. The
+// `gearport_core::hid::error`; the write path names them through here. The
 // conversions below stay here because they name `hidpp` and backend types,
-// which `openlogi-core` must never depend on.
-pub use openlogi_core::hid::{HidppFeatureErrorKind, HidppOperation, WriteError};
+// which `gearport-core` must never depend on.
+pub use gearport_core::hid::{HidppFeatureErrorKind, HidppOperation, WriteError};
 
 fn hidpp_feature_error_kind(kind: ErrorType) -> HidppFeatureErrorKind {
     match kind {

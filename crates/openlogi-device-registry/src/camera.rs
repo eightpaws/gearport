@@ -43,7 +43,7 @@ impl CameraModel {
     }
 }
 
-/// All UVC cameras OpenLogi names because their firmware does not.
+/// All UVC cameras Gearport names because their firmware does not.
 pub const UNNAMED_CAMERAS: &[CameraModel] = &[
     // HD Webcam C510 (720p). Its device descriptor reports `iManufacturer = 0`
     // and `iProduct = 0`; only the serial number string is present.

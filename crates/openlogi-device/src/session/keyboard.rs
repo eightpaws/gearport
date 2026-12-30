@@ -12,7 +12,7 @@
 //! Which controls exist is the keyboard's business: the caller names them by
 //! control ID ([`ButtonId::Control`]) and this session diverts whichever of
 //! them the device's own `0x1b04` table reports as divertable, so a key
-//! OpenLogi has no catalog row for is captured exactly like a known one.
+//! Gearport has no catalog row for is captured exactly like a known one.
 //!
 //! A keypad's grid keys join the same session through the channel's raw-report
 //! listener: the MX Creative Keypad reports them
@@ -42,7 +42,7 @@ use hidpp::feature::gaming_g_keys::{GKeys, GamingGKeysEvent, GamingGKeysFeature}
 use hidpp::feature::gaming_m_keys::{self, GamingMKeysEvent, MKeys};
 use hidpp::feature::macro_record::{self, MacroRecordEvent};
 use hidpp::protocol::v20;
-use openlogi_core::binding::{ButtonId, GKey, ModeKey};
+use gearport_core::binding::{ButtonId, GKey, ModeKey};
 use tokio::sync::{mpsc, watch};
 use tracing::{debug, info, warn};
 
@@ -103,7 +103,7 @@ pub struct KeyboardWanted {
     /// partially-supported keyboard degrades per key rather than failing whole.
     pub controls: BTreeMap<u16, ButtonId>,
     /// Keypad grid keys to observe, keyed by the wire index the vendor report
-    /// carries (the numbering [`openlogi_core::binding::GridKey`] pins).
+    /// carries (the numbering [`gearport_core::binding::GridKey`] pins).
     /// Arming them writes nothing to the device.
     pub grid: BTreeMap<u8, ButtonId>,
     /// The G-series gaming cluster: whether to take the G-key row, and
@@ -322,7 +322,7 @@ const GRID_ID_LIST: u8 = 0x01;
 /// reads the payload the same way. Both payload selectors are pinned (`00`
 /// sub-report, `01` id-list marker). Anything else on the node — HID++
 /// replies, drawing acks, other vendor traffic — decodes to `None`; the
-/// index table itself is owned by [`openlogi_core::binding::GridKey`], so
+/// index table itself is owned by [`gearport_core::binding::GridKey`], so
 /// this decodes a frame, not identity.
 fn grid_key_frame(bytes: &[u8]) -> Option<impl Iterator<Item = u8> + '_> {
     match input_payload(bytes, VendorFunction::GridKeys)? {
@@ -698,7 +698,7 @@ impl ArmedKeys {
     }
 
     /// Take or hand back the G-key row and follow the cluster keys `wanted`
-    /// names. The row is taken only from a keyboard whose column OpenLogi
+    /// names. The row is taken only from a keyboard whose column Gearport
     /// models whole; a longer one would silence keys nothing can bind.
     async fn follow_gaming(&mut self, wanted: &GamingWanted) -> Result<(), CaptureError> {
         if *wanted != GamingWanted::default() && self.gaming().row == GRow::NotLookedUp {
@@ -727,7 +727,7 @@ impl ArmedKeys {
                 if usize::from(count) > GKey::ALL.len() {
                     warn!(
                         count,
-                        "G-key column longer than OpenLogi models — left onboard"
+                        "G-key column longer than Gearport models — left onboard"
                     );
                     None
                 } else {
@@ -931,7 +931,7 @@ impl ArmedCapture for ArmedKeys {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use openlogi_core::binding::{GridKey, KNOWN_CONTROLS};
+    use gearport_core::binding::{GridKey, KNOWN_CONTROLS};
 
     /// The keyboard catalog names keys; the mouse capture path owns the
     /// standard-button, gesture-source and DPI-shift control families. One

@@ -33,7 +33,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use hidpp::feature::hires_wheel::{self, HiResWheelEvent};
 use hidpp::protocol::v20;
-use openlogi_core::binding::{ButtonId, GestureDirection};
+use gearport_core::binding::{ButtonId, GestureDirection};
 use tokio::sync::mpsc;
 use tracing::{debug, info};
 

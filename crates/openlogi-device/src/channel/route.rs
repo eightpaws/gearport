@@ -1,7 +1,7 @@
 //! Opening the HID++ channel that reaches a [`DeviceRoute`].
 //!
 //! [`DeviceRoute`] itself is pure addressing data with no I/O — it lives in
-//! `openlogi_core::hid::route` so the GUI can depend on it without linking
+//! `gearport_core::hid::route` so the GUI can depend on it without linking
 //! this crate's transport. This module re-exports it and adds
 //! [`open_route_channel`]: both the write path ([`crate::write`]) and the
 //! capture session ([`crate::session::gesture`]) resolve a route to an open channel
@@ -15,7 +15,7 @@ use hidpp::{
     receiver::{self, Receiver},
 };
 
-pub use openlogi_core::hid::route::{
+pub use gearport_core::hid::route::{
     DIRECT_DEVICE_INDEX, DeviceRoute, LOGITECH_VENDOR_ID, RECEIVERS, ReceiverBrand,
     ReceiverDescriptor, ReceiverProtocol, find_receiver, is_receiver_pid, receiver_display_name,
     speaks_unifying_protocol,
@@ -37,7 +37,7 @@ use crate::write::WriteError;
 /// Matching a receiver route reads the receiver's unique id, a HID++ 1.0
 /// register read, so it takes the receiver's register phase
 /// ([`lock_receiver_registers`]) like every other register caller. A
-/// receiver whose phase another OpenLogi process still holds after
+/// receiver whose phase another Gearport process still holds after
 /// [`RECEIVER_REGISTER_TIMEOUT`] is passed over this time — the caller sees the
 /// same `None` as for a receiver that is not there — rather than read
 /// unlocked into the holder's replies.

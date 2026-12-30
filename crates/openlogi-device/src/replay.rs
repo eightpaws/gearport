@@ -2,7 +2,7 @@
 //!
 //! This module owns mutable virtual topology, replay channels, response
 //! barriers, and diagnostics. Persisted schemas and privacy verification live
-//! in `openlogi-fixture`.
+//! in `gearport-fixture`.
 
 mod backend;
 mod barrier;
@@ -10,7 +10,7 @@ mod channel;
 mod fixture;
 mod slots;
 
-use openlogi_fixture::FixtureError;
+use gearport_fixture::FixtureError;
 use thiserror::Error;
 
 pub use backend::{

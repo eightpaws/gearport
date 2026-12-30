@@ -102,7 +102,7 @@ pub type PendingHostSwitchRestore = PendingRestore<HostSwitchRestorePlan>;
 /// Result of one bounded pending-restoration attempt.
 pub type HostSwitchRestoreOutcome = RestoreOutcome<HostSwitchRestorePlan>;
 
-/// A host-switch setup failure plus any rollback state still owned by OpenLogi.
+/// A host-switch setup failure plus any rollback state still owned by Gearport.
 pub type HostSwitchSessionFailure = SessionFailure<HostSwitchError, HostSwitchRestorePlan>;
 
 impl PendingHostSwitchRestore {

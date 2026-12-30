@@ -26,7 +26,7 @@ use hidpp::{
     },
     protocol::v20::Hidpp20Error,
 };
-use openlogi_core::device::{LightCapabilities, LightState, LightValueRange, LightValueUnit};
+use gearport_core::device::{LightCapabilities, LightState, LightValueRange, LightValueUnit};
 
 use crate::channel::route::DIRECT_DEVICE_INDEX;
 use crate::write::{HidppOperation, WriteError, classify_hidpp_error, open_feature_with_version};

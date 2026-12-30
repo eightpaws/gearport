@@ -18,18 +18,18 @@
 //! image.
 //!
 //! The layout follows `node-logitech-mx-creative-console` (MIT), and was
-//! verified on hardware with `openlogi-hid`'s `mx_keypad_lcd_probe` (2026-10):
+//! verified on hardware with `gearport-hid`'s `mx_keypad_lcd_probe` (2026-10):
 //! single-packet JPEG tiles at the registry's key positions filled each key
 //! edge to edge, each answered by `13 ff 02 2b c1 00 01`. Where the panel's
 //! keys sit is the product's identity fact, owned by
-//! [`openlogi_device_registry::keypad`].
+//! [`gearport_device_registry::keypad`].
 
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
-use openlogi_core::binding::GridKey;
-pub use openlogi_device_registry::keypad::KeyDisplay;
-use openlogi_device_registry::keypad::PanelPoint;
+use gearport_core::binding::GridKey;
+pub use gearport_device_registry::keypad::KeyDisplay;
+use gearport_device_registry::keypad::PanelPoint;
 use tokio::sync::oneshot;
 use tracing::debug;
 

@@ -10,7 +10,7 @@ use hidpp::{
     channel::HidppChannel, device::Device, feature::CreatableFeature,
     feature::sidetone::SidetoneFeature, protocol::v20::Hidpp20Error,
 };
-use openlogi_core::hid::SidetoneLevel;
+use gearport_core::hid::SidetoneLevel;
 use tracing::debug;
 
 use super::{HidppOperation, WriteError, classify_hidpp_error, open_feature, with_route};

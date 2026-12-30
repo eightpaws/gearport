@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, RwLock};
 
-use openlogi_core::device::ReceiverInfo;
+use gearport_core::device::ReceiverInfo;
 
 use crate::backend::NodeId;
 

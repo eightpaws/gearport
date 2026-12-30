@@ -9,7 +9,7 @@ use std::{
 
 use futures_concurrency::future::Join as _;
 use hidpp::channel::HidppChannel;
-use openlogi_core::device::DeviceInventory;
+use gearport_core::device::DeviceInventory;
 use thiserror::Error;
 use tracing::{debug, warn};
 
@@ -67,7 +67,7 @@ pub fn probe_cache_is_stale(probed_at: Instant, now: Instant) -> bool {
 /// reconciliations. One-shot callers use the [`enumerate`] free function, which
 /// runs against a fresh (empty) cache.
 pub struct Enumerator {
-    /// The HID stack this enumerator walks. `openlogi-hid` supplies this
+    /// The HID stack this enumerator walks. `gearport-hid` supplies this
     /// host's; tests and other hosts supply their own.
     backend: Arc<dyn HidBackend>,
     cache: HashMap<CacheKey, Cached>,

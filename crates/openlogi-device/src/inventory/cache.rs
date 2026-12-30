@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use hidpp::channel::HidppChannel;
-use openlogi_core::device::{BatteryInfo, BatteryLevel, BatteryStatus};
+use gearport_core::device::{BatteryInfo, BatteryLevel, BatteryStatus};
 
 use super::events::{EventFeatureIndices, EventSubscriptionHandle};
 use super::features::{
@@ -416,7 +416,7 @@ pub(super) fn backfill_identity(fresh: &mut ProbedFeatures, cached: &ProbedFeatu
 
 #[cfg(test)]
 mod hold_tests {
-    use openlogi_core::device::{BatteryInfo, BatteryLevel, BatteryStatus};
+    use gearport_core::device::{BatteryInfo, BatteryLevel, BatteryStatus};
 
     use super::{BatteryProbe, hold_percentage_while_charging};
 

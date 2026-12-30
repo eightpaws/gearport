@@ -9,8 +9,8 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
-use openlogi_core::hid::LOGITECH_VENDOR_ID;
-use openlogi_core::uinput;
+use gearport_core::hid::LOGITECH_VENDOR_ID;
+use gearport_core::uinput;
 
 use crate::PermissionStatus;
 
@@ -168,7 +168,7 @@ fn probe_logitech_hidraw() -> HidrawProbe {
 /// hook's own `is_hookable_mouse` does.
 ///
 /// Clicking and moving is not enough either: the node must also be one the
-/// OpenLogi udev rules grant, and they grant only what udev classifies as a
+/// Gearport udev rules grant, and they grant only what udev classifies as a
 /// mouse (`ID_INPUT_MOUSE`). systemd's hwdb clears that for a few keyboards
 /// whose receiver node also reports `REL_X`, `REL_Y` and `BTN_LEFT` — the MX
 /// Keys and the Craft on a Unifying receiver — so their nodes stay root-owned
@@ -227,7 +227,7 @@ impl EventNodes for SystemNodes {
 }
 
 /// udev's answer to whether an event node is a mouse: the `ID_INPUT_MOUSE`
-/// property that `70-openlogi.rules` matches before it tags a node `uaccess`.
+/// property that `70-gearport.rules` matches before it tags a node `uaccess`.
 ///
 /// Only [`UdevMouse::NotMouse`] takes a node out of the probe. Without a record
 /// (no udev, or a sandbox that hides its database) the capability test decides
@@ -318,7 +318,7 @@ pub(crate) fn fold_event_access(
 /// are omitted deliberately: they decide whether grabbing is *safe*, while this
 /// only needs to know which nodes are candidates at all.
 ///
-/// OpenLogi's own uinput devices are excluded first, as the hook excludes them.
+/// Gearport's own uinput devices are excluded first, as the hook excludes them.
 /// A pass-through mouse mirrors the vendor and capabilities of the mouse it
 /// re-injects, so it passes every other test here — yet its node is created by
 /// the agent, root-owned without a `uaccess` ACL, and never grabbed. Counting it

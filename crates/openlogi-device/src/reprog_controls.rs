@@ -1,7 +1,7 @@
 //! HID++ `ReprogControlsV4` (feature `0x1b04`) — temporary control diversion
 //! and raw-XY reporting, the mechanism behind MX-line reprogrammable controls.
 //!
-//! The full protocol wrapper lives in `openlogi-hidpp`; this module keeps the
+//! The full protocol wrapper lives in `gearport-hidpp`; this module keeps the
 //! raw-CID accessor the capture and host-switch sessions drive: `getCount` /
 //! `getCtrlIdInfo` (walk the control table and confirm a control can divert or
 //! report raw XY), `getCidReporting` (snapshot a control before arming it) and
@@ -72,7 +72,7 @@ pub const HAPTIC_PANEL_CID: u16 = control_ids::HAPTIC_PANEL.0;
 
 /// Control IDs of the "DPI / ModeShift" button family. Whichever a device
 /// exposes (and can divert) is captured and mapped to
-/// [`ButtonId::DpiToggle`](openlogi_core::binding::ButtonId::DpiToggle): the MX
+/// [`ButtonId::DpiToggle`](gearport_core::binding::ButtonId::DpiToggle): the MX
 /// wheel-mode "Smart Shift" button, plus the dedicated "DPI Change" / "DPI
 /// Switch" buttons on other models. Values from the `0x1b04` control-ID list,
 /// cross-checked against Solaar `special_keys.py`.
@@ -82,7 +82,7 @@ pub const DPI_MODE_SHIFT_CIDS: [u16; 3] = [0x00c4, 0x00ed, 0x00fd];
 /// report Back via HID++ `0x1b04` rather than a standard OS mouse button,
 /// so macOS never translates them into `OtherMouseDown` events. Whichever a
 /// device exposes (and can divert) is captured and mapped to
-/// [`ButtonId::Back`](openlogi_core::binding::ButtonId::Back).
+/// [`ButtonId::Back`](gearport_core::binding::ButtonId::Back).
 ///
 /// Known CIDs (from the `0x1b04` control-ID list / Solaar `special_keys.py`):
 /// - `0x0053` — Back (classic mouse CID, used by MX Vertical)
@@ -93,7 +93,7 @@ pub const BACK_CIDS: [u16; 4] = [0x0053, 0x00BD, 0x00CE, 0x00DB];
 
 /// Control IDs of the Forward button family. Counterpart to [`BACK_CIDS`]:
 /// captured and mapped to
-/// [`ButtonId::Forward`](openlogi_core::binding::ButtonId::Forward).
+/// [`ButtonId::Forward`](gearport_core::binding::ButtonId::Forward).
 ///
 /// Known CIDs:
 /// - `0x0056` — Forward (classic mouse CID, used by MX Vertical)
@@ -245,7 +245,7 @@ impl ReprogControlsV4 {
     /// the feature's event stream: one [`CidReportingChangeEcho`] for every
     /// `setCidReporting` that another client sent to the device. Another
     /// client is another application (Logi Options+, for example) or another
-    /// OpenLogi channel to the same HID node. This channel's own writes never
+    /// Gearport channel to the same HID node. This channel's own writes never
     /// appear, and only the changes made after this call arrive.
     pub fn reporting_changes(
         &self,

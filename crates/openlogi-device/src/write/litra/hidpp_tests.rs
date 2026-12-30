@@ -20,7 +20,7 @@ use crate::backend::{BackendError, HidBackend, HotplugStream, NodeId, NodeInfo, 
 use crate::channel::route::DeviceRoute;
 use crate::channel::scripted::{ScriptedRawHidChannel, feature_error, scripted_channel};
 use crate::write::{HidppFeatureErrorKind, HidppOperation, WriteError};
-use openlogi_core::device::{LightValueUnit, RawDeviceAddress};
+use gearport_core::device::{LightValueUnit, RawDeviceAddress};
 
 /// Where the scripted light lists `0x1990`.
 const INDEX: u8 = 0x06;
@@ -92,7 +92,7 @@ impl Light {
     }
 
     /// Send the `0x1990` notification `sub_id` with `payload`, as the light
-    /// does after any change, including one OpenLogi asked for.
+    /// does after any change, including one Gearport asked for.
     fn announce(&self, sub_id: u8, payload: &[u8]) {
         let Some(notify) = &self.notify else {
             return;
@@ -106,7 +106,7 @@ impl Light {
         let _ = notify.send(report);
     }
 
-    /// Announce a write OpenLogi asked for, unless this light does not.
+    /// Announce a write Gearport asked for, unless this light does not.
     fn echo(&self, sub_id: u8, payload: &[u8]) {
         if self.quirk != Quirk::Unannounced {
             self.announce(sub_id, payload);
@@ -976,7 +976,7 @@ async fn stays_quiet(watch: &mut LightWatch) -> bool {
 }
 
 /// The watcher's next change made on the light, past the states it reports
-/// for OpenLogi's own writes.
+/// for Gearport's own writes.
 async fn next_change_on_light(watch: &mut LightWatch) -> LightChange {
     loop {
         let change = next_change(watch).await.expect("the watcher keeps running");
@@ -987,7 +987,7 @@ async fn next_change_on_light(watch: &mut LightWatch) -> LightChange {
 }
 
 #[tokio::test]
-async fn openlogis_own_write_is_reported_once_and_not_as_a_change_on_the_light() {
+async fn gearports_own_write_is_reported_once_and_not_as_a_change_on_the_light() {
     let backend = LitraBackend::new("echo", Opens::Hidpp, Light::glow());
     let route = backend.route();
     let mut watch = watching(&backend).await;
@@ -1624,7 +1624,7 @@ async fn a_read_after_a_notification_replaces_an_older_write_reading() {
     let route = backend.route();
     let mut watch = watching(&backend).await;
 
-    // OpenLogi writes 200 lm, then the brightness button lowers it to 150 lm
+    // Gearport writes 200 lm, then the brightness button lowers it to 150 lm
     // before the watcher takes the write's reading.
     apply(
         &backend,

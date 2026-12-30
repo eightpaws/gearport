@@ -11,8 +11,8 @@ use hidpp::{
         WheelResolution as HidppWheelResolution,
     },
 };
-pub use openlogi_core::config::ScrollResolution;
-pub use openlogi_core::hid::scroll::{ScrollReportingTarget, ScrollWheelMode};
+pub use gearport_core::config::ScrollResolution;
+pub use gearport_core::hid::scroll::{ScrollReportingTarget, ScrollWheelMode};
 use tracing::debug;
 
 use super::{HidppOperation, WriteError, classify_hidpp_error, open_feature, with_route};

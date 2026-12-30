@@ -2,7 +2,7 @@ use hidpp::protocol::v20;
 
 use super::{ControlId, RawWheelResolution, ReprogControlsEvent, decode_full_event};
 
-/// An unsolicited `0x1b04` event decoded for OpenLogi's gesture pipeline.
+/// An unsolicited `0x1b04` event decoded for Gearport's gesture pipeline.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RawControlEvent {
     /// `divertedButtonsEvent`: the (up to four) CIDs currently held down. A
@@ -47,7 +47,7 @@ impl TryFrom<ReprogControlsEvent> for RawControlEvent {
 /// `0x1b04` event for `(device_index, feature_index)`.
 ///
 /// Returns `None` for request responses (`software_id != 0`), messages from a
-/// different device or feature, and events outside OpenLogi's gesture-control
+/// different device or feature, and events outside Gearport's gesture-control
 /// pipeline.
 #[must_use]
 pub fn decode_event(

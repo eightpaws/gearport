@@ -1,7 +1,7 @@
-use openlogi_core::device::{
+use gearport_core::device::{
     Capabilities, DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo,
 };
-use openlogi_fixture::{
+use gearport_fixture::{
     CassetteExchange, FIXTURE_SCHEMA_VERSION, HidCassette, ReportSupport, RequestMatch,
 };
 

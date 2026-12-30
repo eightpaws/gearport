@@ -5,7 +5,7 @@
 //! interface's `0xff80/0x0080` collection (the first collection there is the
 //! G-key keyboard): report `0xf0` carries the active profile and DPI slot,
 //! `0xf3`–`0xf5` the three 154-byte onboard profiles (libratbag,
-//! `src/driver-logitech-g600.c`, MIT). OpenLogi surfaces it as a standalone
+//! `src/driver-logitech-g600.c`, MIT). Gearport surfaces it as a standalone
 //! raw-HID device for identity only; no report is read or written yet.
 
 use crate::LOGITECH_VENDOR_ID;

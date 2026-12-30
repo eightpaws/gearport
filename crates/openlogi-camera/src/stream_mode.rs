@@ -6,7 +6,7 @@
 //! (the probe/commit handshake behind V4L2's set-format and set-parameters
 //! ioctls). A mode is therefore the preview's own: Meet, Zoom or OBS each
 //! negotiate theirs when they open the camera, so a choice here shapes
-//! OpenLogi's preview and nothing else.
+//! Gearport's preview and nothing else.
 //!
 //! Everything here is platform-independent. A backend enumerates the modes its
 //! camera offers ([`StreamModes`]) and opens the stream at the mode it is

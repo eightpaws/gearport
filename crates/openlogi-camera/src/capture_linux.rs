@@ -11,7 +11,7 @@
 //! Resolution follows the session's [`Quality`]: the live preview streams the
 //! [`StreamMode`] it is asked for (720p at about 30 fps when none is chosen),
 //! while a snapshot takes the camera's largest mode. Note this only shapes
-//! *OpenLogi's own* stream — resolution and frame rate are negotiated per
+//! *Gearport's own* stream — resolution and frame rate are negotiated per
 //! handle (V4L2's set-format and set-parameters ioctls), so they are not device
 //! settings other applications observe, unlike the UVC controls in `uvc_linux`.
 //!
@@ -436,7 +436,7 @@ pub fn start_stream(
     let stop = Arc::new(AtomicBool::new(false));
 
     std::thread::Builder::new()
-        .name("openlogi-camera".into())
+        .name("gearport-camera".into())
         .spawn({
             let shared = Arc::clone(&shared);
             let stop = Arc::clone(&stop);

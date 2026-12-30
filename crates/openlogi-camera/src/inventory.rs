@@ -402,12 +402,12 @@ fn kind_for(direction: AudioDirection, name: &str) -> AudioKind {
 )]
 fn headset_from_path(path: &str) -> Option<HeadsetInfo> {
     let (vendor_id, product_id) = parse_usb_ids(path)?;
-    let descriptor = openlogi_device_registry::headset::GAMING_HEADSETS
+    let descriptor = gearport_device_registry::headset::GAMING_HEADSETS
         .iter()
         .find(|headset| headset.vendor_id == vendor_id && headset.product_id == product_id)?;
     Some(HeadsetInfo {
         name: descriptor.name.to_string(),
-        driver_id: openlogi_device_registry::headset::GAMING_HEADSET_DRIVER_ID.to_string(),
+        driver_id: gearport_device_registry::headset::GAMING_HEADSET_DRIVER_ID.to_string(),
         vendor_id: descriptor.vendor_id,
         product_id: descriptor.product_id,
         managed: false,
@@ -1011,7 +1011,7 @@ mod tests {
 
     /// Diagnostic probe: print what the property store of every capture
     /// endpoint actually returns, to ground-truth `device_path` on a live
-    /// host. Run with `cargo test -p openlogi-camera -- --ignored
+    /// host. Run with `cargo test -p gearport-camera -- --ignored
     /// --nocapture`; no assertion, output only.
     #[test]
     #[cfg(target_os = "windows")]

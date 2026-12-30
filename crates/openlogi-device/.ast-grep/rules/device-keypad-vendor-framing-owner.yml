@@ -3,18 +3,18 @@
 id: device-keypad-vendor-framing-owner
 language: rust
 severity: error
-message: Frame and match MX Creative Keypad vendor reports through openlogi-device's keypad_vendor; do not re-spell report 0x13/0x14 or the `ff 02` channel.
+message: Frame and match MX Creative Keypad vendor reports through gearport-device's keypad_vendor; do not re-spell report 0x13/0x14 or the `ff 02` channel.
 note: |
   The grid-key decoder and the LCD image write each spelled the channel once —
   one as literal bytes, one as constants — so a framing fix in one would have
   silently missed the other. Hardware-captured bytes in tests are exempt.
 files:
-  - crates/openlogi-device/src/**/*.rs
-  - crates/openlogi-hid/src/**/*.rs
-  - crates/openlogi-agent-core/src/**/*.rs
+  - crates/gearport-device/src/**/*.rs
+  - crates/gearport-hid/src/**/*.rs
+  - crates/gearport-agent-core/src/**/*.rs
 ignores:
-  - crates/openlogi-device/src/keypad_vendor.rs
-  - crates/openlogi-device/src/keypad_vendor/**
+  - crates/gearport-device/src/keypad_vendor.rs
+  - crates/gearport-device/src/keypad_vendor/**
   - crates/**/tests.rs
   - crates/**/tests/**
   - crates/**/*_tests.rs

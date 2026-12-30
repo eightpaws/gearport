@@ -1,10 +1,10 @@
-//! Shared asset registry types + HTTP fetch helpers for OpenLogi's asset mirrors.
+//! Shared asset registry types + HTTP fetch helpers for Gearport's asset mirrors.
 //!
 //! Consumers:
 //!
-//! - `openlogi` (CLI): bulk-pulls the whole registry at packaging time
-//!   (`openlogi assets sync`).
-//! - `openlogi-desktop`: pulls only the connected device's files at startup
+//! - `gearport` (CLI): bulk-pulls the whole registry at packaging time
+//!   (`gearport assets sync`).
+//! - `gearport-desktop`: pulls only the connected device's files at startup
 //!   (runtime safety net + dev convenience).
 //!
 //! No filesystem layout opinions live here — both consumers decide where
