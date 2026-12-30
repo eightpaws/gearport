@@ -906,7 +906,7 @@ Upstream OpenLogi tags are created by release-plz alone (and the
 prerelease workflow for betas); nothing else may push a tag. The Gearport
 fork does not run release-plz, so the 0.1.x line is released by explicit
 commands: `scripts/publish-release.cmd` builds, makes the MSI, and creates
-the tag `v0.1.1` locally, pushing nothing by default. Publication happens
+the tag `v0.1.0` locally, pushing nothing by default. Publication happens
 only with an explicit `--push`, and `GEARPORT_NO_PUSH=1` vetoes the push
 even with `--push`. The old remote tag `v0.1.0` (upstream commit
 `4df7e37e`) is never touched or rewritten.

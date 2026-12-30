@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.9.3] - 2026-12-30
 
-Финальный релиз 0.9.3: версия `0.1.1` в `Cargo.toml` (bump - волна 56,
+Финальный релиз 0.9.3: версия `0.1.0` в `Cargo.toml` (bump - волна 56,
 w2). Сводка волн 54-56 поверх 0.1.0-alpha (`ae3c24d4`); состав по
 `git log --no-merges ae3c24d4..HEAD`.
 
@@ -41,7 +41,7 @@ w2). Сводка волн 54-56 поверх 0.1.0-alpha (`ae3c24d4`); сост
   снижена частота скана камеры (`86222020`).
 - *(guard)* Модуль `vendor_process`: план остановки служб и процессов
   Logitech, валидация, тестовый бэкенд (`3e4a84e6`).
-- *(test)* `scripts/acceptance-0.1.1.ps1` - проверка установленной
+- *(test)* `scripts/acceptance-0.1.0.ps1` - проверка установленной
   версии и процессов (`6ce8a7f6`).
 - *(gui)* G710+: реальные контролы (статус, подсветка, игровой режим,
   M-светодиоды, бэкап) с подтверждением и i18n (`c95dac44`).
@@ -90,19 +90,19 @@ w2). Сводка волн 54-56 поверх 0.1.0-alpha (`ae3c24d4`); сост
 
 ### Notes
 
-- Релиз 0.1.1 режется скриптом `scripts/publish-release.cmd`: по
+- Релиз 0.1.0 режется скриптом `scripts/publish-release.cmd`: по
   умолчанию - только сборка, MSI и локальный тег, ничего не
   пушится; публикация на GitHub - только с явным `--push`
   (`8430e750`).
-- Тег `v0.1.1` создаётся локально скриптом и пушится вместе с
+- Тег `v0.1.0` создаётся локально скриптом и пушится вместе с
   `develop` и GitHub-релизом; старый удалённый тег `v0.1.0`
   (апстримный `4df7e37e`) не трогается и не переписывается.
-- Секция `[Unreleased]` пуста на момент 0.1.1: всё содержимое волн
+- Секция `[Unreleased]` пуста на момент 0.1.0: всё содержимое волн
   54-56 вошло в этот релиз.
 
 ## [Unreleased]
 
-Пусто: всё из волны 56 вошло в 0.1.1.
+Пусто: всё из волны 56 вошло в 0.1.0.
 
 ## [0.4.0-alpha] - 2026-12-29
 
@@ -1691,7 +1691,7 @@ observable behaviour, so they do not belong in a patch release.
 
 - Use the real Xcode toolchain for GUI builds and build the installer DMG correctly
 
-## [0.1.2](https://github.com/AprilNEA/OpenLogi/compare/v0.1.1...v0.1.2) - 2026-05-31
+## [0.1.2](https://github.com/AprilNEA/OpenLogi/compare/v0.1.0...v0.1.2) - 2026-05-31
 
 ### Added
 
@@ -1699,7 +1699,7 @@ observable behaviour, so they do not belong in a patch release.
 - One opt-in update check on launch, with a first-run prompt to enable it
 - Live download progress, and a clickable version that links to its GitHub release
 
-## [0.1.1](https://github.com/AprilNEA/OpenLogi/compare/v0.1.0...v0.1.1) - 2026-05-30
+## [0.1.0](https://github.com/AprilNEA/OpenLogi/compare/v0.1.0...v0.1.0) - 2026-05-30
 
 ### Other
 

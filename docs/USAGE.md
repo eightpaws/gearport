@@ -9,19 +9,19 @@ The `openlogi` command-line tool. For install and configuration, see the
 
 For the desktop app's Add Device flow, see [wireless pairing](PAIRING.md).
 
-## Gearport 0.1.1 (Windows)
+## Gearport 0.1.0 (Windows)
 
-Установка и само приложение (сводка по финальному релизу 0.1.1;
+Установка и само приложение (сводка по финальному релизу 0.1.0;
 подробности - [help/user-guide-0.1.md](help/user-guide-0.1.md) и
 `CHANGELOG.md`):
 
-- Версия `0.1.1` в `Cargo.toml` (включая локальные зависимости);
-  `Cargo.lock` и все бинари - тоже `0.1.1`.
+- Версия `0.1.0` в `Cargo.toml` (включая локальные зависимости);
+  `Cargo.lock` и все бинари - тоже `0.1.0`.
 - В MSI устанавливаются `Gearport.exe` (главный каталог),
   `gearport-agent.exe` (фоновый агент), `gearport-overlay.exe` (оверлей)
   и `gearport.exe` в `bin\` (добавляется в `PATH`). Агент запускается
   сам; автозапуск ищет `gearport-agent.exe` рядом с GUI.
-- Проверка через `scripts\acceptance-0.1.1.ps1`: версия
+- Проверка через `scripts\acceptance-0.1.0.ps1`: версия
   установленного приложения, живые процессы и `GEARPORT_PERF`
   (`scripts\perf-smoke.ps1`).
 - `v<версия>` всегда показана в правом нижнем углу каждого окна
@@ -44,7 +44,7 @@ For the desktop app's Add Device flow, see [wireless pairing](PAIRING.md).
 - LGS 9.04: `lgs_plan::plan_lgs` и API `convert_lgs` в
   `gearport-migrate` (`d88f1735`); CLI-обвязка LGS-конвертации
   (команда `migrate convert` для LGS) - волна 56 (w12).
-- Релиз 0.1.1: `scripts/publish-release.cmd` по умолчанию собирает и
+- Релиз 0.1.0: `scripts/publish-release.cmd` по умолчанию собирает и
   ставит локальный тег, но ничего не пушит; публикация на GitHub -
   только с явным `--push` (`8430e750`). Старый удалённый тег
   `v0.1.0` (апстримный `4df7e37e`) не трогается.
