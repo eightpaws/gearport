@@ -6,6 +6,7 @@ pub mod audio;
 pub(crate) mod battery_health;
 pub(crate) mod binding_editor;
 pub mod camera;
+pub mod g710;
 pub mod inspector;
 pub mod keyboard;
 pub mod lighting;

@@ -25,8 +25,8 @@ use openlogi_core::hid::{
 };
 use openlogi_ipc::{
     AgentClient, ChosenLight, ConfigReloadError, FlowPairTarget, FlowPairingCommandError,
-    MigrateRequest, MigrateResponse, PairingCommandError, PairingFailure, SavedConfig,
-    SavedConfigVerdict,
+    G710CommandError, G710Request, G710Response, MigrateRequest, MigrateResponse,
+    PairingCommandError, PairingFailure, SavedConfig, SavedConfigVerdict,
 };
 use tarpc::client::RpcError;
 use tarpc::context;
@@ -574,6 +574,33 @@ impl Request for RunMigrate {
             exit_code: 2,
             json: String::new(),
             error: Some("agent_unavailable".to_string()),
+        });
+        let _ = self.reply.send(response);
+    }
+}
+
+/// Run one G710+ control request in the agent; the answer goes back over
+/// `reply`. The agent gates every write: `confirm: false` comes back as
+/// [`G710CommandError::ConfirmationRequired`], never as a device open.
+pub struct RunG710 {
+    pub request: G710Request,
+    pub reply: oneshot::Sender<G710Response>,
+}
+
+impl Request for RunG710 {
+    type Answer = G710Response;
+
+    async fn call(&self, client: &AgentClient) -> Result<Self::Answer, RpcError> {
+        client.run_g710(context::current(), self.request.clone()).await
+    }
+
+    fn deliver(self, outcome: Result<Self::Answer, Unavailable>, _: &UpdateSender) {
+        let response = outcome.unwrap_or_else(|Unavailable| G710Response {
+            ok: false,
+            json: String::new(),
+            error: Some(G710CommandError::Device {
+                message: "agent unavailable".to_string(),
+            }),
         });
         let _ = self.reply.send(response);
     }
@@ -1312,6 +1339,7 @@ commands! {
     ReadDisableKeys,
     SetDisableKeys,
     ReadOnboard,
+    RunG710,
     RunMigrate,
     ReloadConfig,
     RequestAccessibilityPrompt,
