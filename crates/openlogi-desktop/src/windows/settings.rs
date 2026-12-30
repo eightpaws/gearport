@@ -52,9 +52,10 @@ use crate::windows::{self, AuxWindow};
 mod about;
 mod appearance;
 mod assets;
-// Event-tap enumeration is a macOS (`CGEventTap`) concept; the Diagnostics page
-// that surfaces it is macOS-only.
-#[cfg(target_os = "macos")]
+// Event-tap enumeration is a macOS (`CGEventTap`) concept; Windows gets the
+// same page with the app's own facts (version, config file, agent link)
+// instead of the tap list.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 mod diagnostics;
 mod general;
 mod language;
@@ -516,6 +517,10 @@ impl Render for SettingsView {
         // About so [`SettingsPage::index`] stays platform-independent.
         #[cfg(target_os = "macos")]
         let settings = settings.page(diagnostics::diagnostics_page());
+        // Windows: the app's own facts (version, config path, agent link) in
+        // the same slot after About, so the sidebar index shift is unchanged.
+        #[cfg(target_os = "windows")]
+        let settings = settings.page(diagnostics::diagnostics_page());
 
         div()
             .size_full()
@@ -730,5 +735,14 @@ mod tests {
             ipc.try_recv().is_ok(),
             "the page wires the button to the agent"
         );
+    }
+
+    /// The Windows Diagnostics page builds its three fact rows — version,
+    /// config path, agent status — from live state; construction alone must
+    /// not panic, and every row reads its value when the page renders.
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn the_windows_diagnostics_page_builds() {
+        let _page = diagnostics::diagnostics_page();
     }
 }

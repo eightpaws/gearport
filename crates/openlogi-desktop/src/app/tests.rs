@@ -2513,3 +2513,102 @@ fn the_screen_tab_follows_the_device_offered_tabs() {
         "a stored tab the device offers stays put"
     );
 }
+
+/// The empty Home is the first-run panel: next to the explanation it offers
+/// all three ways in — pair a device, import an existing setup, or open
+/// Settings — not a lone Add Device.
+#[gpui::test]
+fn home_empty_state_offers_the_first_run_actions(cx: &mut gpui::TestAppContext) {
+    use gpui::AppContext as _;
+    use gpui_kit::component::Root;
+    use openlogi_ipc::SecureInput;
+
+    use super::AppView;
+    use crate::services::{assets::AssetResolver, i18n::LOCALE_LOCK};
+    use crate::state::{AgentLink, AppState, Sources};
+
+    let _locale = LOCALE_LOCK.lock().unwrap();
+    rust_i18n::set_locale("en");
+    cx.update(gpui_kit::init);
+    cx.update(|cx| {
+        crate::ui::theme::register_builtin_themes(cx);
+        let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+        let resolver = AssetResolver::new();
+        let state = cx.new(|_| {
+            let mut state = AppState::new(Sources::in_memory(
+                openlogi_core::config::Config::ephemeral(),
+                &resolver,
+                commands,
+            ));
+            let _ = state.set_agent_link(AgentLink::Ready(status_with(SecureInput::Off)));
+            state
+        });
+        AppState::set_global(state, cx);
+    });
+    let (_, cx) = cx.add_window_view(|window, cx| {
+        let view = cx.new(|cx| AppView::new(window, cx));
+        Root::new(view, window, cx)
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    for id in ["empty-add-device", "empty-import", "empty-settings"] {
+        assert!(
+            cx.debug_bounds(id).is_some(),
+            "the first-run panel offers {id}"
+        );
+    }
+}
+
+/// The capability-gated tabs hang off a measured feature table: a record the
+/// probe has not seen carries no capabilities, and the rail names the
+/// absence instead of quietly dropping the tabs.
+#[test]
+fn a_device_without_measured_capabilities_reports_none() {
+    assert!(super::reports_no_capabilities(&record(
+        DeviceKind::Unknown,
+        None
+    )));
+    assert!(!super::reports_no_capabilities(&record(
+        DeviceKind::Mouse,
+        Some(Capabilities::default())
+    )));
+}
+
+/// An unprobed device's rail carries the visible "not available" row.
+#[gpui::test]
+fn the_detail_rail_labels_an_unprobed_device(cx: &mut gpui::TestAppContext) {
+    use crate::services::i18n::LOCALE_LOCK;
+    use crate::state::tests::direct_inventory;
+
+    let _locale = LOCALE_LOCK.lock().unwrap();
+    let mut inventory = direct_inventory([0xa3, 0x93, 0xca, 0xe0]);
+    inventory.paired[0].capabilities = None;
+    let (_view, cx) = open_device_detail(
+        cx,
+        inventory,
+        openlogi_core::config::Config::ephemeral(),
+    );
+    assert!(
+        cx.debug_bounds("detail-navigation-unavailable").is_some(),
+        "no measured capabilities must not hide the feature tabs silently"
+    );
+}
+
+/// A device the probe has measured needs no such row: its tabs speak for
+/// themselves.
+#[gpui::test]
+fn the_detail_rail_labels_only_an_unmeasured_device(cx: &mut gpui::TestAppContext) {
+    use crate::services::i18n::LOCALE_LOCK;
+    use crate::state::tests::direct_inventory;
+
+    let _locale = LOCALE_LOCK.lock().unwrap();
+    let (_view, cx) = open_device_detail(
+        cx,
+        direct_inventory([0xa3, 0x93, 0xca, 0xe0]),
+        openlogi_core::config::Config::ephemeral(),
+    );
+    assert!(cx.debug_bounds("detail-navigation-Buttons").is_some());
+    assert!(
+        cx.debug_bounds("detail-navigation-unavailable").is_none(),
+        "a measured device shows its tabs, not an absence row"
+    );
+}

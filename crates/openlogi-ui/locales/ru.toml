@@ -200,6 +200,8 @@ device = "Устройство"
 manage_this_device = "Управлять устройством"
 usb = "USB"
 
+first_run_title = "Подключите первое устройство"
+capabilities_not_reported = "Возможности не определены"
 [profiles]
 remove_all_profiles = "Delete all app settings"
 remove_all_profiles_dialog = "Delete all app settings…"
@@ -728,6 +730,11 @@ input_interception_description = "Обнаруживает другие прил
 no_other_app_is_intercepting_mouse_input = "Никакое другое приложение не перехватывает ввод мыши."
 input_interception_detected = "Другое приложение перехватывает ввод мыши, что может вызывать задержку указателя или дублирование действий кнопок: %{apps}"
 
+app_version = "Версия приложения"
+config_path = "Файл конфигурации"
+agent_status = "Агент"
+agent_connected = "Подключено"
+agent_not_connected = "Нет подключения"
 [camera]
 camera = "Камера"
 starting_preview = "Запуск предпросмотра…"

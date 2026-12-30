@@ -59,14 +59,15 @@ pub(super) fn back_button(cx: &mut Context<AppView>) -> impl IntoElement {
 }
 
 /// Settings button in the Home header: opens the Settings window. The visible
-/// label keeps the action discoverable without requiring hover.
-pub(super) fn settings_button() -> impl IntoElement {
-    control_button("home-settings")
+/// label keeps the action discoverable without requiring hover. `id` tells the
+/// header's copy apart from the empty state's.
+pub(super) fn settings_button(id: &'static str) -> impl IntoElement {
+    control_button(id)
         .outline()
         .icon(IconName::Settings)
         .label(tr!("app.settings"))
         .tooltip(tr!("app.settings"))
-        .debug_selector(|| "home-settings".into())
+        .debug_selector(move || id.into())
         .on_click(|_, _, cx| crate::windows::settings::open(cx))
 }
 
@@ -112,14 +113,15 @@ pub(super) fn macros_button(cx: &mut Context<AppView>) -> impl IntoElement {
 }
 
 /// Opens the import wizard window: G HUB / LGS detect, plan preview, and
-/// sandboxed apply/verify/rollback through the agent.
-pub(super) fn import_button() -> impl IntoElement {
-    control_button("home-import")
+/// sandboxed apply/verify/rollback through the agent. `id` tells the header's
+/// copy apart from the empty state's.
+pub(super) fn import_button(id: &'static str) -> impl IntoElement {
+    control_button(id)
         .outline()
         .icon(IconName::Folder)
         .label(tr!("import_wizard.open"))
         .tooltip(tr!("import_wizard.open"))
-        .debug_selector(|| "home-import".into())
+        .debug_selector(move || id.into())
         .on_click(|_, _, cx| crate::windows::import_wizard::open(cx))
 }
 

@@ -88,10 +88,10 @@ pub(super) fn home_header(cx: &mut Context<AppView>) -> impl IntoElement {
                 .gap_3()
                 .child(views::device_view_switcher(current_mode, view))
                 .child(flow_button())
-                .child(import_button())
+                .child(import_button("home-import"))
                 .child(macros_button(cx))
                 .child(inspector_button())
-                .child(settings_button())
+                .child(settings_button("home-settings"))
                 .child(add_device_button("header-add-device")),
         )
 }
@@ -762,9 +762,10 @@ pub(super) fn scanning_unavailable_state(cx: &App) -> Div {
 }
 
 /// Body shown when the agent has completed an enumeration and found no
-/// devices. The polling keeps running and `AppView`'s `AppState` observer
-/// swaps the device UI back in the moment one appears, so this is purely a
-/// wait-and-pair placeholder.
+/// devices: the first-run panel — one heading, one description, and the three
+/// ways to get a device on screen (pair, import, Settings). The polling keeps
+/// running and `AppView`'s `AppState` observer swaps the device UI back in the
+/// moment one appears.
 pub(super) fn device_empty_state(cx: &App) -> Div {
     let pal = theme::palette(cx);
     v_flex()
@@ -780,7 +781,7 @@ pub(super) fn device_empty_state(cx: &App) -> Div {
                 .size_8()
                 .text_color(pal.text_muted),
         )
-        .child(div().text_title().child(tr!("device.no_devices_connected")))
+        .child(div().text_title().child(tr!("device.first_run_title")))
         .child(
             div()
                 .max_w(ContentWidth::Narrow.rems())
@@ -788,7 +789,14 @@ pub(super) fn device_empty_state(cx: &App) -> Div {
                 .text_center()
                 .child(tr!("device.device_connection_help")),
         )
-        .child(add_device_button("empty-add-device"))
+        .child(
+            h_flex()
+                .gap_3()
+                .items_center()
+                .child(add_device_button("empty-add-device"))
+                .child(import_button("empty-import"))
+                .child(settings_button("empty-settings")),
+        )
         .child(
             div()
                 .mt_1()

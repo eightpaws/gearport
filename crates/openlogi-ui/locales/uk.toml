@@ -200,6 +200,8 @@ device = "Пристрій"
 manage_this_device = "Керувати пристроєм"
 usb = "USB"
 
+first_run_title = "Connect your first device"
+capabilities_not_reported = "No capabilities reported"
 [profiles]
 remove_all_profiles = "Delete all app settings"
 remove_all_profiles_dialog = "Delete all app settings…"
@@ -728,6 +730,11 @@ input_interception_description = "Виявляє інші програми, що
 no_other_app_is_intercepting_mouse_input = "Жодна інша програма не перехоплює введення з миші."
 input_interception_detected = "Інша програма перехоплює введення з миші, що може спричиняти затримки вказівника або подвійне спрацювання кнопок: %{apps}"
 
+app_version = "App version"
+config_path = "Config file"
+agent_status = "Agent"
+agent_connected = "Connected"
+agent_not_connected = "Not connected"
 [camera]
 camera = "Камера"
 starting_preview = "Запуск перегляду…"

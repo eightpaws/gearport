@@ -1,23 +1,28 @@
-//! Diagnostics settings page (macOS): flags other apps intercepting the mouse
-//! event stream — a common pointer-lag cause — and, in debug builds, dumps the
-//! full event-tap list plus a live event monitor.
+//! Diagnostics settings page: on macOS, flags other apps intercepting the
+//! mouse event stream — a common pointer-lag cause — and, in debug builds,
+//! dumps the full event-tap list plus a live event monitor. On Windows the
+//! same page carries the app's own facts (version, config path, agent link)
+//! a support ask starts from.
 
 use crate::ui::theme::Typography as _;
-#[cfg(not(debug_assertions))]
+#[cfg(all(target_os = "macos", not(debug_assertions)))]
 use openlogi_hook::Hook;
 
-#[cfg(debug_assertions)]
+#[cfg(any(target_os = "windows", all(target_os = "macos", debug_assertions)))]
 use super::AppState;
+use super::App;
+#[cfg(target_os = "macos")]
+use super::{Axis, v_flex};
 use super::{
-    App, Axis, IconName, ParentElement, SettingField, SettingGroup, SettingItem, SettingPage,
-    Styled, div, v_flex,
+    IconName, ParentElement, SettingField, SettingGroup, SettingItem, SettingPage, Styled, div,
 };
-#[cfg(debug_assertions)]
+#[cfg(all(target_os = "macos", debug_assertions))]
 use super::{IntoElement, Palette};
 
-/// The Diagnostics page: the curated input-conflict check, plus (debug) the raw
-/// tap list and the live event monitor polled by
+/// The Diagnostics page (macOS): the curated input-conflict check, plus
+/// (debug) the raw tap list and the live event monitor polled by
 /// [`SettingsView`](super::SettingsView)'s task.
+#[cfg(target_os = "macos")]
 pub(super) fn diagnostics_page() -> SettingPage {
     SettingPage::new(tr!("diagnostics.diagnostics"))
         .icon(IconName::Info)
@@ -40,6 +45,7 @@ pub(super) fn diagnostics_page() -> SettingPage {
 /// Live status: the curated known-conflict check over the current event taps
 /// (see [`current_taps`]), plus (debug) the full tap list. Re-rendered whenever
 /// the window repaints.
+#[cfg(target_os = "macos")]
 fn input_conflict_field(cx: &mut App) -> gpui::Div {
     let pal = crate::ui::theme::palette(cx);
     let taps = current_taps(cx);
@@ -83,6 +89,7 @@ fn input_conflict_field(cx: &mut App) -> gpui::Div {
 /// this per-frame render never issues `CGGetEventTapList` syscalls; release
 /// builds (no such task) enumerate them live — the page renders only on
 /// interaction there, not on a 300ms monitor cadence.
+#[cfg(target_os = "macos")]
 fn current_taps(cx: &App) -> Vec<openlogi_hook::EventTapInfo> {
     #[cfg(debug_assertions)]
     {
@@ -100,7 +107,7 @@ fn current_taps(cx: &App) -> Vec<openlogi_hook::EventTapInfo> {
 /// Debug-only live event monitor: the events the agent's hook has observed,
 /// newest first. Polled into [`AppState`] by
 /// [`SettingsView`](super::SettingsView)'s task.
-#[cfg(debug_assertions)]
+#[cfg(all(target_os = "macos", debug_assertions))]
 fn monitor_list(pal: Palette, cx: &mut App) -> impl IntoElement {
     let lines: Vec<String> = AppState::try_global(cx)
         .map(|state| state.read(cx))
@@ -139,7 +146,7 @@ fn monitor_list(pal: Palette, cx: &mut App) -> impl IntoElement {
     col
 }
 
-#[cfg(debug_assertions)]
+#[cfg(all(target_os = "macos", debug_assertions))]
 fn format_monitor_event(event: &openlogi_ipc::MonitorEvent) -> String {
     use openlogi_ipc::MonitorEvent;
     match event {
@@ -156,7 +163,7 @@ fn format_monitor_event(event: &openlogi_ipc::MonitorEvent) -> String {
 /// Debug-only raw dump of every event tap: owner, location, mode, enabled. Taps
 /// that gate the HID stream are highlighted, since those are the lag-relevant
 /// ones. English-only by design — a developer aid, not a shipped string.
-#[cfg(debug_assertions)]
+#[cfg(all(target_os = "macos", debug_assertions))]
 fn debug_tap_list(taps: &[openlogi_hook::EventTapInfo], pal: Palette) -> impl IntoElement {
     let mut col = v_flex().w_full().mt_2().gap_1().child(
         div()
@@ -180,4 +187,69 @@ fn debug_tap_list(taps: &[openlogi_hook::EventTapInfo], pal: Palette) -> impl In
         col = col.child(row);
     }
     col
+}
+
+/// The Diagnostics page (Windows): the app's own facts a support ask starts
+/// from — the version in use, the config file it reads, and whether the agent
+/// is answering. All three are read from live state; none is cached.
+#[cfg(target_os = "windows")]
+pub(super) fn diagnostics_page() -> SettingPage {
+    SettingPage::new(tr!("diagnostics.diagnostics"))
+        .icon(IconName::Info)
+        .resettable(false)
+        .group(
+            SettingGroup::new()
+                .item(SettingItem::new(
+                    tr!("diagnostics.app_version"),
+                    SettingField::render(|_, _, _| {
+                        div()
+                            .text_body()
+                            .child(env!("CARGO_PKG_VERSION").to_string())
+                    }),
+                ))
+                .item(SettingItem::new(
+                    tr!("diagnostics.config_path"),
+                    SettingField::render(|_, _, cx| config_path_field(cx)),
+                ))
+                .item(SettingItem::new(
+                    tr!("diagnostics.agent_status"),
+                    SettingField::render(|_, _, cx| agent_status_field(cx)),
+                )),
+        )
+}
+
+/// The config file the agent and app read, or `Unavailable` before one
+/// exists.
+#[cfg(target_os = "windows")]
+fn config_path_field(cx: &mut App) -> gpui::Div {
+    let pal = crate::ui::theme::palette(cx);
+    let path = openlogi_core::paths::config_path()
+        .map(|path| path.display().to_string())
+        .unwrap_or_else(|_| String::from(tr!("common.unavailable")));
+    div()
+        .text_body()
+        .text_color(pal.text_muted)
+        .child(path)
+}
+
+/// Whether the agent answers right now: the live link, not a retained copy,
+/// so a report copied while the agent is down says so.
+#[cfg(target_os = "windows")]
+fn agent_status_field(cx: &mut App) -> gpui::Div {
+    let pal = crate::ui::theme::palette(cx);
+    let connected = AppState::try_global(cx)
+        .is_some_and(|state| state.read(cx).agent_status().is_some());
+    let label = if connected {
+        tr!("diagnostics.agent_connected")
+    } else {
+        tr!("diagnostics.agent_not_connected")
+    };
+    div()
+        .text_body()
+        .text_color(if connected {
+            pal.text_primary
+        } else {
+            pal.text_muted
+        })
+        .child(label)
 }

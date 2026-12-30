@@ -200,6 +200,8 @@ device = "Gerät"
 manage_this_device = "Dieses Gerät verwalten"
 usb = "USB"
 
+first_run_title = "Connect your first device"
+capabilities_not_reported = "No capabilities reported"
 [profiles]
 remove_all_profiles = "Alle App-Einstellungen löschen"
 remove_all_profiles_dialog = "Alle App-Einstellungen löschen…"
@@ -728,6 +730,11 @@ input_interception_description = "Erkennt andere Apps, die den Maus-Ereignisstro
 no_other_app_is_intercepting_mouse_input = "Keine andere App fängt Mauseingaben ab."
 input_interception_detected = "Eine andere App fängt Mauseingaben ab, was zu Zeigerverzögerung oder doppelten Tastenaktionen führen kann: %{apps}"
 
+app_version = "App version"
+config_path = "Config file"
+agent_status = "Agent"
+agent_connected = "Connected"
+agent_not_connected = "Not connected"
 [camera]
 camera = "Kamera"
 starting_preview = "Vorschau wird gestartet…"
