@@ -73,8 +73,8 @@ pub use request::{
     CancelFlowPairing, CancelPairing, Command, ConfirmFlowPairing, LoadConfig, PairDevice,
     PairFlowPeer, ReadBacklight, ReadDisableKeys, ReadDpi, ReadEasySwitchHosts, ReadFnLock,
     ReadForceSensing, ReadOnboard, ReadPointerSpeed, ReadReportRate, ReadSidetone, ReadSmartShift,
-    ReloadConfig, RenameEasySwitchHost, RequestAccessibilityPrompt, RetryConnection, RunMigrate,
-    SetBacklight, SetDisableKeys, SetDpi, SetFnLock, SetForceSensing, SetLight,
+    ReloadConfig, RenameEasySwitchHost, RequestAccessibilityPrompt, RetryConnection, RunG710,
+    RunMigrate, SetBacklight, SetDisableKeys, SetDpi, SetFnLock, SetForceSensing, SetLight,
     SetLightManualPower, SetLighting, SetPointerSpeed, SetReportRate, SetSidetone, SetSmartShift,
     StartFlowPairing, StartPairing, StopFlowPairing, UnpairDevice,
 };

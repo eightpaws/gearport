@@ -24,6 +24,7 @@ use crate::features::action_ring::ActionRingPanel;
 use crate::features::audio::AudioPanel;
 use crate::features::camera::controls::{CameraControlsPanel, CameraPanelPart};
 use crate::features::camera::preview::CameraPreview;
+use crate::features::g710::panel::G710Panel;
 use crate::features::inspector;
 use crate::features::keyboard::disable_keys::DisableKeysPanel;
 use crate::features::keyboard::function_row::FunctionRowView;
@@ -274,6 +275,7 @@ pub struct AppView {
     camera_lens: Entity<CameraPanelPart>,
     light_panel: Entity<LightPanel>,
     audio_panel: Entity<AudioPanel>,
+    g710_panel: Entity<G710Panel>,
     macros_panel: Entity<MacrosPanel>,
     /// The inspector's advice search field, created once so its text
     /// survives across frames; the `Change` subscription repaints the root.
@@ -371,6 +373,7 @@ impl AppView {
         let camera_lens = cx.new(|cx| CameraPanelPart::lens(camera_controls.clone(), cx));
         let light_panel = cx.new(LightPanel::new);
         let audio_panel = cx.new(AudioPanel::new);
+        let g710_panel = cx.new(G710Panel::new);
         let macros_panel = cx.new(|cx| MacrosPanel::new(window, cx));
         // The inspector's advice search field: one entity for the whole
         // window lifetime, so the query text survives across frames.
@@ -408,6 +411,7 @@ impl AppView {
             camera_lens,
             light_panel,
             audio_panel,
+            g710_panel,
             macros_panel,
             advice_search,
             profile_icons,
@@ -867,6 +871,7 @@ impl AppView {
                         camera_lens: &self.camera_lens,
                         light_panel: &self.light_panel,
                         audio_panel: &self.audio_panel,
+                        g710_panel: &self.g710_panel,
                     },
                     &self.profile_icons,
                     &self.app_catalog,

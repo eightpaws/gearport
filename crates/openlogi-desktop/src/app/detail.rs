@@ -29,6 +29,7 @@ use crate::features::action_ring::ActionRingPanel;
 use crate::features::audio::{AUDIO_ICON, AudioPanel};
 use crate::features::camera::controls::{CameraControlsPanel, CameraPanelPart};
 use crate::features::camera::preview::{CameraPreview, PREVIEW_W};
+use crate::features::g710::panel::G710Panel;
 use crate::features::keyboard::disable_keys::DisableKeysPanel;
 use crate::features::keyboard::function_row::FunctionRowView;
 use crate::features::lighting::keyboard_rgb::LightingPanel;
@@ -121,6 +122,7 @@ pub(super) struct DetailPanels<'a> {
     pub camera_lens: &'a gpui::Entity<CameraPanelPart>,
     pub light_panel: &'a gpui::Entity<LightPanel>,
     pub audio_panel: &'a gpui::Entity<AudioPanel>,
+    pub g710_panel: &'a gpui::Entity<G710Panel>,
 }
 
 /// The device-detail workspace below the identity bar: stable navigation rail
@@ -166,7 +168,7 @@ pub(super) fn detail_content(
         .into_any_element(),
         DetailTab::Light => light_tab(panels.light_panel, cx).into_any_element(),
         DetailTab::Audio => audio_tab(panels.audio_panel).into_any_element(),
-        DetailTab::Device => device_tab(panels.disable_keys_panel, cx).into_any_element(),
+        DetailTab::Device => device_tab(panels.disable_keys_panel, panels.g710_panel, cx).into_any_element(),
     };
     let navigation = detail_navigation(tabs, active, cx);
     v_flex()
@@ -970,12 +972,19 @@ fn light_tab(
 /// Device tab: device details and configuration cards stacked.
 fn device_tab(
     disable_keys_panel: &gpui::Entity<DisableKeysPanel>,
+    g710_panel: &gpui::Entity<G710Panel>,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
     let pal = theme::palette(cx);
     let keyboard = AppState::try_read(cx)
         .and_then(AppState::current_record)
         .is_some_and(|record| record.kind == DeviceKind::Keyboard);
+    let g710_keyboard = AppState::try_read(cx)
+        .and_then(AppState::current_record)
+        .is_some_and(|record| {
+            record.model_key.to_ascii_lowercase().contains("c24d")
+                || record.model_name.to_ascii_lowercase().contains("g710")
+        });
     let host_switch_keyboard = AppState::try_read(cx)
         .and_then(AppState::current_record)
         .is_some_and(DeviceRecord::is_host_switch_keyboard);
@@ -1009,7 +1018,14 @@ fn device_tab(
                 ))
             })
             .child(configuration_card(pal, cx))
-            .children(show_disable_keys.then(|| disable_keys_panel.clone())),
+            .children(show_disable_keys.then(|| disable_keys_panel.clone()))
+            .when(g710_keyboard, |column| {
+                column.child(PanelCard::new(
+                    "G710+",
+                    Icon::empty().path("action-icons/settings.svg"),
+                    g710_panel.clone(),
+                ))
+            }),
     )
 }
 

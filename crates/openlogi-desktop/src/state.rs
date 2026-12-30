@@ -113,6 +113,7 @@ mod flow;
 mod fn_lock;
 mod force_sensing;
 mod gaming_keys;
+pub mod g710;
 mod host_switch;
 mod inventory;
 mod light;
