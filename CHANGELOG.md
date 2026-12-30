@@ -2,7 +2,7 @@
 
 ## Gearport 0.1.0 alpha - 2026-12-30
 
-Первый релиз Gearport под собственным именем: форк OpenLogi (AprilNEA, MIT/Apache-2.0), переименованный целиком.
+Первый релиз Gearport под собственным именем: форк открытого проекта AprilNEA (MIT/Apache-2.0), переименованный целиком.
 
 ### Added
 - Полный ребрендинг: крейты и каталоги `gearport-*`, бинарники `gearport-desktop`, `gearport-agent`, `gearport-overlay`, `gearport`, `gearport-cli`, `gearport-agent-mock`; пакет `gearport`; иконки, WXS, systemd/udev/flatpak, документация, локали, тесты и скрипты.

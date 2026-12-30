@@ -30,7 +30,7 @@ fn snapshot() -> AgentSnapshot {
             launch_at_login: true,
             inventory: InventoryHealth::Ready,
             protocol_version: 46,
-            agent_version: "0.9.0".to_owned(),
+            agent_version: "0.1.0".to_owned(),
             input_monitoring_granted: true,
             hid_open_failures: false,
             secure_input: SecureInput::Off,
