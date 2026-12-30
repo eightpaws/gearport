@@ -45,7 +45,7 @@ default-members = ["crates/openlogi"]
 mio = { git = "https://github.com/GlenDC/mio", rev = "aa2fb046e5a1f09d7537d7e83acda8ed9a67827c" }
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 # Tracks current stable rather than trailing it. OpenLogi ships as an app —
 # prebuilt installers, and no crate here has an external reverse dependency —
