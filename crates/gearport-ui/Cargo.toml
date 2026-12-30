@@ -11,13 +11,18 @@ description = "Presentation code shared by the Gearport settings app and its Act
 publish = false
 
 [dependencies]
-gearport-core = { path = "../gearport-core" }
 # `gpui` only — deliberately neither `gpui-component` nor its icon set. Every
 # dependency added here lands in the overlay helper too, so the widget kit and
 # the artwork only the app draws both stay on the app's side. Optional so the
 # agent can read the embedded action icons (to draw keypad LCD keys) without
 # linking a UI toolkit; both GPUI frontends take the default.
 gpui = { workspace = true, optional = true }
+
+[dev-dependencies]
+# Test-only: the embedded-icon and locale-catalog parity tests read core's
+# binding and locale tables. No runtime code here links gearport-core, and
+# the overlay (which links gearport-ui) stays core-free.
+gearport-core = { path = "../gearport-core" }
 
 [features]
 default = ["gpui"]
