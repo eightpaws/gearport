@@ -6,7 +6,7 @@
 //! on, and in which order, does not. [`run`] is that loop; a
 //! [`CaptureManager`] is the state machine it drives.
 
-use openlogi_hid::{DeviceIoGate, PendingCaptureRestore};
+use gearport_hid::{DeviceIoGate, PendingCaptureRestore};
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::Instant;
 

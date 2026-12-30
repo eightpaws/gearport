@@ -1,8 +1,8 @@
-//! Build script for openlogi-agent: embeds the Windows exe resources — the
+//! Build script for gearport-agent: embeds the Windows exe resources — the
 //! app icon and a VERSIONINFO block — so Task Manager and Explorer identify
 //! the background agent instead of showing a generic blank binary.
 //!
-//! Kept in sync with the twin in `crates/openlogi-desktop/build.rs` — only the
+//! Kept in sync with the twin in `crates/gearport-desktop/build.rs` — only the
 //! description/filename strings differ. `embed-resource` is pinned to the
 //! exact version already in Cargo.lock as gpui's own build-dependency, so it
 //! adds an edge, not a crate, and cannot move the pinned gpui rev.
@@ -16,11 +16,11 @@ use std::path::PathBuf;
 use std::{env, fs};
 
 fn main() {
-    // `rust_i18n::i18n!` in `main.rs` reads `../openlogi-ui/locales` at macro
+    // `rust_i18n::i18n!` in `main.rs` reads `../gearport-ui/locales` at macro
     // expansion time, and Cargo does not track a proc macro's file reads. Without
     // this, editing a catalog leaves the embedded translations stale until an
     // unrelated change happens to recompile this crate.
-    println!("cargo:rerun-if-changed=../openlogi-ui/locales");
+    println!("cargo:rerun-if-changed=../gearport-ui/locales");
 
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
@@ -29,7 +29,7 @@ fn main() {
     // rc.exe treats `\` in string literals as escapes; forward slashes are
     // accepted by every resource compiler embed-resource can drive.
     let icon = manifest_dir
-        .join("../../design/icon/openlogi.ico")
+        .join("../../design/icon/gearport.ico")
         .display()
         .to_string()
         .replace('\\', "/");
@@ -71,7 +71,7 @@ END
 "#
     );
     let out = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));
-    let rc_path = out.join("openlogi-agent.rc");
+    let rc_path = out.join("gearport-agent.rc");
     fs::write(&rc_path, rc).expect("write generated .rc into OUT_DIR");
     // manifest_optional: a missing resource compiler downgrades to a cargo
     // warning (icon-less but working exe) instead of failing dev builds on

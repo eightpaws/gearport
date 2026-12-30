@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
-use openlogi_core::config::FlowPublicKey;
-use openlogi_core::device::DeviceKind;
-use openlogi_flow::frame::FrameKind;
-use openlogi_flow::generated as proto;
-use openlogi_flow::sas::PublicKey;
-use openlogi_flow::session::TrustedInitialState;
-use openlogi_flow::transport::message_envelope;
+use gearport_core::config::FlowPublicKey;
+use gearport_core::device::DeviceKind;
+use gearport_flow::frame::FrameKind;
+use gearport_flow::generated as proto;
+use gearport_flow::sas::PublicKey;
+use gearport_flow::session::TrustedInitialState;
+use gearport_flow::transport::message_envelope;
 use tokio::sync::{mpsc, oneshot, watch};
 
 use super::{Actor, ActorInputs, ActorPeer, Outgoing};

@@ -3,17 +3,17 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use openlogi_core::config::Config;
-use openlogi_core::device::DeviceInventory;
-use openlogi_fixture::{
+use gearport_core::config::Config;
+use gearport_core::device::DeviceInventory;
+use gearport_fixture::{
     CassetteExchange, FIXTURE_SCHEMA_VERSION, HidCassette, ReportSupport, RequestMatch,
 };
-use openlogi_hid::backend::HotplugEvent;
-use openlogi_hid::replay::{
+use gearport_hid::backend::HotplugEvent;
+use gearport_hid::replay::{
     ChannelConnection, NodePresence, OpenOutcome, RawWriterAvailability, ReplayBackend,
     ReplayChannel, ReplayNode, ReplayTopology,
 };
-use openlogi_hid::{
+use gearport_hid::{
     ChannelRegistry, DeviceRoute, Dpi, HidppOperation, NodeId, NodeInfo, device_io_channel,
     get_dpi_info_on,
 };
@@ -29,7 +29,7 @@ fn empty_worker(
 ) -> (
     super::InventoryWorker,
     tokio::sync::mpsc::UnboundedReceiver<InventoryEvent>,
-    openlogi_hid::DeviceIoSignal,
+    gearport_hid::DeviceIoSignal,
 ) {
     use super::schedule::{Schedule, WakeDetector};
     use std::time::{Instant, SystemTime};
@@ -49,7 +49,7 @@ fn empty_worker(
     let (events, published) = tokio::sync::mpsc::unbounded_channel();
     let (_refresh, refresh_requests) = tokio::sync::mpsc::channel(1);
     let (_rescan, rescans) = tokio::sync::mpsc::channel(1);
-    let (_notifier, hid_events) = openlogi_hid::inventory::events::event_channel();
+    let (_notifier, hid_events) = gearport_hid::inventory::events::event_channel();
     let start = Instant::now();
     let worker = super::InventoryWorker {
         events,
@@ -99,8 +99,8 @@ async fn failed_confirmation_and_repairs_keep_delayed_work_until_recovery() {
             worker
                 .complete_enumeration(
                     trigger,
-                    Err(openlogi_hid::InventoryError::Hid(
-                        openlogi_hid::BackendError::Disconnected
+                    Err(gearport_hid::InventoryError::Hid(
+                        gearport_hid::BackendError::Disconnected
                     )),
                     Instant::now()
                 )
@@ -574,7 +574,7 @@ async fn reopening_a_retired_channel_requests_device_wake_before_its_snapshot() 
     let (events, mut published) = tokio::sync::mpsc::unbounded_channel();
     let (_refresh, refresh_requests) = tokio::sync::mpsc::channel(1);
     let (_rescan, rescans) = tokio::sync::mpsc::channel(1);
-    let (_notifier, hid_events) = openlogi_hid::inventory::events::event_channel();
+    let (_notifier, hid_events) = gearport_hid::inventory::events::event_channel();
     let start = Instant::now();
     let mut worker = super::InventoryWorker {
         events,
@@ -683,7 +683,7 @@ async fn a_capture_dead_channel_report_wakes_the_worker_and_replaces_the_channel
     let (events, mut published) = tokio::sync::mpsc::unbounded_channel();
     let (_refresh, refresh_requests) = tokio::sync::mpsc::channel(1);
     let (_rescan, rescans) = tokio::sync::mpsc::channel(1);
-    let (_notifier, hid_events) = openlogi_hid::inventory::events::event_channel();
+    let (_notifier, hid_events) = gearport_hid::inventory::events::event_channel();
     let start = Instant::now();
     let mut worker = super::InventoryWorker {
         events,

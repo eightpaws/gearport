@@ -8,7 +8,7 @@ note: |
   hover published expiration on error, but activate returned SessionNotFound
   without waking the subscriber that restores the pointer context.
 files:
-  - crates/openlogi-agent-core/src/action_ring.rs
+  - crates/gearport-agent-core/src/action_ring.rs
 rule:
   all:
     - pattern: $STATE.expire()

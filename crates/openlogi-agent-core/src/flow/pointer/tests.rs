@@ -1,9 +1,9 @@
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use openlogi_core::config::KeyModifiers;
-use openlogi_flow::generated as proto;
-use openlogi_hook::{DesktopPoint as HookPoint, DisplayBounds, PointerState, WarpError};
+use gearport_core::config::KeyModifiers;
+use gearport_flow::generated as proto;
+use gearport_hook::{DesktopPoint as HookPoint, DisplayBounds, PointerState, WarpError};
 use tokio::sync::mpsc;
 
 use super::{

@@ -172,7 +172,7 @@ where
     }
     let mut sampler = Sampler::default();
     Poll {
-        name: "openlogi-input-monitoring-watcher",
+        name: "gearport-input-monitoring-watcher",
         heartbeat,
         degrades: "the permission status won't auto-refresh",
     }
@@ -180,7 +180,7 @@ where
         sampler.sample(
             cause,
             Instant::now(),
-            openlogi_hid::permissions::has_access(),
+            gearport_hid::permissions::has_access(),
             &fresh,
         )
     })

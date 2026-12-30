@@ -1,4 +1,4 @@
-# Owner: openlogi_agent_core::hardware::WheelModeChange — which of the native
+# Owner: gearport_agent_core::hardware::WheelModeChange — which of the native
 # HiResWheel writes a configured (resolution, inversion) pair turns into.
 # WheelModeChange::new makes the choice and apply_on performs it.
 id: agent-wheel-mode-change-owner
@@ -10,8 +10,8 @@ note: |
   (resolution, inversion) cases onto the same three writes. See "Single source
   of truth" in AGENTS.md.
 files:
-  - crates/openlogi-agent-core/**/*.rs
-  - crates/openlogi-agent/**/*.rs
+  - crates/gearport-agent-core/**/*.rs
+  - crates/gearport-agent/**/*.rs
 rule:
   all:
     - kind: call_expression

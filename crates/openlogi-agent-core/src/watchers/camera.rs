@@ -66,7 +66,7 @@ impl CameraDebouncer {
 pub fn spawn(period: Duration) -> mpsc::UnboundedReceiver<bool> {
     let (tx, rx) = mpsc::unbounded_channel();
     let spawn_result = thread::Builder::new()
-        .name("openlogi-camera-watcher".into())
+        .name("gearport-camera-watcher".into())
         .spawn(move || {
             let mut debouncer = CameraDebouncer::default();
             loop {

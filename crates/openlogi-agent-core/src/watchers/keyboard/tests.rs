@@ -1,7 +1,7 @@
 use super::*;
 use crate::receiver_access::ReceiverAccess;
-use openlogi_core::binding::Action;
-use openlogi_hid::{CaptureChannelSlot, ChannelRegistry};
+use gearport_core::binding::Action;
+use gearport_hid::{CaptureChannelSlot, ChannelRegistry};
 
 /// The Search key (`0x1b04` control `0x00d4`).
 const SEARCH_KEY: ButtonId = ButtonId::control(0x00d4);
@@ -157,7 +157,7 @@ fn binding_changes_refresh_without_rearming_hardware() {
 #[tokio::test]
 async fn divert_set_changes_reach_the_running_session_in_place() {
     let access = ReceiverAccess::default();
-    let (_signal, device_io) = openlogi_hid::device_io_channel();
+    let (_signal, device_io) = gearport_hid::device_io_channel();
     let (ring, _ring_rx) = mpsc::unbounded_channel();
     let mut actions = crate::runtime::ActionRuntime::new(
         Arc::default(),
@@ -182,7 +182,7 @@ async fn divert_set_changes_reach_the_running_session_in_place() {
         .insert(backlight_down, Binding::Single(Action::Copy));
     per_app.keys.controls.insert(0x01a1, backlight_down);
     // A keypad grid key bound by the same profile joins in place too.
-    let grid_key = ButtonId::grid(openlogi_core::binding::GridKey::TopLeft);
+    let grid_key = ButtonId::grid(gearport_core::binding::GridKey::TopLeft);
     per_app
         .bindings
         .insert(grid_key, Binding::Single(Action::Paste));
@@ -366,7 +366,7 @@ async fn recovery_manager_waits_for_control_events_and_shutdown_between_retries(
         // opening hardware; ordered Done then drives normal restart recovery.
         let registry = ChannelRegistry::default();
         let access = ReceiverAccess::default();
-        let (_signal, device_io) = openlogi_hid::device_io_channel();
+        let (_signal, device_io) = gearport_hid::device_io_channel();
         let (ring, _ring_rx) = mpsc::unbounded_channel();
         let device_access = DeviceAccess {
             channel: capture,
@@ -418,7 +418,7 @@ async fn recovery_manager_waits_for_control_events_and_shutdown_between_retries(
 #[tokio::test(start_paused = true)]
 async fn each_published_keyboard_runs_its_own_session() {
     let access = ReceiverAccess::default();
-    let (_signal, device_io) = openlogi_hid::device_io_channel();
+    let (_signal, device_io) = gearport_hid::device_io_channel();
     let device_access = DeviceAccess {
         channel: CaptureChannelSlot::default(),
         registry: ChannelRegistry::default(),
@@ -487,11 +487,11 @@ async fn publish_search_keyboard(
     node_id: &str,
     route: DeviceRoute,
 ) -> (
-    openlogi_device::SharedChannel,
-    openlogi_device::replay::ReplayChannelHandle,
+    gearport_device::SharedChannel,
+    gearport_device::replay::ReplayChannelHandle,
 ) {
     let [cid_high, cid_low] = 0x00d4u16.to_be_bytes();
-    openlogi_device::test_support::publish_scripted_channel(
+    gearport_device::test_support::publish_scripted_channel(
         registry,
         node_id,
         route,
@@ -522,7 +522,7 @@ async fn publish_search_keyboard(
 }
 
 /// The diversion bit of every `setCidReporting` written to the Search key.
-fn search_key_writes(handle: &openlogi_device::replay::ReplayChannelHandle) -> Vec<bool> {
+fn search_key_writes(handle: &gearport_device::replay::ReplayChannelHandle) -> Vec<bool> {
     handle
         .written_reports()
         .into_iter()
@@ -538,7 +538,7 @@ fn search_key_writes(handle: &openlogi_device::replay::ReplayChannelHandle) -> V
 /// re-arm, instead of waiting forever for a "replacement" that never comes.
 #[tokio::test]
 async fn a_restore_owed_to_a_republished_channel_lands_and_rearms() {
-    use openlogi_device::test_support::{republish_scripted_channel, withdraw_scripted_channel};
+    use gearport_device::test_support::{republish_scripted_channel, withdraw_scripted_channel};
     use std::time::Duration;
 
     let route = target().route;
@@ -550,7 +550,7 @@ async fn a_restore_owed_to_a_republished_channel_lands_and_rearms() {
     .await
     .expect("the scripted keyboard publishes");
     let access = ReceiverAccess::default();
-    let (_signal, device_io) = openlogi_hid::device_io_channel();
+    let (_signal, device_io) = gearport_hid::device_io_channel();
     let device_access = DeviceAccess {
         channel: CaptureChannelSlot::default(),
         registry: registry.clone(),
@@ -687,7 +687,7 @@ async fn a_session_body_that_panics_still_reports_done_after_its_inputs() {
 
 #[test]
 fn a_selected_g_key_profile_belongs_to_the_session_that_selected_it() {
-    use openlogi_core::binding::{GKey, GKeySlot, ModeKey};
+    use gearport_core::binding::{GKey, GKeySlot, ModeKey};
     let mode = GamingKeyMode::Profiles;
     let g1 = ButtonId::g_key(GKey::G1);
     let g1_on = |profile| {
@@ -774,7 +774,7 @@ struct UnreachableKeyboard {
 impl UnreachableKeyboard {
     fn new() -> Self {
         let access = ReceiverAccess::default();
-        let (_signal, device_io) = openlogi_hid::device_io_channel();
+        let (_signal, device_io) = gearport_hid::device_io_channel();
         let device_access = DeviceAccess {
             channel: CaptureChannelSlot::default(),
             registry: ChannelRegistry::default(),

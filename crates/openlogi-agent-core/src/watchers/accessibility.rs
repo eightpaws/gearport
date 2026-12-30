@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use openlogi_hook::Hook;
+use gearport_hook::Hook;
 use tokio::sync::mpsc;
 
 use super::poll::{self, Poll};
@@ -11,7 +11,7 @@ use super::poll::{self, Poll};
 ///
 /// Read for as long as a hook is installed: an active event tap that outlives
 /// its grant wedges system input until reboot, so the agent has to learn about
-/// a revocation on its own (see `crates/openlogi-hook/AGENTS.md`). The hook's
+/// a revocation on its own (see `crates/gearport-hook/AGENTS.md`). The hook's
 /// own probe cue is the safety path; this feeds the status clients see.
 #[must_use]
 pub fn spawn(heartbeat: Duration) -> mpsc::UnboundedReceiver<bool> {
@@ -21,7 +21,7 @@ pub fn spawn(heartbeat: Duration) -> mpsc::UnboundedReceiver<bool> {
         return poll::constant(true);
     }
     Poll {
-        name: "openlogi-accessibility-watcher",
+        name: "gearport-accessibility-watcher",
         heartbeat,
         degrades: "the permission gate won't auto-dismiss",
     }

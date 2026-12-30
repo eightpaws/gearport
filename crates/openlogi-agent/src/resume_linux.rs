@@ -8,7 +8,7 @@
 use std::thread;
 use std::time::Duration;
 
-use openlogi_hid::DeviceIoSignal;
+use gearport_hid::DeviceIoSignal;
 use tracing::{debug, info, warn};
 use zbus::blocking::Connection;
 use zbus::proxy;
@@ -31,7 +31,7 @@ trait LoginManager {
 /// inventory recovery scan still detects long suspend gaps from the clocks.
 pub fn register(signal: DeviceIoSignal) {
     let spawned = thread::Builder::new()
-        .name("openlogi-linux-resume".into())
+        .name("gearport-linux-resume".into())
         .spawn(move || {
             let mut reconnect_delay = RECONNECT_DELAY;
             loop {

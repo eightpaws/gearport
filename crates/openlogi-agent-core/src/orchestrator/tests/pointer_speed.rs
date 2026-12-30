@@ -1,8 +1,8 @@
 //! Pointer speed and precision mode as the orchestrator drives them: which
 //! mice get the saved speed, and which reloads end precision mode.
 
-use openlogi_core::hid::PointerSpeed;
-use openlogi_hid::DpiTarget;
+use gearport_core::hid::PointerSpeed;
+use gearport_hid::DpiTarget;
 
 use super::super::{assignments_changed, saved_speed};
 use super::*;
@@ -46,7 +46,7 @@ fn orchestrator_with_precision_on(config: Config, mouse: AgentDevice) -> Orchest
         .shared
         .pointer_speeds
         .toggle_precision(Some("a"), PrecisionPress::Assigned)
-        .expect("an online mouse whose speed OpenLogi sets");
+        .expect("an online mouse whose speed Gearport sets");
     assert!(on);
     orch
 }

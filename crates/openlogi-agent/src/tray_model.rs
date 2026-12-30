@@ -9,17 +9,17 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
-use openlogi_core::app::ForegroundApp;
-use openlogi_core::brand::{DeeplinkCommand, DeviceLink};
-use openlogi_core::config::{Config, canonical_device_key};
-use openlogi_core::device::{
+use gearport_core::app::ForegroundApp;
+use gearport_core::brand::{DeeplinkCommand, DeviceLink};
+use gearport_core::config::{Config, canonical_device_key};
+use gearport_core::device::{
     BatteryAttention, BatteryInfo, BatteryLevel, BatteryStatus, Capabilities, DeviceKind,
     LightCapabilities, StandaloneDevice, prettify_codename,
 };
-use openlogi_core::device_order::{DeviceIdentity, DeviceStableId, PhysicalDeviceKey};
-use openlogi_core::diagnostics::ConnectionKind;
-use openlogi_core::hid::{DIRECT_DEVICE_INDEX, DeviceRoute, find_receiver};
-use openlogi_ipc::{AgentSnapshot, AgentStatus, FlowLinkState, ObservedLight};
+use gearport_core::device_order::{DeviceIdentity, DeviceStableId, PhysicalDeviceKey};
+use gearport_core::diagnostics::ConnectionKind;
+use gearport_core::hid::{DIRECT_DEVICE_INDEX, DeviceRoute, find_receiver};
+use gearport_ipc::{AgentSnapshot, AgentStatus, FlowLinkState, ObservedLight};
 use rust_i18n::t;
 
 mod controls;
@@ -27,7 +27,7 @@ mod controls;
 pub use controls::{
     Change, Controls, DeviceMemory, DpiControl, Entry, Failure, Read, Reading, Reads,
 };
-pub use openlogi_agent_core::orchestrator::RoutedDevice;
+pub use gearport_agent_core::orchestrator::RoutedDevice;
 
 /// How many recently used applications the current-app submenu lists besides
 /// the current one.
@@ -651,7 +651,7 @@ impl AppButtons {
     /// Which buttons `app` (a [`ForegroundApp::id`]) runs with, matched the
     /// way the agent matches it: exact key, `exe:` key, or `app:` alias.
     ///
-    /// [`ForegroundApp::id`]: openlogi_core::app::ForegroundApp::id
+    /// [`ForegroundApp::id`]: gearport_core::app::ForegroundApp::id
     fn of(config: &Config, app: &str) -> Self {
         let buttons: usize = config
             .devices
@@ -710,13 +710,13 @@ pub struct AppRow {
 }
 
 impl AppRow {
-    /// The row for the application in front — or, while one of OpenLogi's own
+    /// The row for the application in front — or, while one of Gearport's own
     /// windows is, the one the user came from, as the settings app picks it.
     /// `None` when no application is in front or the platform cannot say.
     fn new(snapshot: &AgentSnapshot, config: &Config) -> Option<Self> {
         let foreground = &snapshot.foreground;
         foreground.current.as_ref()?;
-        // `recent` leaves OpenLogi's own processes out, so its head is the
+        // `recent` leaves Gearport's own processes out, so its head is the
         // current application whenever that is not one of them.
         let (current, earlier) = foreground.recent.split_first()?;
         Some(Self {

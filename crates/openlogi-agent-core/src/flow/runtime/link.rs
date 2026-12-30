@@ -10,9 +10,9 @@
 
 use std::time::Duration;
 
-use openlogi_flow::frame::{Envelope, FrameKind};
-use openlogi_flow::session::{PeerSessionHandle, TrustedInitialState};
-use openlogi_flow::transport::{
+use gearport_flow::frame::{Envelope, FrameKind};
+use gearport_flow::session::{PeerSessionHandle, TrustedInitialState};
+use gearport_flow::transport::{
     FlowConnection, NotificationEvent, RpcEvent, TransportError, message_envelope,
 };
 use tokio::sync::{mpsc, watch};

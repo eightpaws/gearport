@@ -18,7 +18,7 @@ use gearport_legacy::{
     self, G710ControlError, G710LiveError, G710LiveSnapshot, G710PreState, GameModeState, LiveStep,
     LiveWriteReport, StepVerdict, WriteIntent,
 };
-use openlogi_ipc::{G710CommandError, G710Request, G710Response};
+use gearport_ipc::{G710CommandError, G710Request, G710Response};
 use serde_json::{Map, Value, json};
 
 /// The version of the JSON reports this module emits.

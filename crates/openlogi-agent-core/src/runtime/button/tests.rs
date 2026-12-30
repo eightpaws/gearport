@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use openlogi_core::binding::{LongPressBinding, WheelHoldBinding};
+use gearport_core::binding::{LongPressBinding, WheelHoldBinding};
 
 use super::*;
 use crate::runtime::PointerPress;
@@ -231,7 +231,7 @@ fn cancellation_is_scoped_to_one_session() {
 
 #[test]
 fn g_key_cancellation_leaves_the_sessions_other_keys_down() {
-    use openlogi_core::binding::GKey;
+    use gearport_core::binding::GKey;
     let mut state = ButtonState::default();
     let session = ButtonSource::Hidpp(HidppSessionId::with_epoch("g915", 4));
     let press = |id, button| ActivePress {
@@ -365,7 +365,7 @@ fn hidpp_edges_and_pulses_retain_their_press_time_targets() {
     for pointer in [
         None,
         Some(PointerPress::distinct(
-            openlogi_hook::PointerTarget::Unavailable,
+            gearport_hook::PointerTarget::Unavailable,
         )),
     ] {
         let (sent, received) = mpsc::channel();
@@ -407,7 +407,7 @@ fn hidpp_edges_and_pulses_retain_their_press_time_targets() {
 
 #[test]
 fn pointer_change_cancels_old_target_but_preserves_keyboard_and_new_target() {
-    use openlogi_hook::PointerTarget;
+    use gearport_hook::PointerTarget;
     // A bound press holds output against the old target and ends; an unbound
     // gesture hold follows the pointer instead (the retarget test below).
     let bound = Binding::Single(Action::Copy);
@@ -472,7 +472,7 @@ fn pointer_change_cancels_old_target_but_preserves_keyboard_and_new_target() {
 
 #[test]
 fn pointer_change_retargets_a_gesture_hold_instead_of_canceling_it() {
-    use openlogi_hook::PointerTarget;
+    use gearport_hook::PointerTarget;
     let (sent, received) = mpsc::channel();
     let mut owner = ButtonRuntimeOwner::spawn(move |event| sent.send(event).expect("receiver"))
         .expect("worker");

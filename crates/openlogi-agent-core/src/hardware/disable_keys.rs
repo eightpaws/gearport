@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
 
-use openlogi_hid::{DisableKeysMask, DisableKeysState, HidppOperation, WriteError};
+use gearport_hid::{DisableKeysMask, DisableKeysState, HidppOperation, WriteError};
 use tokio::sync::{Notify, oneshot};
 use tracing::{debug, warn};
 
@@ -187,9 +187,9 @@ where
     let (sender, result) = oneshot::channel();
     let (started_sender, started) = oneshot::channel();
     let worker = std::thread::Builder::new()
-        .name("openlogi-disable-keys".into())
+        .name("gearport-disable-keys".into())
         .spawn(move || {
-            let outcome = match openlogi_core::worker::runtime() {
+            let outcome = match gearport_core::worker::runtime() {
                 Ok(runtime) => runtime.block_on(run_disable_keys(
                     op,
                     ticket,
@@ -274,7 +274,7 @@ async fn run_disable_keys(
     check()?;
     // Cancellation can stop admission, but must never drop an in-flight
     // native report. The write-through checkpoints still run between reports.
-    openlogi_hid::set_disable_keys_write_through_on(&shared, desired, check).await
+    gearport_hid::set_disable_keys_write_through_on(&shared, desired, check).await
 }
 
 fn timed_out() -> WriteError {

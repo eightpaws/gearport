@@ -2,8 +2,8 @@
 
 use std::path::PathBuf;
 
-use openlogi_core::config::FlowPeerName;
-use openlogi_ipc::{
+use gearport_core::config::FlowPeerName;
+use gearport_ipc::{
     FlowLinkState, FlowPairTarget, FlowPairingCommandError, FlowPairingFailure, FlowPairingPhase,
     FlowPlatform,
 };
@@ -26,7 +26,7 @@ struct Demo {
 impl Demo {
     fn new() -> Self {
         let dir = tempfile::tempdir().expect("temporary directory");
-        let config = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+        let config = dir.path().join(gearport_core::paths::CONFIG_FILE);
         let mut state = demo_state();
         state.flow.config = Some(config.clone());
         Self {

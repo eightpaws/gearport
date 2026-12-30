@@ -1,34 +1,34 @@
 [package]
-name = "openlogi-agent"
+name = "gearport-agent"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "OpenLogi background agent — headless, always-on owner of the input hook, HID++ device I/O, and (later) the menu-bar tray."
+description = "Gearport background agent — headless, always-on owner of the input hook, HID++ device I/O, and (later) the menu-bar tray."
 # Distributed as a login-item helper inside the bundled .app; never published.
 publish = false
 
 [[bin]]
-name = "openlogi-agent"
+name = "gearport-agent"
 path = "src/main.rs"
 
 # Hardware-free mock agent for GUI development: serves a scripted inventory over
-# the real IPC socket. Dev-only — xtask bundles `openlogi-agent` by exact path,
+# the real IPC socket. Dev-only — xtask bundles `gearport-agent` by exact path,
 # so this binary never ships.
 [[bin]]
-name = "openlogi-agent-mock"
+name = "gearport-agent-mock"
 path = "src/bin/mock_agent.rs"
 
 [dependencies]
-openlogi-agent-core = { path = "../openlogi-agent-core" }
-openlogi-core = { path = "../openlogi-core", features = ["logging", "worker"] }
-openlogi-device = { path = "../openlogi-device" }
-openlogi-fixture = { workspace = true }
-openlogi-hid = { path = "../openlogi-hid" }
-openlogi-hook = { path = "../openlogi-hook" }
-openlogi-ipc = { path = "../openlogi-ipc" }
+gearport-agent-core = { path = "../gearport-agent-core" }
+gearport-core = { path = "../gearport-core", features = ["logging", "worker"] }
+gearport-device = { path = "../gearport-device" }
+gearport-fixture = { workspace = true }
+gearport-hid = { path = "../gearport-hid" }
+gearport-hook = { path = "../gearport-hook" }
+gearport-ipc = { path = "../gearport-ipc" }
 serde_json.workspace = true
 tarpc = { workspace = true }
 interprocess = { workspace = true }
@@ -58,9 +58,9 @@ objc2-core-graphics = { workspace = true, features = ["CGSession"] }
 objc2-foundation = { workspace = true, features = ["NSString", "NSData", "NSArray", "NSNotification", "NSAttributedString", "NSDictionary", "NSGeometry"] }
 objc2-io-kit = { workspace = true }
 objc2-security = { workspace = true, features = ["AuthSession"] }
-openlogi-camera = { path = "../openlogi-camera" }
-openlogi-inject = { path = "../openlogi-inject" }
-openlogi-permissions = { path = "../openlogi-permissions" }
+gearport-camera = { path = "../gearport-camera" }
+gearport-inject = { path = "../gearport-inject" }
+gearport-permissions = { path = "../gearport-permissions" }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = "5"
@@ -80,7 +80,7 @@ windows-sys = { workspace = true, features = [
 workspace = true
 
 [dev-dependencies]
-openlogi-fixture = { workspace = true, features = ["fs"] }
-openlogi-device = { path = "../openlogi-device", features = ["test-support"] }
+gearport-fixture = { workspace = true, features = ["fs"] }
+gearport-device = { path = "../gearport-device", features = ["test-support"] }
 tempfile = "3.27.0"
 tokio = { workspace = true, features = ["test-util"] }

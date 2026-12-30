@@ -4,7 +4,7 @@
 //! macOS answers a running process's Input Monitoring check from what that
 //! process saw when it first asked, so a grant made after the agent's launch
 //! prompt never reaches it (#1304). The watcher in
-//! `openlogi_agent_core::watchers::input_monitoring` therefore asks a probe:
+//! `gearport_agent_core::watchers::input_monitoring` therefore asks a probe:
 //! a throwaway instance of this executable that answers before any agent
 //! machinery starts. The probe launches exactly the way
 //! [`crate::binary_watch::schedule`] launches a successor — through
@@ -74,7 +74,7 @@ pub(crate) fn answer_probe_if_asked() -> bool {
     let Some(result) = probe_result_path(std::env::args_os().skip(1)) else {
         return false;
     };
-    let answer = if openlogi_hid::permissions::has_access() {
+    let answer = if gearport_hid::permissions::has_access() {
         Answer::Granted
     } else {
         Answer::Missing
@@ -134,7 +134,7 @@ pub(crate) fn fresh_grant() -> Option<bool> {
 
 fn probe() -> io::Result<Answer> {
     let exe = std::env::current_exe()?;
-    let dir = openlogi_core::paths::runtime_dir().map_err(io::Error::other)?;
+    let dir = gearport_core::paths::runtime_dir().map_err(io::Error::other)?;
     std::fs::create_dir_all(&dir)?;
     // A packaged probe runs under LaunchServices, out of reach of `reap`, so
     // one that misses its deadline can still answer later. Each attempt
@@ -181,7 +181,7 @@ fn sweep_answers(dir: &Path) {
 
 /// The probe launch, mirroring [`crate::binary_watch::schedule`]'s successor.
 fn probe_command(exe: &Path, result: &Path) -> Command {
-    let mut command = if let Some(bundle) = openlogi_core::brand::helper_bundle_root(exe) {
+    let mut command = if let Some(bundle) = gearport_core::brand::helper_bundle_root(exe) {
         let mut open = Command::new("/usr/bin/open");
         open.args([OsStr::new("-g"), OsStr::new("-n")])
             .arg(bundle)
@@ -247,7 +247,7 @@ fn remove_if_present(path: &Path) -> io::Result<()> {
 /// one already happened within [`RELAUNCH_COOLDOWN`]. Returns whether it was
 /// scheduled; the lifecycle performs the graceful exit.
 pub(crate) fn schedule_relaunch_for_late_grant() -> bool {
-    let marker = match openlogi_core::paths::runtime_dir() {
+    let marker = match gearport_core::paths::runtime_dir() {
         Ok(dir) => dir.join("input-monitoring-relaunch"),
         Err(error) => {
             warn!(%error, "no runtime dir for the Input Monitoring relaunch record — not relaunching");
@@ -332,7 +332,7 @@ mod tests {
     #[test]
     fn a_packaged_helper_probes_through_launchservices() {
         let exe = Path::new(
-            "/Applications/OpenLogi.app/Contents/Helpers/OpenLogi Agent.app/Contents/MacOS/openlogi-agent",
+            "/Applications/Gearport.app/Contents/Helpers/Gearport Agent.app/Contents/MacOS/gearport-agent",
         );
         let command = probe_command(exe, Path::new("/run/answer"));
         assert_eq!(command.get_program(), "/usr/bin/open");
@@ -342,7 +342,7 @@ mod tests {
             [
                 "-g",
                 "-n",
-                "/Applications/OpenLogi.app/Contents/Helpers/OpenLogi Agent.app",
+                "/Applications/Gearport.app/Contents/Helpers/Gearport Agent.app",
                 "--args",
                 PROBE_ARG,
                 "/run/answer",
@@ -352,7 +352,7 @@ mod tests {
 
     #[test]
     fn a_bare_binary_probes_directly() {
-        let exe = Path::new("/work/target/debug/openlogi-agent");
+        let exe = Path::new("/work/target/debug/gearport-agent");
         let command = probe_command(exe, Path::new("/run/answer"));
         assert_eq!(command.get_program(), exe);
         let args: Vec<_> = command.get_args().collect();

@@ -9,12 +9,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use openlogi_core::action_ring::DISPLAY_LIFETIME;
-use openlogi_core::binding::{
+use gearport_core::action_ring::DISPLAY_LIFETIME;
+use gearport_core::binding::{
     Action, ActionRingIcon, ActionRingLayout, ActionRingSize, ActionRingSlot,
 };
-use openlogi_hid::DeviceRoute;
-use openlogi_ipc::{
+use gearport_hid::DeviceRoute;
+use gearport_ipc::{
     ActionRingCommandError, ActionRingInvocation, ActionRingPresentation, Generation, OBSERVE_HOLD,
     RingObservation,
 };
@@ -252,7 +252,7 @@ impl ActionRingManager {
         self.published.subscribe()
     }
 
-    /// Serve one [`Agent::observe_action_ring`](openlogi_ipc::Agent::observe_action_ring).
+    /// Serve one [`Agent::observe_action_ring`](gearport_ipc::Agent::observe_action_ring).
     pub async fn observe(&self, since: Generation) -> RingObservation {
         let mut rx = self.published.subscribe();
         let changed = rx.wait_for(|observed| observed.generation != since);
@@ -393,7 +393,7 @@ impl ActionRingManager {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use openlogi_core::binding::ActionRingConfig;
+    use gearport_core::binding::ActionRingConfig;
 
     fn spec() -> ActionRingSessionSpec {
         ActionRingSessionSpec {

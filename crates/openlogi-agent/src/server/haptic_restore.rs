@@ -1,15 +1,15 @@
 //! Which device-wide haptic enables the Actions Ring still owes back.
 //!
 //! Arming may turn a device's haptic engine on for a ring session
-//! ([`openlogi_hid::ensure_haptics_armed_on`]). That flag is device-wide, so
+//! ([`gearport_hid::ensure_haptics_armed_on`]). That flag is device-wide, so
 //! leaving it on would override a user who turned haptics off in another app.
 //! This ledger decides when each enable is handed back; the worker in
 //! [`super::RingHapticPlayer`] does the I/O.
 
 use std::time::{Duration, Instant};
 
-use openlogi_agent_core::action_ring::SESSION_LIFETIME;
-use openlogi_hid::{DeviceRoute, HidppFeatureErrorKind, WriteError};
+use gearport_agent_core::action_ring::SESSION_LIFETIME;
+use gearport_hid::{DeviceRoute, HidppFeatureErrorKind, WriteError};
 
 /// How long a restore that could not reach its device waits for its next
 /// attempt.
@@ -158,7 +158,7 @@ pub(super) fn is_unreached(error: &WriteError) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_hid::HidppOperation;
+    use gearport_hid::HidppOperation;
 
     use super::*;
 

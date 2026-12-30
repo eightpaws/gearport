@@ -6,14 +6,14 @@
 //! and renders whatever this binary scripts.
 //!
 //! ```sh
-//! cargo run -p openlogi-agent --bin openlogi-agent-mock
-//! cargo run -p openlogi-agent --bin openlogi-agent-mock -- --fixture profile.json
-//! OPENLOGI_DEV_AGENT=0 cargo run -p openlogi-desktop   # in a second terminal
+//! cargo run -p gearport-agent --bin gearport-agent-mock
+//! cargo run -p gearport-agent --bin gearport-agent-mock -- --fixture profile.json
+//! GEARPORT_DEV_AGENT=0 cargo run -p gearport-desktop   # in a second terminal
 //! ```
 //!
-//! It defaults to the `openlogi-dev` profile — the one the dev app bundle
+//! It defaults to the `gearport-dev` profile — the one the dev app bundle
 //! already uses — so it meets the dev GUI on the dev socket and the installed
-//! production app is left alone. `OPENLOGI_PROFILE=prod` serves the production
+//! production app is left alone. `GEARPORT_PROFILE=prod` serves the production
 //! socket instead, where the shared `agent.lock` keeps the mock and a real
 //! agent from running at the same time in either direction.
 //!
@@ -53,26 +53,26 @@ use std::time::{Duration, Instant};
 
 use futures::StreamExt as _;
 use interprocess::local_socket::traits::tokio::Listener as _;
-use openlogi_agent_core::backlight_overlay::BacklightOverlayManager;
-use openlogi_agent_core::lock_keys::LockKeyIndicator;
-use openlogi_agent_core::notices::{LowBatteryWatch, NoticeBoard};
-use openlogi_core::app::ForegroundApp;
-use openlogi_core::binding::ActionRingSlot;
-use openlogi_core::config::{AppSettings, Config, Lighting};
-use openlogi_core::device::{
+use gearport_agent_core::backlight_overlay::BacklightOverlayManager;
+use gearport_agent_core::lock_keys::LockKeyIndicator;
+use gearport_agent_core::notices::{LowBatteryWatch, NoticeBoard};
+use gearport_core::app::ForegroundApp;
+use gearport_core::binding::ActionRingSlot;
+use gearport_core::config::{AppSettings, Config, Lighting};
+use gearport_core::device::{
     BatteryInfo, BatteryLevel, BatteryStatus, Capabilities, DeviceInventory, DeviceKind, LockKey,
     PairedDevice, StandaloneDevice, prettify_codename,
 };
-use openlogi_core::hid::{DisableKeysMask, DisableKeysState, HidppOperation};
-use openlogi_core::single_instance::{self, InstanceError, Role};
-use openlogi_fixture::{DeviceProfile, FixtureError, ProfileDeviceSettings, ProfileSetting};
-use openlogi_hid::{
+use gearport_core::hid::{DisableKeysMask, DisableKeysState, HidppOperation};
+use gearport_core::single_instance::{self, InstanceError, Role};
+use gearport_fixture::{DeviceProfile, FixtureError, ProfileDeviceSettings, ProfileSetting};
+use gearport_hid::{
     BacklightChange, BacklightState, DeviceRoute, Dpi, DpiInfo, EasySwitchHosts, FnLockState,
     ForceSensingInfo, LightCommand, OnboardState, PasskeyMethod, PointerSpeed, ReceiverSelector,
     ReportRate, ReportRateInfo, ScrollWheelMode, SidetoneLevel, SmartShiftStatus, WriteError,
 };
-use openlogi_ipc::transport;
-use openlogi_ipc::{
+use gearport_ipc::transport;
+use gearport_ipc::{
     ActionRingCommandError, ActionRingInvocation, Agent, AgentSnapshot, AgentStatus,
     BacklightObservation, ClientKind, ConfigReloadError, FlowIdentity, FlowPairTarget,
     FlowPairingCommandError, ForegroundApps, FoundDevice, G710Request, G710Response, Generation,
@@ -143,7 +143,7 @@ const OBSERVE_POLL_PERIOD: Duration = Duration::from_millis(250);
 
 fn main() -> ExitCode {
     default_to_dev_profile();
-    openlogi_core::logging::init_stderr();
+    gearport_core::logging::init_stderr();
 
     let state = match state_from_args(std::env::args_os().skip(1)) {
         Ok(state) => state,
@@ -162,7 +162,7 @@ fn main() -> ExitCode {
         Err(InstanceError::AlreadyRunning { path }) => {
             warn!(
                 path = %path.display(),
-                "an openlogi-agent is already running — quit it first (pkill -x openlogi-agent)"
+                "an gearport-agent is already running — quit it first (pkill -x gearport-agent)"
             );
             return ExitCode::FAILURE;
         }
@@ -234,7 +234,7 @@ fn load_fixture_profile(path: &Path) -> Result<DeviceProfile, String> {
     parse_profile(&encoded, &path.display().to_string())
 }
 
-/// Claim the `openlogi-dev` profile unless the caller picked one.
+/// Claim the `gearport-dev` profile unless the caller picked one.
 ///
 /// A bare `cargo run` binary has no `-dev` bundle to be recognized by, so
 /// without this the mock would resolve the *production* socket, lock and config
@@ -242,20 +242,20 @@ fn load_fixture_profile(path: &Path) -> Result<DeviceProfile, String> {
 /// socket — the two would never meet, and the mock would sit on the installed
 /// app's paths instead.
 fn default_to_dev_profile() {
-    if std::env::var_os(openlogi_core::env::PROFILE).is_some() {
+    if std::env::var_os(gearport_core::env::PROFILE).is_some() {
         return;
     }
     #[expect(
         unsafe_code,
-        reason = "the profile must be chosen before openlogi_core::paths caches it, and only a process-wide env var selects it"
+        reason = "the profile must be chosen before gearport_core::paths caches it, and only a process-wide env var selects it"
     )]
     // SAFETY: `set_var` is unsound only against concurrent env access. This is
     // the first statement of `main`: no runtime, no tracing subscriber, no
     // other thread exists yet, and nothing has read the environment.
     unsafe {
         std::env::set_var(
-            openlogi_core::env::PROFILE,
-            openlogi_core::paths::Profile::Dev.env_value(),
+            gearport_core::env::PROFILE,
+            gearport_core::paths::Profile::Dev.env_value(),
         );
     }
 }
@@ -271,7 +271,7 @@ async fn serve_on(
     server: MockAgent,
 ) -> std::io::Result<()> {
     info!(
-        profile = std::env::var(openlogi_core::env::PROFILE).unwrap_or_default(),
+        profile = std::env::var(gearport_core::env::PROFILE).unwrap_or_default(),
         "mock agent listening"
     );
     loop {
@@ -353,17 +353,17 @@ impl DisableKeysScenario {
             "same-route-reconnect" => Ok(Self::SameRouteReconnect),
             "reload-fails-once" => Ok(Self::ReloadFailsOnce),
             _ => Err(format!(
-                "unknown OPENLOGI_MOCK_DISABLE_KEYS_SCENARIO={value}"
+                "unknown GEARPORT_MOCK_DISABLE_KEYS_SCENARIO={value}"
             )),
         }
     }
 
     fn from_env() -> Result<Self, String> {
-        match std::env::var("OPENLOGI_MOCK_DISABLE_KEYS_SCENARIO") {
+        match std::env::var("GEARPORT_MOCK_DISABLE_KEYS_SCENARIO") {
             Ok(value) => Self::parse(&value),
             Err(std::env::VarError::NotPresent) => Ok(Self::Ready),
             Err(std::env::VarError::NotUnicode(_)) => {
-                Err("OPENLOGI_MOCK_DISABLE_KEYS_SCENARIO is not valid Unicode".into())
+                Err("GEARPORT_MOCK_DISABLE_KEYS_SCENARIO is not valid Unicode".into())
             }
         }
     }
@@ -910,8 +910,8 @@ fn agent_status() -> AgentStatus {
         agent_version: concat!(env!("CARGO_PKG_VERSION"), "-mock").to_string(),
         input_monitoring_granted: true,
         hid_open_failures: false,
-        secure_input: openlogi_ipc::SecureInput::Off,
-        virtual_keyboard: openlogi_ipc::VirtualKeyboardStatus::Unsupported,
+        secure_input: gearport_ipc::SecureInput::Off,
+        virtual_keyboard: gearport_ipc::VirtualKeyboardStatus::Unsupported,
     }
 }
 
@@ -990,7 +990,7 @@ fn snapshot_of(state: &State) -> AgentSnapshot {
         foreground: state.foreground(),
         lights: Vec::new(),
         flow: state.flow.status(),
-        config_revision: openlogi_core::config::ConfigRevision::default(),
+        config_revision: gearport_core::config::ConfigRevision::default(),
     }
 }
 
@@ -1606,7 +1606,7 @@ impl Agent for MockAgent {
     }
 
     async fn run_migrate(self, _: Context, request: MigrateRequest) -> MigrateResponse {
-        openlogi_agent_core::migrate::execute(request)
+        gearport_agent_core::migrate::execute(request)
     }
 
     async fn run_g710(self, _: Context, request: G710Request) -> G710Response {
@@ -1614,14 +1614,14 @@ impl Agent for MockAgent {
         // confirmation gate and the intent encoding are real logic, and
         // the live session answers the platform's truth (a G710+ is never
         // scripted in the fixture).
-        openlogi_agent_core::g710::execute(request)
+        gearport_agent_core::g710::execute(request)
     }
 
     async fn run_guard(self, _: Context, request: GuardRequest) -> GuardResponse {
         // The mock runs the same handler the production server does, so the
         // confirmation gate is real even though the host integration is not
         // wired yet: answers are the gate and the refusal itself.
-        openlogi_agent_core::guard::execute(request)
+        gearport_agent_core::guard::execute(request)
     }
 }
 

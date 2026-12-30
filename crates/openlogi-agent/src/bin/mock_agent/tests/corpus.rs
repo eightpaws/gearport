@@ -1,7 +1,7 @@
 //! Contributed profiles through the production mock service and IPC framing.
 
 use super::super::*;
-use openlogi_ipc::AgentClient;
+use gearport_ipc::AgentClient;
 
 async fn check_profile(client: &AgentClient, profile: &DeviceProfile) {
     let snapshot = client
@@ -108,7 +108,7 @@ fn check_setting<T: std::fmt::Debug + PartialEq>(
 
 #[tokio::test]
 async fn contributed_corpus_mock_rpcs_preserve_support_and_write_readback() {
-    let Some(corpus) = openlogi_fixture::fs::repository_corpus().expect("valid corpus") else {
+    let Some(corpus) = gearport_fixture::fs::repository_corpus().expect("valid corpus") else {
         return;
     };
     for fixture in corpus {
@@ -136,7 +136,7 @@ async fn contributed_corpus_mock_rpcs_preserve_support_and_write_readback() {
 #[test]
 fn contributed_corpus_mock_socket_handshake_and_observation() {
     const TEST: &str = "tests::corpus::contributed_corpus_mock_socket_handshake_and_observation";
-    const CHILD: &str = "OPENLOGI_CORPUS_SOCKET_TEST";
+    const CHILD: &str = "GEARPORT_CORPUS_SOCKET_TEST";
     if std::env::var_os(CHILD).is_none() {
         let directory = tempfile::tempdir().expect("isolated socket directory");
         let output = std::process::Command::new(std::env::current_exe().expect("test executable"))
@@ -144,7 +144,7 @@ fn contributed_corpus_mock_socket_handshake_and_observation() {
             .env(CHILD, "1")
             .env("XDG_CONFIG_HOME", directory.path())
             .env_remove("XDG_RUNTIME_DIR")
-            .env(openlogi_core::env::PROFILE, "dev")
+            .env(gearport_core::env::PROFILE, "dev")
             .output()
             .expect("isolated test process");
         assert!(
@@ -155,10 +155,10 @@ fn contributed_corpus_mock_socket_handshake_and_observation() {
         );
         return;
     }
-    openlogi_core::worker::runtime()
+    gearport_core::worker::runtime()
         .expect("test runtime")
         .block_on(async {
-            let Some(corpus) = openlogi_fixture::fs::repository_corpus().expect("valid corpus")
+            let Some(corpus) = gearport_fixture::fs::repository_corpus().expect("valid corpus")
             else {
                 return;
             };
@@ -170,11 +170,11 @@ fn contributed_corpus_mock_socket_handshake_and_observation() {
                 );
                 let listener = transport::bind().expect("isolated listener");
                 let server = tokio::spawn(serve_on(listener, agent.clone()));
-                let client = openlogi_ipc::client::connect_as(ClientKind::Gui)
+                let client = gearport_ipc::client::connect_as(ClientKind::Gui)
                     .await
                     .expect("production handshake");
                 check_profile(&client, fixture.profile()).await;
-                let mut observer = openlogi_ipc::client::Observer::state(client);
+                let mut observer = gearport_ipc::client::Observer::state(client);
                 let initial = observer
                     .next()
                     .await

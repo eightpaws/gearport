@@ -6,11 +6,11 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use openlogi_core::config::{Config, FlowPublicKey};
-use openlogi_flow::frame::FrameKind;
-use openlogi_flow::generated as proto;
-use openlogi_flow::transport::{MachineIdentity, message_envelope};
-use openlogi_ipc::{FlowPairTarget, FlowPairingCommandError, FlowPairingFailure, FlowPairingPhase};
+use gearport_core::config::{Config, FlowPublicKey};
+use gearport_flow::frame::FrameKind;
+use gearport_flow::generated as proto;
+use gearport_flow::transport::{MachineIdentity, message_envelope};
+use gearport_ipc::{FlowPairTarget, FlowPairingCommandError, FlowPairingFailure, FlowPairingPhase};
 use tempfile::TempDir;
 use tokio::time::timeout;
 
@@ -36,7 +36,7 @@ impl Computer {
         let key = flow_key(identity.public_key());
         let port = free_port();
         let dir = tempfile::tempdir().expect("temporary directory");
-        let config = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+        let config = dir.path().join(gearport_core::paths::CONFIG_FILE);
         let observable = Arc::new(ObservableState::new("test".to_owned()));
         let pairing = FlowPairing::with_setup(
             Arc::clone(&observable),

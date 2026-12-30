@@ -24,7 +24,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use openlogi_ipc::{GuardCommandError, GuardRequest, GuardResponse};
+use gearport_ipc::{GuardCommandError, GuardRequest, GuardResponse};
 use serde_json::{Map, Value, json};
 
 use gearport_guard::{
@@ -122,7 +122,7 @@ fn rollback() -> GuardResponse {
 /// cannot record a rollback, so the error is this step's contract.
 #[cfg(windows)]
 fn journal_path() -> Result<PathBuf, GuardCommandError> {
-    openlogi_core::paths::data_dir()
+    gearport_core::paths::data_dir()
         .map(|dir| dir.join(JOURNAL_FILE))
         .map_err(|error| GuardCommandError::Host {
             kind: "host".into(),

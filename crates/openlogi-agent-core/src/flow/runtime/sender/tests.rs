@@ -3,14 +3,14 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use openlogi_core::device::DeviceKind;
-use openlogi_flow::frame::{Envelope, FrameKind, InboundRole};
-use openlogi_flow::generated as proto;
-use openlogi_flow::transport::{
+use gearport_core::device::DeviceKind;
+use gearport_flow::frame::{Envelope, FrameKind, InboundRole};
+use gearport_flow::generated as proto;
+use gearport_flow::transport::{
     FlowConnection, FlowEndpoint, MachineIdentity, NotificationEvent, PeerTrust, RpcEvent,
     message_envelope,
 };
-use openlogi_hid::{DeviceIoSignal, HostSwitchError, PrepareHostSwitchError, device_io_channel};
+use gearport_hid::{DeviceIoSignal, HostSwitchError, PrepareHostSwitchError, device_io_channel};
 use tokio::sync::{oneshot, watch};
 
 use super::{

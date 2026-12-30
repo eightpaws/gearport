@@ -1,8 +1,8 @@
 //! Wheel-speed targets, repeat boosts, and the configured quiet-input coast.
 //! Continuous velocity tracking lives in the sibling `velocity` module.
 
-use openlogi_core::config::MomentumParams;
-use openlogi_core::scroll::GlideCurve;
+use gearport_core::config::MomentumParams;
+use gearport_core::scroll::GlideCurve;
 
 /// Wheel speed, in notches per second, of a gentle free spin: it glides off
 /// at the pace the page was already scrolling (×1). Calibrated on the MX
@@ -67,11 +67,11 @@ pub(super) fn curve(speed: f64, params: &MomentumParams) -> GlideCurve {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::config::MomentumScrolling;
+    use gearport_core::config::MomentumScrolling;
 
     use super::{FLICK_MAX, HARD_SPIN, chain_boost, curve, flick_response, launch_speed};
 
-    fn params() -> openlogi_core::config::MomentumParams {
+    fn params() -> gearport_core::config::MomentumParams {
         MomentumScrolling {
             enabled: true,
             ..MomentumScrolling::default()

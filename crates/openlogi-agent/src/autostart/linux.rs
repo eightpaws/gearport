@@ -7,8 +7,8 @@
 //! package script can clean a home directory.
 //!
 //! Otherwise a systemd **user** unit at
-//! `$XDG_DATA_HOME/systemd/user/openlogi-agent.service` (default
-//! `~/.local/share/systemd/user/openlogi-agent.service`) is written/removed,
+//! `$XDG_DATA_HOME/systemd/user/gearport-agent.service` (default
+//! `~/.local/share/systemd/user/gearport-agent.service`) is written/removed,
 //! then `systemctl --user daemon-reload` and `enable`/`disable` are called.
 //! That is the tier systemd reserves for units installed *on* a user's behalf;
 //! `$XDG_CONFIG_HOME/systemd/user` outranks it and belongs to the user, so a
@@ -54,10 +54,10 @@ pub(super) fn reconcile(enabled: bool) {
 }
 
 /// Name of the systemd user unit file.
-const UNIT_NAME: &str = "openlogi-agent.service";
+const UNIT_NAME: &str = "gearport-agent.service";
 
 /// Name of the XDG autostart desktop entry.
-const AUTOSTART_ENTRY_NAME: &str = "openlogi-agent.desktop";
+const AUTOSTART_ENTRY_NAME: &str = "gearport-agent.desktop";
 
 /// Unit directories to fall back on when systemd cannot be asked for the real
 /// load path, highest precedence first.
@@ -225,7 +225,7 @@ fn apply(enabled: bool) -> io::Result<()> {
 /// an enablement made by the documented `systemctl --user enable --now`
 /// install step, silently turning off autostart the user asked for.
 fn enablement_marker_path() -> io::Result<PathBuf> {
-    let data_dir = openlogi_core::paths::data_dir().map_err(io::Error::other)?;
+    let data_dir = gearport_core::paths::data_dir().map_err(io::Error::other)?;
     Ok(data_dir.join("autostart.enabled"))
 }
 
@@ -317,7 +317,7 @@ fn disable_unit_if_ours() {
         return;
     };
     if !marker.exists() {
-        debug!("autostart enablement was not made by OpenLogi; leaving it alone");
+        debug!("autostart enablement was not made by Gearport; leaving it alone");
         return;
     }
     if !run_systemctl(&["disable", UNIT_NAME]) {
@@ -329,21 +329,21 @@ fn disable_unit_if_ours() {
 }
 
 /// Path to the generated unit:
-/// `$XDG_DATA_HOME/systemd/user/openlogi-agent.service`
-/// (default `~/.local/share/systemd/user/openlogi-agent.service`).
+/// `$XDG_DATA_HOME/systemd/user/gearport-agent.service`
+/// (default `~/.local/share/systemd/user/gearport-agent.service`).
 ///
 /// The *data* tier, not `$XDG_CONFIG_HOME`: systemd ranks it below the user's
 /// own config directory, so a unit the user writes by hand always wins over
 /// this generated one. `$XDG_CONFIG_HOME/systemd/user` belongs to them.
 fn generated_unit_path() -> io::Result<PathBuf> {
-    let data_home = openlogi_core::paths::xdg_data_home().map_err(io::Error::other)?;
+    let data_home = gearport_core::paths::xdg_data_home().map_err(io::Error::other)?;
     Ok(data_home.join("systemd").join("user").join(UNIT_NAME))
 }
 
 /// The location earlier versions wrote to, inside the user's own config tier.
 /// Read only, to clean up after them — never written.
 fn legacy_unit_path() -> io::Result<PathBuf> {
-    let config_home = openlogi_core::paths::xdg_config_home().map_err(io::Error::other)?;
+    let config_home = gearport_core::paths::xdg_config_home().map_err(io::Error::other)?;
     Ok(config_home.join("systemd").join("user").join(UNIT_NAME))
 }
 
@@ -369,7 +369,7 @@ fn migrate_legacy_unit() {
     if !is_generated_unit(&contents) {
         warn!(
             path = %path.display(),
-            "leaving a hand-edited systemd user unit in place; it takes precedence over OpenLogi's own",
+            "leaving a hand-edited systemd user unit in place; it takes precedence over Gearport's own",
         );
         return;
     }
@@ -466,7 +466,7 @@ fn same_executable(a: &Path, b: &Path) -> bool {
 
 /// Delete the generated unit if present, and only if this app rendered it.
 ///
-/// The data tier is where OpenLogi writes, but it is not exclusively its own —
+/// The data tier is where Gearport writes, but it is not exclusively its own —
 /// another tool can install a unit under the same name. Absent is success.
 fn remove_generated_unit() -> io::Result<()> {
     let path = generated_unit_path()?;
@@ -504,7 +504,7 @@ fn render_unit(exe: &str) -> String {
 fn render_unit_with_exec(exec_start: &str) -> String {
     format!(
         "[Unit]\n\
-        Description=OpenLogi background agent (Logitech HID++ device control)\n\
+        Description=Gearport background agent (Logitech HID++ device control)\n\
         After=graphical-session.target\n\
         \n\
         [Service]\n\
@@ -573,8 +573,8 @@ impl fmt::Display for SystemctlArgsDisplay<'_, '_> {
 }
 
 /// Path to the XDG autostart entry:
-/// `$XDG_CONFIG_HOME/autostart/openlogi-agent.desktop`
-/// (default `~/.config/autostart/openlogi-agent.desktop`).
+/// `$XDG_CONFIG_HOME/autostart/gearport-agent.desktop`
+/// (default `~/.config/autostart/gearport-agent.desktop`).
 ///
 /// Desktop environments that do not activate systemd's
 /// `graphical-session.target` (such as Cinnamon, XFCE, MATE, LXQt, and i3)
@@ -582,7 +582,7 @@ impl fmt::Display for SystemctlArgsDisplay<'_, '_> {
 /// entry asks systemd to start the user unit once the graphical session is up,
 /// which is a no-op on sessions that already started it via the target.
 fn xdg_autostart_path() -> io::Result<PathBuf> {
-    let config_home = openlogi_core::paths::xdg_config_home().map_err(io::Error::other)?;
+    let config_home = gearport_core::paths::xdg_config_home().map_err(io::Error::other)?;
     Ok(config_home.join("autostart").join(AUTOSTART_ENTRY_NAME))
 }
 
@@ -595,8 +595,8 @@ fn render_xdg_autostart() -> String {
     format!(
         "[Desktop Entry]\n\
         Type=Application\n\
-        Name=OpenLogi Agent\n\
-        Comment=Start OpenLogi background agent via systemd user service\n\
+        Name=Gearport Agent\n\
+        Comment=Start Gearport background agent via systemd user service\n\
         Exec=systemctl --user start {UNIT_NAME}\n\
         X-GNOME-Autostart-enabled=true\n\
         NoDisplay=true\n"

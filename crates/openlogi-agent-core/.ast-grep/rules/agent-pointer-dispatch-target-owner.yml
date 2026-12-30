@@ -8,7 +8,7 @@ note: |
   The OS hook and HID++ capture paths must use the same capture policy.
   Direct Pointer construction loses the focused fallback for an unidentified target.
 files:
-  - crates/openlogi-agent-core/src/**/*.rs
+  - crates/gearport-agent-core/src/**/*.rs
 ignores:
   - "**/tests.rs"
   - "**/tests/**"

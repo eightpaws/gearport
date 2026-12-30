@@ -1,7 +1,7 @@
 //! Tests for precision mode and the pointer-speed write order.
 
-use openlogi_core::hid::{DeviceRoute, Dpi, PointerSpeed};
-use openlogi_hid::DpiTarget;
+use gearport_core::hid::{DeviceRoute, Dpi, PointerSpeed};
+use gearport_hid::DpiTarget;
 
 use super::{
     AppWrite, PointerSpeeds, PrecisionPress, ReloadChange, SavedSpeed, SpeedMouse, SpeedTarget,

@@ -1,29 +1,29 @@
 [package]
-name = "openlogi-agent-core"
+name = "gearport-agent-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "Headless orchestration shared by the OpenLogi background agent: hook runtime, HID++ writes, DPI cycle, Actions Ring session state."
-# Links path-only siblings and is bundled inside the .app via openlogi-agent.
+description = "Headless orchestration shared by the Gearport background agent: hook runtime, HID++ writes, DPI cycle, Actions Ring session state."
+# Links path-only siblings and is bundled inside the .app via gearport-agent.
 publish = false
 
 [dependencies]
 axwatch = { workspace = true }
-openlogi-core = { path = "../openlogi-core", features = ["worker"] }
-openlogi-flow = { path = "../openlogi-flow" }
+gearport-core = { path = "../gearport-core", features = ["worker"] }
+gearport-flow = { path = "../gearport-flow" }
 gearport-legacy = { path = "../gearport-legacy" }
 gearport-migrate = { path = "../gearport-migrate" }
 gearport-guard = { path = "../gearport-guard" }
 serde_json = { workspace = true }
-openlogi-inject = { path = "../openlogi-inject" }
-openlogi-hid = { path = "../openlogi-hid" }
-openlogi-hook = { path = "../openlogi-hook" }
-openlogi-ipc = { path = "../openlogi-ipc" }
+gearport-inject = { path = "../gearport-inject" }
+gearport-hid = { path = "../gearport-hid" }
+gearport-hook = { path = "../gearport-hook" }
+gearport-ipc = { path = "../gearport-ipc" }
 # The embedded action icons only — not the GPUI asset source.
-openlogi-ui = { path = "../openlogi-ui", default-features = false }
+gearport-ui = { path = "../gearport-ui", default-features = false }
 futures-lite = { workspace = true }
 # The keypad LCD watcher's doubling retry delay.
 backon = { workspace = true }
@@ -41,12 +41,12 @@ gethostname = "1.1.0"
 workspace = true
 
 [dev-dependencies]
-openlogi-device = { path = "../openlogi-device", features = ["test-support"] }
+gearport-device = { path = "../gearport-device", features = ["test-support"] }
 # Only to advance virtual time in the DeviceOp/timed timeout test without a
 # real multi-second sleep.
-openlogi-fixture = { workspace = true, features = ["fs"] }
+gearport-fixture = { workspace = true, features = ["fs"] }
 # Keypad identities the orchestrator tests stand a wired keypad up from.
-openlogi-device-registry = { workspace = true }
+gearport-device-registry = { workspace = true }
 tempfile = "3.27.0"
 tokio = { workspace = true, features = ["test-util"] }
 

@@ -6,11 +6,11 @@
 //! but the user has no way to tell, or to get the window back (#347).
 //!
 //! The menu is smaller than macOS's: Settings / About / Check-for-Updates go
-//! through `openlogi://` deeplinks there, and Windows has no scheme
+//! through `gearport://` deeplinks there, and Windows has no scheme
 //! registration yet — so just "Show Main Window" (also the left-click action)
-//! and "Quit OpenLogi". Show focuses the running GUI if there is one (a
-//! second launch would exit on the `openlogi.lock` singleton) or spawns the
-//! sibling `OpenLogi.exe` / `openlogi-desktop.exe`. Quit terminates the GUI
+//! and "Quit Gearport". Show focuses the running GUI if there is one (a
+//! second launch would exit on the `gearport.lock` singleton) or spawns the
+//! sibling `Gearport.exe` / `gearport-desktop.exe`. Quit terminates the GUI
 //! first — a surviving GUI's IPC retry loop would immediately respawn the
 //! agent we are quitting — then exits.
 //!
@@ -76,7 +76,7 @@ pub fn spawn(show_in_tray: bool, shutdown_tx: ShutdownRequestSender) {
         return;
     }
     if let Err(e) = std::thread::Builder::new()
-        .name("openlogi-tray".into())
+        .name("gearport-tray".into())
         .spawn(move || run_tray_loop(shutdown_tx))
     {
         warn!(error = %e, "could not spawn the tray thread");
@@ -87,7 +87,7 @@ pub fn spawn(show_in_tray: bool, shutdown_tx: ShutdownRequestSender) {
 /// agent's lifetime.
 fn run_tray_loop(shutdown_tx: ShutdownRequestSender) {
     SHUTDOWN_TX.with_borrow_mut(|slot| *slot = Some(shutdown_tx));
-    let class_name = wide("OpenLogiAgentTray");
+    let class_name = wide("GearportAgentTray");
     // SAFETY: plain win32 registration/creation calls with pointers that
     // outlive the calls; the class name buffer lives until thread exit.
     unsafe {
@@ -114,7 +114,7 @@ fn run_tray_loop(shutdown_tx: ShutdownRequestSender) {
         let hwnd = CreateWindowExW(
             0,
             class_name.as_ptr(),
-            wide(openlogi_core::brand::Helper::Agent.display_name()).as_ptr(),
+            wide(gearport_core::brand::Helper::Agent.display_name()).as_ptr(),
             WS_OVERLAPPED,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
@@ -261,7 +261,7 @@ fn notify_data(hwnd: HWND) -> NOTIFYICONDATAW {
     nid.hWnd = hwnd;
     nid.uID = 1;
     nid.uFlags = NIF_TIP;
-    let tip = wide("OpenLogi");
+    let tip = wide("Gearport");
     nid.szTip[..tip.len()].copy_from_slice(&tip);
     nid
 }
@@ -363,7 +363,7 @@ unsafe fn show_menu(hwnd: HWND) {
             menu,
             MF_STRING,
             ID_QUIT,
-            wide(&rust_i18n::t!("app.quit_openlogi")).as_ptr(),
+            wide(&rust_i18n::t!("app.quit_gearport")).as_ptr(),
         );
 
         let mut pt = POINT { x: 0, y: 0 };
@@ -390,7 +390,7 @@ unsafe fn show_menu(hwnd: HWND) {
 }
 
 /// Focus the running GUI's window, or launch the sibling GUI binary when no
-/// GUI is running (a second launch would just exit on the `openlogi.lock`
+/// GUI is running (a second launch would just exit on the `gearport.lock`
 /// singleton, so spawning blindly does nothing visible).
 fn open_or_focus_gui() {
     let pids = gui_pids();
@@ -405,11 +405,11 @@ fn open_or_focus_gui() {
     }
 }
 
-/// PIDs of this user's running GUI processes: `OpenLogi.exe` (installed /
-/// portable layout) or `openlogi-desktop.exe` (cargo target dir).
+/// PIDs of this user's running GUI processes: `Gearport.exe` (installed /
+/// portable layout) or `gearport-desktop.exe` (cargo target dir).
 ///
 /// Matching by *name* rather than by install directory is deliberate: the
-/// GUI is a per-user singleton (`openlogi.lock` lives under the profile), so
+/// GUI is a per-user singleton (`gearport.lock` lives under the profile), so
 /// whichever copy is running — MSI, portable, dev — it is the only one that
 /// *can* run, it is the one talking to this agent (the IPC pipe name is
 /// machine-global), and a directory-scoped Show would spawn a sibling that
@@ -437,11 +437,11 @@ fn gui_pids() -> Vec<u32> {
 
 /// Whether a process image name is one of the GUI binaries.
 ///
-/// `OpenLogi.exe` is matched case-*sensitively*: the CLI is `openlogi.exe`,
+/// `Gearport.exe` is matched case-*sensitively*: the CLI is `gearport.exe`,
 /// which `eq_ignore_ascii_case` would accept, and the dev target dir holds
 /// both. Windows reports image names with their on-disk case, so this holds.
 fn is_gui_process_name(name: &str) -> bool {
-    name == "OpenLogi.exe" || name.eq_ignore_ascii_case("openlogi-desktop.exe")
+    name == "Gearport.exe" || name.eq_ignore_ascii_case("gearport-desktop.exe")
 }
 
 /// Bring the first visible top-level window owned by one of `pids` to the
@@ -488,13 +488,13 @@ fn spawn_gui() {
         return;
     };
     let Some(dir) = exe.parent() else { return };
-    // Dev target dir first: it holds both `openlogi.exe` (CLI) and
-    // `openlogi-desktop.exe`, and the CLI shares `OpenLogi.exe`'s name on the
-    // case-insensitive filesystem — so `dir.join("OpenLogi.exe").exists()`
+    // Dev target dir first: it holds both `gearport.exe` (CLI) and
+    // `gearport-desktop.exe`, and the CLI shares `Gearport.exe`'s name on the
+    // case-insensitive filesystem — so `dir.join("Gearport.exe").exists()`
     // there resolves to the CLI and would launch it. Probing the unambiguous
-    // `openlogi-desktop.exe` first avoids that; the installed layout has only
-    // `OpenLogi.exe` and falls through to it.
-    let gui = ["openlogi-desktop.exe", "OpenLogi.exe"]
+    // `gearport-desktop.exe` first avoids that; the installed layout has only
+    // `Gearport.exe` and falls through to it.
+    let gui = ["gearport-desktop.exe", "Gearport.exe"]
         .iter()
         .map(|name| dir.join(name))
         .find(|p| p.exists());
@@ -553,9 +553,9 @@ mod tests {
 
     #[test]
     fn the_cli_binary_is_not_the_gui() {
-        assert!(is_gui_process_name("OpenLogi.exe"));
-        assert!(is_gui_process_name("openlogi-desktop.exe"));
-        assert!(!is_gui_process_name("openlogi.exe")); // the CLI
+        assert!(is_gui_process_name("Gearport.exe"));
+        assert!(is_gui_process_name("gearport-desktop.exe"));
+        assert!(!is_gui_process_name("gearport.exe")); // the CLI
     }
 
     /// The notification area as a `TaskbarCreated` broadcast finds it.

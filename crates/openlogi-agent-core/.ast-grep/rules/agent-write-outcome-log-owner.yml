@@ -1,4 +1,4 @@
-# Owner: openlogi_agent_core::hardware::log_outcome — how a bounded background
+# Owner: gearport_agent_core::hardware::log_outcome — how a bounded background
 # write's three outcomes are logged: the success line (the caller's, because
 # it carries the value written), a failure, and a timeout.
 id: agent-write-outcome-log-owner
@@ -10,8 +10,8 @@ note: |
   drifted: no failure arm logged the device index, and two timeout arms logged
   the value but not the index. See "Single source of truth" in AGENTS.md.
 files:
-  - crates/openlogi-agent-core/**/*.rs
-  - crates/openlogi-agent/**/*.rs
+  - crates/gearport-agent-core/**/*.rs
+  - crates/gearport-agent/**/*.rs
 rule:
   all:
     - kind: string_literal

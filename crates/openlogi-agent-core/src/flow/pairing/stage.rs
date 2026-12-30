@@ -2,8 +2,8 @@
 
 use std::time::Duration;
 
-use openlogi_flow::pairing::PairingState;
-use openlogi_ipc::{FlowPairingFailure, FlowPairingPeer, FlowPairingPhase};
+use gearport_flow::pairing::PairingState;
+use gearport_ipc::{FlowPairingFailure, FlowPairingPeer, FlowPairingPhase};
 use tokio::time::Instant;
 
 use super::{CALL_TIMEOUT, LINGER, Link, Role, SETUP_TIMEOUT};

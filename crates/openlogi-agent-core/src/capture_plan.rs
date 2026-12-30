@@ -11,15 +11,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use openlogi_core::binding::{
+use gearport_core::binding::{
     Action, Binding, ButtonId, GamingLayout, GestureDirection, default_binding,
 };
-use openlogi_core::bindings::{button_bindings_for, hidpp_gesture_maps_for, oshook_gestures_for};
-use openlogi_core::config::{Config, MomentumScrolling, OnboardMemory, ThumbwheelSensitivity};
-use openlogi_core::device_order::PhysicalDeviceKey;
-use openlogi_hid::DeviceRoute;
-use openlogi_hid::reprog_controls::DPI_MODE_SHIFT_CIDS;
-use openlogi_hid::session::gesture::{
+use gearport_core::bindings::{button_bindings_for, hidpp_gesture_maps_for, oshook_gestures_for};
+use gearport_core::config::{Config, MomentumScrolling, OnboardMemory, ThumbwheelSensitivity};
+use gearport_core::device_order::PhysicalDeviceKey;
+use gearport_hid::DeviceRoute;
+use gearport_hid::reprog_controls::DPI_MODE_SHIFT_CIDS;
+use gearport_hid::session::gesture::{
     CaptureSpec, DIVERTABLE_STANDARD_BUTTONS, GESTURE_SOURCE_BUTTONS, HostMode, OnboardTarget,
     SlotRoute,
 };
@@ -455,9 +455,9 @@ pub fn plan_for_device(
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::binding::{Binding, LongPressBinding, WheelHoldBinding};
-    use openlogi_core::hid::{ProfileIndex, ReportRate};
-    use openlogi_hid::reprog_controls::{
+    use gearport_core::binding::{Binding, LongPressBinding, WheelHoldBinding};
+    use gearport_core::hid::{ProfileIndex, ReportRate};
+    use gearport_hid::reprog_controls::{
         GESTURE_BUTTON_CID, HAPTIC_PANEL_CID, MULTIPLATFORM_GESTURE_BUTTON_CID,
     };
 
@@ -480,7 +480,7 @@ mod tests {
         };
         let mut plan = plan_for_device(&Config::default(), "mouse", route(), None, 0, true);
         plan.target.spec.divert_main_wheel =
-            Some(openlogi_hid::session::gesture::MainWheelDivert::default());
+            Some(gearport_hid::session::gesture::MainWheelDivert::default());
         let diverting = CapturePublication::from_plans(vec![plan.clone()]);
         assert!(diverting.diverts_main_wheel(&route()));
         assert!(
@@ -538,7 +538,7 @@ mod tests {
     /// The plan the orchestrator builds for a G502 LIGHTSPEED: its bindings
     /// and its onboard target see the same layout.
     fn g502_plan(config: &Config) -> DeviceCapturePlan {
-        let layout = &openlogi_core::binding::G502_LIGHTSPEED;
+        let layout = &gearport_core::binding::G502_LIGHTSPEED;
         super::plan_for_device(
             config,
             super::PlanDevice {
@@ -612,11 +612,11 @@ mod tests {
 
     /// The G502 X LIGHTSPEED has the sniper on slot 4 and Forward on slot 5.
     /// `HostMode::mapping` turns `Native` into the button's own HID number
-    /// (Forward is 5) and `Captured` into 0; the `openlogi-device` spy tests
+    /// (Forward is 5) and `Captured` into 0; the `gearport-device` spy tests
     /// prove that step, this one proves the layout feeds it that order.
     #[test]
     fn g502_x_host_mode_puts_the_sniper_on_slot_four_and_forward_on_slot_five() {
-        let layout = &openlogi_core::binding::G502_X_LIGHTSPEED;
+        let layout = &gearport_core::binding::G502_X_LIGHTSPEED;
         let mut cfg = Config::default();
         cfg.set_binding("g502x", ButtonId::G9, Binding::Single(Action::Copy));
         let plan = super::plan_for_device(
@@ -722,10 +722,10 @@ mod tests {
         );
     }
 
-    /// A mouse nobody has dumped still takes OpenLogi control, for its DPI and
+    /// A mouse nobody has dumped still takes Gearport control, for its DPI and
     /// report rate, but no button is captured.
     #[test]
-    fn openlogi_control_without_a_layout_captures_no_buttons() {
+    fn gearport_control_without_a_layout_captures_no_buttons() {
         let mut cfg = Config::default();
         cfg.set_binding("g403", ButtonId::Back, Binding::Single(Action::Copy));
         cfg.set_onboard_memory("g403", Some(OnboardMemory::Off));

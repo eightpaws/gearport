@@ -2,8 +2,8 @@
 
 use super::*;
 use crate::runtime::FocusBinding;
-use openlogi_core::binding::{GESTURE_SWIPE_THRESHOLD, LongPressBinding};
-use openlogi_core::config::KeyModifiers;
+use gearport_core::binding::{GESTURE_SWIPE_THRESHOLD, LongPressBinding};
+use gearport_core::config::KeyModifiers;
 
 fn token(id: u64, button: ButtonId) -> PressToken {
     PressToken::hook_for_test(id, button)
@@ -48,9 +48,9 @@ fn test_dispatcher() -> (
             pointer_speeds: Arc::default(),
             access: crate::hardware::DeviceAccess {
                 channel: Arc::new(RwLock::new(None)),
-                registry: openlogi_hid::ChannelRegistry::default(),
+                registry: gearport_hid::ChannelRegistry::default(),
                 receiver_access: crate::receiver_access::ReceiverAccess::default(),
-                device_io: openlogi_hid::device_io_channel().1,
+                device_io: gearport_hid::device_io_channel().1,
                 transport_turns: crate::hardware::TransportTurns::default(),
             },
             requests: action_ring,
@@ -142,7 +142,7 @@ fn press_transition_truth_table() {
 }
 
 // The mid-swipe gate itself is unit-tested on `SwipeAccumulator` in
-// `openlogi-core`; these cover only what a hold adds on top — tagging a
+// `gearport-core`; these cover only what a hold adds on top — tagging a
 // commit with the exact press and held button, and matching the release.
 
 #[test]
@@ -514,7 +514,7 @@ fn key_bound_to_easy_switch_passes_through_without_a_firing_device() {
 #[test]
 fn mouse_press_uses_the_target_published_with_its_binding_not_frontmost_safari() {
     use super::super::button::ButtonRuntimeEvent;
-    use openlogi_hook::PointerTarget;
+    use gearport_hook::PointerTarget;
 
     let (dispatcher, mut owner, events) = test_dispatcher();
     let hooks = Arc::new(RwLock::new(HookMaps {
@@ -617,7 +617,7 @@ fn mouse_press_uses_the_target_published_with_its_binding_not_frontmost_safari()
 
 #[test]
 fn pointer_press_judges_the_binding_layer_that_the_press_reads() {
-    use openlogi_hook::PointerTarget;
+    use gearport_hook::PointerTarget;
 
     let mut maps = HookMaps {
         bindings: BTreeMap::from([(ButtonId::Back, Action::BrowserBack.into())]),
@@ -647,7 +647,7 @@ fn pointer_press_judges_the_binding_layer_that_the_press_reads() {
 #[test]
 fn queued_unidentified_pointer_action_retains_its_press_time_target() {
     use super::super::button::ButtonRuntimeEvent;
-    use openlogi_hook::PointerTarget;
+    use gearport_hook::PointerTarget;
     use std::cell::Cell;
 
     let mouse = EventDevice {
@@ -791,7 +791,7 @@ fn safari_target_never_relaxes_device_isolation() {
 #[test]
 fn scroll_interception_uses_the_button_source_safety_policy_and_skips_trackpads() {
     let logitech = EventDevice {
-        vendor_id: Some(openlogi_hook::LOGITECH_VENDOR_ID),
+        vendor_id: Some(gearport_hook::LOGITECH_VENDOR_ID),
         product_name: Some("Logitech MX Master".to_string()),
         ..EventDevice::default()
     };
@@ -869,8 +869,8 @@ fn m650_bluetooth() -> EventDevice {
     }
 }
 
-fn m650_route() -> openlogi_hid::DeviceRoute {
-    openlogi_hid::DeviceRoute::Direct {
+fn m650_route() -> gearport_hid::DeviceRoute {
+    gearport_hid::DeviceRoute::Direct {
         vendor_id: 0x046d,
         product_id: 0xb02a,
     }
@@ -1076,8 +1076,8 @@ fn an_echoed_press_keeps_its_release_after_the_session_ends() {
 }
 
 /// A Bolt receiver slot, the route of a mouse whose OS input names no device.
-fn bolt_route(slot: u8) -> openlogi_hid::DeviceRoute {
-    openlogi_hid::DeviceRoute::Bolt {
+fn bolt_route(slot: u8) -> gearport_hid::DeviceRoute {
+    gearport_hid::DeviceRoute::Bolt {
         receiver_uid: "C0FFEE".into(),
         slot,
     }
@@ -1289,7 +1289,7 @@ fn a_native_press_after_a_lost_hold_passes_both_edges() {
 #[test]
 fn a_re_press_ends_a_lost_hold_before_its_motion_commits_a_phantom_swipe() {
     use super::super::button::ButtonRuntimeEvent;
-    use openlogi_core::binding::GESTURE_HOLD_FOR_SWIPE;
+    use gearport_core::binding::GESTURE_HOLD_FOR_SWIPE;
 
     let (dispatcher, mut owner, events) = test_dispatcher();
     let hooks = Arc::new(RwLock::new(HookMaps {

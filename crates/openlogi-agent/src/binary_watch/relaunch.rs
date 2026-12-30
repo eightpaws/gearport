@@ -68,13 +68,13 @@ fn successor(path: &Path, pid: u32) -> std::process::Command {
     let mut command = std::process::Command::new("/bin/sh");
     command.process_group(0);
     let pid = pid.to_string();
-    if let Some(bundle) = openlogi_core::brand::helper_bundle_root(path) {
+    if let Some(bundle) = gearport_core::brand::helper_bundle_root(path) {
         command
             .arg("-c")
             .arg(
                 "pid=$1; bundle=$2; while /bin/kill -0 \"$pid\" 2>/dev/null; do /bin/sleep 0.1; done; exec /usr/bin/open -g -n \"$bundle\"",
             )
-            .arg("openlogi-relaunch")
+            .arg("gearport-relaunch")
             .arg(&pid)
             .arg(bundle);
     } else {
@@ -83,7 +83,7 @@ fn successor(path: &Path, pid: u32) -> std::process::Command {
             .arg(
                 "pid=$1; path=$2; shift 2; while /bin/kill -0 \"$pid\" 2>/dev/null; do /bin/sleep 0.1; done; exec \"$path\" \"$@\"",
             )
-            .arg("openlogi-relaunch")
+            .arg("gearport-relaunch")
             .arg(&pid)
             .arg(path)
             .args(std::env::args_os().skip(1));

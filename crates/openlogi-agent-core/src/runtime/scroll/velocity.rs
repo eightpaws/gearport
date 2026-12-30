@@ -5,8 +5,8 @@
 
 use std::time::{Duration, Instant};
 
-use openlogi_core::config::MomentumParams;
-use openlogi_core::scroll::GlideCurve;
+use gearport_core::config::MomentumParams;
+use gearport_core::scroll::GlideCurve;
 
 /// Velocity changes settle by about 90% in 140ms. This damps quantized
 /// wheel-speed measurements without tying the response to output cadence.

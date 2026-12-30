@@ -8,10 +8,10 @@
 
 use std::time::{Duration, Instant};
 
-use openlogi_core::binding::{Action, ButtonId};
-use openlogi_core::config::ThumbwheelSensitivity;
-use openlogi_core::scroll::ScrollDelta;
-use openlogi_hid::thumbwheel::WheelResolution;
+use gearport_core::binding::{Action, ButtonId};
+use gearport_core::config::ThumbwheelSensitivity;
+use gearport_core::scroll::ScrollDelta;
+use gearport_hid::thumbwheel::WheelResolution;
 
 /// Idle gap after which a partly accumulated discrete action or scroll dead
 /// zone is forgotten, so slow intermittent nudges do not eventually cross it.

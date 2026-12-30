@@ -4,16 +4,16 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
 
-use openlogi_core::config::{FlowConfig, FlowPublicKey};
-use openlogi_core::device::DeviceKind;
-use openlogi_flow::frame::{Envelope, FrameKind, InboundRole};
-use openlogi_flow::generated as proto;
-use openlogi_flow::sas::PublicKey;
-use openlogi_flow::transport::{
+use gearport_core::config::{FlowConfig, FlowPublicKey};
+use gearport_core::device::DeviceKind;
+use gearport_flow::frame::{Envelope, FrameKind, InboundRole};
+use gearport_flow::generated as proto;
+use gearport_flow::sas::PublicKey;
+use gearport_flow::transport::{
     FlowConnection, FlowEndpoint, MachineIdentity, NotificationEvent, PeerTrust, message_envelope,
 };
-use openlogi_hid::DeviceIoSignal;
-use openlogi_ipc::{FlowEdgeOff, FlowLinkState};
+use gearport_hid::DeviceIoSignal;
+use gearport_ipc::{FlowEdgeOff, FlowLinkState};
 use tokio::sync::watch;
 
 use super::{Binding, FlowRuntime, FlowStart, hello};

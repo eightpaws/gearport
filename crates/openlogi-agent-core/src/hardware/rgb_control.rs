@@ -4,8 +4,8 @@
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
-use openlogi_hid::write::RgbControlLease;
-use openlogi_hid::{DeviceRoute, WeakSharedChannel};
+use gearport_hid::write::RgbControlLease;
+use gearport_hid::{DeviceRoute, WeakSharedChannel};
 use tokio::sync::watch;
 use tokio::time::Instant;
 use tracing::warn;

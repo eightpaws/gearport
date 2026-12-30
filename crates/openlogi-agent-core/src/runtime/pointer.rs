@@ -2,8 +2,8 @@
 
 use std::collections::BTreeSet;
 
-use openlogi_core::binding::{Action, ButtonId, Effect, NativeAction};
-use openlogi_hook::PointerTarget;
+use gearport_core::binding::{Action, ButtonId, Effect, NativeAction};
+use gearport_hook::PointerTarget;
 use tracing::debug;
 
 use super::ActionDispatchTarget;
@@ -106,9 +106,9 @@ impl ActionDispatchTarget {
     pub(super) fn resolve(self, action: &Action) -> Option<Self> {
         self.resolve_with(
             action,
-            || openlogi_hook::pointer_context().target,
-            openlogi_hook::pointer_target_is_focused,
-            openlogi_hook::frontmost_safari_pid,
+            || gearport_hook::pointer_context().target,
+            gearport_hook::pointer_target_is_focused,
+            gearport_hook::frontmost_safari_pid,
         )
     }
 

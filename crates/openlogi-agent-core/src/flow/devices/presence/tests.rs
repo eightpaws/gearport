@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use openlogi_core::device::DeviceKind;
-use openlogi_flow::generated as proto;
-use openlogi_flow::sas::PublicKey;
+use gearport_core::device::DeviceKind;
+use gearport_flow::generated as proto;
+use gearport_flow::sas::PublicKey;
 
 use super::Presence;
 use crate::flow::devices::{InventoryDevice, OutgoingDevice};

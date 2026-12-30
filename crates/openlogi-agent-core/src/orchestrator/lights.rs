@@ -7,11 +7,11 @@
 //! such a change the new setting, so a reconnect or an unrelated save must
 //! not undo it.
 
-use openlogi_core::config::{Config, ConfigRevision};
-use openlogi_core::device::{ChangedOnLight, LightState};
-use openlogi_core::hid::WriteError;
-use openlogi_hid::{DeviceRoute, LightChange, LightCommand, LightControls, litra_model_for_route};
-use openlogi_ipc::{ChosenLight, ObservedLight, SavedConfig};
+use gearport_core::config::{Config, ConfigRevision};
+use gearport_core::device::{ChangedOnLight, LightState};
+use gearport_core::hid::WriteError;
+use gearport_hid::{DeviceRoute, LightChange, LightCommand, LightControls, litra_model_for_route};
+use gearport_ipc::{ChosenLight, ObservedLight, SavedConfig};
 use tokio::sync::Mutex;
 use tracing::{debug, info, warn};
 
@@ -63,7 +63,7 @@ impl Orchestrator {
     }
 
     /// Record a watched light's new state: one it announced, or one an
-    /// OpenLogi write read back. A control changed on the light itself stands
+    /// Gearport write read back. A control changed on the light itself stands
     /// in for its saved value. The power of a
     /// camera-linked light is kept as a manual choice instead, as the GUI's
     /// power switch keeps it, so the next camera transition still applies.
@@ -111,7 +111,7 @@ impl Orchestrator {
     }
 
     /// Take the change made on the light for the control a GUI write is about
-    /// to set: from here on the light is given the user's choice in OpenLogi,
+    /// to set: from here on the light is given the user's choice in Gearport,
     /// so no state published during the write still offers the older value as
     /// the setting. A change the light announces after this is newer than the
     /// write and stands. Returns the claim on what was taken, if anything,

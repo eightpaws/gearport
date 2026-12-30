@@ -10,8 +10,8 @@ use std::os::unix::fs::PermissionsExt as _;
 
 #[test]
 fn rendered_unit_targets_agent_and_restarts_on_failure() {
-    let body = render_unit("/usr/bin/openlogi-agent");
-    assert!(body.contains("ExecStart=/usr/bin/openlogi-agent"));
+    let body = render_unit("/usr/bin/gearport-agent");
+    assert!(body.contains("ExecStart=/usr/bin/gearport-agent"));
     assert!(body.contains("Restart=on-failure"));
     assert!(body.contains("WantedBy=graphical-session.target"));
     assert!(!body.contains("--minimized"));
@@ -19,7 +19,7 @@ fn rendered_unit_targets_agent_and_restarts_on_failure() {
 
 #[test]
 fn rendered_unit_is_valid_ini_with_all_three_sections() {
-    let body = render_unit("/usr/bin/openlogi-agent");
+    let body = render_unit("/usr/bin/gearport-agent");
     assert!(body.contains("[Unit]"));
     assert!(body.contains("[Service]"));
     assert!(body.contains("[Install]"));
@@ -28,34 +28,34 @@ fn rendered_unit_is_valid_ini_with_all_three_sections() {
 #[test]
 fn escape_systemd_exec_doubles_percent() {
     assert_eq!(
-        escape_systemd_exec("/home/user%20/bin/openlogi-agent"),
-        "/home/user%%20/bin/openlogi-agent"
+        escape_systemd_exec("/home/user%20/bin/gearport-agent"),
+        "/home/user%%20/bin/gearport-agent"
     );
 }
 
 #[test]
 fn escape_systemd_exec_quotes_path_with_spaces() {
-    let result = escape_systemd_exec("/home/my user/bin/openlogi-agent");
-    assert_eq!(result, "\"/home/my user/bin/openlogi-agent\"");
+    let result = escape_systemd_exec("/home/my user/bin/gearport-agent");
+    assert_eq!(result, "\"/home/my user/bin/gearport-agent\"");
 }
 
 #[test]
 fn escape_systemd_exec_quotes_and_doubles_percent_with_spaces() {
-    let result = escape_systemd_exec("/home/my%20 user/openlogi-agent");
-    assert_eq!(result, "\"/home/my%%20 user/openlogi-agent\"");
+    let result = escape_systemd_exec("/home/my%20 user/gearport-agent");
+    assert_eq!(result, "\"/home/my%%20 user/gearport-agent\"");
 }
 
 #[test]
 fn escape_systemd_exec_doubles_dollar() {
     assert_eq!(
-        escape_systemd_exec("/opt/release$1/bin/openlogi-agent"),
-        "/opt/release$$1/bin/openlogi-agent"
+        escape_systemd_exec("/opt/release$1/bin/gearport-agent"),
+        "/opt/release$$1/bin/gearport-agent"
     );
 }
 
 #[test]
 fn escape_systemd_exec_plain_path_unchanged() {
-    let path = "/usr/local/bin/openlogi-agent";
+    let path = "/usr/local/bin/gearport-agent";
     assert_eq!(escape_systemd_exec(path), path);
 }
 
@@ -63,7 +63,7 @@ fn escape_systemd_exec_plain_path_unchanged() {
 fn systemctl_arguments_render_as_a_command_suffix() {
     assert_eq!(
         SystemctlArgsDisplay(&["enable", UNIT_NAME]).to_string(),
-        "enable openlogi-agent.service"
+        "enable gearport-agent.service"
     );
 }
 
@@ -84,7 +84,7 @@ fn unit_path_uses_home_fallback() {
 fn generated_unit_lives_below_the_user_config_tier() {
     let generated = generated_unit_path().expect("generated path resolves");
     let legacy = legacy_unit_path().expect("legacy path resolves");
-    let config_home = openlogi_core::paths::xdg_config_home().expect("config home resolves");
+    let config_home = gearport_core::paths::xdg_config_home().expect("config home resolves");
 
     assert!(
         !generated.starts_with(&config_home),
@@ -98,9 +98,9 @@ fn generated_unit_lives_below_the_user_config_tier() {
 #[test]
 fn a_rendered_unit_is_recognised_as_ours_for_any_executable() {
     for exe in [
-        "/usr/bin/openlogi-agent",
-        "/usr/local/bin/openlogi-agent",
-        "/home/dev/OpenLogi/target/debug/openlogi-agent",
+        "/usr/bin/gearport-agent",
+        "/usr/local/bin/gearport-agent",
+        "/home/dev/Gearport/target/debug/gearport-agent",
     ] {
         assert!(
             is_generated_unit(&render_unit(exe)),
@@ -115,9 +115,9 @@ fn a_rendered_unit_is_recognised_as_ours_for_any_executable() {
 #[test]
 fn a_rendered_unit_is_recognised_as_ours_when_the_path_needs_escaping() {
     for exe in [
-        "/opt/100%/bin/openlogi-agent",
-        "/opt/release$1/bin/openlogi-agent",
-        "/home/a b/openlogi-agent",
+        "/opt/100%/bin/gearport-agent",
+        "/opt/release$1/bin/gearport-agent",
+        "/home/a b/gearport-agent",
     ] {
         assert!(
             is_generated_unit(&render_unit(exe)),
@@ -128,7 +128,7 @@ fn a_rendered_unit_is_recognised_as_ours_when_the_path_needs_escaping() {
 
 #[test]
 fn a_hand_edited_unit_is_not_ours() {
-    let base = render_unit("/usr/bin/openlogi-agent");
+    let base = render_unit("/usr/bin/gearport-agent");
 
     let with_extra = base.replace(
         "Restart=on-failure",
@@ -159,7 +159,7 @@ fn a_hand_edited_unit_is_not_ours() {
 /// file is the user's however much of it looks familiar.
 #[test]
 fn a_unit_with_two_exec_starts_is_not_ours() {
-    let doubled = render_unit("/usr/bin/openlogi-agent").replace(
+    let doubled = render_unit("/usr/bin/gearport-agent").replace(
         "Restart=on-failure",
         "ExecStart=/bin/true\nRestart=on-failure",
     );
@@ -169,21 +169,21 @@ fn a_unit_with_two_exec_starts_is_not_ours() {
 
 #[test]
 fn exec_start_value_is_returned_still_escaped() {
-    let unit = render_unit("/opt/100%/bin/openlogi-agent");
+    let unit = render_unit("/opt/100%/bin/gearport-agent");
     assert_eq!(
         exec_start_value(&unit),
-        Some("/opt/100%%/bin/openlogi-agent")
+        Some("/opt/100%%/bin/gearport-agent")
     );
 }
 
 #[test]
 fn unescaping_inverts_the_escaping() {
     for exe in [
-        "/usr/bin/openlogi-agent",
-        "/opt/100%/bin/openlogi-agent",
-        "/opt/release$1/bin/openlogi-agent",
-        "/home/a b/openlogi-agent",
-        "/home/quote\"odd/openlogi-agent",
+        "/usr/bin/gearport-agent",
+        "/opt/100%/bin/gearport-agent",
+        "/opt/release$1/bin/gearport-agent",
+        "/home/a b/gearport-agent",
+        "/home/quote\"odd/gearport-agent",
     ] {
         assert_eq!(unescape_systemd_exec(&escape_systemd_exec(exe)), exe);
     }
@@ -193,20 +193,20 @@ fn unescaping_inverts_the_escaping() {
 #[test]
 fn unescaping_drops_arguments() {
     assert_eq!(
-        unescape_systemd_exec("/usr/bin/openlogi-agent --verbose"),
-        "/usr/bin/openlogi-agent"
+        unescape_systemd_exec("/usr/bin/gearport-agent --verbose"),
+        "/usr/bin/gearport-agent"
     );
     assert_eq!(
-        unescape_systemd_exec("\"/home/a b/openlogi-agent\" --verbose"),
-        "/home/a b/openlogi-agent"
+        unescape_systemd_exec("\"/home/a b/gearport-agent\" --verbose"),
+        "/home/a b/gearport-agent"
     );
 }
 
 #[test]
 fn same_executable_compares_missing_paths_literally() {
     assert!(same_executable(
-        Path::new("/nonexistent/openlogi-agent"),
-        Path::new("/nonexistent/openlogi-agent")
+        Path::new("/nonexistent/gearport-agent"),
+        Path::new("/nonexistent/gearport-agent")
     ));
     assert!(!same_executable(
         Path::new("/nonexistent/a"),
@@ -218,10 +218,10 @@ fn same_executable_compares_missing_paths_literally() {
 /// comparison has to resolve both sides rather than match strings.
 #[test]
 fn same_executable_resolves_symlinks() {
-    let dir = std::env::temp_dir().join(format!("openlogi-unit-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("gearport-unit-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("temp dir");
-    let target = dir.join("openlogi-agent");
+    let target = dir.join("gearport-agent");
     std::fs::write(&target, b"#!/bin/sh\n").expect("write target");
     let link = dir.join("linked-agent");
     std::os::unix::fs::symlink(&target, &link).expect("symlink");
@@ -239,7 +239,7 @@ fn packaged_probe_ignores_a_unit_for_another_binary() {
     assert_eq!(parsed.as_deref(), Some("/usr/bin/some-other-agent"));
     assert!(!same_executable(
         Path::new("/usr/bin/some-other-agent"),
-        Path::new("/usr/bin/openlogi-agent")
+        Path::new("/usr/bin/gearport-agent")
     ));
 }
 
@@ -248,7 +248,7 @@ fn packaged_probe_ignores_a_unit_for_another_binary() {
 /// migration, the data-tier delete, and the decision to leave a file alone.
 #[test]
 fn a_unit_this_app_did_not_render_is_not_ours() {
-    let ours = render_unit("/usr/bin/openlogi-agent");
+    let ours = render_unit("/usr/bin/gearport-agent");
     assert!(
         is_generated_unit(&ours),
         "our own rendering is not the user's"
@@ -290,7 +290,7 @@ struct TempDir(PathBuf);
 impl TempDir {
     fn new(tag: &str) -> Self {
         let dir = std::env::temp_dir().join(format!(
-            "openlogi-launch-agent-{tag}-{}-{:?}",
+            "gearport-launch-agent-{tag}-{}-{:?}",
             std::process::id(),
             std::thread::current().id()
         ));
@@ -589,7 +589,7 @@ fn the_fallback_covers_the_xdg_derived_tiers() {
 #[test]
 fn xdg_base_lists_expand_in_order() {
     let mut dirs = Vec::new();
-    push_xdg_dirs(&mut dirs, "OPENLOGI_TEST_UNSET_VAR", "/one:/two");
+    push_xdg_dirs(&mut dirs, "GEARPORT_TEST_UNSET_VAR", "/one:/two");
     assert_eq!(
         dirs,
         vec![
@@ -613,7 +613,7 @@ fn rendered_xdg_autostart_starts_systemd_unit_and_is_hidden() {
     let body = render_xdg_autostart();
     assert!(body.contains("[Desktop Entry]"));
     assert!(body.contains("Type=Application"));
-    assert!(body.contains("Exec=systemctl --user start openlogi-agent.service"));
+    assert!(body.contains("Exec=systemctl --user start gearport-agent.service"));
     assert!(body.contains("X-GNOME-Autostart-enabled=true"));
     assert!(body.contains("NoDisplay=true"));
     assert!(is_generated_xdg_autostart(&body));
@@ -622,7 +622,7 @@ fn rendered_xdg_autostart_starts_systemd_unit_and_is_hidden() {
 #[test]
 fn xdg_autostart_path_lives_under_xdg_config_autostart() {
     let path = xdg_autostart_path().expect("autostart path resolves");
-    let config_home = openlogi_core::paths::xdg_config_home().expect("config home resolves");
+    let config_home = gearport_core::paths::xdg_config_home().expect("config home resolves");
     assert!(path.starts_with(&config_home), "{}", path.display());
     assert!(path.ends_with(AUTOSTART_ENTRY_NAME));
     assert!(path.to_string_lossy().contains("autostart"));
@@ -631,7 +631,7 @@ fn xdg_autostart_path_lives_under_xdg_config_autostart() {
 #[test]
 fn xdg_autostart_reconcile_writes_and_removes_generated_entry() {
     let dir = TempDir::new("xdg-autostart");
-    let entry = dir.path("autostart/openlogi-agent.desktop");
+    let entry = dir.path("autostart/gearport-agent.desktop");
 
     reconcile_xdg_autostart_at(&entry, true).expect("enable writes entry");
     assert_eq!(
@@ -668,7 +668,7 @@ fn staged_files(dir: &Path) -> Vec<PathBuf> {
 
 #[test]
 fn xdg_autostart_staging_paths_are_unique_per_call() {
-    let entry = Path::new("/tmp/autostart/openlogi-agent.desktop");
+    let entry = Path::new("/tmp/autostart/gearport-agent.desktop");
     let first = staged_xdg_autostart_path(entry);
     let second = staged_xdg_autostart_path(entry);
     assert_ne!(first, second);
@@ -679,9 +679,9 @@ fn xdg_autostart_staging_paths_are_unique_per_call() {
 #[test]
 fn xdg_autostart_repairs_interrupted_write() {
     let dir = TempDir::new("xdg-interrupted");
-    let entry = dir.path("autostart/openlogi-agent.desktop");
+    let entry = dir.path("autostart/gearport-agent.desktop");
     std::fs::create_dir_all(entry.parent().unwrap()).expect("autostart dir");
-    let torn = "[Desktop Entry]\nType=Application\nName=OpenLogi Ag";
+    let torn = "[Desktop Entry]\nType=Application\nName=Gearport Ag";
     assert!(is_interrupted_generated_xdg_autostart(torn));
     std::fs::write(&entry, torn).expect("write torn entry");
 
@@ -695,7 +695,7 @@ fn xdg_autostart_repairs_interrupted_write() {
 #[test]
 fn xdg_autostart_preserves_removed_trailing_directive() {
     let dir = TempDir::new("xdg-trailing-edit");
-    let entry = dir.path("autostart/openlogi-agent.desktop");
+    let entry = dir.path("autostart/gearport-agent.desktop");
     std::fs::create_dir_all(entry.parent().unwrap()).expect("autostart dir");
     let generated = render_xdg_autostart();
     let edited = generated
@@ -726,7 +726,7 @@ fn xdg_autostart_failed_publication() {
     // A parent that cannot be a directory must not leave a torn file behind.
     let blocked_parent = dir.path("blocked-parent");
     std::fs::write(&blocked_parent, b"not a directory").expect("write blocker");
-    let absent_target = dir.path("blocked-parent/openlogi-agent.desktop");
+    let absent_target = dir.path("blocked-parent/gearport-agent.desktop");
     assert!(!absent_target.exists());
     assert!(reconcile_xdg_autostart_at(&absent_target, true).is_err());
     assert!(!absent_target.exists());
@@ -777,7 +777,7 @@ fn xdg_autostart_failed_publication() {
 fn xdg_autostart_unreadable_entry_preserved() {
     let dir = TempDir::new("xdg-unreadable");
     let entry = dir.path(AUTOSTART_ENTRY_NAME);
-    let custom = "[Desktop Entry]\nType=Application\nExec=/usr/local/bin/openlogi-agent\n";
+    let custom = "[Desktop Entry]\nType=Application\nExec=/usr/local/bin/gearport-agent\n";
     std::fs::write(&entry, custom).expect("write custom entry");
 
     let mut perms = std::fs::metadata(&entry)
@@ -802,7 +802,7 @@ fn xdg_autostart_unreadable_entry_preserved() {
 
 /// Snapshot `systemctl --user is-enabled` for the agent unit, if a session bus
 /// is available. `None` when the query itself cannot be run.
-fn host_openlogi_unit_enabled() -> Option<String> {
+fn host_gearport_unit_enabled() -> Option<String> {
     let output = std::process::Command::new("systemctl")
         .args(["--user", "is-enabled", UNIT_NAME])
         .output()
@@ -877,7 +877,7 @@ fn run_isolated_linux_reconcile_subprocess(test_name: &str) -> IsolatedLinuxReco
 
     let output = std::process::Command::new(std::env::current_exe().expect("test executable"))
         .args(["--exact", test_name, "--nocapture"])
-        .env("OPENLOGI_LINUX_RECONCILE_XDG_CHILD", "1")
+        .env("GEARPORT_LINUX_RECONCILE_XDG_CHILD", "1")
         .env("PATH", path)
         .env("XDG_CONFIG_HOME", config.path())
         .env("XDG_DATA_HOME", data.path())
@@ -904,7 +904,7 @@ fn run_isolated_linux_reconcile_subprocess(test_name: &str) -> IsolatedLinuxReco
 #[test]
 fn linux_reconcile_manages_xdg_autostart() {
     const TEST: &str = "autostart::linux::tests::linux_reconcile_manages_xdg_autostart";
-    if std::env::var_os("OPENLOGI_LINUX_RECONCILE_XDG_CHILD").is_none() {
+    if std::env::var_os("GEARPORT_LINUX_RECONCILE_XDG_CHILD").is_none() {
         let run = run_isolated_linux_reconcile_subprocess(TEST);
         assert_eq!(
             std::fs::read_to_string(run.entry_path()).expect("XDG autostart entry exists"),
@@ -930,10 +930,10 @@ fn linux_reconcile_manages_xdg_autostart() {
 #[test]
 fn linux_reconcile_does_not_touch_host_systemd() {
     const TEST: &str = "autostart::linux::tests::linux_reconcile_does_not_touch_host_systemd";
-    if std::env::var_os("OPENLOGI_LINUX_RECONCILE_XDG_CHILD").is_none() {
-        let before = host_openlogi_unit_enabled();
+    if std::env::var_os("GEARPORT_LINUX_RECONCILE_XDG_CHILD").is_none() {
+        let before = host_gearport_unit_enabled();
         let run = run_isolated_linux_reconcile_subprocess(TEST);
-        let after = host_openlogi_unit_enabled();
+        let after = host_gearport_unit_enabled();
         assert_eq!(
             before, after,
             "reconcile must not change the host unit state"
@@ -952,8 +952,8 @@ fn linux_reconcile_does_not_touch_host_systemd() {
 #[test]
 fn xdg_autostart_reconcile_leaves_hand_edited_entry_untouched() {
     let dir = TempDir::new("xdg-autostart-custom");
-    let entry = dir.path("openlogi-agent.desktop");
-    let custom = "[Desktop Entry]\nType=Application\nExec=/usr/local/bin/openlogi-agent\n";
+    let entry = dir.path("gearport-agent.desktop");
+    let custom = "[Desktop Entry]\nType=Application\nExec=/usr/local/bin/gearport-agent\n";
     std::fs::write(&entry, custom).expect("write custom entry");
 
     reconcile_xdg_autostart_at(&entry, true).expect("enable leaves custom entry");

@@ -6,11 +6,11 @@ use std::collections::{HashMap, HashSet};
 use std::num::NonZeroU8;
 use std::time::Instant;
 
-use openlogi_core::binding::{Action, Binding, ButtonId, HeldWheel, default_binding};
-use openlogi_core::config::ThumbwheelSensitivity;
-use openlogi_core::scroll::ScrollDelta;
-use openlogi_hid::CapturedInput;
-use openlogi_hid::thumbwheel::WheelResolution;
+use gearport_core::binding::{Action, Binding, ButtonId, HeldWheel, default_binding};
+use gearport_core::config::ThumbwheelSensitivity;
+use gearport_core::scroll::ScrollDelta;
+use gearport_hid::CapturedInput;
+use gearport_hid::thumbwheel::WheelResolution;
 use tracing::debug;
 
 use self::wheel::{ScrollScale, WheelAccumulators, WheelOutput, WheelRotation};
@@ -279,7 +279,7 @@ impl InputDispatcher {
                     delta,
                     per_notch,
                     plan.invert_wheel,
-                    openlogi_inject::natural_scrolling(),
+                    gearport_inject::natural_scrolling(),
                 ),
                 plan.momentum.resolve(),
             ),

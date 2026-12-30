@@ -1,5 +1,5 @@
-use openlogi_core::binding::{ActionRingIcon, GridKey};
-use openlogi_device_registry::keypad::{MX_CREATIVE_KEYPAD_GRID, PanelPoint};
+use gearport_core::binding::{ActionRingIcon, GridKey};
+use gearport_device_registry::keypad::{MX_CREATIVE_KEYPAD_GRID, PanelPoint};
 
 use super::super::retry::{MAX_RETRY_DELAY, RETRY_DELAY};
 use super::*;

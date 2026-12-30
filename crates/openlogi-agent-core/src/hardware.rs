@@ -14,7 +14,7 @@
 //! connection.
 //!
 //! `detach` runs background writes on one lazily-started shared worker thread
-//! (`openlogi-hw-write`) owning a single Tokio runtime, avoiding per-write OS
+//! (`gearport-hw-write`) owning a single Tokio runtime, avoiding per-write OS
 //! thread and reactor creation while keeping device I/O off the agent's main
 //! runtime.
 
@@ -24,10 +24,10 @@ use std::future::Future;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::Duration;
 
-use openlogi_core::config::Lighting;
+use gearport_core::config::Lighting;
 #[cfg(test)]
-use openlogi_hid::DisableKeysMask;
-use openlogi_hid::{
+use gearport_hid::DisableKeysMask;
+use gearport_hid::{
     CaptureChannelSlot, ChannelRegistry, DeviceIoGate, DeviceRoute, Dpi, FollowerLink,
     FollowerRelease, HidppOperation, HostOs, HostSwitchError, LeadCookie, OsLayoutOutcome,
     PointerSpeed, ReportRate, ScrollResolution, SharedChannel, SmartShiftStatus, WeakSharedChannel,
@@ -275,7 +275,7 @@ pub(crate) fn known_unit(unit: [u8; 4]) -> Option<[u8; 4]> {
 /// inventory channels for `route`. Built via [`DeviceAccess::op`], usually
 /// through [`crate::orchestrator::SharedHandles::device`] or
 /// [`crate::orchestrator::SharedHandles::keyboard_device`] — the receiver-side
-/// counterpart of `openlogi_hid::write::with_route`'s "boilerplate-eater"
+/// counterpart of `gearport_hid::write::with_route`'s "boilerplate-eater"
 /// pattern, applied to an already-open channel instead of a fresh one.
 pub struct DeviceOp {
     access: DeviceAccess,
@@ -360,7 +360,7 @@ impl DeviceOp {
     async fn reach(&self, operation: HidppOperation) -> Result<SharedChannel, WriteError> {
         let shared = self.route_channel()?;
         if let Some(unit) = self.unit {
-            let found = openlogi_hid::get_unit_id_on(&shared, operation).await?;
+            let found = gearport_hid::get_unit_id_on(&shared, operation).await?;
             if found != Some(unit) {
                 debug!(route = %self.route, ?operation, "another device answers on the route; not writing");
                 return Err(WriteError::DeviceNotFound);
@@ -483,7 +483,7 @@ impl DeviceOp {
     pub fn lighting(
         self,
         lighting: &Lighting,
-    ) -> Result<openlogi_hid::lighting::LightingJob, WriteError> {
+    ) -> Result<gearport_hid::lighting::LightingJob, WriteError> {
         let ticket = rgb_control::SESSION
             .admit()
             .ok_or(WriteError::DeviceNotFound)?;
@@ -496,11 +496,11 @@ impl DeviceOp {
         } = self.access;
         let route = self.route.clone();
         let (r, g, b) = lighting_rgb(lighting);
-        let write = openlogi_hid::write::LightingWrite {
-            method: openlogi_hid::LightingMethod::Auto,
-            color: openlogi_core::color::Rgb::new(r, g, b),
+        let write = gearport_hid::write::LightingWrite {
+            method: gearport_hid::LightingMethod::Auto,
+            color: gearport_core::color::Rgb::new(r, g, b),
         };
-        openlogi_hid::lighting::LightingJob::spawn(&self.route, move |cancel| async move {
+        gearport_hid::lighting::LightingJob::spawn(&self.route, move |cancel| async move {
             let _lease = tokio::time::timeout(WRITE_TIMEOUT, receiver_access.acquire_for_io())
                 .await
                 .map_err(|_| WriteError::RequestTimedOut {
@@ -534,15 +534,15 @@ impl DeviceOp {
     fn release_rgb_control(
         self,
         connection: WeakSharedChannel,
-        lease: openlogi_hid::write::RgbControlLease,
-    ) -> Result<openlogi_hid::lighting::LightingJob, WriteError> {
+        lease: gearport_hid::write::RgbControlLease,
+    ) -> Result<gearport_hid::lighting::LightingJob, WriteError> {
         let DeviceAccess {
             registry,
             receiver_access,
             device_io,
             ..
         } = self.access;
-        openlogi_hid::lighting::LightingJob::spawn(&self.route, move |_| async move {
+        gearport_hid::lighting::LightingJob::spawn(&self.route, move |_| async move {
             let _lease = tokio::time::timeout(WRITE_TIMEOUT, receiver_access.acquire_for_io())
                 .await
                 .map_err(|_| WriteError::RequestTimedOut {
@@ -555,7 +555,7 @@ impl DeviceOp {
                 .upgrade()
                 .filter(|channel| registry.is_current(channel))
                 .ok_or(WriteError::DeviceNotFound)?;
-            openlogi_hid::write::release_rgb_control(&channel, lease, || {
+            gearport_hid::write::release_rgb_control(&channel, lease, || {
                 device_io.allows_io() && registry.is_current(&channel)
             })
             .await
@@ -734,7 +734,7 @@ where
 type BackgroundWriteJob = Box<dyn FnOnce() + Send + 'static>;
 
 /// Submit a local-task spawner to the lazily-started shared background write
-/// worker (`openlogi-hw-write`).
+/// worker (`gearport-hw-write`).
 ///
 /// Reusing one worker thread and Tokio `LocalSet` eliminates per-write OS
 /// thread and reactor creation for button-triggered DPI/SmartShift writes and
@@ -751,7 +751,7 @@ fn submit_background_write(label: &str, job: impl FnOnce() + Send + 'static) -> 
             tx
         } else {
             let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<BackgroundWriteJob>();
-            if let Err(error) = openlogi_core::worker::spawn("openlogi-hw-write", move |rt| {
+            if let Err(error) = gearport_core::worker::spawn("gearport-hw-write", move |rt| {
                 let local = tokio::task::LocalSet::new();
                 rt.block_on(local.run_until(async move {
                     while let Some(job) = rx.recv().await {
@@ -780,7 +780,7 @@ pub fn toggle_smartshift_in_background(op: DeviceOp) {
     let index = op.route.device_index();
     op.spawn_write(
         "SmartShift toggle",
-        |c| async move { openlogi_hid::toggle_smartshift_on(&c).await },
+        |c| async move { gearport_hid::toggle_smartshift_on(&c).await },
         move |result| {
             log_outcome(index, "SmartShift toggle", result, |mode| {
                 debug!(index, ?mode, "SmartShift toggled");
@@ -790,7 +790,7 @@ pub fn toggle_smartshift_in_background(op: DeviceOp) {
 }
 
 /// Move `op`'s device to Easy-Switch `slot` in the background via
-/// [`openlogi_hid::switch_host_on_unit`], in the order of `ticket` and
+/// [`gearport_hid::switch_host_on_unit`], in the order of `ticket` and
 /// skipping none: a device that leaves this computer on the first switch must
 /// not have a later request land before it. Returns immediately.
 ///
@@ -813,7 +813,7 @@ pub(crate) fn switch_host_in_background(
             after_transport_turn(&turn, async {
                 tokio::time::timeout(WRITE_TIMEOUT, async {
                     let shared = op.resolve()?;
-                    Ok(openlogi_hid::switch_host_on_unit(&shared, slot, unit_id).await?)
+                    Ok(gearport_hid::switch_host_on_unit(&shared, slot, unit_id).await?)
                 })
                 .await
             })
@@ -832,7 +832,7 @@ pub(crate) fn switch_host_in_background(
 }
 
 /// Spawn an OS thread that writes the keyboard Fn-lock state to `op`'s device
-/// via [`openlogi_hid::set_fn_lock_on`], unless a newer Fn-lock write for the
+/// via [`gearport_hid::set_fn_lock_on`], unless a newer Fn-lock write for the
 /// keyboard was requested after `ticket`. Returns immediately; failures (incl.
 /// keyboards that expose neither `0x40a3` nor `0x40a2` fn inversion, and a
 /// keyboard whose read-back disagrees with the write) are logged.
@@ -847,7 +847,7 @@ pub(crate) fn write_fn_lock_in_background(op: DeviceOp, ticket: WriteTicket, on:
                 &turn,
                 || async {
                     let shared = op.resolve()?;
-                    openlogi_hid::set_fn_lock_on(&shared, on).await.map(Some)
+                    gearport_hid::set_fn_lock_on(&shared, on).await.map(Some)
                 },
                 || async { Ok(None) },
             )
@@ -871,7 +871,7 @@ pub(crate) fn write_fn_lock_in_background(op: DeviceOp, ticket: WriteTicket, on:
 }
 
 /// Spawn an OS thread that writes the press force of `op`'s force-sensing
-/// button via [`openlogi_hid::set_force_sensing_on`], unless a newer
+/// button via [`gearport_hid::set_force_sensing_on`], unless a newer
 /// press-force write for the device was requested after `ticket`. Returns
 /// immediately; failures (incl. a button that does not let software change
 /// its force, and a read-back that disagrees with the write) are logged.
@@ -886,7 +886,7 @@ pub(crate) fn write_force_sensing_in_background(op: DeviceOp, ticket: WriteTicke
                 &turn,
                 || async {
                     let shared = op.resolve()?;
-                    openlogi_hid::set_force_sensing_on(&shared, force)
+                    gearport_hid::set_force_sensing_on(&shared, force)
                         .await
                         .map(Some)
                 },
@@ -914,8 +914,8 @@ pub(crate) fn write_force_sensing_in_background(op: DeviceOp, ticket: WriteTicke
 }
 
 /// Spawn an OS thread that writes `target` to `op`'s mouse, a `0x2205` speed
-/// via [`openlogi_hid::set_pointer_speed_on`] or a DPI via
-/// [`openlogi_hid::set_dpi_target_on`], unless a newer pointer-speed write
+/// via [`gearport_hid::set_pointer_speed_on`] or a DPI via
+/// [`gearport_hid::set_dpi_target_on`], unless a newer pointer-speed write
 /// for the mouse was requested after `ticket`. Returns immediately; failures
 /// are logged. `on_applied` runs only when the mouse took the write, or when
 /// it reports no default DPI to write.
@@ -949,13 +949,13 @@ pub(crate) fn write_pointer_speed_in_background(
                     if let Some(before) = before
                         && before.get().is_none()
                     {
-                        before.set(openlogi_hid::get_dpi_info_on(&shared).await?.current);
+                        before.set(gearport_hid::get_dpi_info_on(&shared).await?.current);
                     }
                     let landed = match target {
-                        SpeedTarget::Scaled(speed) => openlogi_hid::set_pointer_speed_on(&shared, speed)
+                        SpeedTarget::Scaled(speed) => gearport_hid::set_pointer_speed_on(&shared, speed)
                             .await
                             .map(Landed::Speed)?,
-                        SpeedTarget::Dpi(dpi) => openlogi_hid::set_dpi_target_on(&shared, dpi)
+                        SpeedTarget::Dpi(dpi) => gearport_hid::set_dpi_target_on(&shared, dpi)
                             .await?
                             .map_or(Landed::NoDefaultDpi, Landed::Dpi),
                     };
@@ -1020,14 +1020,14 @@ async fn within_led_budget<T>(
 /// mouse without one gets no write. A failure or a lost reply is logged
 /// only: the LED is a hint, and the speed write it follows has landed.
 pub(crate) async fn show_precision_led(
-    shared: &openlogi_hid::SharedChannel,
+    shared: &gearport_hid::SharedChannel,
     on: bool,
     write_started: tokio::time::Instant,
 ) {
     let index = shared.route().device_index();
-    match within_led_budget(write_started, openlogi_hid::set_dpi_led_on(shared, on)).await {
-        Some(Ok(openlogi_hid::DpiLed::Set)) => {}
-        Some(Ok(openlogi_hid::DpiLed::Missing)) => {
+    match within_led_budget(write_started, gearport_hid::set_dpi_led_on(shared, on)).await {
+        Some(Ok(gearport_hid::DpiLed::Set)) => {}
+        Some(Ok(gearport_hid::DpiLed::Missing)) => {
             debug!(index, "no DPI LED to show precision mode");
         }
         Some(Err(error)) => debug!(index, on, %error, "DPI LED write failed"),
@@ -1076,7 +1076,7 @@ impl KeptOsLayouts {
 }
 
 /// Spawn an OS thread that keeps `op`'s keyboard on `host`'s `0x4531`
-/// platform via [`openlogi_hid::keep_os_layout_on`], which writes only when
+/// platform via [`gearport_hid::keep_os_layout_on`], which writes only when
 /// the current Easy-Switch slot holds another platform. The write is
 /// withdrawn once `kept` no longer holds `key`. Returns immediately; failures
 /// (incl. a keyboard whose read-back disagrees with the write) are logged.
@@ -1090,7 +1090,7 @@ pub(crate) fn keep_os_layout_in_background(
     op.spawn_write(
         "OS layout write",
         move |c| async move {
-            openlogi_hid::keep_os_layout_on(&c, host, || kept.contains(&key)).await
+            gearport_hid::keep_os_layout_on(&c, host, || kept.contains(&key)).await
         },
         move |result| {
             log_outcome(index, "OS layout write", result, |outcome| {
@@ -1176,7 +1176,7 @@ where
 
 /// Spawn one write that clears the bytes in `release` from `op`'s pointing
 /// device and then writes the bytes in `link`, as Logi Options+ does (see
-/// [`openlogi_hid::link_follower_cookies_on`]). The writes for one device run
+/// [`gearport_hid::link_follower_cookies_on`]). The writes for one device run
 /// in the order of their `ticket`, and none is skipped. Returns immediately;
 /// the outcome is logged.
 ///
@@ -1203,11 +1203,11 @@ pub(crate) fn write_follower_cookies_in_background(
                     let mut outcomes = Vec::with_capacity(release.len() + link.len());
                     for lead in release {
                         let outcome =
-                            openlogi_hid::release_follower_cookies_on(&shared, lead).await;
+                            gearport_hid::release_follower_cookies_on(&shared, lead).await;
                         outcomes.push(CookieOutcome::Released(lead, outcome));
                     }
                     for lead in link {
-                        let outcome = openlogi_hid::link_follower_cookies_on(&shared, lead).await;
+                        let outcome = gearport_hid::link_follower_cookies_on(&shared, lead).await;
                         outcomes.push(CookieOutcome::Linked(lead, outcome));
                     }
                     Ok(outcomes)
@@ -1371,7 +1371,7 @@ pub(crate) fn reapply_mouse_volatile_in_background(
             }
             if let Some(dpi) = dpi {
                 let result = timed_on_current_channel(&op, &turn, |shared| async move {
-                    openlogi_hid::set_dpi_on(&shared, dpi).await
+                    gearport_hid::set_dpi_on(&shared, dpi).await
                 })
                 .await;
                 log_outcome(index, "DPI write", result, |()| {
@@ -1384,7 +1384,7 @@ pub(crate) fn reapply_mouse_volatile_in_background(
                     &turn,
                     || async {
                         let shared = op.resolve()?;
-                        openlogi_hid::set_report_rate_on(&shared, rate)
+                        gearport_hid::set_report_rate_on(&shared, rate)
                             .await
                             .map(Some)
                     },
@@ -1401,7 +1401,7 @@ pub(crate) fn reapply_mouse_volatile_in_background(
             }
             if let Some(ss) = smartshift {
                 let result = timed_on_current_channel(&op, &turn, |shared| async move {
-                    openlogi_hid::set_smartshift_on(&shared, ss).await
+                    gearport_hid::set_smartshift_on(&shared, ss).await
                 })
                 .await;
                 log_outcome(index, "SmartShift write", result, |()| {
@@ -1456,16 +1456,16 @@ impl WheelModeChange {
             Self::ResolutionAndInversion {
                 resolution,
                 inverted,
-            } => openlogi_hid::set_scroll_wheel_mode_on(shared, resolution, inverted)
+            } => gearport_hid::set_scroll_wheel_mode_on(shared, resolution, inverted)
                 .await
                 .map(|_| ()),
             Self::Resolution(resolution) => {
-                openlogi_hid::set_scroll_resolution_on(shared, resolution)
+                gearport_hid::set_scroll_resolution_on(shared, resolution)
                     .await
                     .map(|_| ())
             }
             Self::Inversion(inverted) => {
-                openlogi_hid::set_scroll_inversion_on(shared, inverted).await
+                gearport_hid::set_scroll_inversion_on(shared, inverted).await
             }
         }
     }
@@ -1527,7 +1527,7 @@ pub(crate) fn restore_dpi_in_background(
                     };
                     let started = tokio::time::Instant::now();
                     let shared = op.resolve()?;
-                    openlogi_hid::set_dpi_on(&shared, dpi).await?;
+                    gearport_hid::set_dpi_on(&shared, dpi).await?;
                     if let Some(on) = led {
                         show_precision_led(&shared, on, started).await;
                     }
@@ -1558,7 +1558,7 @@ pub(crate) fn restore_dpi_in_background(
 /// Read the DPI of `op`'s mouse once this write's turn comes, and write the
 /// DPI `step` picks from that reading, unless a newer pointer-speed write was
 /// requested after `ticket`, before or during the read. For a preset step on
-/// a mouse whose DPI OpenLogi never set. As a pointer-speed write does, it
+/// a mouse whose DPI Gearport never set. As a pointer-speed write does, it
 /// then sets the DPI LED when `led` says, and runs `on_applied` once it
 /// landed. `on_failed` gets the DPI `step` picked when the mouse rejected it
 /// or the write timed out.
@@ -1584,7 +1584,7 @@ pub(crate) fn step_dpi_in_background(
                 || async move {
                     let started = tokio::time::Instant::now();
                     let shared = op.resolve()?;
-                    let reading = openlogi_hid::get_dpi_info_on(&shared).await?.current;
+                    let reading = gearport_hid::get_dpi_info_on(&shared).await?.current;
                     // A write requested during the read holds the newer DPI;
                     // `step` must not overwrite what it cached.
                     if !recheck.is_current() {
@@ -1596,7 +1596,7 @@ pub(crate) fn step_dpi_in_background(
                     *picked_by_step
                         .lock()
                         .unwrap_or_else(PoisonError::into_inner) = Some(dpi);
-                    openlogi_hid::set_dpi_on(&shared, dpi).await?;
+                    gearport_hid::set_dpi_on(&shared, dpi).await?;
                     if let Some(on) = led {
                         show_precision_led(&shared, on, started).await;
                     }
@@ -1674,7 +1674,7 @@ async fn reapply_native_wheel(
         Err(WriteError::RequestTimedOut { .. }
             | WriteError::DeviceUnreachable { .. }
             | WriteError::HidppFeature {
-                kind: openlogi_hid::HidppFeatureErrorKind::Busy,
+                kind: gearport_hid::HidppFeatureErrorKind::Busy,
                 ..
             })
     ) && access.device_io.allows_io()
@@ -1725,7 +1725,7 @@ async fn write_native_wheel_mode(
 ///
 /// Resolves the configured colour (scaled by brightness, or black when the
 /// lighting is off) and writes every key over HID++ via
-/// [`openlogi_hid::set_keyboard_color_on`]. A registry miss and write
+/// [`gearport_hid::set_keyboard_color_on`]. A registry miss and write
 /// failures are logged, not surfaced.
 pub fn set_lighting_in_background(op: DeviceOp, lighting: &Lighting) {
     match op.lighting(lighting) {
@@ -1766,7 +1766,7 @@ mod tests {
 
     use super::*;
     use crate::capture_plan::CapturePublication;
-    use openlogi_hid::device_io_channel;
+    use gearport_hid::device_io_channel;
 
     fn device_op(
         capture: &CaptureChannelSlot,
@@ -2347,9 +2347,9 @@ mod tests {
     /// device's main wheel to its session when `divert`.
     fn wheel_publication(route: &DeviceRoute, divert: bool) -> Arc<CapturePublication> {
         let mut plan = crate::capture_plan::plan_for_device(
-            &openlogi_core::config::Config::default(),
+            &gearport_core::config::Config::default(),
             crate::capture_plan::PlanDevice {
-                physical_key: openlogi_core::device_order::PhysicalDeviceKey::parse(
+                physical_key: gearport_core::device_order::PhysicalDeviceKey::parse(
                     "unit:00000001",
                 )
                 .expect("fixture is a physical key"),
@@ -2362,7 +2362,7 @@ mod tests {
             true,
         );
         plan.target.spec.divert_main_wheel =
-            divert.then(openlogi_hid::session::gesture::MainWheelDivert::default);
+            divert.then(gearport_hid::session::gesture::MainWheelDivert::default);
         Arc::new(CapturePublication::from_plans(vec![plan]))
     }
 
@@ -2466,7 +2466,7 @@ mod tests {
             product_id: 0xb035,
         };
         let mode = AtomicU8::new(0);
-        let (shared, handle) = openlogi_device::test_support::publish_scripted_channel(
+        let (shared, handle) = gearport_device::test_support::publish_scripted_channel(
             &registry,
             "wheel-ack-loss",
             route,
@@ -2488,7 +2488,7 @@ mod tests {
             },
         )
         .await;
-        let (_io, gate) = openlogi_hid::device_io_channel();
+        let (_io, gate) = gearport_hid::device_io_channel();
         let access = DeviceAccess {
             channel: Arc::new(RwLock::new(None)),
             registry,
@@ -2520,24 +2520,24 @@ mod tests {
     }
 
     struct PublishedMouse {
-        backend: std::sync::Arc<openlogi_hid::replay::ReplayBackend>,
+        backend: std::sync::Arc<gearport_hid::replay::ReplayBackend>,
         registry: ChannelRegistry,
         device_io: DeviceIoGate,
         route: DeviceRoute,
-        original: openlogi_hid::NodeId,
-        replacement_node: openlogi_hid::NodeId,
-        retired: openlogi_hid::WeakSharedChannel,
+        original: gearport_hid::NodeId,
+        replacement_node: gearport_hid::NodeId,
+        retired: gearport_hid::WeakSharedChannel,
     }
 
     impl PublishedMouse {
         async fn retire_original(&self) {
             self.backend
-                .set_node_presence(&self.original, openlogi_hid::replay::NodePresence::Absent)
+                .set_node_presence(&self.original, gearport_hid::replay::NodePresence::Absent)
                 .expect("known node");
             self.backend
                 .set_channel_connection(
                     ORIGINAL_CHANNEL,
-                    openlogi_hid::replay::ChannelConnection::Disconnected,
+                    gearport_hid::replay::ChannelConnection::Disconnected,
                 )
                 .expect("known channel");
             self.enumerate().await;
@@ -2547,14 +2547,14 @@ mod tests {
             self.backend
                 .set_node_presence(
                     &self.replacement_node,
-                    openlogi_hid::replay::NodePresence::Present,
+                    gearport_hid::replay::NodePresence::Present,
                 )
                 .expect("known node");
             self.enumerate().await;
         }
 
         async fn enumerate(&self) {
-            openlogi_hid::Enumerator::with_backend(self.backend.clone())
+            gearport_hid::Enumerator::with_backend(self.backend.clone())
                 .with_registry(self.registry.clone())
                 .enumerate()
                 .await
@@ -2566,12 +2566,12 @@ mod tests {
     const REPLACEMENT_CHANNEL: &str = "replacement-mouse";
 
     async fn publish_direct_mouse() -> PublishedMouse {
-        use openlogi_fixture::{FIXTURE_SCHEMA_VERSION, HidCassette, ReportSupport};
-        use openlogi_hid::replay::{
+        use gearport_fixture::{FIXTURE_SCHEMA_VERSION, HidCassette, ReportSupport};
+        use gearport_hid::replay::{
             ChannelConnection, NodePresence, OpenOutcome, RawWriterAvailability, ReplayBackend,
             ReplayChannel, ReplayNode, ReplayTopology,
         };
-        use openlogi_hid::{NodeId, NodeInfo};
+        use gearport_hid::{NodeId, NodeInfo};
 
         let route = DeviceRoute::Direct {
             vendor_id: 0x046d,
@@ -2633,7 +2633,7 @@ mod tests {
         );
         let (_device_io_signal, device_io) = device_io_channel();
         let registry = ChannelRegistry::default();
-        openlogi_hid::Enumerator::with_backend(backend.clone())
+        gearport_hid::Enumerator::with_backend(backend.clone())
             .with_registry(registry.clone())
             .enumerate()
             .await
@@ -2653,8 +2653,8 @@ mod tests {
         }
     }
 
-    fn direct_probe_exchanges() -> Vec<openlogi_fixture::CassetteExchange> {
-        use openlogi_fixture::{CassetteExchange, RequestMatch};
+    fn direct_probe_exchanges() -> Vec<gearport_fixture::CassetteExchange> {
+        use gearport_fixture::{CassetteExchange, RequestMatch};
 
         let h20 = |request: Vec<u8>, response: Vec<u8>| CassetteExchange {
             request_match: RequestMatch::Hidpp20,
@@ -2809,7 +2809,7 @@ mod tests {
             first.0, second.0,
             "both writes must share one worker thread"
         );
-        assert_eq!(first.1.as_deref(), Some("openlogi-hw-write"));
-        assert_eq!(second.1.as_deref(), Some("openlogi-hw-write"));
+        assert_eq!(first.1.as_deref(), Some("gearport-hw-write"));
+        assert_eq!(second.1.as_deref(), Some("gearport-hw-write"));
     }
 }

@@ -1,4 +1,4 @@
-//! OpenLogi background agent — headless, always-on.
+//! Gearport background agent — headless, always-on.
 //!
 //! Owns the CGEventTap hook and the HID++ device path (gesture capture, DPI,
 //! SmartShift), serves the GUI over a Unix-socket tarpc IPC, reconciles its own
@@ -29,11 +29,11 @@ mod pairing;
 mod resume_linux;
 #[cfg(target_os = "windows")]
 mod resume_windows;
-// The shared locale catalogs live in `openlogi-ui`; the negotiation that picks
-// one is `openlogi_core::locale`. `t!` resolves against a backend each binary
+// The shared locale catalogs live in `gearport-ui`; the negotiation that picks
+// one is `gearport_core::locale`. `t!` resolves against a backend each binary
 // generates itself, hence the relative path — see
 // `tests::the_shared_catalog_is_wired_up` for why a wrong path is silent.
-rust_i18n::i18n!("../openlogi-ui/locales", fallback = "en");
+rust_i18n::i18n!("../gearport-ui/locales", fallback = "en");
 mod server;
 mod shutdown;
 mod startup;
@@ -50,12 +50,12 @@ mod tray_model;
 mod tray_windows;
 mod virtual_keyboard;
 
-use openlogi_core::config::Config;
+use gearport_core::config::Config;
 use tracing::{info, warn};
 
 fn main() {
-    openlogi_core::perf::init("agent");
-    openlogi_core::perf::mark("agent_start");
+    gearport_core::perf::init("agent");
+    gearport_core::perf::mark("agent_start");
     // A probe instance answers and leaves before any agent machinery — log,
     // singleton lock, devices — starts.
     #[cfg(target_os = "macos")]
@@ -69,18 +69,18 @@ fn main() {
     // racing the GUI's one-shot auto-spawn could otherwise bring up two, and the
     // loser would steal the socket and install a duplicate event tap. Held for
     // the whole process; the OS releases it on exit (crash-recovery is free).
-    let _guard = match openlogi_core::single_instance::acquire(
-        openlogi_core::single_instance::Role::Agent,
+    let _guard = match gearport_core::single_instance::acquire(
+        gearport_core::single_instance::Role::Agent,
     ) {
         Ok(g) => g,
-        Err(openlogi_core::single_instance::InstanceError::AlreadyRunning { path }) => {
+        Err(gearport_core::single_instance::InstanceError::AlreadyRunning { path }) => {
             // The holder may be a leftover from before this binary's update —
             // a pre-self-restart agent never exits on its own, and it would
             // wedge the (newer) GUI on its connecting screen forever. If it
             // provably speaks an older protocol, replace it; otherwise exit
             // as the duplicate we are.
             let Some(g) = takeover::try_replace_stale() else {
-                info!(path = %path.display(), "another openlogi-agent is already running — exiting");
+                info!(path = %path.display(), "another gearport-agent is already running — exiting");
                 return;
             };
             info!("replaced a stale agent — continuing as the new one");
@@ -91,7 +91,7 @@ fn main() {
             return;
         }
     };
-    openlogi_core::perf::mark("singleton_acquired");
+    gearport_core::perf::mark("singleton_acquired");
 
     // Every non-signal process transition reports to the lifecycle owner. In
     // particular, the binary watcher must not exec or exit from its own thread:
@@ -106,11 +106,11 @@ fn main() {
         warn!(error = %e, "could not load config.toml; using defaults");
         Config::default()
     });
-    openlogi_core::perf::mark("config_loaded");
+    gearport_core::perf::mark("config_loaded");
     // The tray renders localized strings; resolve the stored preference (or
     // the system locale) before any menu is built. A live language switch
     // reaches the running agent through `reload_config`.
-    openlogi_core::locale::activate(config.app_settings.language.as_deref());
+    gearport_core::locale::activate(config.app_settings.language.as_deref());
 
     let runtime = match tokio::runtime::Builder::new_multi_thread()
         .enable_all()
@@ -127,7 +127,7 @@ fn main() {
     // the process main thread — so the async core (orchestrator, IPC, watchers,
     // hook) runs on the tokio runtime on a dedicated thread, and the main thread
     // runs AppKit. Elsewhere there is no tray, so just block on the core.
-    let device_io_signal = openlogi_hid::host::device_io_signal();
+    let device_io_signal = gearport_hid::host::device_io_signal();
     #[cfg(target_os = "macos")]
     {
         // Fail closed before the core thread can enumerate or open HID devices.
@@ -146,7 +146,7 @@ fn main() {
         // end.
         let (armed_tx, armed_rx) = std::sync::mpsc::channel();
         if let Err(e) = std::thread::Builder::new()
-            .name("openlogi-agent-core".into())
+            .name("gearport-agent-core".into())
             .spawn(move || {
                 runtime.block_on(lifecycle::run(config, shutdown_requests, armed_tx));
             })
@@ -174,7 +174,7 @@ fn main() {
         resume_linux::register(device_io_signal.clone());
         #[cfg(not(any(target_os = "linux", target_os = "windows")))]
         drop(device_io_signal);
-        openlogi_core::perf::mark("lifecycle_start");
+        gearport_core::perf::mark("lifecycle_start");
         runtime.block_on(lifecycle::run(config, shutdown_requests));
     }
 }

@@ -18,8 +18,8 @@ use std::sync::mpsc::{self, TryRecvError};
 use std::thread::{self, JoinHandle, Thread};
 use std::time::{Duration, Instant};
 
-use openlogi_flow::generated as proto;
-use openlogi_hook::{
+use gearport_flow::generated as proto;
+use gearport_hook::{
     DesktopPoint as HookPoint, DisplayBounds, PointerProbe, PointerState, WarpError,
 };
 use tokio::sync::mpsc as async_mpsc;
@@ -140,7 +140,7 @@ impl PointerThread {
         let moved = Arc::new(AtomicBool::new(false));
         let flag = Arc::clone(&moved);
         let join = thread::Builder::new()
-            .name("openlogi-flow-pointer".to_owned())
+            .name("gearport-flow-pointer".to_owned())
             .spawn(move || {
                 let pointer = connect();
                 found(pointer.is_some());

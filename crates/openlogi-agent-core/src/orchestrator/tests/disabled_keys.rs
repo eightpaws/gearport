@@ -3,8 +3,8 @@
 use super::*;
 use crate::orchestrator::SharedHandles;
 use crate::receiver_access::ExclusiveAccessReason;
-use openlogi_core::hid::{DisableKeysMask, HidppOperation, WriteError};
-use openlogi_device::test_support::publish_scripted_channel;
+use gearport_core::hid::{DisableKeysMask, HidppOperation, WriteError};
+use gearport_device::test_support::publish_scripted_channel;
 use std::sync::atomic::{AtomicU8, Ordering};
 
 pub(super) struct Keyboard {
@@ -12,7 +12,7 @@ pub(super) struct Keyboard {
     disabled: Arc<AtomicU8>,
     writes: Arc<std::sync::Mutex<Vec<u8>>>,
     requested_features: Arc<std::sync::Mutex<Vec<u16>>>,
-    reports: openlogi_device::replay::ReplayChannelHandle,
+    reports: gearport_device::replay::ReplayChannelHandle,
     write_notice: Arc<tokio::sync::Notify>,
 }
 
@@ -107,8 +107,8 @@ impl Keyboard {
         );
     }
 
-    fn hold_write_readback(&self) -> openlogi_device::replay::ReplayResponseBarrier {
-        use openlogi_fixture::RequestMatch;
+    fn hold_write_readback(&self) -> gearport_device::replay::ReplayResponseBarrier {
+        use gearport_fixture::RequestMatch;
 
         let get_state = [0x10, 0xff, 5, 0x10, 0, 0, 0];
         self.reports
@@ -550,7 +550,7 @@ async fn a_manual_write_for_another_keyboard_writes_nothing() {
 async fn identity_preflight_counts_against_disable_keys_deadline() {
     use std::time::Duration;
 
-    use openlogi_fixture::RequestMatch;
+    use gearport_fixture::RequestMatch;
 
     let shared = orchestrator(Config::default()).shared();
     let keyboard = Keyboard::publish(&shared).await;
@@ -669,7 +669,7 @@ async fn cancelled_or_failed_manual_request_releases_saved_policy() {
 
 #[tokio::test]
 async fn a_superseded_completion_does_not_strand_policy_when_its_successor_fails() {
-    use openlogi_fixture::RequestMatch;
+    use gearport_fixture::RequestMatch;
     use std::time::Duration;
 
     // Cancellation, a rejected request, and a successful newer choice must
@@ -864,7 +864,7 @@ async fn retiring_an_unmanaged_route_or_opting_out_invalidates_a_queued_manual_w
 
 #[tokio::test]
 async fn active_reapply_holds_its_turn_through_readback_and_manual_resolves_after_waiting() {
-    use openlogi_fixture::RequestMatch;
+    use gearport_fixture::RequestMatch;
     use std::time::Duration;
 
     for replace_channel in [false, true] {
@@ -938,7 +938,7 @@ async fn replacing_the_physical_keyboard_at_the_same_route_retires_old_requests(
 
 #[tokio::test]
 async fn adopting_a_route_applies_changed_policy_without_another_inventory_pass() {
-    use openlogi_core::device_order::PhysicalDeviceKey;
+    use gearport_core::device_order::PhysicalDeviceKey;
     use std::time::Duration;
 
     let mut config = Config::default();

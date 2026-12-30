@@ -2,8 +2,8 @@
 
 use super::*;
 use crate::{observable::ObservableState, orchestrator::Orchestrator};
-use openlogi_fixture::{ProfileSetting, fs::repository_corpus};
-use openlogi_hid::{HidppOperation, device_io_channel, replay::ReplayBackend};
+use gearport_fixture::{ProfileSetting, fs::repository_corpus};
+use gearport_hid::{HidppOperation, device_io_channel, replay::ReplayBackend};
 
 #[tokio::test]
 async fn contributed_corpus_reads_obey_agent_channel_and_suspend_boundaries() {
@@ -23,7 +23,7 @@ async fn contributed_corpus_reads_obey_agent_channel_and_suspend_boundaries() {
             let (signal, gate) = device_io_channel();
             let hardware = HardwareContext::injected(backend.clone(), gate);
             let orchestrator = Orchestrator::with_hardware(
-                openlogi_core::config::Config::ephemeral(),
+                gearport_core::config::Config::ephemeral(),
                 Arc::new(ObservableState::new("corpus-test".into())),
                 hardware,
             );
@@ -59,7 +59,7 @@ async fn contributed_corpus_reads_obey_agent_channel_and_suspend_boundaries() {
                     shared
                         .device(&route)
                         .run(HidppOperation::ReadDpiCapabilities, |channel| async move {
-                            openlogi_hid::get_dpi_info_on(&channel).await
+                            gearport_hid::get_dpi_info_on(&channel).await
                         })
                         .await,
                 ),
@@ -68,7 +68,7 @@ async fn contributed_corpus_reads_obey_agent_channel_and_suspend_boundaries() {
                     shared
                         .device(&route)
                         .run(HidppOperation::ReadSmartShift, |channel| async move {
-                            openlogi_hid::get_smartshift_status_on(&channel).await
+                            gearport_hid::get_smartshift_status_on(&channel).await
                         })
                         .await,
                 ),
@@ -77,7 +77,7 @@ async fn contributed_corpus_reads_obey_agent_channel_and_suspend_boundaries() {
                     shared
                         .device(&route)
                         .run(HidppOperation::ReadWheelMode, |channel| async move {
-                            openlogi_hid::get_scroll_wheel_mode_on(&channel).await
+                            gearport_hid::get_scroll_wheel_mode_on(&channel).await
                         })
                         .await,
                 ),
@@ -86,7 +86,7 @@ async fn contributed_corpus_reads_obey_agent_channel_and_suspend_boundaries() {
                     shared
                         .device(&route)
                         .run(HidppOperation::ReadBacklight, |channel| async move {
-                            openlogi_hid::get_backlight_on(&channel).await
+                            gearport_hid::get_backlight_on(&channel).await
                         })
                         .await,
                 ),

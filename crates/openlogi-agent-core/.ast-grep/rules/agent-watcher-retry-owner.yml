@@ -1,4 +1,4 @@
-# Owner: openlogi_agent_core::watchers::retry — how long a HID++ session
+# Owner: gearport_agent_core::watchers::retry — how long a HID++ session
 # manager waits before trying again (RETRY_DELAY) and the deadline wait its
 # select loop parks on (wait_for_deadline).
 id: agent-watcher-retry-owner
@@ -10,9 +10,9 @@ note: |
   one-second RETRY_DELAY and the same wait_for_deadline. See "Single source of
   truth" in AGENTS.md.
 files:
-  - crates/openlogi-agent-core/src/watchers/**/*.rs
+  - crates/gearport-agent-core/src/watchers/**/*.rs
 ignores:
-  - crates/openlogi-agent-core/src/watchers/retry.rs
+  - crates/gearport-agent-core/src/watchers/retry.rs
 rule:
   any:
     - all:

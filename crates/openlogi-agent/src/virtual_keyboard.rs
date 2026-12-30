@@ -1,14 +1,14 @@
 //! The virtual HID keyboard synthesized keys type on, as the agent holds and
 //! reports it.
 //!
-//! Only macOS has one ([`openlogi_inject::VirtualKeyboard`]). Elsewhere the
+//! Only macOS has one ([`gearport_inject::VirtualKeyboard`]). Elsewhere the
 //! device type is uninhabited, the status is
 //! [`VirtualKeyboardStatus::Unsupported`] and [`VirtualKeyboard::lost`]
 //! never resolves, so the run loop needs no platform branches.
 
 use std::time::Duration;
 
-use openlogi_ipc::VirtualKeyboardStatus;
+use gearport_ipc::VirtualKeyboardStatus;
 
 /// How often [`VirtualKeyboard::lost`] checks the device. The device goes
 /// away only when it rejects a report, which the input worker that typed
@@ -17,7 +17,7 @@ use openlogi_ipc::VirtualKeyboardStatus;
 const CHECK_PERIOD: Duration = Duration::from_secs(2);
 
 #[cfg(target_os = "macos")]
-type Device = openlogi_inject::VirtualKeyboard;
+type Device = gearport_inject::VirtualKeyboard;
 
 /// No virtual keyboard off macOS.
 #[cfg(not(target_os = "macos"))]
@@ -72,7 +72,7 @@ impl VirtualKeyboard {
 
 #[cfg(target_os = "macos")]
 fn create() -> Option<Device> {
-    openlogi_inject::VirtualKeyboard::install()
+    gearport_inject::VirtualKeyboard::install()
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -92,7 +92,7 @@ fn is_active(device: &Device) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_ipc::VirtualKeyboardStatus;
+    use gearport_ipc::VirtualKeyboardStatus;
 
     use super::VirtualKeyboard;
 

@@ -3,9 +3,9 @@
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use openlogi_core::hid::{HidppOperation, WriteError};
-use openlogi_hid::reprog_controls::BACK_CIDS;
-use openlogi_hid::session::gesture::MainWheelDivert;
+use gearport_core::hid::{HidppOperation, WriteError};
+use gearport_hid::reprog_controls::BACK_CIDS;
+use gearport_hid::session::gesture::MainWheelDivert;
 
 use super::*;
 use crate::receiver_access::ExclusiveAccessReason;
@@ -58,7 +58,7 @@ fn disable_keys_reapply_distinguishes_unmanaged_empty_and_nonempty_config() {
     config.set_disabled_keys("keyboard", BTreeSet::new());
     assert_eq!(
         configured_disabled_keys(&config, "keyboard"),
-        Some(openlogi_hid::DisableKeysMask::EMPTY)
+        Some(gearport_hid::DisableKeysMask::EMPTY)
     );
 
     config.set_disabled_keys(
@@ -68,8 +68,8 @@ fn disable_keys_reapply_distinguishes_unmanaged_empty_and_nonempty_config() {
     assert_eq!(
         configured_disabled_keys(&config, "keyboard"),
         Some(
-            openlogi_hid::DisableKeysMask::CAPS_LOCK
-                | openlogi_hid::DisableKeysMask::WINDOWS_COMMAND
+            gearport_hid::DisableKeysMask::CAPS_LOCK
+                | gearport_hid::DisableKeysMask::WINDOWS_COMMAND
         )
     );
 }
@@ -98,7 +98,7 @@ fn configured_wheel_mode_gates_resolution_and_inversion_independently() {
     });
     // The selected device's invert bit is cleared when the hook can reverse the
     // wheel in software, so a zooming wheel keeps its own direction.
-    let selected_inversion = if openlogi_hook::SOFTWARE_SCROLL_INVERSION {
+    let selected_inversion = if gearport_hook::SOFTWARE_SCROLL_INVERSION {
         WheelModeChange::Inversion(false)
     } else {
         WheelModeChange::Inversion(true)
@@ -135,7 +135,7 @@ fn momentum_scrolling_diverts_the_wheel_in_high_resolution() {
     // The device's own setting wins over the app-wide default.
     config.set_device_momentum_scrolling(
         "a",
-        Some(openlogi_core::config::MomentumScrolling::default()),
+        Some(gearport_core::config::MomentumScrolling::default()),
     );
     assert!(!divert(&config), "this mouse turned it off for itself");
 }
@@ -269,7 +269,7 @@ fn native_wheel_inversion_stays_on_unselected_devices() {
         Some(WheelModeChange::Inversion(true)),
         "firmware carries inversion when this mouse is not selected"
     );
-    let selected_inverted = if openlogi_hook::SOFTWARE_SCROLL_INVERSION {
+    let selected_inverted = if gearport_hook::SOFTWARE_SCROLL_INVERSION {
         WheelModeChange::Inversion(false)
     } else {
         WheelModeChange::Inversion(true)
@@ -301,7 +301,7 @@ fn native_wheel_hook_handoff() {
     let hook_on = orch.wheel_mode_change(&orch.devices[0]);
     assert_eq!(
         orch.published_scroll_inversion.load(Ordering::Relaxed),
-        openlogi_hook::SOFTWARE_SCROLL_INVERSION,
+        gearport_hook::SOFTWARE_SCROLL_INVERSION,
         "software inversion follows the hook only where it can replace firmware"
     );
 
@@ -318,7 +318,7 @@ fn native_wheel_hook_handoff() {
 
     orch.set_os_mouse_hook_available(true);
     let hook_on_again = orch.wheel_mode_change(&orch.devices[0]);
-    if openlogi_hook::SOFTWARE_SCROLL_INVERSION {
+    if gearport_hook::SOFTWARE_SCROLL_INVERSION {
         assert_eq!(hook_on, Some(WheelModeChange::Inversion(false)));
         assert_eq!(hook_on_again, Some(WheelModeChange::Inversion(false)));
     } else {
@@ -347,7 +347,7 @@ fn publish_scroll_inversion_uses_the_link_override() {
         .insert(
             stable_id(&device).route_key(),
             LinkConfig {
-                overrides: openlogi_core::config::LinkOverrides {
+                overrides: gearport_core::config::LinkOverrides {
                     invert_scroll: Some(true),
                     ..Default::default()
                 },
@@ -361,7 +361,7 @@ fn publish_scroll_inversion_uses_the_link_override() {
     orch.rebuild();
     assert_eq!(
         orch.published_scroll_inversion.load(Ordering::Relaxed),
-        openlogi_hook::SOFTWARE_SCROLL_INVERSION,
+        gearport_hook::SOFTWARE_SCROLL_INVERSION,
         "the link override turns software inversion on where it can replace firmware"
     );
 }
@@ -454,13 +454,13 @@ fn bolt(slot: u8) -> DeviceRoute {
 /// A keyboard in `slot` whose `0x0003` unit ID is `unit`.
 fn keyboard_with_unit(key: &str, slot: u8, unit: u8, online: bool) -> AgentDevice {
     let mut keyboard = dev(key, slot, online);
-    keyboard.kind = openlogi_core::device::DeviceKind::Keyboard;
+    keyboard.kind = gearport_core::device::DeviceKind::Keyboard;
     keyboard.unit_id = [0, 0, 0, unit];
     keyboard
 }
 
-fn lead(unit: u8) -> openlogi_hid::LeadCookie {
-    openlogi_hid::LeadCookie::for_unit_id([0, 0, 0, unit])
+fn lead(unit: u8) -> gearport_hid::LeadCookie {
+    gearport_hid::LeadCookie::for_unit_id([0, 0, 0, unit])
         .expect("the test unit IDs hash to a non-zero byte")
 }
 
@@ -480,8 +480,8 @@ fn linking(links: &[(&str, &[&str])]) -> Config {
 fn cookie_write(
     key: &str,
     slot: u8,
-    release: &[openlogi_hid::LeadCookie],
-    link: &[openlogi_hid::LeadCookie],
+    release: &[gearport_hid::LeadCookie],
+    link: &[gearport_hid::LeadCookie],
 ) -> FollowerCookieWrite {
     FollowerCookieWrite {
         key: key.to_owned(),
@@ -846,9 +846,9 @@ fn dpi_shift_returns_to_the_dpi_saved_for_the_current_link() {
         .links
         .insert(
             stable_id(&mouse).route_key(),
-            openlogi_core::config::LinkConfig {
+            gearport_core::config::LinkConfig {
                 capabilities: None,
-                overrides: openlogi_core::config::LinkOverrides {
+                overrides: gearport_core::config::LinkOverrides {
                     dpi: Some(Dpi::new(800)),
                     ..Default::default()
                 },
@@ -1065,7 +1065,7 @@ fn keyboard(key: &str, slot: u8, online: bool) -> AgentDevice {
 #[test]
 fn keyboard_spec_diverts_exactly_the_bound_controls() {
     let mut config = Config::default();
-    // A catalogued key and a key OpenLogi has no catalog row for — both
+    // A catalogued key and a key Gearport has no catalog row for — both
     // stored, both diverted by their CID. A key explicitly bound to
     // `Action::None` is stored too, and is diverted just the same: presence
     // in the config is the user's explicit choice to suppress it (#1747),
@@ -1165,12 +1165,12 @@ fn keyboard_spec_is_absent_without_a_real_binding_or_for_a_disabled_keyboard() {
     );
 }
 
-/// A G-series keyboard's G-key row is OpenLogi's only once the user takes it
+/// A G-series keyboard's G-key row is Gearport's only once the user takes it
 /// over, bound or not, and then its M keys follow the cluster mode.
 #[test]
 fn a_taken_over_g_key_row_captures_without_bindings() {
-    use openlogi_core::binding::ModeKey;
-    use openlogi_core::config::{GKeyOwner, GamingKeyMode};
+    use gearport_core::binding::ModeKey;
+    use gearport_core::config::{GKeyOwner, GamingKeyMode};
 
     let g915 = || {
         let mut device = keyboard("g915", 1, true);
@@ -1190,7 +1190,7 @@ fn a_taken_over_g_key_row_captures_without_bindings() {
     );
 
     let mut config = Config::default();
-    config.set_g_key_owner("g915", GKeyOwner::OpenLogi);
+    config.set_g_key_owner("g915", GKeyOwner::Gearport);
     let mut orch = orchestrator(config.clone());
     orch.devices = vec![g915()];
     let spec = sole_keyboard_spec(&orch).expect("a taken row captures");
@@ -1382,7 +1382,7 @@ fn keyboard_spec_never_diverts_reserved_controls() {
 
 /// The registry's MX Creative Keypad, wired: a route the LCD lookup knows.
 fn wired_keypad(key: &str, online: bool) -> AgentDevice {
-    let keypad = &openlogi_device_registry::keypad::KEYPADS[0];
+    let keypad = &gearport_device_registry::keypad::KEYPADS[0];
     AgentDevice {
         route: Some(DeviceRoute::Direct {
             vendor_id: keypad.vendor_id,
@@ -1400,7 +1400,7 @@ fn wired_keypad(key: &str, online: bool) -> AgentDevice {
 #[test]
 fn keypad_key_faces_follow_the_bound_actions() {
     use crate::watchers::key_display::KeyFace;
-    use openlogi_core::binding::ActionRingIcon;
+    use gearport_core::binding::ActionRingIcon;
 
     let mut config = Config::default();
     config.set_binding(
@@ -1457,7 +1457,7 @@ fn key_display_specs_need_a_present_enabled_display_keypad() {
 /// The wired keypad as the enumerator reports it, so a test drives the
 /// orchestrator's own reconnect handling through inventory refreshes.
 fn keypad_inventory(online: bool) -> DeviceInventory {
-    let keypad = &openlogi_device_registry::keypad::KEYPADS[0];
+    let keypad = &gearport_device_registry::keypad::KEYPADS[0];
     let mut inventory = direct_inventory(None, [1, 2, 3, 4]);
     inventory.receiver.name = "MX Creative Keypad".to_owned();
     inventory.receiver.product_id = keypad.product_id;
@@ -1532,7 +1532,7 @@ fn a_paged_keypad_with_nothing_bound_captures_its_paging_keys() {
     orch.devices = vec![wired_keypad("keypad", true)];
 
     let spec = sole_keyboard_spec(&orch).expect("the paging keys hold a session");
-    let [left, right] = openlogi_core::binding::Cid::PAGING;
+    let [left, right] = gearport_core::binding::Cid::PAGING;
     assert_eq!(
         spec.wanted.keys().copied().collect::<Vec<_>>(),
         [left.raw(), right.raw()]
@@ -1549,12 +1549,12 @@ fn a_paged_keypad_with_nothing_bound_captures_its_paging_keys() {
     );
 }
 
-fn page(number: u8) -> openlogi_core::binding::KeypadPage {
-    openlogi_core::binding::KeypadPage::new(number).expect("a valid page")
+fn page(number: u8) -> gearport_core::binding::KeypadPage {
+    gearport_core::binding::KeypadPage::new(number).expect("a valid page")
 }
 
 fn on_page(number: u8, key: GridKey) -> ButtonId {
-    ButtonId::Grid(openlogi_core::binding::GridSlot {
+    ButtonId::Grid(gearport_core::binding::GridSlot {
         page: page(number),
         key,
     })
@@ -1613,7 +1613,7 @@ fn a_page_turn_swaps_dispatch_without_changing_the_observed_keys() {
     // Two pages: the paging buttons are bound to the page actions.
     assert_eq!(
         first.bindings.get(&ButtonId::Control(
-            openlogi_core::binding::Cid::RIGHT_PAGING
+            gearport_core::binding::Cid::RIGHT_PAGING
         )),
         Some(&Binding::Single(Action::NextKeypadPage))
     );
@@ -1639,7 +1639,7 @@ fn a_page_turn_swaps_dispatch_without_changing_the_observed_keys() {
 fn the_lcd_follows_the_current_page_and_turns_wrap() {
     use crate::runtime::PageTurn;
     use crate::watchers::key_display::KeyFace;
-    use openlogi_core::binding::ActionRingIcon;
+    use gearport_core::binding::ActionRingIcon;
     let mut orch = paged_keypad();
     let face = |orch: &Orchestrator, key| orch.key_display_specs_for()[0].faces[&key];
     let icon = |action: Action| KeyFace::Icon(ActionRingIcon::for_action(&action));

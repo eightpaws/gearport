@@ -12,7 +12,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use openlogi_hid::DeviceRoute;
+use gearport_hid::DeviceRoute;
 
 /// Independent instances isolate settings; routes isolate keyboards.
 #[derive(Clone, Default)]

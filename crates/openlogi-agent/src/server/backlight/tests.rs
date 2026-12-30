@@ -1,13 +1,13 @@
 use super::*;
 
-use openlogi_agent_core::observable::ObservableState;
-use openlogi_core::config::Config;
-use openlogi_core::device::{
+use gearport_agent_core::observable::ObservableState;
+use gearport_core::config::Config;
+use gearport_core::device::{
     Capabilities, DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo,
 };
-use openlogi_device::replay::ReplayChannelHandle;
-use openlogi_device::test_support::publish_scripted_channel;
-use openlogi_fixture::RequestMatch;
+use gearport_device::replay::ReplayChannelHandle;
+use gearport_device::test_support::publish_scripted_channel;
+use gearport_fixture::RequestMatch;
 use std::sync::Mutex as StdMutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;

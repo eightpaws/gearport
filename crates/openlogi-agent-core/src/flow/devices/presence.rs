@@ -22,10 +22,10 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use openlogi_core::config::FlowConfig;
-use openlogi_flow::generated as proto;
-use openlogi_flow::identity::same_device;
-use openlogi_flow::sas::PublicKey;
+use gearport_core::config::FlowConfig;
+use gearport_flow::generated as proto;
+use gearport_flow::identity::same_device;
+use gearport_flow::sas::PublicKey;
 
 use super::{Holder, InventoryDevice, LocalDevice, LocalDevices};
 

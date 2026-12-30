@@ -11,9 +11,9 @@
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::Duration;
 
-use openlogi_core::config::FlowConfig;
-use openlogi_hid::{ChannelPool, DeviceIoGate};
-use openlogi_ipc::{FlowLinkState, FlowPeerStatus};
+use gearport_core::config::FlowConfig;
+use gearport_hid::{ChannelPool, DeviceIoGate};
+use gearport_ipc::{FlowLinkState, FlowPeerStatus};
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 use tracing::{info, warn};

@@ -104,7 +104,7 @@ struct Record {
 
 impl Record {
     fn open() -> Option<Self> {
-        let dir = openlogi_core::paths::runtime_dir()
+        let dir = gearport_core::paths::runtime_dir()
             .inspect_err(|error| warn!(%error, "no runtime dir for the armed-session record"))
             .ok()?;
         Some(Self {

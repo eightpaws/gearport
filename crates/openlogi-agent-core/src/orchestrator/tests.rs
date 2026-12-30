@@ -11,19 +11,19 @@ use super::{
 };
 use crate::hardware::WheelModeChange;
 use crate::watchers::keyboard::KeyboardSpec;
-use openlogi_core::app::ForegroundApp;
-use openlogi_core::binding::{Action, Binding, ButtonId, GridKey};
-use openlogi_core::config::{
+use gearport_core::app::ForegroundApp;
+use gearport_core::binding::{Action, Binding, ButtonId, GridKey};
+use gearport_core::config::{
     Config, DeviceConfig, DisableKey, LightSettings, LinkConfig, ScrollResolution,
     VerticalScrollSensitivity,
 };
-use openlogi_core::device::{
+use gearport_core::device::{
     Capabilities, DeviceInventory, DeviceKind, DeviceModelInfo, DeviceTransports,
     LightCapabilities, PairedDevice, RawDeviceAddress, ReceiverInfo, StandaloneDevice,
 };
-use openlogi_core::device_order::{DeviceIdentity, DeviceStableId};
-use openlogi_core::hid::{Dpi, ReportRate};
-use openlogi_hid::{DIRECT_DEVICE_INDEX, DeviceRoute};
+use gearport_core::device_order::{DeviceIdentity, DeviceStableId};
+use gearport_core::hid::{Dpi, ReportRate};
+use gearport_hid::{DIRECT_DEVICE_INDEX, DeviceRoute};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -65,7 +65,7 @@ fn dev(key: &str, slot: u8, online: bool) -> AgentDevice {
         serial: None,
         unit_id: [0; 4],
         capabilities: None,
-        kind: openlogi_core::device::DeviceKind::Mouse,
+        kind: gearport_core::device::DeviceKind::Mouse,
         light_capabilities: None,
         online,
         settings_revision: 0,

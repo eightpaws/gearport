@@ -8,8 +8,8 @@ use std::sync::mpsc;
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use openlogi_core::config::{MomentumParams, VerticalScrollSensitivity};
-use openlogi_core::scroll::ScrollDelta;
+use gearport_core::config::{MomentumParams, VerticalScrollSensitivity};
+use gearport_core::scroll::ScrollDelta;
 use tracing::warn;
 
 use super::{HidppWheel, ScrollEngine, ScrollFrame, ScrollSource, WheelDelta};
@@ -447,7 +447,7 @@ impl ScrollRuntime {
             preferences: Arc::clone(&preferences),
         };
         let worker = thread::Builder::new()
-            .name("openlogi-scroll".into())
+            .name("gearport-scroll".into())
             .spawn(move || {
                 run_worker(
                     |deadline| receive_command(&command_rx, deadline),
@@ -762,7 +762,7 @@ mod tests {
     fn a_diverted_main_wheel_carries_its_devices_momentum_settings() {
         let (input, receiver, _controls) = standalone_input(1, preferences(true, 14));
         let session = HidppSessionId::with_epoch("mouse-a", 7);
-        let on = openlogi_core::config::MomentumScrolling {
+        let on = gearport_core::config::MomentumScrolling {
             enabled: true,
             ..Default::default()
         }
@@ -836,12 +836,12 @@ mod tests {
         let wait = PHASED_IDLE * 20;
         let first = received.recv_timeout(wait).expect("first tick");
         let second = received.recv_timeout(wait).expect("second tick");
-        assert_eq!(first.phase, openlogi_inject::SmoothScrollPhase::Began);
-        assert_eq!(second.phase, openlogi_inject::SmoothScrollPhase::Changed);
+        assert_eq!(first.phase, gearport_inject::SmoothScrollPhase::Began);
+        assert_eq!(second.phase, gearport_inject::SmoothScrollPhase::Changed);
         assert_eq!(first.delta, WheelDelta { x: 1.0, y: 0.0 });
 
         let end = received.recv_timeout(wait).expect("idle end");
-        assert_eq!(end.phase, openlogi_inject::SmoothScrollPhase::Ended);
+        assert_eq!(end.phase, gearport_inject::SmoothScrollPhase::Ended);
         assert!(end.delta.is_zero());
         assert!(
             received.recv_timeout(PHASED_IDLE * 2).is_err(),
@@ -874,7 +874,7 @@ mod tests {
                 .recv_timeout(Duration::from_secs(1))
                 .expect("gesture begins")
                 .phase,
-            openlogi_inject::SmoothScrollPhase::Began
+            gearport_inject::SmoothScrollPhase::Began
         );
 
         runtime.shutdown();
@@ -883,7 +883,7 @@ mod tests {
                 .recv_timeout(Duration::from_secs(1))
                 .expect("shutdown terminates the gesture")
                 .phase,
-            openlogi_inject::SmoothScrollPhase::Cancelled
+            gearport_inject::SmoothScrollPhase::Cancelled
         );
     }
 
@@ -909,7 +909,7 @@ mod tests {
                 .recv_timeout(Duration::from_secs(1))
                 .expect("gesture begins")
                 .phase,
-            openlogi_inject::SmoothScrollPhase::Began
+            gearport_inject::SmoothScrollPhase::Began
         );
 
         preferences.publish(true, sensitivity(14));
@@ -919,7 +919,7 @@ mod tests {
                 .recv_timeout(Duration::from_secs(1))
                 .expect("toggle terminates the gesture")
                 .phase,
-            openlogi_inject::SmoothScrollPhase::Cancelled
+            gearport_inject::SmoothScrollPhase::Cancelled
         );
         runtime.shutdown();
     }
@@ -968,8 +968,8 @@ mod tests {
         while let Ok(frame) = received.recv_timeout(Duration::from_secs(1)) {
             let terminal = matches!(
                 frame.phase,
-                openlogi_inject::SmoothScrollPhase::Ended
-                    | openlogi_inject::SmoothScrollPhase::Cancelled
+                gearport_inject::SmoothScrollPhase::Ended
+                    | gearport_inject::SmoothScrollPhase::Cancelled
             );
             output.push(frame);
             if terminal {
@@ -981,12 +981,12 @@ mod tests {
 
         assert_eq!(
             output.first().map(|frame| frame.phase),
-            Some(openlogi_inject::SmoothScrollPhase::Began),
+            Some(gearport_inject::SmoothScrollPhase::Began),
             "the first tick after a smoothing toggle must start a gesture"
         );
         assert_eq!(
             output.last().map(|frame| frame.phase),
-            Some(openlogi_inject::SmoothScrollPhase::Ended),
+            Some(gearport_inject::SmoothScrollPhase::Ended),
             "the new gesture must finish without a stale toggle cancellation"
         );
         let distance = output
@@ -1037,8 +1037,8 @@ mod tests {
         while let Ok(frame) = received.recv_timeout(Duration::from_secs(1)) {
             let terminal = matches!(
                 frame.phase,
-                openlogi_inject::SmoothScrollPhase::Ended
-                    | openlogi_inject::SmoothScrollPhase::Cancelled
+                gearport_inject::SmoothScrollPhase::Ended
+                    | gearport_inject::SmoothScrollPhase::Cancelled
             );
             output.push(frame);
             if terminal {
@@ -1050,12 +1050,12 @@ mod tests {
 
         assert_eq!(
             output.first().map(|frame| frame.phase),
-            Some(openlogi_inject::SmoothScrollPhase::Began),
+            Some(gearport_inject::SmoothScrollPhase::Began),
             "a tick queued under the old setting must start a gesture"
         );
         assert_eq!(
             output.last().map(|frame| frame.phase),
-            Some(openlogi_inject::SmoothScrollPhase::Ended),
+            Some(gearport_inject::SmoothScrollPhase::Ended),
             "the gesture must finish rather than be dropped or cancelled"
         );
         let distance = output
@@ -1257,7 +1257,7 @@ mod tests {
                 .recv_timeout(Duration::from_secs(1))
                 .expect("surviving source completes");
             output.push(frame);
-            if frame.phase == openlogi_inject::SmoothScrollPhase::Ended {
+            if frame.phase == gearport_inject::SmoothScrollPhase::Ended {
                 break;
             }
         }
@@ -1280,7 +1280,7 @@ mod tests {
         assert!(
             output
                 .iter()
-                .all(|frame| frame.phase != openlogi_inject::SmoothScrollPhase::Cancelled)
+                .all(|frame| frame.phase != gearport_inject::SmoothScrollPhase::Cancelled)
         );
     }
 
@@ -1355,7 +1355,7 @@ mod tests {
                 .recv_timeout(Duration::from_secs(1))
                 .expect("current-generation motion begins")
                 .phase,
-            openlogi_inject::SmoothScrollPhase::Began
+            gearport_inject::SmoothScrollPhase::Began
         );
 
         controls
@@ -1375,15 +1375,15 @@ mod tests {
                 .phase;
             if matches!(
                 phase,
-                openlogi_inject::SmoothScrollPhase::Ended
-                    | openlogi_inject::SmoothScrollPhase::Cancelled
+                gearport_inject::SmoothScrollPhase::Ended
+                    | gearport_inject::SmoothScrollPhase::Cancelled
             ) {
                 break phase;
             }
         };
         assert_eq!(
             terminal,
-            openlogi_inject::SmoothScrollPhase::Ended,
+            gearport_inject::SmoothScrollPhase::Ended,
             "a stale control must not cancel current-generation engine state"
         );
 
@@ -1509,7 +1509,7 @@ mod tests {
                 .recv_timeout(Duration::from_secs(1))
                 .expect("first animation frame")
                 .phase,
-            openlogi_inject::SmoothScrollPhase::Began
+            gearport_inject::SmoothScrollPhase::Began
         );
 
         input.cancel_hooks();
@@ -1518,10 +1518,10 @@ mod tests {
                 .recv_timeout(Duration::from_secs(1))
                 .expect("cancellation frame")
                 .phase;
-            if phase == openlogi_inject::SmoothScrollPhase::Cancelled {
+            if phase == gearport_inject::SmoothScrollPhase::Cancelled {
                 break;
             }
-            assert_eq!(phase, openlogi_inject::SmoothScrollPhase::Changed);
+            assert_eq!(phase, gearport_inject::SmoothScrollPhase::Changed);
         }
         runtime.shutdown();
     }

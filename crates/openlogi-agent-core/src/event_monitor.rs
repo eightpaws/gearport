@@ -3,7 +3,7 @@
 //!
 //! Monitoring is **off by default**. The freeze-sensitive hook callback pays
 //! only a single relaxed atomic load per event while off (see the freeze-hazard
-//! note in `openlogi-hook`); it locks and pushes only once the GUI starts
+//! note in `gearport-hook`); it locks and pushes only once the GUI starts
 //! polling. The GUI enables monitoring implicitly by polling
 //! [`EventMonitor::poll`], which also starts an idle janitor that turns it back
 //! off when polls stop — so a closed panel or a crashed GUI can't leave the
@@ -15,8 +15,8 @@ use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use openlogi_hook::MouseEvent;
-use openlogi_ipc::MonitorEvent;
+use gearport_hook::MouseEvent;
+use gearport_ipc::MonitorEvent;
 
 /// A shared [`EventMonitor`], threaded between the hook callback (writer) and
 /// the IPC server (reader/poller).
@@ -199,7 +199,7 @@ impl EventMonitor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use openlogi_core::binding::ButtonId;
+    use gearport_core::binding::ButtonId;
 
     #[test]
     fn records_only_while_enabled_and_skips_moves() {
@@ -245,7 +245,7 @@ mod tests {
         m.poll(); // enable
         for _ in 0..(CAPACITY + 10) {
             m.record(&MouseEvent::Scroll {
-                delta: openlogi_hook::ScrollDelta::wheel_ticks(0.0, 1.0),
+                delta: gearport_hook::ScrollDelta::wheel_ticks(0.0, 1.0),
                 from_trackpad: false,
                 device: None,
             });

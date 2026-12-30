@@ -1,12 +1,12 @@
 [package]
-name = "openlogi-hidpp-derive"
+name = "gearport-hidpp-derive"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "Derive macro generating openlogi-hidpp's CreatableFeature/Feature boilerplate."
+description = "Derive macro generating gearport-hidpp's CreatableFeature/Feature boilerplate."
 keywords = ["hid++", "logitech", "derive", "proc-macro"]
 categories = ["development-tools::procedural-macro-helpers"]
 

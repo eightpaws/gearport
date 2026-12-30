@@ -1,8 +1,8 @@
 use super::*;
 use crate::hardware::{DeviceAccess, TransportTurns, WriteOrder};
 use crate::receiver_access::ReceiverAccess;
-use openlogi_device::test_support::publish_scripted_channel;
-use openlogi_hid::{ChannelRegistry, DeviceRoute, device_io_channel};
+use gearport_device::test_support::publish_scripted_channel;
+use gearport_hid::{ChannelRegistry, DeviceRoute, device_io_channel};
 use std::sync::atomic::AtomicU8;
 use std::time::Duration;
 
@@ -11,7 +11,7 @@ struct Fixture {
     order: WriteOrder<Option<DisableKeysMask>>,
     disabled: Arc<AtomicU8>,
     abandoned: Arc<AtomicBool>,
-    reports: openlogi_device::replay::ReplayChannelHandle,
+    reports: gearport_device::replay::ReplayChannelHandle,
 }
 
 impl Fixture {
@@ -190,7 +190,7 @@ async fn cancelled_transport_wait_releases_the_receiver_lease() {
 
 #[tokio::test]
 async fn cancelled_reservation_finishes_behind_a_held_native_write() {
-    use openlogi_fixture::RequestMatch;
+    use gearport_fixture::RequestMatch;
 
     let fixture = Fixture::new().await;
     let held = fixture

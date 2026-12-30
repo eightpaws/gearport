@@ -13,10 +13,10 @@
 //!  └──── roll_back_admission ─┘                       └── abort / failed start ─► Idle
 //! ```
 
-use openlogi_agent_core::receiver_access::ExclusiveReceiverLease;
-use openlogi_agent_core::watchers::pairing::{PairingSessionEvent, PairingSessionId};
-use openlogi_hid::{DiscoveredDevice, PairingEvent, PasskeyMethod};
-use openlogi_ipc::{FoundDevice, PairingCommandError, PairingFailure, PairingPhase, PairingUpdate};
+use gearport_agent_core::receiver_access::ExclusiveReceiverLease;
+use gearport_agent_core::watchers::pairing::{PairingSessionEvent, PairingSessionId};
+use gearport_hid::{DiscoveredDevice, PairingEvent, PasskeyMethod};
+use gearport_ipc::{FoundDevice, PairingCommandError, PairingFailure, PairingPhase, PairingUpdate};
 use tokio::sync::watch;
 use tracing::warn;
 

@@ -1,9 +1,9 @@
 use super::*;
 
-use openlogi_agent_core::orchestrator::Orchestrator;
-use openlogi_core::config::Config;
-use openlogi_hid::{DiscoveredDevice, PairingError, PairingEvent};
-use openlogi_ipc::{FoundDevice, PairingPhase};
+use gearport_agent_core::orchestrator::Orchestrator;
+use gearport_core::config::Config;
+use gearport_hid::{DiscoveredDevice, PairingError, PairingEvent};
+use gearport_ipc::{FoundDevice, PairingPhase};
 
 fn shared_handles() -> SharedHandles {
     Orchestrator::new(
@@ -49,7 +49,7 @@ fn discovered_device() -> DiscoveredDevice {
     DiscoveredDevice {
         address: [1, 2, 3, 4, 5, 6],
         authentication: 0,
-        kind: openlogi_hid::pairing::BoltDeviceKind::Unknown,
+        kind: gearport_hid::pairing::BoltDeviceKind::Unknown,
         name: "existing".to_string(),
     }
 }
@@ -307,7 +307,7 @@ async fn queued_discovery_cannot_revert_passkey() {
         if select_first {
             manager.pair(device.address).unwrap();
         }
-        let method = openlogi_hid::PasskeyMethod::Keyboard("572901".to_string());
+        let method = gearport_hid::PasskeyMethod::Keyboard("572901".to_string());
         let update = apply_session_event(
             PairingSessionEvent {
                 session,
@@ -389,7 +389,7 @@ async fn initial_discovery_keeps_devices_available_for_repeat_selection() {
         apply_session_event(
             PairingSessionEvent {
                 session,
-                event: PairingEvent::Passkey(openlogi_hid::PasskeyMethod::Keyboard(
+                event: PairingEvent::Passkey(gearport_hid::PasskeyMethod::Keyboard(
                     "572901".to_string(),
                 )),
             },
@@ -562,7 +562,7 @@ async fn terminal_cleanup_is_exactly_once_and_releases_receiver_lease() {
         PairingEvent::Failed(PairingError::Cancelled),
         PairingEvent::DeviceFound(discovered_device()),
         PairingEvent::Searching,
-        PairingEvent::Passkey(openlogi_hid::PasskeyMethod::Keyboard("572901".to_string())),
+        PairingEvent::Passkey(gearport_hid::PasskeyMethod::Keyboard("572901".to_string())),
     ] {
         let stale = apply_session_event(
             PairingSessionEvent {

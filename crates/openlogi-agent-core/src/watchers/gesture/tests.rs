@@ -2,9 +2,9 @@ use std::time::Duration;
 
 use super::*;
 use crate::watchers::retry::wait_for_deadline;
-use openlogi_core::binding::{Action, Binding, ButtonId, GestureDirection};
-use openlogi_core::config::{ThumbwheelSensitivity, VerticalScrollSensitivity};
-use openlogi_hid::{CaptureChannelSlot, DeviceRoute};
+use gearport_core::binding::{Action, Binding, ButtonId, GestureDirection};
+use gearport_core::config::{ThumbwheelSensitivity, VerticalScrollSensitivity};
+use gearport_hid::{CaptureChannelSlot, DeviceRoute};
 
 fn route() -> DeviceRoute {
     DeviceRoute::Direct {
@@ -23,7 +23,7 @@ fn session_id(epoch: u64) -> HidppSessionId {
 
 fn plan() -> DeviceCapturePlan {
     crate::capture_plan::plan_for_device(
-        &openlogi_core::config::Config::default(),
+        &gearport_core::config::Config::default(),
         crate::capture_plan::PlanDevice {
             physical_key: physical_key(),
             config_key: "mouse-a",
@@ -171,9 +171,9 @@ async fn recovery_manager_waits_for_control_events_and_shutdown_between_retries(
         let capture = CaptureChannelSlot::default();
         // A missing inventory channel makes the real session task fail without
         // opening hardware; ordered Done then drives normal restart recovery.
-        let registry = openlogi_hid::ChannelRegistry::default();
+        let registry = gearport_hid::ChannelRegistry::default();
         let access = ReceiverAccess::default();
-        let (_signal, device_io) = openlogi_hid::device_io_channel();
+        let (_signal, device_io) = gearport_hid::device_io_channel();
         let (ring, _ring_rx) = mpsc::unbounded_channel();
         let device_access = DeviceAccess {
             channel: capture,
@@ -291,7 +291,7 @@ async fn diverted_buttons_are_published_before_the_sessions_presses() {
     let key = physical_key();
     let hook_maps = SharedHookMaps::default();
     // The OS input source of `route()`.
-    let source = openlogi_hook::EventDevice {
+    let source = gearport_hook::EventDevice {
         vendor_id: Some(0x046d),
         product_id: Some(0xc548),
         product_name: None,
@@ -562,7 +562,7 @@ fn side_gesture_transition_keeps_the_retiring_plan_until_native_restore() {
 fn capture_target_changes_schedule_the_old_session_for_retirement() {
     let session = live_session_with_epoch(7);
     let mut plan = crate::capture_plan::plan_for_device(
-        &openlogi_core::config::Config::default(),
+        &gearport_core::config::Config::default(),
         crate::capture_plan::PlanDevice {
             physical_key: physical_key(),
             config_key: "mouse-a",
@@ -669,7 +669,7 @@ fn config_key_adoption_hot_refreshes_the_same_physical_capture_slot() {
 
 #[test]
 fn active_session_adopts_action_only_plan_changes_without_rearming() {
-    let mut config = openlogi_core::config::Config::default();
+    let mut config = gearport_core::config::Config::default();
     config.set_binding(
         "mouse-a",
         ButtonId::DpiToggle,
@@ -722,7 +722,7 @@ fn active_session_adopts_action_only_plan_changes_without_rearming() {
 
 #[test]
 fn active_session_adopts_gesture_and_per_app_dispatch_changes() {
-    let mut config = openlogi_core::config::Config::default();
+    let mut config = gearport_core::config::Config::default();
     config.set_gesture_mode("mouse-a", ButtonId::GestureButton, true);
     let first = crate::capture_plan::plan_for_device(
         &config,
@@ -825,7 +825,7 @@ fn active_session_adopts_gesture_and_per_app_dispatch_changes() {
 
 #[test]
 fn wheel_configuration_changes_refresh_without_rearming_hardware() {
-    let mut config = openlogi_core::config::Config::default();
+    let mut config = gearport_core::config::Config::default();
     config.set_binding(
         "mouse-a",
         ButtonId::ThumbwheelScrollUp,
@@ -913,7 +913,7 @@ async fn pending_restore_follows_a_disabled_devices_latest_route() {
         receiver_uid: "receiver-c".to_owned(),
         slot: 1,
     };
-    let registry = openlogi_hid::ChannelRegistry::default();
+    let registry = gearport_hid::ChannelRegistry::default();
     let key = physical_key();
     let recovering = |route: DeviceRoute| {
         HashMap::from([(
@@ -962,11 +962,11 @@ async fn pending_restore_follows_a_disabled_devices_latest_route() {
 async fn a_pointer_only_plan_refresh_keeps_a_held_gesture() {
     use crate::runtime::scroll::{ScrollPreferences, ScrollRuntime};
 
-    let (_signal, device_io) = openlogi_hid::device_io_channel();
+    let (_signal, device_io) = gearport_hid::device_io_channel();
     let (ring, _ring_rx) = mpsc::unbounded_channel();
     let device_access = DeviceAccess {
         channel: CaptureChannelSlot::default(),
-        registry: openlogi_hid::ChannelRegistry::default(),
+        registry: gearport_hid::ChannelRegistry::default(),
         receiver_access: ReceiverAccess::default(),
         device_io,
         transport_turns: crate::hardware::TransportTurns::default(),
@@ -1003,7 +1003,7 @@ async fn a_pointer_only_plan_refresh_keeps_a_held_gesture() {
     // (#1634): the republished plan differs only in its pointer target.
     let mut moved = held;
     moved.dispatch.pointer = Some(crate::runtime::PointerSelection::new(
-        openlogi_hook::PointerTarget::Desktop,
+        gearport_hook::PointerTarget::Desktop,
         std::collections::BTreeSet::new(),
     ));
     reconcile_session(

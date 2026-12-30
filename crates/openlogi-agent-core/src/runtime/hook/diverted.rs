@@ -15,9 +15,9 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use openlogi_core::binding::ButtonId;
-use openlogi_hid::DeviceRoute;
-use openlogi_hook::EventDevice;
+use gearport_core::binding::ButtonId;
+use gearport_hid::DeviceRoute;
+use gearport_hook::EventDevice;
 
 use crate::runtime::HidppSessionId;
 
@@ -63,7 +63,7 @@ struct Diversion {
 
 /// The OS-hook buttons each live capture session has diverted, keyed by its
 /// capture epoch. A session reports what arming wrote
-/// ([`CapturedInput::ButtonDiverted`](openlogi_hid::CapturedInput::ButtonDiverted)),
+/// ([`CapturedInput::ButtonDiverted`](gearport_hid::CapturedInput::ButtonDiverted)),
 /// and its entry is released when its task ends.
 #[derive(Debug, Default)]
 pub(crate) struct DivertedButtons(HashMap<u64, Diversion>);

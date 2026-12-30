@@ -3,7 +3,7 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use openlogi_ipc::{BacklightObservation, Generation, OBSERVE_HOLD};
+use gearport_ipc::{BacklightObservation, Generation, OBSERVE_HOLD};
 use tokio::sync::watch;
 
 /// How long the indicator shows one level change.

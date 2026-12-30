@@ -10,18 +10,18 @@ use std::time::Duration;
 use futures::StreamExt as _;
 use futures::stream::{self, Stream};
 
-use openlogi_agent_core::action_ring::ActionRingManager;
-use openlogi_agent_core::backlight_overlay::BacklightOverlayManager;
-use openlogi_agent_core::event_monitor::EventMonitor;
-use openlogi_agent_core::observable::ObservableState;
-use openlogi_agent_core::orchestrator::{Orchestrator, SharedHandles};
-use openlogi_agent_core::runtime::scroll::{ScrollInputHandle, ScrollRuntime};
-use openlogi_agent_core::runtime::{ActionDispatcher, ActionRequest, ActionRuntime};
-use openlogi_agent_core::watchers::shutdown::{StopOutcome, WatcherHandle};
-use openlogi_agent_core::watchers::{self, gesture::GestureOutputs};
-use openlogi_core::config::Config;
+use gearport_agent_core::action_ring::ActionRingManager;
+use gearport_agent_core::backlight_overlay::BacklightOverlayManager;
+use gearport_agent_core::event_monitor::EventMonitor;
+use gearport_agent_core::observable::ObservableState;
+use gearport_agent_core::orchestrator::{Orchestrator, SharedHandles};
+use gearport_agent_core::runtime::scroll::{ScrollInputHandle, ScrollRuntime};
+use gearport_agent_core::runtime::{ActionDispatcher, ActionRequest, ActionRuntime};
+use gearport_agent_core::watchers::shutdown::{StopOutcome, WatcherHandle};
+use gearport_agent_core::watchers::{self, gesture::GestureOutputs};
+use gearport_core::config::Config;
 #[cfg(target_os = "macos")]
-use openlogi_hook::Hook;
+use gearport_hook::Hook;
 use tokio::sync::Mutex;
 use tracing::warn;
 
@@ -44,7 +44,7 @@ pub(crate) struct Core {
     /// Client declarations forwarded by the IPC server — the dormancy gate's
     /// demand channel. It buffers, so a declaration that lands before the
     /// gate listens is not lost.
-    pub(crate) demand: tokio::sync::mpsc::UnboundedReceiver<openlogi_ipc::ClientKind>,
+    pub(crate) demand: tokio::sync::mpsc::UnboundedReceiver<gearport_ipc::ClientKind>,
 }
 
 /// Build the shared state and start the IPC server — everything safe before
@@ -110,7 +110,7 @@ fn spawn_ipc_server(
     backlight_overlay: BacklightOverlayManager,
 ) -> (
     AgentServer,
-    tokio::sync::mpsc::UnboundedReceiver<openlogi_ipc::ClientKind>,
+    tokio::sync::mpsc::UnboundedReceiver<gearport_ipc::ClientKind>,
 ) {
     let (server, demand) = AgentServer::new(
         orchestrator,
@@ -252,13 +252,13 @@ pub(crate) enum WatcherEvent {
     /// Camera activity flipped.
     Camera(bool),
     App(watchers::foreground_app::ForegroundUpdate),
-    Pointer(openlogi_hook::PointerContext),
+    Pointer(gearport_hook::PointerContext),
     /// The Accessibility grant flipped.
     Accessibility(bool),
     /// Where the agent stands with Input Monitoring changed.
     InputMonitoring(watchers::input_monitoring::InputMonitoring),
     /// macOS Secure Event Input turned on or off, or moved to another app.
-    SecureInput(openlogi_ipc::SecureInput),
+    SecureInput(gearport_ipc::SecureInput),
     /// A standalone light was read, or announced a change.
     Light(watchers::light::LightEvent),
     /// A watcher's channel closed (its thread died). Emitted once; the
@@ -379,5 +379,5 @@ pub(crate) fn spawn_state_watchers(
 #[cfg(target_os = "macos")]
 fn seed_permission_facts(observable: &ObservableState) {
     observable.set_accessibility_and_hook(Hook::has_accessibility(), false);
-    observable.set_input_monitoring_granted(openlogi_hid::permissions::has_access());
+    observable.set_input_monitoring_granted(gearport_hid::permissions::has_access());
 }

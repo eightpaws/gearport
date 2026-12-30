@@ -1,4 +1,4 @@
-//! Pointer speed and precision mode of the mice whose speed OpenLogi sets.
+//! Pointer speed and precision mode of the mice whose speed Gearport sets.
 //!
 //! A mouse sets its speed in one of two ways, as in Logi Options+. HID++
 //! `0x2205` scales its movement ([`Capabilities::pointer_scaling`]): the
@@ -37,19 +37,19 @@
 //! has not reached the mouse yet is skipped. For a DPI mouse, the DPI writes
 //! of the settings app and of the DPI preset actions take numbers too.
 //!
-//! [`Capabilities::pointer_scaling`]: openlogi_core::device::Capabilities::pointer_scaling
-//! [`Capabilities::pointer`]: openlogi_core::device::Capabilities::pointer
-//! [`Action::TogglePrecisionMode`]: openlogi_core::binding::Action::TogglePrecisionMode
+//! [`Capabilities::pointer_scaling`]: gearport_core::device::Capabilities::pointer_scaling
+//! [`Capabilities::pointer`]: gearport_core::device::Capabilities::pointer
+//! [`Action::TogglePrecisionMode`]: gearport_core::binding::Action::TogglePrecisionMode
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use openlogi_core::hid::{DeviceRoute, Dpi, PointerSpeed};
-use openlogi_hid::DpiTarget;
+use gearport_core::hid::{DeviceRoute, Dpi, PointerSpeed};
+use gearport_hid::DpiTarget;
 
 use crate::hardware::{WriteOrder, WriteTicket};
 
-/// The precision mode of every mouse whose speed OpenLogi sets, and the
+/// The precision mode of every mouse whose speed Gearport sets, and the
 /// order of its pointer-speed writes.
 #[derive(Default)]
 pub struct PointerSpeeds {
@@ -62,7 +62,7 @@ struct State {
     /// Config key of the GUI-selected device: the target of a press that
     /// names no device, as for the DPI actions.
     selected: Option<String>,
-    /// Every online, enabled mouse whose speed OpenLogi sets, by config key.
+    /// Every online, enabled mouse whose speed Gearport sets, by config key.
     online: HashMap<String, OnlineMouse>,
     /// The config keys whose precision mode is on, online or not.
     precision: HashSet<String>,
@@ -162,16 +162,16 @@ pub(crate) enum SpeedTarget {
 /// Which mice a precision press acts on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PrecisionPress {
-    /// [`Action::TogglePrecisionMode`](openlogi_core::binding::Action::TogglePrecisionMode):
-    /// every mouse whose speed OpenLogi sets.
+    /// [`Action::TogglePrecisionMode`](gearport_core::binding::Action::TogglePrecisionMode):
+    /// every mouse whose speed Gearport sets.
     Assigned,
-    /// [`Action::CycleDpiPresets`](openlogi_core::binding::Action::CycleDpiPresets):
+    /// [`Action::CycleDpiPresets`](gearport_core::binding::Action::CycleDpiPresets):
     /// only a scaled mouse, which has no DPI to cycle. Its DPI button is its
     /// precision button.
     DpiButton,
 }
 
-/// One online, enabled mouse whose speed OpenLogi sets, as the orchestrator
+/// One online, enabled mouse whose speed Gearport sets, as the orchestrator
 /// publishes it.
 pub(crate) struct SpeedMouse {
     /// The mouse's config key.

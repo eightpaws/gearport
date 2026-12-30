@@ -14,10 +14,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime};
 
-use openlogi_flow::frame::{FrameKind, InboundRole};
-use openlogi_flow::generated as proto;
-use openlogi_flow::transport::{FlowConnection, TransportError, message_envelope};
-use openlogi_hid::{
+use gearport_flow::frame::{FrameKind, InboundRole};
+use gearport_flow::generated as proto;
+use gearport_flow::transport::{FlowConnection, TransportError, message_envelope};
+use gearport_hid::{
     ChannelPool, DeviceIoGate, HostSwitchError, PrepareHostSwitchError, PreparedHostSwitch,
     prepare_host_switch,
 };

@@ -9,7 +9,7 @@
 
 use std::path::{Path, PathBuf};
 
-use openlogi_ipc::{MigrateRequest, MigrateResponse, MigrateSource};
+use gearport_ipc::{MigrateRequest, MigrateResponse, MigrateSource};
 
 fn source_map(source: MigrateSource) -> gearport_migrate::Source {
     match source {
@@ -217,13 +217,13 @@ fn rollback_copied_files(
 }
 
 /// Commit a verified sandbox into the working config directory: the
-/// applied files replace their targets under [`openlogi_core::paths`],
+/// applied files replace their targets under [`gearport_core::paths`],
 /// old files are backed up first, and the write is atomic (`.tmp` +
 /// rename). The agent reloads the config after a successful commit
 /// (see `AgentServer::run_migrate`).
 #[must_use]
 pub fn commit(dir: &str) -> MigrateResponse {
-    match openlogi_core::paths::config_dir() {
+    match gearport_core::paths::config_dir() {
         Ok(target) => commit_into(&PathBuf::from(dir), &target),
         Err(e) => fail(2, format!("resolve the working config directory: {e}")),
     }

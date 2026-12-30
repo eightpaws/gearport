@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use openlogi_hid::{DeviceRoute, Dpi, DpiCapabilities};
+use gearport_hid::{DeviceRoute, Dpi, DpiCapabilities};
 
 /// Per-device DPI-cycle states plus the GUI's current selection.
 ///
@@ -167,7 +167,7 @@ impl DpiCycleState {
     }
 
     /// Steps to the lowest preset above `reading`, the DPI read from a
-    /// mouse OpenLogi never set, stopping at the highest. The index says
+    /// mouse Gearport never set, stopping at the highest. The index says
     /// nothing about where such a mouse is.
     pub fn step_up_from(&mut self, reading: Dpi) -> Option<(Dpi, Option<DeviceRoute>)> {
         let reading = self.normalize(reading);
@@ -287,7 +287,7 @@ mod tests {
         assert_eq!(cycles.current("a"), Some(Dpi::new(1600)));
     }
 
-    /// A mouse OpenLogi never set steps from the DPI it reads: at 1600 with
+    /// A mouse Gearport never set steps from the DPI it reads: at 1600 with
     /// the G502's stock presets the next one is 3200, not the 800 after
     /// index 0. A reading between presets steps to the nearest one past it.
     #[test]

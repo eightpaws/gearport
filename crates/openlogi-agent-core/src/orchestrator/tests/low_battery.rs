@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use openlogi_core::config::Config;
-use openlogi_core::device::{BatteryInfo, BatteryLevel, BatteryStatus, DeviceKind};
-use openlogi_ipc::{Notice, NoticeKind};
+use gearport_core::config::Config;
+use gearport_core::device::{BatteryInfo, BatteryLevel, BatteryStatus, DeviceKind};
+use gearport_ipc::{Notice, NoticeKind};
 
 use super::direct_inventory;
 use crate::observable::ObservableState;
@@ -91,12 +91,12 @@ async fn the_notice_prefers_the_persisted_product_name() {
     let mut config = Config::default();
     config.set_device_identity(
         KEY,
-        openlogi_core::config::DeviceIdentity {
+        gearport_core::config::DeviceIdentity {
             display_name: "MX Master 3S".to_owned(),
             model_info: None,
             codename: Some("Synthetic Performance Mouse".to_owned()),
             kind: DeviceKind::Mouse,
-            capabilities: openlogi_core::device::Capabilities::default(),
+            capabilities: gearport_core::device::Capabilities::default(),
             light_capabilities: None,
             driver_id: None,
             registry_model_id: None,

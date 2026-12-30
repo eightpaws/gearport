@@ -9,8 +9,8 @@
 use std::thread;
 use std::time::Duration;
 
-use openlogi_core::app::ForegroundApp;
-use openlogi_ipc::SecureInput;
+use gearport_core::app::ForegroundApp;
+use gearport_ipc::SecureInput;
 use tokio::sync::mpsc;
 use tracing::{debug, info, warn};
 
@@ -31,13 +31,13 @@ pub fn spawn(period: Duration) -> mpsc::UnboundedReceiver<SecureInput> {
         return rx;
     }
     let spawn_result = thread::Builder::new()
-        .name("openlogi-secure-input-watcher".into())
+        .name("gearport-secure-input-watcher".into())
         .spawn(move || {
             let mut settle = Settle::default();
             while !tx.is_closed() {
                 let sample = sample(
-                    openlogi_hook::secure_input_enabled,
-                    openlogi_hook::secure_input_app,
+                    gearport_hook::secure_input_enabled,
+                    gearport_hook::secure_input_app,
                 );
                 if let Some(state) = settle.observe(sample) {
                     log_change(&state);
@@ -114,8 +114,8 @@ impl Settle {
 #[cfg(test)]
 mod tests {
     use super::{Settle, sample};
-    use openlogi_core::app::ForegroundApp;
-    use openlogi_ipc::SecureInput;
+    use gearport_core::app::ForegroundApp;
+    use gearport_ipc::SecureInput;
 
     fn on(id: &str) -> SecureInput {
         SecureInput::On(Some(ForegroundApp::unnamed(id.to_string())))

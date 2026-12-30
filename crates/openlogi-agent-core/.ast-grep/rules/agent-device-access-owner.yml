@@ -1,4 +1,4 @@
-# Owner: openlogi_agent_core::hardware::DeviceAccess — the handles every
+# Owner: gearport_agent_core::hardware::DeviceAccess — the handles every
 # device read and write goes through (capture channel slot, channel registry,
 # receiver lease, io gate), bound to a device with DeviceAccess::op.
 # SharedHandles (orchestrator.rs) owns the handles themselves and builds the
@@ -13,11 +13,11 @@ note: |
   listed the same handles field by field. See "Single source of truth" in
   AGENTS.md.
 files:
-  - crates/openlogi-agent-core/**/*.rs
-  - crates/openlogi-agent/**/*.rs
+  - crates/gearport-agent-core/**/*.rs
+  - crates/gearport-agent/**/*.rs
 ignores:
-  - crates/openlogi-agent-core/src/hardware.rs
-  - crates/openlogi-agent-core/src/orchestrator.rs
+  - crates/gearport-agent-core/src/hardware.rs
+  - crates/gearport-agent-core/src/orchestrator.rs
 rule:
   all:
     - any:

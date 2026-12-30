@@ -2,10 +2,10 @@
 
 use std::time::Duration;
 
-use openlogi_core::config::FlowPublicKey;
-use openlogi_flow::pairing::{PairingSession, PeerKeyStore, PersistPeerKeyError};
-use openlogi_flow::sas::{HelloDigest, PairingNonce, PublicKey};
-use openlogi_ipc::{FlowPairingFailure, FlowPairingPeer, FlowPairingPhase, FlowPlatform};
+use gearport_core::config::FlowPublicKey;
+use gearport_flow::pairing::{PairingSession, PeerKeyStore, PersistPeerKeyError};
+use gearport_flow::sas::{HelloDigest, PairingNonce, PublicKey};
+use gearport_ipc::{FlowPairingFailure, FlowPairingPeer, FlowPairingPhase, FlowPlatform};
 use tokio::time::Instant;
 
 use super::{Deadline, Ending, InvalidTransition, Stage};

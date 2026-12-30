@@ -4,11 +4,11 @@
 use super::*;
 use crate::orchestrator::{ConfigSource, LightWrite, TakenLightChange};
 use crate::watchers::light::WatchedLight;
-use openlogi_core::config::ConfigRevision;
-use openlogi_core::device::{ChangedOnLight, LightState, LightValueRange, LightValueUnit};
-use openlogi_core::hid::WriteError;
-use openlogi_hid::{LITRA_GLOW_PRODUCT_ID, LightChange, LightCommand, LightControls, LitraModel};
-use openlogi_ipc::{ChosenLight, ObservedLight, SavedConfig};
+use gearport_core::config::ConfigRevision;
+use gearport_core::device::{ChangedOnLight, LightState, LightValueRange, LightValueUnit};
+use gearport_core::hid::WriteError;
+use gearport_hid::{LITRA_GLOW_PRODUCT_ID, LightChange, LightCommand, LightControls, LitraModel};
+use gearport_ipc::{ChosenLight, ObservedLight, SavedConfig};
 use tokio::sync::Mutex;
 
 const KEY: &str = "raw:046d:c900:ff43:0202:serial:glow";
@@ -46,7 +46,7 @@ fn route() -> DeviceRoute {
 fn glow(key: &str, route: DeviceRoute, online: bool) -> AgentDevice {
     let mut light = dev(key, 1, online);
     light.route = Some(route);
-    light.kind = openlogi_core::device::DeviceKind::Light;
+    light.kind = gearport_core::device::DeviceKind::Light;
     light.light_capabilities = Some(capabilities());
     light
 }
@@ -157,9 +157,9 @@ fn only_the_controls_changed_on_the_light_are_kept() {
 }
 
 #[test]
-fn a_state_an_openlogi_write_read_back_is_published_and_keeps_the_change() {
+fn a_state_an_gearport_write_read_back_is_published_and_keeps_the_change() {
     let mut orch = with_glow(config_with(settings(true, 80, 4000)));
-    // The brightness was pressed, then OpenLogi wrote the temperature.
+    // The brightness was pressed, then Gearport wrote the temperature.
     orch.light_changed(&route(), change(state(true, 135, 4000), false, true, false));
     orch.light_changed(
         &route(),

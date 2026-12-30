@@ -1,8 +1,8 @@
 use std::time::Duration;
 
-use openlogi_core::config::AppSettings;
-use openlogi_core::device::{BatteryInfo, BatteryLevel, BatteryStatus, DeviceKind};
-use openlogi_ipc::{NoticeKind, OBSERVE_HOLD};
+use gearport_core::config::AppSettings;
+use gearport_core::device::{BatteryInfo, BatteryLevel, BatteryStatus, DeviceKind};
+use gearport_ipc::{NoticeKind, OBSERVE_HOLD};
 
 use super::{LowBatteryWatch, NOTICE_LIFETIME, NoticeBoard};
 
