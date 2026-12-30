@@ -17,6 +17,8 @@
 //! реальные конфиг-каталоги отклоняются до записи. Exit codes
 //! follow the contract §7: `0` - a source was found / a plan was built,
 //! `2` - нет источника, путь отклонён или состояние песочницы отсутствует,
+//! `3` - конфликт `ghub_lgs` не разрешён `--source` (план/конвертация
+//! без явно выбранного источника при двух найденных источниках),
 //! `4` - план истёк, `5` - частичная запись, `6` - `verify`/`rollback`
 //! обнаружили расхождение хэша.
 
@@ -79,9 +81,11 @@ pub struct DetectArgs {
 
 #[derive(Debug, Args)]
 pub struct PlanArgs {
-    /// Source to build the plan from.
-    #[arg(long, value_enum, default_value = "ghub")]
-    pub source: PlanSource,
+    /// Source to build the plan from (`ghub` or `lgs`; без выбора
+    /// источник разрешается в `ghub`, но при двух найденных источниках
+    /// команда отказывает с кодом 3 - §7).
+    #[arg(long, value_enum)]
+    pub source: Option<PlanSource>,
     /// Path to settings.db (`ghub`) or the LGS data directory (`lgs`); the
     /// default is resolved per source at run time.
     #[arg(long)]
@@ -91,9 +95,10 @@ pub struct PlanArgs {
     pub json: bool,
 }
 
-/// Source of a `migrate plan`: G HUB `settings.db` or the LGS 9.04 data
-/// directory. Unlike `detect`, planning is always single-source: the
-/// operator picks one and the plan is built from it.
+/// Source of a `migrate plan` or `migrate convert`: G HUB `settings.db` or
+/// the LGS 9.04 data directory. Unlike `detect`, planning and conversion
+/// are always single-source: the operator picks one and the plan is built
+/// from it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum PlanSource {
     /// G HUB `settings.db` (default).
@@ -150,7 +155,13 @@ pub struct LiveArgs {
 
 #[derive(Debug, Args)]
 pub struct ConvertArgs {
-    /// Path to settings.db (default: %LOCALAPPDATA%\LGHUB\settings.db).
+    /// Источник конвертации: `ghub` или `lgs`. Без выбора источник
+    /// разрешается в `ghub`, но при двух найденных источниках команда
+    /// отказывает с кодом 3 (§7) - конфликт обязан быть разрешён явно.
+    #[arg(long, value_enum)]
+    pub source: Option<PlanSource>,
+    /// Path to settings.db (`ghub`) or the LGS data directory (`lgs`);
+    /// the default is resolved per source at run time.
     #[arg(long)]
     pub db: Option<PathBuf>,
     /// Целевой файл черновика конфига (TOML) - единственный путь записи
@@ -253,10 +264,46 @@ fn found_any(report: &DetectionReport) -> bool {
 }
 
 fn plan_cmd(args: &PlanArgs) -> Result<ExitCode> {
-    match args.source {
+    if let Some(code) = check_source_conflict(args.source, args.db.as_ref()) {
+        return Ok(code);
+    }
+    match args.source.unwrap_or(PlanSource::Ghub) {
         PlanSource::Ghub => plan_ghub(args),
         PlanSource::Lgs => plan_lgs_cmd(args),
     }
+}
+
+/// Контракт §1.2/§7, код `3`: конфликт `ghub_lgs` не разрешён. Конфликт
+/// существует, когда найдены обе установки, а оператор не сделал
+/// явный выбор источника (`--source` или `--db`); явный выбор
+/// разрешает конфликт и план строится только по нему. Чистая
+/// предикат-часть - юнит-тесты подсовывают свои `present`-ы.
+fn source_conflict(
+    source: Option<PlanSource>,
+    db: Option<&PathBuf>,
+    ghub_present: bool,
+    lgs_present: bool,
+) -> bool {
+    source.is_none() && db.is_none() && ghub_present && lgs_present
+}
+
+/// Проба хоста (как у `detect_cmd`) и отказ с кодом 3 (§7), когда
+/// конфликт `ghub_lgs` не разрешён явным `--source`/`--db`. Явный выбор
+/// источников вообще не трогает реестр/диск.
+fn check_source_conflict(source: Option<PlanSource>, db: Option<&PathBuf>) -> Option<ExitCode> {
+    if source.is_some() || db.is_some() {
+        return None;
+    }
+    let report = DetectionReport::detect(Source::Both);
+    if source_conflict(source, db, report.ghub.present, report.lgs.present) {
+        eprintln!(
+            "CONFLICT: G HUB и LGS найдены одновременно; укажите источник \
+             (--source ghub|lgs или путь --db), чтобы разрешить конфликт - \
+             код 3 (§7)"
+        );
+        return Some(ExitCode::from(3));
+    }
+    None
 }
 
 /// `--source ghub` (default): `plan::plan` over `settings.db`.
@@ -486,18 +533,69 @@ fn rollback_cmd(args: &RollbackArgs) -> Result<ExitCode> {
     }
 }
 
-/// `migrate convert`: строит `MigrationPlan` из `settings.db`, конвертирует
-/// его в черновик конфига ([`gearport_migrate::convert`]) и пишет TOML в
-/// `--out`. Источник (`settings.db`) только читается; единственный
+/// `migrate convert`: строит план из выбранного источника (G HUB
+/// `settings.db` или каталог LGS), конвертирует его в черновик конфига
+/// ([`gearport_migrate::convert`], [`gearport_migrate::convert::convert_lgs`])
+/// и пишет TOML в `--out`. Источник только читается; единственный
 /// целевой путь - аргумент `--out`; перезапись только под `--force`.
-/// План не построен (нет источника/`settings.db`) - код 2 (§7).
+/// План не построен (нет источника) - код 2; конфликт `ghub_lgs` без
+/// явного выбора источника - код 3 (§7).
 fn convert_cmd(args: &ConvertArgs) -> Result<ExitCode> {
+    if let Some(code) = check_source_conflict(args.source, args.db.as_ref()) {
+        return Ok(code);
+    }
+    match args.source.unwrap_or(PlanSource::Ghub) {
+        PlanSource::Ghub => convert_ghub(args),
+        PlanSource::Lgs => convert_lgs(args),
+    }
+}
+
+/// `--source ghub` (по умолчанию): `plan::plan` над `settings.db`,
+/// затем [`run_convert`].
+fn convert_ghub(args: &ConvertArgs) -> Result<ExitCode> {
     let db = match &args.db {
         Some(path) => path.clone(),
         None => default_settings_db()?,
     };
     let pl = plan::plan(&db);
     run_convert(&pl, &args.out, args.force, args.json)
+}
+
+/// `--source lgs`: `lgs_plan::plan_lgs` над каталогом LGS (по умолчанию
+/// [`default_lgs_dir`], либо `--db`), затем `convert::convert_lgs` и
+/// тот же шлей вывода, что и у G HUB: атомарная запись в `--out`,
+/// `--force` с пре-копией, сводка в JSON/тексте. Ошибки плана или
+/// конвертации - код 2 (§7), как и на пути G HUB.
+fn convert_lgs(args: &ConvertArgs) -> Result<ExitCode> {
+    let lgs_dir = match &args.db {
+        Some(path) => path.clone(),
+        None => default_lgs_dir()?,
+    };
+    if let Some(dir) = sandbox::path_escapes_real_config_dirs(&args.out, None) {
+        eprintln!(
+            "convert: путь {} внутри реального конфиг-каталога {} - запись отклонена",
+            args.out.display(),
+            dir.display()
+        );
+        return Ok(ExitCode::from(2));
+    }
+    let lgs_out = lgs_plan::plan_lgs(&lgs_dir);
+    for e in &lgs_out.diagnostics.errors {
+        eprintln!("lgs: {e}");
+    }
+    if !lgs_out.diagnostics.errors.is_empty() {
+        // §7: 2 — источник не найден / каталог LGS отсутствует.
+        return Ok(ExitCode::from(2));
+    }
+    let config = match convert::convert_lgs(&lgs_out.plan) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("convert: {e}");
+            // §7: 2 — план не построен.
+            return Ok(ExitCode::from(2));
+        }
+    };
+    write_converted(&config, &args.out, args.force, args.json)
 }
 
 /// Тестовый шов команды: `MigrationPlan` -> конвертация -> атомарная
@@ -537,11 +635,22 @@ fn run_convert_with_forbidden(
             return Ok(ExitCode::from(2));
         }
     };
+    write_converted(&config, out, force, json)
+}
+
+/// Общий шлей вывода для обоих источников: TOML в `--out` (атомарно,
+/// под `--force` с пре-копией) и сводка в JSON или компактном тексте.
+fn write_converted(
+    config: &ConvertedConfig,
+    out: &Path,
+    force: bool,
+    json: bool,
+) -> Result<ExitCode> {
     let toml = config.to_toml().context("сериализовать ConvertedConfig")?;
     write_output_atomically(out, &toml, force)?;
     println!(
         "{}",
-        render_convert(&config, out, json).context("render ConvertSummary")?
+        render_convert(config, out, json).context("render ConvertSummary")?
     );
     Ok(ExitCode::SUCCESS)
 }
@@ -1055,7 +1164,7 @@ mod tests {
         else {
             panic!("expected migrate plan");
         };
-        assert_eq!(args.source, PlanSource::Ghub, "дефолт - ghub");
+        assert_eq!(args.source, None, "по умолчанию источник не выбран");
         assert!(
             args.db.is_none(),
             "the default db path is resolved at run time"
@@ -1081,7 +1190,7 @@ mod tests {
         ]) else {
             panic!("expected migrate plan");
         };
-        assert_eq!(args.source, PlanSource::Lgs);
+        assert_eq!(args.source, Some(PlanSource::Lgs));
         assert_eq!(args.db, Some(PathBuf::from("C:/lgs")));
         assert!(args.json);
     }
@@ -1090,6 +1199,66 @@ mod tests {
     fn migrate_plan_rejects_an_unknown_source() {
         Harness::try_parse_from(["openlogi", "migrate", "plan", "--source", "nope"])
             .expect_err("неизвестный источник обязан быть отклонён");
+    }
+
+    /// §7, код 3: конфликт `ghub_lgs` существует, только если найдены
+    /// ОБА источника и оператор не сделал явный выбор (`--source` или
+    /// `--db`). Чистая предикат-часть - хост не трогаем.
+    #[test]
+    fn source_conflict_requires_both_present_and_no_explicit_choice() {
+        // Оба найдены, выбора нет - конфликт.
+        assert!(source_conflict(None, None, true, true));
+        // Явный `--source` разрешает конфликт.
+        assert!(!source_conflict(Some(PlanSource::Ghub), None, true, true));
+        assert!(!source_conflict(Some(PlanSource::Lgs), None, true, true));
+        // Явный `--db` тоже разрешает (цель уже указана оператором).
+        let lgs = PathBuf::from("C:/lgs");
+        assert!(!source_conflict(None, Some(&lgs), true, true));
+        // Меньше двух найденных источников - не конфликт.
+        assert!(!source_conflict(None, None, true, false));
+        assert!(!source_conflict(None, None, false, true));
+        assert!(!source_conflict(None, None, false, false));
+    }
+
+    #[test]
+    fn convert_source_selects_ghub_or_lgs_and_defaults_to_unselected() {
+        let Command::Migrate(MigrateCmd::Convert(args)) =
+            parse(&["openlogi", "migrate", "convert", "--out", "config.toml"])
+        else {
+            panic!("expected migrate convert");
+        };
+        assert_eq!(args.source, None, "по умолчанию источник не выбран");
+
+        let Command::Migrate(MigrateCmd::Convert(args)) = parse(&[
+            "openlogi",
+            "migrate",
+            "convert",
+            "--source",
+            "lgs",
+            "--out",
+            "config.toml",
+        ]) else {
+            panic!("expected migrate convert");
+        };
+        assert_eq!(args.source, Some(PlanSource::Lgs));
+
+        let Command::Migrate(MigrateCmd::Convert(args)) = parse(&[
+            "openlogi",
+            "migrate",
+            "convert",
+            "--source",
+            "ghub",
+            "--out",
+            "config.toml",
+        ]) else {
+            panic!("expected migrate convert");
+        };
+        assert_eq!(args.source, Some(PlanSource::Ghub));
+
+        Harness::try_parse_from([
+            "openlogi", "migrate", "convert", "--source", "both", "--out", "x.toml",
+        ])
+        .expect_err("`both` не значение `convert --source`");
     }
 
     #[test]
@@ -1135,7 +1304,7 @@ mod tests {
     #[test]
     fn migrate_plan_run_on_a_missing_db_reports_exit_two() {
         let code = MigrateCmd::Plan(PlanArgs {
-            source: PlanSource::Ghub,
+            source: Some(PlanSource::Ghub),
             db: Some(PathBuf::from("no/such/settings.db")),
             json: false,
         })
@@ -1187,7 +1356,7 @@ mod tests {
     fn migrate_plan_lgs_run_builds_a_valid_plan_and_exits_zero() {
         let root = sample_lgs_dir("ok");
         let code = MigrateCmd::Plan(PlanArgs {
-            source: PlanSource::Lgs,
+            source: Some(PlanSource::Lgs),
             db: Some(root.clone()),
             json: true,
         })
@@ -1227,13 +1396,66 @@ mod tests {
                 .map_or(0, |d| d.as_secs())
         ));
         let code = MigrateCmd::Plan(PlanArgs {
-            source: PlanSource::Lgs,
+            source: Some(PlanSource::Lgs),
             db: Some(root),
             json: false,
         })
         .run()
         .expect("run");
         assert_eq!(code, ExitCode::from(2), "§7: каталог LGS не найден - код 2");
+    }
+
+    /// Полный путь `--source lgs`: `lgs_plan::plan_lgs` строит план из
+    /// каталога, `convert::convert_lgs` собирает конфиг и пишет TOML в
+    /// `--out` (тот же шлей вывода, что и у G HUB) - код 0.
+    #[test]
+    fn convert_source_lg_end_to_end_writes_valid_toml() {
+        let root = sample_lgs_dir("convert-e2e");
+        let out_root = temp_sandbox("convert-e2e-out");
+        let out = out_root.join("gearport-config.toml");
+        let code = MigrateCmd::Convert(ConvertArgs {
+            source: Some(PlanSource::Lgs),
+            db: Some(root.clone()),
+            out: out.clone(),
+            force: false,
+            json: false,
+        })
+        .run()
+        .expect("run");
+        assert_eq!(code, ExitCode::SUCCESS, "LGS-конвертация - код 0");
+        assert!(out.is_file(), "файл записан в --out");
+        let text = std::fs::read_to_string(&out).expect("read");
+        let parsed = ConvertedConfig::from_toml(&text).expect("TOML парсится");
+        assert_eq!(parsed.schema_version, CONVERT_SCHEMA_VERSION);
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&out_root);
+    }
+
+    /// `--source lgs` с отсутствующим каталогом: диагностика - в
+    /// stderr, отказ до записи, код 2 (§7: нет источника).
+    #[test]
+    fn convert_source_lg_on_missing_dir_reports_exit_two() {
+        let missing = std::env::temp_dir().join(format!(
+            "gearport-cli-wp7-lgs-conv-missing-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs())
+        ));
+        let out_root = temp_sandbox("convert-lgs-missing-out");
+        let out = out_root.join("gearport-config.toml");
+        let code = MigrateCmd::Convert(ConvertArgs {
+            source: Some(PlanSource::Lgs),
+            db: Some(missing),
+            out: out.clone(),
+            force: false,
+            json: false,
+        })
+        .run()
+        .expect("run");
+        assert_eq!(code, ExitCode::from(2), "§7: каталог LGS не найден - код 2");
+        assert!(!out.exists(), "отказ до записи файла");
+        let _ = std::fs::remove_dir_all(&out_root);
     }
 
     #[test]
@@ -1710,6 +1932,7 @@ mod tests {
         let root = temp_sandbox("convert-missing-db");
         let out = root.join("gearport-config.toml");
         let code = MigrateCmd::Convert(ConvertArgs {
+            source: Some(PlanSource::Ghub),
             db: Some(PathBuf::from("no/such/settings.db")),
             out: out.clone(),
             force: false,
