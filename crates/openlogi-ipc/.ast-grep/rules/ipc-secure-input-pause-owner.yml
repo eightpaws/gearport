@@ -1,5 +1,5 @@
-# Owner: openlogi_ipc::AgentStatus::secure_input_pausing_keys — whether
-# Secure Event Input is pausing anything OpenLogi does (a key binding made
+# Owner: gearport_ipc::AgentStatus::secure_input_pausing_keys — whether
+# Secure Event Input is pausing anything Gearport does (a key binding made
 # through the OS hook, with the hook installed), and which app holds it. The
 # settings app's attention bar and the menu bar's issue row both ask it. The
 # secure-input watcher, which produces the reading, is the other legitimate
@@ -7,7 +7,7 @@
 id: ipc-secure-input-pause-owner
 language: rust
 severity: error
-message: Whether Secure Event Input pauses anything is openlogi_ipc::AgentStatus::secure_input_pausing_keys's; call it instead of matching SecureInput::On here.
+message: Whether Secure Event Input pauses anything is gearport_ipc::AgentStatus::secure_input_pausing_keys's; call it instead of matching SecureInput::On here.
 note: |
   The rule lived in the settings app's attention bar until the menu bar
   needed it too. A second reading of SecureInput::On would tell the user key
@@ -16,8 +16,8 @@ note: |
 files:
   - crates/**/*.rs
 ignores:
-  - crates/openlogi-ipc/src/**
-  - crates/openlogi-agent-core/src/watchers/secure_input.rs
+  - crates/gearport-ipc/src/**
+  - crates/gearport-agent-core/src/watchers/secure_input.rs
   - "**/tests.rs"
   - "**/tests/**"
 rule:

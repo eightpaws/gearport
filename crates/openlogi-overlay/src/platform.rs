@@ -349,7 +349,7 @@ pub fn watch_clicks_outside(_on_mouse_down: impl Fn() + 'static) -> Option<Click
 }
 
 /// One display's global geometry, in the same top-left-origin global point
-/// space that `openlogi_hook::cursor_position()` reports.
+/// space that `gearport_hook::cursor_position()` reports.
 #[cfg(not(target_os = "windows"))]
 pub struct CursorDisplay {
     /// Native display id; on macOS the `CGDirectDisplayID`, numerically equal

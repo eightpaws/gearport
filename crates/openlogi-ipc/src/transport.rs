@@ -21,11 +21,11 @@ use tarpc::tokio_serde::formats::Bincode;
 /// Resolve the IPC endpoint name.
 ///
 /// On Unix this is the filesystem Unix-domain socket at
-/// [`agent_socket_path`](openlogi_core::paths::agent_socket_path). Production
-/// builds keep `~/.config/openlogi/agent.sock`; local macOS `-dev` bundles use
-/// the sibling `openlogi-dev` profile so development agents cannot occupy the
+/// [`agent_socket_path`](gearport_core::paths::agent_socket_path). Production
+/// builds keep `~/.config/gearport/agent.sock`; local macOS `-dev` bundles use
+/// the sibling `gearport-dev` profile so development agents cannot occupy the
 /// installed app's endpoint. On Windows it is a named pipe in the OS namespace
-/// (`\\.\pipe\openlogi-agent.sock`).
+/// (`\\.\pipe\gearport-agent.sock`).
 ///
 /// # Errors
 ///
@@ -35,7 +35,7 @@ pub fn endpoint_name() -> io::Result<interprocess::local_socket::Name<'static>> 
     #[cfg(unix)]
     {
         use interprocess::local_socket::{GenericFilePath, ToFsName};
-        openlogi_core::paths::agent_socket_path()
+        gearport_core::paths::agent_socket_path()
             .map_err(|e| io::Error::other(e.to_string()))?
             .to_fs_name::<GenericFilePath>()
     }
@@ -45,7 +45,7 @@ pub fn endpoint_name() -> io::Result<interprocess::local_socket::Name<'static>> 
         // A fixed per-machine pipe name. The default DACL grants the creating
         // user + administrators, which is acceptable for a single-user desktop;
         // per-user isolation on a shared machine is a future hardening point.
-        "openlogi-agent.sock".to_ns_name::<GenericNamespaced>()
+        "gearport-agent.sock".to_ns_name::<GenericNamespaced>()
     }
 }
 
@@ -66,7 +66,7 @@ pub fn endpoint_name() -> io::Result<interprocess::local_socket::Name<'static>> 
 pub fn bind() -> io::Result<Listener> {
     // On Unix the socket is a filesystem path; ensure its directory exists.
     #[cfg(unix)]
-    if let Some(parent) = openlogi_core::paths::agent_socket_path()
+    if let Some(parent) = gearport_core::paths::agent_socket_path()
         .map_err(|e| io::Error::other(e.to_string()))?
         .parent()
     {

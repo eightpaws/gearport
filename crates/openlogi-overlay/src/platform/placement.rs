@@ -150,7 +150,7 @@ struct CursorScreen {
     reason = "native cursor coordinates are screen-sized and exactly usable as GPUI f32 pixels"
 )]
 fn cursor_screen(cx: &gpui::App) -> CursorScreen {
-    let cursor = openlogi_hook::cursor_position();
+    let cursor = gearport_hook::cursor_position();
     // macOS GPUI bounds are display-relative; translate the global cursor
     // into the native display's space.
     let native_display = cursor
@@ -174,7 +174,7 @@ fn cursor_screen(cx: &gpui::App) -> CursorScreen {
     }
     // Linux, or a failed macOS lookup: preserve the GPUI fallback.
     #[cfg(target_os = "linux")]
-    let root_size = openlogi_hook::x11_root_size();
+    let root_size = gearport_hook::x11_root_size();
     #[cfg(not(target_os = "linux"))]
     let root_size = None;
     let screen = |display: std::rc::Rc<dyn PlatformDisplay>| (display.id(), display.bounds());
@@ -194,7 +194,7 @@ fn cursor_screen(cx: &gpui::App) -> CursorScreen {
     reason = "native cursor coordinates are screen-sized and exactly usable as GPUI f32 pixels"
 )]
 fn gpui_screen(
-    cursor: Option<openlogi_hook::CursorPosition>,
+    cursor: Option<gearport_hook::CursorPosition>,
     root_size: Option<(f64, f64)>,
     displays: Vec<(DisplayId, Bounds<Pixels>)>,
     primary: Option<(DisplayId, Bounds<Pixels>)>,
@@ -230,16 +230,16 @@ fn gpui_screen(
 /// display as its physical size divided by GPUI's scale factor (#2833). The
 /// ratio of the two is that factor, whichever source GPUI read it from.
 fn x11_logical(
-    cursor: openlogi_hook::CursorPosition,
+    cursor: gearport_hook::CursorPosition,
     root_width: f64,
     display_width: Pixels,
-) -> openlogi_hook::CursorPosition {
+) -> gearport_hook::CursorPosition {
     let logical_width = f64::from(display_width.as_f32());
     if root_width <= 0.0 || logical_width <= 0.0 {
         return cursor;
     }
     let scale = root_width / logical_width;
-    openlogi_hook::CursorPosition {
+    gearport_hook::CursorPosition {
         x: cursor.x / scale,
         y: cursor.y / scale,
     }
@@ -478,7 +478,7 @@ mod tests {
             DisplayId::from(1),
             Bounds::new(Point::default(), Size::new(px(1920.0), px(1080.0))),
         );
-        let cursor = openlogi_hook::CursorPosition {
+        let cursor = gearport_hook::CursorPosition {
             x: 1920.0,
             y: 1080.0,
         };

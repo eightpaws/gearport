@@ -12,13 +12,13 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use openlogi_core::app::ForegroundApp;
-use openlogi_core::binding::{ActionRingIcon, ActionRingSize, ActionRingSlot};
-use openlogi_core::config::{ConfigRevision, FlowPeerName, FlowPublicKey, Lighting};
-use openlogi_core::device::{
+use gearport_core::app::ForegroundApp;
+use gearport_core::binding::{ActionRingIcon, ActionRingSize, ActionRingSlot};
+use gearport_core::config::{ConfigRevision, FlowPeerName, FlowPublicKey, Lighting};
+use gearport_core::device::{
     BatteryInfo, ChangedOnLight, DeviceInventory, DeviceKind, LightState, LockKey, StandaloneDevice,
 };
-use openlogi_core::hid::{
+use gearport_core::hid::{
     BacklightChange, BacklightState, DeviceRoute, DisableKeysMask, DisableKeysState, Dpi, DpiInfo,
     EasySwitchHosts, FnLockState, ForceSensingInfo, LightCommand, OnboardState, PairingError,
     PasskeyMethod, PointerSpeed, ReceiverSelector, ReportRate, ReportRateInfo, ScrollWheelMode,
@@ -29,7 +29,7 @@ pub use succession::Identity;
 
 /// Wire-protocol version. Bumped on a breaking change to the types below, at
 /// most once per release: a change made while this is already above the latest
-/// release's value joins that unreleased version (`crates/openlogi-ipc/AGENTS.md`).
+/// release's value joins that unreleased version (`crates/gearport-ipc/AGENTS.md`).
 /// Independent of the crate version. The GUI checks it via
 /// [`Agent::protocol_version`] on connect and refuses to drive a mismatch
 /// (transient only: both binaries ship in one `.app` and update atomically).
@@ -220,7 +220,7 @@ pub const PROTOCOL_VERSION: u32 = 51;
 /// run token it will serve, so the helper knows which agent it belongs to
 /// before it has spoken to one. Absent for a hand-started helper, which then
 /// adopts whichever run answers first.
-pub const RUN_ENV: &str = "OPENLOGI_RUN";
+pub const RUN_ENV: &str = "GEARPORT_RUN";
 
 /// Why the agent refused to adopt the config currently on disk.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -270,7 +270,7 @@ pub enum SecureInput {
 }
 
 /// Whether the agent types synthesized keys on its virtual HID keyboard,
-/// "OpenLogi Virtual Keyboard". macOS handles keys from that device as keys
+/// "Gearport Virtual Keyboard". macOS handles keys from that device as keys
 /// from a USB keyboard; keys the agent posts as `CGEvent`s instead are
 /// ignored by some apps and system shortcuts. Variants are append-only.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -362,7 +362,7 @@ pub struct AgentSnapshot {
     pub flow: FlowStatus,
     /// The revision of the `config.toml` the agent last loaded: it moves
     /// when the agent reloads any writer's save — the settings app's,
-    /// `openlogi api --save`, Flow pairing, or the agent's own. The default
+    /// `gearport api --save`, Flow pairing, or the agent's own. The default
     /// revision until the agent first reloads the file. A client holding the
     /// file at another revision reads the file to tell whether it is the one
     /// behind.
@@ -375,7 +375,7 @@ pub struct ObservedLight {
     /// The route the light is reached on, as in [`AgentSnapshot::standalone`].
     pub route: DeviceRoute,
     /// What the light last read back: when its watch began, after each of
-    /// its notifications, and after each write OpenLogi made.
+    /// its notifications, and after each write Gearport made.
     pub state: LightState,
     /// Settings changed on the light itself that the saved settings do not
     /// hold yet. The agent already uses them; the GUI saves them.
@@ -408,7 +408,7 @@ pub struct FlowStatus {
 /// Append new variants only: the enum crosses the bincode IPC.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum FlowEdgeOff {
-    /// The session does not let OpenLogi read the pointer: a Wayland
+    /// The session does not let Gearport read the pointer: a Wayland
     /// session, or no display.
     NoPointer,
     /// `capture_mouse_events = false` keeps the OS mouse hook off, so
@@ -637,11 +637,11 @@ pub enum SavedConfigVerdict {
 pub struct ForegroundApps {
     /// The application whose profile is live right now, or `None` when nothing
     /// is frontmost or the platform cannot say (a pure-Wayland session with no
-    /// usable backend). OpenLogi's own processes are reported here like any
+    /// usable backend). Gearport's own processes are reported here like any
     /// other application — this is the matcher's view, not a filtered one.
     pub current: Option<ForegroundApp>,
     /// The most recently frontmost applications, newest first, deduplicated by
-    /// identifier and capped at [`RECENT_APPS`]. Excludes OpenLogi's own
+    /// identifier and capped at [`RECENT_APPS`]. Excludes Gearport's own
     /// processes, which are never a sensible profile target. Includes
     /// [`Self::current`] when it is not one of them.
     pub recent: Vec<ForegroundApp>,
@@ -705,7 +705,7 @@ pub struct Observation {
 
 /// A nearby unpaired device surfaced during Bolt discovery, in the minimal form
 /// the GUI needs: a name to show and the address to pair by. The agent keeps the
-/// full `openlogi_hid::DiscoveredDevice` (kind, auth bits) internally, keyed by
+/// full `gearport_hid::DiscoveredDevice` (kind, auth bits) internally, keyed by
 /// this address, so the wire form needs neither the non-serializable device-kind
 /// nor the auth bitfield.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -816,7 +816,7 @@ impl From<PairingError> for PairingFailure {
 }
 
 /// One step of a pairing session, streamed to the GUI via [`Agent::next_pairing`].
-/// Mirrors `openlogi_hid::PairingEvent` but in a wire-safe form — the discovered
+/// Mirrors `gearport_hid::PairingEvent` but in a wire-safe form — the discovered
 /// device collapses to [`FoundDevice`] and terminal failures to
 /// [`PairingFailure`].
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -836,7 +836,7 @@ pub enum PairingUpdate {
 /// One input event the agent's mouse hook observed, streamed to the GUI's live
 /// event monitor via [`Agent::poll_event_monitor`]. Pointer-move events are
 /// deliberately excluded — they would flood the buffer — so this is the
-/// button/scroll/interrupt view of what OpenLogi's hook actually receives.
+/// button/scroll/interrupt view of what Gearport's hook actually receives.
 ///
 /// bincode encodes the variant *index*, so variants are append-only.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -996,7 +996,7 @@ pub enum ActionRingCommandError {
 pub enum ClientKind {
     /// The desktop app. The only kind whose declaration arms a dormant agent.
     Gui,
-    /// The `openlogi` CLI reading a snapshot; served without arming.
+    /// The `gearport` CLI reading a snapshot; served without arming.
     Cli,
     /// The Actions Ring overlay helper; served without arming — one that
     /// connects on its own is an orphan of a previous run.

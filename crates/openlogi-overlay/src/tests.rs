@@ -21,7 +21,7 @@ impl Drop for LocaleGuard<'_> {
     }
 }
 
-/// The catalog this binary translates against lives in `openlogi-ui` and is
+/// The catalog this binary translates against lives in `gearport-ui` and is
 /// reached by the relative path in the `i18n!` in `main.rs`. A wrong path does
 /// **not** fail the build: `rust_i18n` compiles it to an empty catalog, and
 /// every ring label renders as its semantic key. Resolve one action key so that
@@ -37,7 +37,7 @@ fn the_shared_catalog_is_wired_up() {
 /// one. The other locales are held to the same keys by `catalog_parity`.
 #[test]
 fn every_device_kind_has_a_name_to_fall_back_to() {
-    use openlogi_core::device::DeviceKind;
+    use gearport_core::device::DeviceKind;
 
     const KINDS: [DeviceKind; 14] = [
         DeviceKind::Mouse,
@@ -91,7 +91,7 @@ fn overlay_window_titles_keep_brand_and_translate_in_every_locale() {
         "overlay.lock_keys_window_title",
         "overlay.notice_window_title",
     ];
-    for (code, _) in openlogi_core::locale::SUPPORTED {
+    for (code, _) in gearport_core::locale::SUPPORTED {
         for key in KEYS {
             let localized = rust_i18n::t!(key, locale = code);
             assert_ne!(localized, key, "{code} is missing {key}");
@@ -119,20 +119,20 @@ fn close_all_windows(cx: &mut gpui::TestAppContext) {
     cx.run_until_parked();
 }
 
-fn test_invocation() -> openlogi_ipc::ActionRingInvocation {
-    openlogi_ipc::ActionRingInvocation {
+fn test_invocation() -> gearport_ipc::ActionRingInvocation {
+    gearport_ipc::ActionRingInvocation {
         session_id: 7,
         slots: [(
-            openlogi_core::binding::ActionRingSlot::Top,
-            openlogi_ipc::ActionRingPresentation {
+            gearport_core::binding::ActionRingSlot::Top,
+            gearport_ipc::ActionRingPresentation {
                 label: "Copy".to_string(),
                 literal: true,
-                icon: openlogi_core::binding::ActionRingIcon::Copy,
+                icon: gearport_core::binding::ActionRingIcon::Copy,
             },
         )]
         .into(),
         language: None,
-        size: openlogi_core::binding::ActionRingSize::Medium,
+        size: gearport_core::binding::ActionRingSize::Medium,
     }
 }
 
@@ -145,9 +145,9 @@ fn open_window_title(
 
 fn open_all_four_and_read_titles(
     cx: &mut gpui::TestAppContext,
-    backlight: &openlogi_ipc::BacklightObservation,
-    lock_change: openlogi_ipc::LockKeyChange,
-    notice_cards: &[openlogi_ipc::Notice],
+    backlight: &gearport_ipc::BacklightObservation,
+    lock_change: gearport_ipc::LockKeyChange,
+    notice_cards: &[gearport_ipc::Notice],
 ) -> (
     [Option<String>; 4],
     gpui::AnyWindowHandle,
@@ -211,8 +211,8 @@ fn open_all_four_and_read_titles(
 
 #[gpui::test]
 fn all_four_overlay_windows_are_named_in_the_active_language(cx: &mut gpui::TestAppContext) {
-    use openlogi_core::device::{BatteryInfo, BatteryLevel, BatteryStatus, DeviceKind, LockKey};
-    use openlogi_ipc::{BacklightObservation, LockKeyChange, Notice, NoticeKind};
+    use gearport_core::device::{BatteryInfo, BatteryLevel, BatteryStatus, DeviceKind, LockKey};
+    use gearport_ipc::{BacklightObservation, LockKeyChange, Notice, NoticeKind};
 
     let backlight = BacklightObservation {
         generation: 1,

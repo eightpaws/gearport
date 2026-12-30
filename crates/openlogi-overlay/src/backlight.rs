@@ -4,9 +4,9 @@ use gpui::{
     App, AppContext as _, Bounds, Context, IntoElement, ParentElement, Render, Size, Styled,
     Window, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div, px,
 };
-use openlogi_core::hid::backlight::max_backlight_level;
-use openlogi_ipc::BacklightObservation;
-use openlogi_ui::color::{self, neutral};
+use gearport_core::hid::backlight::max_backlight_level;
+use gearport_ipc::BacklightObservation;
+use gearport_ui::color::{self, neutral};
 use tracing::debug;
 
 use crate::platform::{self, IndicatorBackend};
@@ -86,7 +86,7 @@ pub(crate) fn window_options(cx: &mut App) -> WindowOptions {
         is_resizable: false,
         is_minimizable: false,
         window_background: WindowBackgroundAppearance::Transparent,
-        app_id: Some("openlogi-backlight-osd".to_string()),
+        app_id: Some("gearport-backlight-osd".to_string()),
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         ..WindowOptions::default()
     }
@@ -171,7 +171,7 @@ mod tests {
             let bounds = options.window_bounds;
             let mut attempted = Vec::new();
             let opened = open_window(options, backend, |options| {
-                assert_eq!(options.app_id.as_deref(), Some("openlogi-backlight-osd"));
+                assert_eq!(options.app_id.as_deref(), Some("gearport-backlight-osd"));
                 assert_eq!(options.window_bounds, bounds);
                 assert!(!options.focus);
                 assert!(!options.is_movable);
@@ -181,7 +181,7 @@ mod tests {
                     WindowKind::LayerShell(layer) => {
                         use gpui::layer_shell::{Anchor, KeyboardInteractivity, Layer};
 
-                        assert_eq!(layer.namespace, "openlogi-backlight-osd");
+                        assert_eq!(layer.namespace, "gearport-backlight-osd");
                         assert_eq!(layer.layer, Layer::Overlay);
                         assert_eq!(layer.anchor, Anchor::BOTTOM);
                         assert_eq!(layer.exclusive_zone, None);

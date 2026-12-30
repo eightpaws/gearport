@@ -1,9 +1,9 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use openlogi_core::device::{BatteryInfo, BatteryLevel, BatteryStatus, DeviceKind, LockKey};
-use openlogi_ipc::testing::in_memory_agent;
-use openlogi_ipc::{
+use gearport_core::device::{BatteryInfo, BatteryLevel, BatteryStatus, DeviceKind, LockKey};
+use gearport_ipc::testing::in_memory_agent;
+use gearport_ipc::{
     AgentRequest, AgentResponse, BacklightObservation, LockKeyChange, Notice, NoticeKind,
     RingObservation,
 };

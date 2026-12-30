@@ -1,23 +1,23 @@
 [package]
-name = "openlogi-overlay"
+name = "gearport-overlay"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "OpenLogi Actions Ring overlay — the cursor-centred radial menu, a pure IPC client of the agent."
+description = "Gearport Actions Ring overlay — the cursor-centred radial menu, a pure IPC client of the agent."
 # Distributed as a login-item helper inside the bundled .app; never published.
 publish = false
 
 [[bin]]
-name = "openlogi-overlay"
+name = "gearport-overlay"
 path = "src/main.rs"
 
 [dependencies]
-openlogi-core = { path = "../openlogi-core", features = ["logging", "worker"] }
-openlogi-ipc = { path = "../openlogi-ipc" }
-openlogi-ui = { path = "../openlogi-ui" }
+gearport-core = { path = "../gearport-core", features = ["logging", "worker"] }
+gearport-ipc = { path = "../gearport-ipc" }
+gearport-ui = { path = "../gearport-ui" }
 anyhow = { workspace = true }
 gpui = { workspace = true }
 gpui_platform = { workspace = true }
@@ -30,11 +30,11 @@ tracing = { workspace = true }
 # Cursor/display placement probes come from the hook crate; the Windows
 # ring is placed by windows-sys APIs instead and never links it.
 [target.'cfg(not(target_os = "windows"))'.dependencies]
-openlogi-hook = { path = "../openlogi-hook" }
+gearport-hook = { path = "../gearport-hook" }
 
 [dev-dependencies]
 # An in-memory agent, and a paused clock, for the observation loop's tests.
-openlogi-ipc = { path = "../openlogi-ipc", features = ["test-support"] }
+gearport-ipc = { path = "../gearport-ipc", features = ["test-support"] }
 tokio = { workspace = true, features = ["test-util"] }
 # A headless app, for the windows an indicator opens and closes.
 gpui = { workspace = true, features = ["test-support"] }
