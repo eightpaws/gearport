@@ -8,7 +8,7 @@ use std::sync::{
 };
 
 use anyhow::{Context as _, Result};
-use openlogi_ipc::{Identity, PROTOCOL_VERSION, RUN_ENV};
+use gearport_ipc::{Identity, PROTOCOL_VERSION, RUN_ENV};
 use succession::{Allegiance, Compat, Record, Role, Run, Tenancy, Tenant};
 use tokio::sync::mpsc;
 use tracing::warn;
@@ -224,7 +224,7 @@ pub(crate) fn dismiss_click_away(cx: &mut gpui::App, session_id: u64) {
 }
 
 pub(crate) fn claim_the_role() -> Result<Tenancy> {
-    let directory = openlogi_core::paths::config_dir().context("resolving the config directory")?;
+    let directory = gearport_core::paths::config_dir().context("resolving the config directory")?;
     let serving = spawned_by().unwrap_or_else(Run::mint);
     // Identity comes with the claim: an overlay the agent cannot recognize
     // holds the role while being unevictable by the ordinary path, so failing

@@ -2,7 +2,7 @@
 //! the user something the agent saw — today, that a device's battery is low.
 //!
 //! The agent decides what is showing and for how long
-//! ([`openlogi_ipc::NoticeObservation`]); this module only draws it. The window
+//! ([`gearport_ipc::NoticeObservation`]); this module only draws it. The window
 //! opens when the first card arrives, is replaced whenever the cards change,
 //! and closes when none are left. Clicking a card dismisses it here. The agent
 //! still lists it until its time is up, so [`NoticeShelf`] remembers the
@@ -18,9 +18,9 @@ use gpui::{
     Window, WindowBackgroundAppearance, WindowHandle, WindowKind, WindowOptions, div,
     prelude::FluentBuilder as _, px, size, svg,
 };
-use openlogi_ipc::{Notice, NoticeKind};
-use openlogi_ui::action_icons::LOW_BATTERY_ICON;
-use openlogi_ui::color::neutral;
+use gearport_ipc::{Notice, NoticeKind};
+use gearport_ui::action_icons::LOW_BATTERY_ICON;
+use gearport_ui::color::neutral;
 use tracing::warn;
 
 use crate::platform::NoticePlacement;
@@ -38,7 +38,7 @@ pub(crate) const STACK_INSET: f32 = 12.0;
 pub(crate) const BOTTOM_MARGIN: f32 = 48.0;
 /// Window identity for notices, distinct from the ring's so a compositor or a
 /// window rule can tell them apart.
-pub(crate) const NOTICE_APP_ID: &str = "openlogi-notice";
+pub(crate) const NOTICE_APP_ID: &str = "gearport-notice";
 
 /// Card colours. Like the ring, a notice floats over whatever is on screen, so
 /// it commits to a dark card instead of following the OS appearance.

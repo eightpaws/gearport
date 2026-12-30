@@ -14,10 +14,10 @@ use gpui::{
     WindowOptions, canvas, div, linear_color_stop, linear_gradient, point,
     prelude::FluentBuilder as _, px, svg,
 };
-use openlogi_core::binding::{Action, ActionRingSize, ActionRingSlot};
-use openlogi_ipc::ActionRingInvocation;
-use openlogi_ui::action_icons::RING_CANCEL_ICON;
-use openlogi_ui::color::{self, neutral};
+use gearport_core::binding::{Action, ActionRingSize, ActionRingSlot};
+use gearport_ipc::ActionRingInvocation;
+use gearport_ui::action_icons::RING_CANCEL_ICON;
+use gearport_ui::color::{self, neutral};
 use std::sync::Arc;
 use tokio::sync::mpsc;
 
@@ -123,7 +123,7 @@ const LABEL_TAIL_HEIGHT: f32 = 6.0;
 const LABEL_TAIL_INSET: f32 = 8.0;
 const LABEL_MAX_HEIGHT: f32 = LABEL_LINE_HEIGHT * 2.0 + LABEL_PADDING_Y * 2.0 + LABEL_TAIL_HEIGHT;
 /// Identifies the ring's windows to the compositor, whatever kind they are.
-pub(crate) const RING_APP_ID: &str = "openlogi-action-ring";
+pub(crate) const RING_APP_ID: &str = "gearport-action-ring";
 
 /// The ring's neutral surfaces in one system appearance.
 ///
@@ -133,7 +133,7 @@ pub(crate) const RING_APP_ID: &str = "openlogi-action-ring";
 /// off white, so it still reads over a white page. The ring follows the system
 /// appearance rather than the settings app's theme, which this process does
 /// not load. Only the accent and the shape of a grey are shared
-/// (`openlogi_ui::color`); which greys the ring picks is local by nature.
+/// (`gearport_ui::color`); which greys the ring picks is local by nature.
 #[derive(Clone, Copy)]
 struct RingColors {
     slot: Hsla,
@@ -1146,8 +1146,8 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{Modifiers, MouseButton, TestAppContext, VisualTestContext, WindowHandle};
-    use openlogi_core::binding::ActionRingIcon;
-    use openlogi_ipc::ActionRingPresentation;
+    use gearport_core::binding::ActionRingIcon;
+    use gearport_ipc::ActionRingPresentation;
 
     use super::*;
 

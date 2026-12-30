@@ -2,7 +2,7 @@
 //! when a keyboard reports one of its lock keys turning on or off.
 //!
 //! The agent decides what shows and for how long
-//! ([`openlogi_ipc::LockKeyObservation`]); this module only draws it. The window
+//! ([`gearport_ipc::LockKeyObservation`]); this module only draws it. The window
 //! opens with the first change, shows each later change in place, and closes
 //! when the agent reports nothing showing.
 
@@ -11,10 +11,10 @@ use gpui::{
     ParentElement, Render, Size, Styled, Window, WindowBackgroundAppearance, WindowBounds,
     WindowHandle, WindowKind, WindowOptions, div, px, svg,
 };
-use openlogi_core::device::LockKey;
-use openlogi_ipc::LockKeyChange;
-use openlogi_ui::action_icons::LOCK_KEY_ICON;
-use openlogi_ui::color::{self, neutral};
+use gearport_core::device::LockKey;
+use gearport_ipc::LockKeyChange;
+use gearport_ui::action_icons::LOCK_KEY_ICON;
+use gearport_ui::color::{self, neutral};
 use tracing::warn;
 
 /// Wide enough for the longest translated title on one line.
@@ -131,7 +131,7 @@ fn window_options(cx: &mut App) -> WindowOptions {
         is_resizable: false,
         is_minimizable: false,
         window_background: WindowBackgroundAppearance::Transparent,
-        app_id: Some("openlogi-lock-key-osd".to_string()),
+        app_id: Some("gearport-lock-key-osd".to_string()),
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         ..WindowOptions::default()
     }

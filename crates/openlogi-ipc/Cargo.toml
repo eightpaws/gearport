@@ -1,19 +1,19 @@
 [package]
-name = "openlogi-ipc"
+name = "gearport-ipc"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "The tarpc contract and local-socket transport shared by the OpenLogi agent and GUI."
+description = "The tarpc contract and local-socket transport shared by the Gearport agent and GUI."
 
 [features]
 # In-memory agents for client tests; see the `testing` module.
 test-support = ["dep:futures-lite"]
 
 [dependencies]
-openlogi-core = { path = "../openlogi-core", version = "0.1.0" }
+gearport-core = { path = "../gearport-core", version = "0.1.0" }
 serde = { workspace = true }
 thiserror = { workspace = true }
 tarpc = { workspace = true }

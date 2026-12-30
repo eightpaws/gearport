@@ -12,9 +12,9 @@
 )]
 
 // `t!` resolves against a backend the invoking crate must generate itself, so
-// both binaries expand `i18n!` over the one catalog in `openlogi-ui` — the same
+// both binaries expand `i18n!` over the one catalog in `gearport-ui` — the same
 // crate this one already depends on for locale negotiation.
-rust_i18n::i18n!("../openlogi-ui/locales", fallback = "en");
+rust_i18n::i18n!("../gearport-ui/locales", fallback = "en");
 
 mod backlight;
 mod ipc;
@@ -34,7 +34,7 @@ use std::sync::Arc;
 use anyhow::Result;
 use tracing::{debug, warn};
 
-use openlogi_core::action_ring::DISPLAY_LIFETIME;
+use gearport_core::action_ring::DISPLAY_LIFETIME;
 
 use crate::ipc::OverlayCommand;
 use crate::notice::NoticeShelf;
@@ -46,9 +46,9 @@ use crate::session::{
 };
 
 fn main() -> Result<()> {
-    openlogi_core::logging::init_stderr();
+    gearport_core::logging::init_stderr();
 
-    openlogi_core::locale::activate(None);
+    gearport_core::locale::activate(None);
     // Held for the whole run: dropping it hands the role to the replacement.
     let _tenancy = claim_the_role()?;
     let ipc::Handle {
@@ -64,7 +64,7 @@ fn main() -> Result<()> {
     // ring the overlay opened stayed in memory (#1741). The ring exposes no
     // accessibility roles, so the overlay runs without AccessKit.
     let mut app = gpui::Application::new_inaccessible(gpui_platform::current_platform(false))
-        .with_assets(openlogi_ui::action_icons::ActionIcons);
+        .with_assets(gearport_ui::action_icons::ActionIcons);
     // Application construction establishes GPUI's NSApplication subclass.
     // Asking AppKit for its singleton sooner creates a plain NSApplication,
     // which lacks the `platform` ivar GPUI needs. Set Accessory policy now:
@@ -87,7 +87,7 @@ fn main() -> Result<()> {
         let shelf = Rc::new(RefCell::new(NoticeShelf::default()));
         cx.spawn(async move |cx| {
             while let Some(observed) = notices.recv().await {
-                openlogi_core::locale::activate(observed.language.as_deref());
+                gearport_core::locale::activate(observed.language.as_deref());
                 // Connect before the shelf records the list as shown, so a
                 // list that could not be shown is still new the next time.
                 if !observed.notices.is_empty()
@@ -107,7 +107,7 @@ fn main() -> Result<()> {
             // The agent's timer is the indicator's only clock: it reports
             // nothing showing when the time is up, or when it is gone.
             while let Some(observed) = lock_keys.recv().await {
-                openlogi_core::locale::activate(observed.language.as_deref());
+                gearport_core::locale::activate(observed.language.as_deref());
                 if observed.shown.is_some()
                     && let Err(error) = cx.update(windowing::connect).await
                 {
@@ -127,7 +127,7 @@ fn main() -> Result<()> {
                     cx.update(close_all_ring_windows);
                     continue;
                 };
-                openlogi_core::locale::activate(invocation.language.as_deref());
+                gearport_core::locale::activate(invocation.language.as_deref());
                 if let Err(error) = cx.update(windowing::connect).await {
                     warn!(%error, "could not connect to the display for the Actions Ring");
                     let _ = commands.send(OverlayCommand::Cancel {
@@ -166,7 +166,7 @@ fn main() -> Result<()> {
 #[cfg(target_os = "macos")]
 fn present_ring_invocation(
     cx: &mut gpui::AsyncApp,
-    invocation: &openlogi_ipc::ActionRingInvocation,
+    invocation: &gearport_ipc::ActionRingInvocation,
     commands: &tokio::sync::mpsc::UnboundedSender<OverlayCommand>,
     live_session: &Arc<ClickAwaySession>,
 ) {
@@ -226,7 +226,7 @@ fn present_ring_invocation(
 #[cfg(not(target_os = "macos"))]
 fn present_ring_invocation(
     cx: &mut gpui::AsyncApp,
-    invocation: &openlogi_ipc::ActionRingInvocation,
+    invocation: &gearport_ipc::ActionRingInvocation,
     commands: &tokio::sync::mpsc::UnboundedSender<OverlayCommand>,
     live_session: &Arc<ClickAwaySession>,
 ) {

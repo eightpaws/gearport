@@ -17,7 +17,7 @@
 //! with the actual hex from the assertion message. `PROTOCOL_VERSION` moves
 //! once per release: bump it and [`protocol_version_is_pinned`] only while it
 //! still equals the latest release's value. Otherwise the change joins the
-//! unreleased version (`crates/openlogi-ipc/AGENTS.md`).
+//! unreleased version (`crates/gearport-ipc/AGENTS.md`).
 
 #![expect(
     clippy::tests_outside_test_module,
@@ -32,20 +32,20 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use bincode::Options;
-use openlogi_core::app::ForegroundApp;
-use openlogi_core::binding::{
+use gearport_core::app::ForegroundApp;
+use gearport_core::binding::{
     Action, ActionRingIcon, ActionRingSize, ActionRingSlot, ButtonId, GKey, GKeyProfile, GKeySlot,
     GridKey, GridSlot, KeyCombo, KeypadPage, ModeKey,
 };
-use openlogi_core::config::{
+use gearport_core::config::{
     ConfigRevision, FlowPeerName, FlowPublicKey, Lighting, ScrollResolution,
 };
-use openlogi_core::device::{
+use gearport_core::device::{
     BatteryInfo, BatteryLevel, BatteryStatus, Capabilities, ChangedOnLight, DeviceInventory,
     DeviceKind, DeviceModelInfo, DeviceTransports, LightCapabilities, LightState, LightValueRange,
     LightValueUnit, LockKey, PairedDevice, RawDeviceAddress, ReceiverInfo, StandaloneDevice,
 };
-use openlogi_core::hid::{
+use gearport_core::hid::{
     BacklightChange, BacklightControls, BacklightDuration, BacklightMode, BacklightState,
     BacklightStatus, Click, DeviceRoute, DisableKeysMask, DisableKeysState, Dpi, DpiCapabilities,
     DpiInfo, EasySwitchHosts, EasySwitchSlot, FnLockState, ForceSensingInfo, HidppFeatureErrorKind,
@@ -54,7 +54,7 @@ use openlogi_core::hid::{
     ReportRateInfo, ScrollReportingTarget, ScrollWheelMode, SidetoneLevel, SmartShiftAutoDisengage,
     SmartShiftMode, SmartShiftStatus, SmartShiftThreshold, TunableTorque, WriteError,
 };
-use openlogi_ipc::{
+use gearport_ipc::{
     ActionRingCommandError, ActionRingInvocation, ActionRingPresentation, AgentRequest,
     AgentResponse, AgentSnapshot, AgentStatus, BacklightObservation, ChosenLight, ClientKind,
     ConfigReloadError, FlowEdgeOff, FlowIdentity, FlowLinkState, FlowPairTarget,
@@ -90,7 +90,7 @@ where
     assert_eq!(
         hex, golden,
         "wire encoding changed — if intentional, regenerate this golden and keep PROTOCOL_VERSION \
-         above the latest release's (crates/openlogi-ipc/AGENTS.md)"
+         above the latest release's (crates/gearport-ipc/AGENTS.md)"
     );
     let bytes = (0..hex.len())
         .step_by(2)
@@ -118,7 +118,7 @@ fn representative_smartshift_status() -> SmartShiftStatus {
 
 /// Pins the version, so the bump that a release's first wire change makes shows
 /// in the same diff as its goldens. Later changes before that release join the
-/// unreleased version and leave this pin alone (`crates/openlogi-ipc/AGENTS.md`).
+/// unreleased version and leave this pin alone (`crates/gearport-ipc/AGENTS.md`).
 #[test]
 fn protocol_version_is_pinned() {
     assert_eq!(PROTOCOL_VERSION, 51);
@@ -507,7 +507,7 @@ fn key_combo_modifier_bits() {
 /// unchanged.
 #[test]
 fn hold_modifier_bits() {
-    use openlogi_core::binding::Action;
+    use gearport_core::binding::Action;
     let ctrl_shift = "Ctrl+Shift".parse().expect("valid modifier set");
     assert_wire(&Action::HoldModifier(ctrl_shift), "3d06");
 }
@@ -516,7 +516,7 @@ fn hold_modifier_bits() {
 /// `HoldModifier`, so every earlier index is unchanged.
 #[test]
 fn easy_switch_channel_actions() {
-    use openlogi_core::binding::Action;
+    use gearport_core::binding::Action;
     assert_wire(&Action::EasySwitchChannel1, "3e");
     assert_wire(&Action::EasySwitchChannel2, "3f");
     assert_wire(&Action::EasySwitchChannel3, "40");
@@ -1446,8 +1446,8 @@ fn report_rate_dtos_and_errors() {
 
 #[test]
 fn pointer_speed_and_precision_mode() {
-    use openlogi_core::binding::Action;
-    use openlogi_core::hid::PointerSpeed;
+    use gearport_core::binding::Action;
+    use gearport_core::hid::PointerSpeed;
     // The 1/256 factor as a varint: 0.125× fits one byte, 3× takes three.
     assert_wire(&PointerSpeed::MIN, "20");
     assert_wire(&PointerSpeed::MAX, "fb0003");

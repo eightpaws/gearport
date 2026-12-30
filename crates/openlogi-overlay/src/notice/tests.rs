@@ -1,6 +1,6 @@
 use gpui::{Bounds, Pixels, TestAppContext, VisualTestContext, point, px, size};
-use openlogi_core::device::{BatteryInfo, BatteryLevel, BatteryStatus, DeviceKind};
-use openlogi_ipc::{Notice, NoticeKind};
+use gearport_core::device::{BatteryInfo, BatteryLevel, BatteryStatus, DeviceKind};
+use gearport_ipc::{Notice, NoticeKind};
 
 use super::*;
 

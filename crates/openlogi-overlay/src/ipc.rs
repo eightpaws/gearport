@@ -14,10 +14,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-use openlogi_core::action_ring::DISPLAY_LIFETIME;
-use openlogi_core::binding::ActionRingSlot;
-use openlogi_ipc::client::{self, ConnectError, Observer, Stamped};
-use openlogi_ipc::{
+use gearport_core::action_ring::DISPLAY_LIFETIME;
+use gearport_core::binding::ActionRingSlot;
+use gearport_ipc::client::{self, ConnectError, Observer, Stamped};
+use gearport_ipc::{
     ActionRingInvocation, AgentClient, BacklightObservation, ClientKind, LockKeyObservation,
     NoticeObservation, RingObservation,
 };
@@ -76,7 +76,7 @@ pub(crate) fn spawn() -> Handle {
     let (notice_tx, notices) = mpsc::unbounded_channel();
     let (lock_key_tx, lock_keys) = mpsc::unbounded_channel();
     let (commands, mut command_rx) = mpsc::unbounded_channel();
-    let started = openlogi_core::worker::spawn("openlogi-overlay-ipc", move |runtime| {
+    let started = gearport_core::worker::spawn("gearport-overlay-ipc", move |runtime| {
         runtime.block_on(async {
             let (link_tx, disconnect_rx, link) = shared_link();
             let ring_link = link.clone();

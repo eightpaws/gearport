@@ -13,7 +13,7 @@
 //! hidden-window placement is controlled by the compositor.
 
 use gpui::{App, AppContext as _, Bounds, WindowBounds, WindowOptions, point, px, size};
-use openlogi_core::binding::ActionRingSize;
+use gearport_core::binding::ActionRingSize;
 use tracing::debug;
 
 use crate::platform;
