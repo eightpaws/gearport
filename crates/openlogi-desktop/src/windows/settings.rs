@@ -543,6 +543,9 @@ impl Render for SettingsView {
                 )
             })
             .child(settings)
+            // Standalone windows stamp their own corner: the version must
+            // read the same wherever the user asks "which build is this?".
+            .child(crate::ui::version::version_stamp(cx))
     }
 }
 

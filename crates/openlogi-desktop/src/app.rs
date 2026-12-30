@@ -716,6 +716,10 @@ impl Render for AppView {
             .relative()
             .size_full()
             .child(content)
+            // The version stamp lives on the frame, not the page: every
+            // route, loading frame and error frame carries it in the
+            // bottom-right corner, and the caption blocks no clicks.
+            .child(crate::ui::version::version_stamp(cx))
             .when(crate::windows::CAPTION_IN_HEADER, |this| {
                 this.child(caption::window_controls(window, theme::palette(cx)))
             })
