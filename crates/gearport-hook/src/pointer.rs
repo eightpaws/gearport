@@ -225,15 +225,25 @@ mod tests {
 
         // A profile resume uses the same unpark token as a wake while the
         // worker is already parked, without setting the native-activity latch.
-        thread::current().unpark();
-        let started = Instant::now();
+        // Another test's live hook may add real pointer activity in parallel;
+        // retry a few times so only our own unpark is being observed.
+        let mut clean_unpark = false;
+        for _ in 0..5 {
+            thread::current().unpark();
+            let started = Instant::now();
+            let woken = PointerContext::wait_for_activity(Duration::from_millis(100));
+            assert!(
+                started.elapsed() < Duration::from_millis(500),
+                "an external unpark must return control instead of waiting for the deadline"
+            );
+            if !woken {
+                clean_unpark = true;
+                break;
+            }
+        }
         assert!(
-            !PointerContext::wait_for_activity(Duration::from_secs(1)),
+            clean_unpark,
             "a profile resume does not manufacture native input"
-        );
-        assert!(
-            started.elapsed() < Duration::from_millis(500),
-            "an external unpark must return control instead of waiting for the deadline"
         );
 
         assert!(!PointerContext::motion_is_tracked());
