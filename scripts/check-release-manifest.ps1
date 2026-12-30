@@ -12,11 +12,11 @@
       * when -Version is given and the manifest carries a version field,
         the two must match;
       * the binaries the MSI packages exist in dist\:
-          openlogi-desktop.exe   installs as Gearport.exe
-          openlogi-agent.exe     installs as gearport-agent.exe
-          openlogi-overlay.exe   installs as gearport-overlay.exe
+          gearport-desktop.exe   installs as Gearport.exe
+          gearport-agent.exe     installs as gearport-agent.exe
+          gearport-overlay.exe   installs as gearport-overlay.exe
           gearport.exe           installs as bin\gearport.exe (PATH)
-        (names per packaging\windows\OpenLogi.wxs);
+        (names per packaging\windows\Gearport.wxs);
       * every "name size sha256" record in MANIFEST.txt matches the file on
         disk (size and SHA-256);
       * the MSI file is named gearport-<version>-windows-x86_64.msi and
@@ -147,9 +147,9 @@ if ($manifestExists -and $manifestVersion -and ($manifestVersion -ine $Version))
 
 # --- staged binaries the MSI needs -------------------------------------
 $expectedBinaries = [ordered]@{
-    'openlogi-desktop.exe' = 'Gearport.exe'
-    'openlogi-agent.exe'   = 'gearport-agent.exe'
-    'openlogi-overlay.exe' = 'gearport-overlay.exe'
+    'gearport-desktop.exe' = 'Gearport.exe'
+    'gearport-agent.exe'   = 'gearport-agent.exe'
+    'gearport-overlay.exe' = 'gearport-overlay.exe'
     'gearport.exe'         = 'bin\gearport.exe'
 }
 foreach ($staged in $expectedBinaries.Keys) {

@@ -110,9 +110,9 @@ if errorlevel 1 (
 echo [1/5] release build
 call scripts\build-release.cmd
 if errorlevel 1 exit /b 1
-call "%SCRIPT_DIR%..\cargo-msvc.cmd" build --release -p openlogi-overlay --bin openlogi-overlay
+call "%SCRIPT_DIR%..\cargo-msvc.cmd" build --release -p gearport-overlay --bin gearport-overlay
 if errorlevel 1 exit /b 1
-copy /y target\release\openlogi-overlay.exe dist\openlogi-overlay.exe >nul
+copy /y target\release\gearport-overlay.exe dist\gearport-overlay.exe >nul
 
 echo [2/5] MSI
 call scripts\package-msi.cmd

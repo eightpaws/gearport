@@ -10,9 +10,9 @@ rem    4. plan      (ghub; read-only; контракт §1.2, RC 0/2)
 rem    5. plan      (lgs; read-only; контракт §3, RC 0/2)
 rem    6. apply     (только в свежий %TEMP%-песочницу; контракт §1.3:
 rem                  бэкапы + запись + внутренняя verify внутри команды)
-rem    7. verify    (РЕАЛЬНАЯ CLI-команда `openlogi migrate verify`, §1.4,
+rem    7. verify    (РЕАЛЬНАЯ CLI-команда `gearport migrate verify`, §1.4,
 rem                  RC 0; без Python-двойника)
-rem    8. rollback  (РЕАЛЬНАЯ CLI-команда `openlogi migrate rollback`, §1.5:
+rem    8. rollback  (РЕАЛЬНАЯ CLI-команда `gearport migrate rollback`, §1.5:
 rem                  откат из бэкапов песочницы, RC 0)
 rem    9. sha256    (источник G HUB settings.db - после; сравнение =
 rem                  доказательство read-only)
@@ -23,7 +23,7 @@ rem  settings.db, LGS-каталог) не изменяются никогда. 
 rem  только на чтении источника; единственная запись - песочница.
 rem
 rem  Верификация и откат - РЕАЛЬНЫЕ подкоманды `migrate verify` /
-rem  `migrate rollback` из `openlogi` (crates/openlogi-cli/src/cmd/migrate.rs);
+rem  `migrate rollback` из `gearport` (crates/gearport-cli/src/cmd/migrate.rs);
 rem  Python-двойник `tools\sandbox_apply.py` в конвейере не используется.
 rem
 rem  Сборка и тесты - только через D:\work\gearport\cargo-msvc.cmd
@@ -41,7 +41,7 @@ rem ============================================================================
 cd /d "%~dp0.."
 
 set MSVC=D:\work\gearport\cargo-msvc.cmd
-set EXE=target\debug\openlogi.exe
+set EXE=target\debug\gearport.exe
 set DB=%LOCALAPPDATA%\LGHUB\settings.db
 set WORK=%TEMP%\gearport-e2e-migrate-%RANDOM%
 set LOG=docs\reports\e2e-migrate.log
@@ -51,13 +51,13 @@ set PLANFILE=
 >> "%LOG%" echo worktree: %CD%
 for /f %%i in ('git rev-parse --short HEAD') do >> "%LOG%" echo commit: %%i
 >> "%LOG%" echo песочница (свежая, %TEMP%): %WORK%
->> "%LOG%" echo верификация: РЕАЛЬНЫЙ CLI (openlogi migrate verify/rollback)
+>> "%LOG%" echo верификация: РЕАЛЬНЫЙ CLI (gearport migrate verify/rollback)
 >> "%LOG%" echo.
 
 md "%WORK%" >nul 2>&1
 
-echo [1/9] build openlogi (MSVC, %MSVC%)
-call "%MSVC%" build -p openlogi --bin openlogi >> "%LOG%" 2>&1
+echo [1/9] build gearport (MSVC, %MSVC%)
+call "%MSVC%" build -p gearport --bin gearport >> "%LOG%" 2>&1
 if errorlevel 1 (
     echo e2e-migrate FAILED: build красная, см. %LOG%.
     >> "%LOG%" echo FAILED: build

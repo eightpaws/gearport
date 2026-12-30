@@ -1,6 +1,6 @@
 ﻿#requires -Version 5.1
 <#
-  check-wxs-0.1.1.ps1 - валидация packaging/windows/OpenLogi.wxs для 0.1.1.
+  check-wxs-0.1.1.ps1 - валидация packaging/windows/Gearport.wxs для 0.1.1.
 
   Проверяет, что MSI-пакет ставит правильные имена exe, ярлык ведёт на
   установленный GUI, MajorUpgrade разрешает понижение версий без
@@ -24,7 +24,7 @@ $script:failed = $false
 # поэтому путь вычисляем в теле скрипта.
 if (-not $WxsPath) {
     $repoRoot = Split-Path $PSScriptRoot -Parent
-    $WxsPath = Join-Path $repoRoot 'packaging\windows\OpenLogi.wxs'
+    $WxsPath = Join-Path $repoRoot 'packaging\windows\Gearport.wxs'
 }
 
 function Report($ok, $line) {
@@ -52,12 +52,12 @@ $ns = New-Object System.Xml.XmlNamespaceManager($doc.NameTable)
 $ns.AddNamespace('w', 'http://wixtoolset.org/schemas/v4/wxs')
 
 # 1. MainExecutable: ставится как Gearport.exe, источник - $(var.ExeFile)
-#    (подписанный билд openlogi-desktop.exe; CI подставляет путь через -d ExeFile).
+#    (подписанный билд gearport-desktop.exe; CI подставляет путь через -d ExeFile).
 $mainFile = $doc.SelectSingleNode('//w:Component[@Id="MainExecutable"]/w:File', $ns)
 Report ($null -ne $mainFile) 'MainExecutable component exists'
 if ($null -ne $mainFile) {
     Report ($mainFile.GetAttribute('Name') -eq 'Gearport.exe') "MainExecutable Name=Gearport.exe (actual: '$($mainFile.GetAttribute('Name'))')"
-    Report ($mainFile.GetAttribute('Source') -eq '$(var.ExeFile)') "MainExecutable Source=`$(var.ExeFile) -> openlogi-desktop.exe (actual: '$($mainFile.GetAttribute('Source'))')"
+    Report ($mainFile.GetAttribute('Source') -eq '$(var.ExeFile)') "MainExecutable Source=`$(var.ExeFile) -> gearport-desktop.exe (actual: '$($mainFile.GetAttribute('Source'))')"
 }
 
 # 2. Agent и overlay: собственные имена в пакете.
@@ -86,8 +86,8 @@ Report ($raw.Contains('981D0C70-179E-4EE8-8F1E-0EB6877EAE94')) 'UpgradeCode x64 
 Report ($raw.Contains('2A989A66-36FE-4999-ACE2-3E79AE02D12A')) 'UpgradeCode arm64 unchanged: 2A989A66-36FE-4999-ACE2-3E79AE02D12A'
 
 # 6. Старое имя GUI в пакете не осталось.
-$legacy = $doc.SelectNodes('//w:Component[@Name="OpenLogi.exe"]', $ns)
-Report ($legacy.Count -eq 0) 'No File Name="OpenLogi.exe"'
+$legacy = $doc.SelectNodes('//w:Component[@Name="Gearport.exe"]', $ns)
+Report ($legacy.Count -eq 0) 'No File Name="Gearport.exe"'
 
 if ($script:failed) {
     Write-Host 'RESULT: FAIL'

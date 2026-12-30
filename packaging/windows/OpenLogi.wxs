@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <!--
-  Windows Installer authoring for the OpenLogi MSI (built with the WiX
+  Windows Installer authoring for the Gearport MSI (built with the WiX
   toolset v6 by release.yml's `windows-msi` job).
 
-  - Per-user scope: installs to %LocalAppData%\Programs\OpenLogi without
+  - Per-user scope: installs to %LocalAppData%\Programs\Gearport without
     elevation; raw HID access and the input hook need no admin rights.
   - The packaged exe is the already-Authenticode-signed build from the
     `windows` job; the MSI itself is signed on top by the same job.
   - Build-time defines (passed via `wix build -d`):
       Version       numeric x.y.z ProductVersion (0.0.0 on non-tag dispatches)
-      ExeFile       path to the signed openlogi-desktop exe to package
-      AgentExeFile  path to the signed openlogi-agent exe to package
-      OverlayExeFile path to the signed openlogi-overlay exe to package
+      ExeFile       path to the signed gearport-desktop exe to package
+      AgentExeFile  path to the signed gearport-agent exe to package
+      OverlayExeFile path to the signed gearport-overlay exe to package
       CliExeFile    path to the signed gearport (CLI) exe to package
       IconFile      optional override for the app .ico (Add/Remove Programs
-                    entry); defaults to the committed design/icon/openlogi.ico
+                    entry); defaults to the committed design/icon/gearport.ico
                     below, so the release workflow needs no extra define
 
   - Requires WixToolset.UI.wixext (the progress-only dialog flow) and
@@ -36,9 +36,9 @@
 <?endif?>
 
 <!-- Resolved relative to this .wxs, so a plain
-     `wix build packaging\windows\OpenLogi.wxs` finds it from any cwd. -->
+     `wix build packaging\windows\Gearport.wxs` finds it from any cwd. -->
 <?ifndef IconFile ?>
-  <?define IconFile = "$(sys.SOURCEFILEDIR)..\..\design\icon\openlogi.ico" ?>
+  <?define IconFile = "$(sys.SOURCEFILEDIR)..\..\design\icon\gearport.ico" ?>
 <?endif?>
 
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
@@ -68,7 +68,7 @@
 
     <!--
       Start interactive installs immediately, but keep the standard progress
-      and terminal dialogs so closing the OpenLogi processes below cannot make
+      and terminal dialogs so closing the Gearport processes below cannot make
       a successful, cancelled, or failed install look like it simply vanished.
       Windows Installer suppresses this authored UI at the /qn UI level, so
       staged updates remain non-interactive.
@@ -86,7 +86,7 @@
       <DialogRef Id="ProgressDlg" />
       <DialogRef Id="UserExit" />
       <!--
-        Offer to start OpenLogi from the final page, checked by default
+        Offer to start Gearport from the final page, checked by default
         (#1823). The Start Menu shortcut is the package's only other entry
         point, and nothing runs until the GUI does: the GUI spawns the agent,
         and only a running agent writes its own HKCU Run autostart entry.
@@ -103,7 +103,7 @@
       -->
       <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch Gearport" />
       <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
-      <Property Id="WixShellExecTarget" Value="[#OpenLogiExe]" />
+      <Property Id="WixShellExecTarget" Value="[#GearportExe]" />
       <Publish Dialog="ExitDialog"
                Control="Finish"
                Event="DoAction"
@@ -123,9 +123,9 @@
       <Directory Id="ProgramsFolder" Name="Programs">
         <Directory Id="INSTALLFOLDER" Name="Gearport">
           <!-- The CLI ships as `gearport.exe` inside a `bin` subdirectory.
-               Historically the CLI was `openlogi.exe`, and Windows paths are
+               Historically the CLI was `gearport.exe`, and Windows paths are
                case-insensitive, so it would have been the same file name as
-               the GUI's `OpenLogi.exe` in one directory — WiX catches that
+               the GUI's `Gearport.exe` in one directory — WiX catches that
                as duplicate component GUIDs (WIX0369), and the portable
                zip's staging would silently overwrite the GUI with the CLI.
                The rename removes the collision for good, and `bin` stays:
@@ -139,20 +139,20 @@
     <ComponentGroup Id="App" Directory="INSTALLFOLDER">
       <Component Id="MainExecutable">
         <!-- Installed as Gearport.exe: the installed file name is the product
-             name, not the source (openlogi-desktop.exe) name. -->
-        <File Id="OpenLogiExe" Name="Gearport.exe" Source="$(var.ExeFile)" KeyPath="yes" />
+             name, not the source (gearport-desktop.exe) name. -->
+        <File Id="GearportExe" Name="Gearport.exe" Source="$(var.ExeFile)" KeyPath="yes" />
       </Component>
       <Component Id="AgentExecutable">
         <!-- The background agent owns all device I/O, the input hook, and the
              IPC server; the GUI is a thin client that spawns a sibling
              `gearport-agent.exe` when the pipe is absent (agent_binary_path()
-             in openlogi-desktop's launch.rs, falling back to the dev-build
-             `openlogi-agent.exe`). -->
-        <File Id="OpenLogiAgentExe" Name="gearport-agent.exe" Source="$(var.AgentExeFile)" KeyPath="yes" />
+             in gearport-desktop's launch.rs, falling back to the dev-build
+             `gearport-agent.exe`). -->
+        <File Id="GearportAgentExe" Name="gearport-agent.exe" Source="$(var.AgentExeFile)" KeyPath="yes" />
       </Component>
       <Component Id="OverlayExecutable">
         <!-- Warm, non-activating GPUI host for the Actions Ring. -->
-        <File Id="OpenLogiOverlayExe" Name="gearport-overlay.exe" Source="$(var.OverlayExeFile)" KeyPath="yes" />
+        <File Id="GearportOverlayExe" Name="gearport-overlay.exe" Source="$(var.OverlayExeFile)" KeyPath="yes" />
       </Component>
     </ComponentGroup>
 
@@ -161,9 +161,9 @@
         <!-- The `gearport` CLI: device inventory and the HID++ diagnostics
            (`gearport list`, `gearport diag features`) that docs/USAGE.md
            and both issue templates ask users to paste into reports. The
-           binary is the `gearport` bin of the `openlogi-cli` crate
-           (crates/openlogi-cli), the fork's CLI entry point; it replaces
-           the legacy `openlogi.exe` name this package shipped before the
+           binary is the `gearport` bin of the `gearport-cli` crate
+           (crates/gearport-cli), the fork's CLI entry point; it replaces
+           the legacy `gearport.exe` name this package shipped before the
            Gearport rename. Like its predecessor it needs its own directory
            (see BINFOLDER above).
 
@@ -172,8 +172,8 @@
              the package's perUser scope: no elevation, and an uninstall
              removes the entry again (Permanent="no"). Part="last" appends
              rather than shadowing anything already on PATH. -->
-        <File Id="OpenLogiCliExe" Name="gearport.exe" Source="$(var.CliExeFile)" KeyPath="yes" />
-        <Environment Id="OpenLogiCliPath"
+        <File Id="GearportCliExe" Name="gearport.exe" Source="$(var.CliExeFile)" KeyPath="yes" />
+        <Environment Id="GearportCliPath"
                      Name="PATH"
                      Value="[BINFOLDER]"
                      Action="set"
@@ -197,7 +197,7 @@
       Target matches by image NAME, machine-wide by design of the element —
       there is no per-directory scoping. That is the correct scope here, not
       an accident: both processes are per-user singletons (profile-scoped
-      agent.lock / openlogi.lock), so the only same-user copies that can be
+      agent.lock / gearport.lock), so the only same-user copies that can be
       running — whichever install they came from — are exactly the ones
       holding the IPC pipe and the locks the upgraded install needs freed.
       Other users' processes survive: this is a per-user package, and the
@@ -234,19 +234,19 @@
       <!-- Shortcuts cannot be a component KeyPath; the HKCU marker stands in,
            which also fits the per-user scope. -->
       <Component Id="StartMenuShortcut">
-        <Shortcut Id="OpenLogiShortcut"
+        <Shortcut Id="GearportShortcut"
                   Name="Gearport"
                                     Target="[INSTALLFOLDER]Gearport.exe"
                   WorkingDirectory="INSTALLFOLDER" />
         <RegistryValue Root="HKCU"
-                       Key="Software\OpenLogi"
+                       Key="Software\Gearport"
                        Name="Installed"
                        Type="integer"
                        Value="1"
                        KeyPath="yes" />
         <!-- Bind the receipt to this copy, not an unrelated portable GUI. -->
         <RegistryValue Root="HKCU"
-                       Key="Software\OpenLogi"
+                       Key="Software\Gearport"
                        Name="InstallLocation"
                        Type="string"
                        Value="[INSTALLFOLDER]" />
@@ -261,10 +261,10 @@
     </Feature>
 
     <!-- Add/Remove Programs icon. The Start Menu shortcut needs no Icon of
-         its own: it targets OpenLogi.exe, whose embedded icon resource (see
-         crates/openlogi-desktop/build.rs) the shell picks up automatically. -->
-    <Icon Id="OpenLogiIco" SourceFile="$(var.IconFile)" />
-    <Property Id="ARPPRODUCTICON" Value="OpenLogiIco" />
+         its own: it targets Gearport.exe, whose embedded icon resource (see
+         crates/gearport-desktop/build.rs) the shell picks up automatically. -->
+    <Icon Id="GearportIco" SourceFile="$(var.IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="GearportIco" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/eightpaws/gearport" />
         <Property Id="ARPHELPLINK" Value="https://github.com/eightpaws/gearport" />
   </Package>

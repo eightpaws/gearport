@@ -19,13 +19,13 @@ rem  Steps, with the same env CI sets globally (RUSTFLAGS=-D warnings,
 rem  CARGO_INCREMENTAL=0):
 rem    1. fmt     cargo fmt --all -- --check          (CI: rustfmt)
 rem    2. check   cargo check --workspace             (CI: MSRV cargo check)
-rem    3. test    cargo test -p openlogi-core -p gearport-qa
-rem              -p gearport-migrate -p gearport-legacy -p openlogi-cli
+rem    3. test    cargo test -p gearport-core -p gearport-qa
+rem              -p gearport-migrate -p gearport-legacy -p gearport-cli
 rem    4. clippy  cargo clippy -p <affected>... --all-targets -- -D warnings
 rem       affected = workspace packages changed by the branch vs master
-rem       (git diff --name-only master...HEAD): openlogi-core, gearport-qa,
-rem       gearport-migrate, gearport-legacy, openlogi-cli, openlogi-agent-core,
-rem       openlogi-desktop, openlogi-ui. CI's clippy (windows) lints the whole
+rem       (git diff --name-only master...HEAD): gearport-core, gearport-qa,
+rem       gearport-migrate, gearport-legacy, gearport-cli, gearport-agent-core,
+rem       gearport-desktop, gearport-ui. CI's clippy (windows) lints the whole
 rem       workspace natively; this is the affected-package local tier
 rem       (.agents/rules/ci.md), with the whole workspace covered by step 2.
 rem
@@ -39,8 +39,8 @@ set MSVC=D:\work\gearport\cargo-msvc.cmd
 set RUSTFLAGS=-D warnings
 set CARGO_INCREMENTAL=0
 
-set TEST_PKGS=-p openlogi-core -p gearport-qa -p gearport-migrate -p gearport-legacy -p openlogi-cli
-set CLIPPY_PKGS=-p openlogi-core -p gearport-qa -p gearport-migrate -p gearport-legacy -p openlogi-cli -p openlogi-agent-core -p openlogi-desktop -p openlogi-ui
+set TEST_PKGS=-p gearport-core -p gearport-qa -p gearport-migrate -p gearport-legacy -p gearport-cli
+set CLIPPY_PKGS=-p gearport-core -p gearport-qa -p gearport-migrate -p gearport-legacy -p gearport-cli -p gearport-agent-core -p gearport-desktop -p gearport-ui
 
 set FAIL=0
 
