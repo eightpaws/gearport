@@ -1,17 +1,21 @@
-# WXS 0.1.0 validation
+# WXS 0.1.1 validation
 
 - Date: 2026-12-30
-- Script: scripts/check-wxs-0.1.0.ps1 (Windows PowerShell 5.1, UTF-8 BOM)
+- Script: scripts/check-wxs-0.1.1.ps1 (formerly check-wxs-0.1.0.ps1;
+  renamed in wave 58, w8) - Windows PowerShell 5.1, UTF-8 BOM
 - Target: packaging/windows/Gearport.wxs (branch wave56/wxs-check, base 8e0da322)
 
 ## How to run
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-wxs-0.1.0.ps1 [-WxsPath <path-to-wxs>]
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-wxs-0.1.1.ps1 [-WxsPath <path-to-wxs>]
 
 Default target is packaging/windows/Gearport.wxs resolved relative to the script.
 Prints one PASS/FAIL line per check plus RESULT, exits 1 on any FAIL.
 
-## Checks and results on the current develop WXS (all PASS, exit 0)
+## Checks and results on the current WXS (all PASS, exit 0)
+
+Verified 2026-12-30 against `D:\work\gearport\packaging\windows\Gearport.wxs`
+(script run under its pre-rename name; steps unchanged by the wave58 rename):
 
 1. MainExecutable component exists.
 2. MainExecutable Name="Gearport.exe", Source="$(var.ExeFile)" (the build supplies the desktop exe; CI passes signed-exe\Gearport.exe, package-msi.cmd passes gearport-desktop.exe).
