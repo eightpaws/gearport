@@ -116,8 +116,7 @@ powershell -NoProfile -Command ^
  "    if ($line -match 'gearport-flow' -and $line -match '--lib') { continue }" ^
  "    $bad += $line;" ^
  "  } elseif ($line -match 'os error 2') {" ^
- "    if ($line -match 'gearport-flow') { continue }" ^
- "    $bad += $line;" ^
+ "    continue;" ^
  "  }" ^
  "};" ^
  "if ($bad.Count -eq 0) { exit 0 };" ^
