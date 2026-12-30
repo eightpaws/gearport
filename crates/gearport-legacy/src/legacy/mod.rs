@@ -4,7 +4,7 @@
 //! Evidence discipline (root AGENTS.md, `.agents/rules/rust.md`):
 //!
 //! - The G600 is the only device in this list with a confirmed identity in
-//!   this repository ([`openlogi_device_registry::g600`], sourced from
+//!   this repository ([`gearport_device_registry::g600`], sourced from
 //!   libratbag's `driver-logitech-g600.c`). Its report ids and the
 //!   154-byte onboard-profile length are documented in that module's docs
 //!   and re-exported here through [`g600`].
@@ -13,14 +13,14 @@
 //!   `[hypothesis]` or missing; [`parse_frame`] refuses every frame of
 //!   these devices with [`LegacyError::UnconfirmedDevice`] instead of
 //!   inventing a layout. The G602 is only known through its bundled Nano
-//!   receiver (`046d:c537`, [`openlogi_device_registry::receiver`]).
+//!   receiver (`046d:c537`, [`gearport_device_registry::receiver`]).
 //!
 //! See `docs/specs/legacy-0.3.md` for the specification and
 //! `fixtures/raw-hid/legacy-0.3/records.json` for the recorded no-data
 //! specimens.
 
 use crate::LegacyError;
-use openlogi_device_registry::{LOGITECH_VENDOR_ID, receiver::find_receiver};
+use gearport_device_registry::{LOGITECH_VENDOR_ID, receiver::find_receiver};
 
 pub mod g600;
 
@@ -188,16 +188,16 @@ pub struct DeviceEvidence {
 }
 
 /// G600 facts: the registry identity and the libratbag-documented report
-/// ids, both sourced from `openlogi-device-registry`.
+/// ids, both sourced from `gearport-device-registry`.
 const G600_FACTS: [EvidenceFact; 2] = [
     EvidenceFact {
         statement: "USB collection identity 046d:c24a, usage page 0xff80, usage id 0x0080",
-        source: "crates/openlogi-device-registry/src/g600.rs",
+        source: "crates/gearport-device-registry/src/g600.rs",
     },
     EvidenceFact {
         statement: "vendor report ids 0xf0, 0xf3-0xf5 with a 154-byte onboard profile \
                     (libratbag driver-logitech-g600.c)",
-        source: "crates/openlogi-device-registry/src/g600.rs",
+        source: "crates/gearport-device-registry/src/g600.rs",
     },
 ];
 
@@ -205,17 +205,17 @@ const G600_REQUIRES: &[&str] =
     &["USBPcap or registry capture of the 0xf0 / 0xf3-0xf5 payloads (legacy-0.3.md section 4)"];
 
 /// G602 facts: the registered Nano receiver, and the wpid / DPI refusal
-/// observed in `openlogi-device`'s write layer. Both are observations; the
+/// observed in `gearport-device`'s write layer. Both are observations; the
 /// device collection identity stays unconfirmed.
 const G602_FACTS: [EvidenceFact; 2] = [
     EvidenceFact {
         statement: "bundled Nano receiver 046d:c537 is registered in the receiver table",
-        source: "crates/openlogi-device-registry/src/receiver.rs",
+        source: "crates/gearport-device-registry/src/receiver.rs",
     },
     EvidenceFact {
         statement: "the G602 (wpid 0x402c) answers the HID++ 2.0 getSensorDpiList request \
                     (0x2201) with InvalidArgument",
-        source: "crates/openlogi-device/src/write/dpi.rs",
+        source: "crates/gearport-device/src/write/dpi.rs",
     },
 ];
 
@@ -231,7 +231,7 @@ const G602_REQUIRES: &[&str] = &[
 const G700_FACTS: [EvidenceFact; 1] = [EvidenceFact {
     statement: "a G700-series device reads the HID++ 2.0 protocol ping (sub id 0x00) and \
                 answers with the HID++ 1.0 invalid-sub-id error (issue #757 reference)",
-    source: "crates/openlogi-device/src/inventory/tests/cache.rs",
+    source: "crates/gearport-device/src/inventory/tests/cache.rs",
 }];
 
 const G700_REQUIRES: &[&str] = &[
@@ -257,7 +257,7 @@ const fn g700_facts() -> &'static [EvidenceFact] {
 /// The evidence level behind an identity.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Evidence {
-    /// Confirmed by the OpenLogi device registry (a named source module).
+    /// Confirmed by the Gearport device registry (a named source module).
     Registry(&'static str),
     /// `[hypothesis]`: an educated guess, unconfirmed until capture.
     Hypothesis(&'static str),
@@ -300,7 +300,7 @@ pub enum DecodedFrame {
 }
 
 /// Whether the receiver `046d:c537` (the G602's bundled Nano receiver) is
-/// registered in OpenLogi's receiver table.
+/// registered in Gearport's receiver table.
 #[must_use]
 pub fn g602_receiver_registered() -> bool {
     find_receiver(LOGITECH_VENDOR_ID, 0xc537).is_some()
@@ -310,7 +310,7 @@ pub fn g602_receiver_registered() -> bool {
 /// repository registers it. `None` means "not registered", never
 /// "guessed".
 #[must_use]
-pub fn g602_receiver() -> Option<&'static openlogi_device_registry::receiver::ReceiverDescriptor> {
+pub fn g602_receiver() -> Option<&'static gearport_device_registry::receiver::ReceiverDescriptor> {
     find_receiver(LOGITECH_VENDOR_ID, 0xc537)
 }
 
@@ -394,7 +394,7 @@ mod tests {
         assert_eq!(identity.usage_id, 0x0080);
         assert_eq!(
             identity.evidence,
-            Evidence::Registry("openlogi_device_registry::g600")
+            Evidence::Registry("gearport_device_registry::g600")
         );
     }
 
@@ -771,12 +771,12 @@ mod tests {
         assert!(
             g602.facts
                 .iter()
-                .any(|fact| fact.source == "crates/openlogi-device-registry/src/receiver.rs"),
+                .any(|fact| fact.source == "crates/gearport-device-registry/src/receiver.rs"),
             "the G602 receiver fact must name the receiver table"
         );
         assert!(
             g602.facts.iter().any(|fact| {
-                fact.source == "crates/openlogi-device/src/write/dpi.rs"
+                fact.source == "crates/gearport-device/src/write/dpi.rs"
                     && fact.statement.contains("402c")
             }),
             "the G602 wpid fact must name the write-layer observation"
@@ -794,7 +794,7 @@ mod tests {
             dossier
                 .facts
                 .iter()
-                .any(|fact| fact.source == "crates/openlogi-device/src/inventory/tests/cache.rs"),
+                .any(|fact| fact.source == "crates/gearport-device/src/inventory/tests/cache.rs"),
             "the G700 fact must name the inventory observation source"
         );
         assert!(

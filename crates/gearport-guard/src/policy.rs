@@ -3,7 +3,7 @@
 //! значения, DWORD. Реестровые пути живут только здесь; потребители
 //! получают готовый набор и не пересобирают его из ингредиентов.
 
-use openlogi_device_registry::LOGITECH_VENDOR_ID;
+use gearport_device_registry::LOGITECH_VENDOR_ID;
 use serde::{Deserialize, Serialize};
 
 /// Одна запись политики: путь реестра (виртуальный, без хоста), имя

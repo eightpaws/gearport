@@ -9,7 +9,7 @@
 //!   `..`-выход или `~` - ошибка до записи;
 //! - песочница не должна пересекаться с реальными местами конфигов
 //!   (`%LOCALAPPDATA%\LGHUB`, `%LOCALAPPDATA%\Logitech`,
-//!   `%USERPROFILE%\.config\gearport|openlogi`, `~/.logitechGAME`);
+//!   `%USERPROFILE%\.config\gearport|gearport`, `~/.logitechGAME`);
 //!   пересечение - ошибка до создания каталогов, в обе стороны
 //!   (песочница может быть и дочерней, и родительской) и по
 //!   канонизированным путям (`..`, регистр, джамкшены - не обходят
@@ -615,7 +615,7 @@ pub fn real_config_dirs() -> Vec<PathBuf> {
             if let Ok(home) = std::env::var(env) {
                 let home = Path::new(&home);
                 add(home.join(".config").join("gearport"));
-                add(home.join(".config").join("openlogi"));
+                add(home.join(".config").join("gearport"));
                 add(home.join(".logitechGamingSoftware"));
                 add(home.join(".logitechgame"));
             }

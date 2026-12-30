@@ -1,4 +1,4 @@
-# Code owners for AprilNEA/OpenLogi.
+# Code owners for AprilNEA/Gearport.
 #
 # This is a personal repository, so every owner must be an individual account
 # with write access — `@org/team` entries do not exist here, and an owner
@@ -35,7 +35,7 @@
 /devenv.lock                    @AprilNEA
 
 # ── Update verification ───────────────────────────────────────────────────
-/crates/openlogi-desktop/src/platform/updater.rs @AprilNEA
+/crates/gearport-desktop/src/platform/updater.rs @AprilNEA
 
 # ── Licensing and brand ────────────────────────────────────────────────────
 # design/ is proprietary; the license files define the dual-license boundary.
@@ -44,12 +44,12 @@
 /design/                        @AprilNEA
 
 # ── Cross-crate contracts ──────────────────────────────────────────────────
-# openlogi-ipc is an append-only wire format, openlogi-core is the shared
-# config and device model, openlogi-hidpp is a hard fork with its own rules.
-/crates/openlogi-ipc/           @AprilNEA
-/crates/openlogi-core/          @AprilNEA
-/crates/openlogi-hidpp/         @AprilNEA
-/crates/openlogi-hidpp-derive/  @AprilNEA
+# gearport-ipc is an append-only wire format, gearport-core is the shared
+# config and device model, gearport-hidpp is a hard fork with its own rules.
+/crates/gearport-ipc/           @AprilNEA
+/crates/gearport-core/          @AprilNEA
+/crates/gearport-hidpp/         @AprilNEA
+/crates/gearport-hidpp-derive/  @AprilNEA
 
 # ── Agent guides ───────────────────────────────────────────────────────────
 **/AGENTS.md                    @AprilNEA

@@ -21,7 +21,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use openlogi_fixture::{HidCassette, format_hex};
+use gearport_fixture::{HidCassette, format_hex};
 
 /// One outgoing record of a fixture trace: a report the host writes to
 /// the device, together with its replay key.
@@ -385,7 +385,7 @@ fn compare_case(name: &str, lrec: &[&OutgoingRecord], rrec: &[&OutgoingRecord]) 
 
 #[cfg(test)]
 mod tests {
-    use openlogi_fixture::RequestMatch;
+    use gearport_fixture::RequestMatch;
 
     use super::*;
 

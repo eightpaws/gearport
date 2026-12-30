@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Renders the OpenLogi desktop app on the Amp orb Desktop against the mock agent
+# Renders the Gearport desktop app on the Amp orb Desktop against the mock agent
 # and drives it for screenshots. Linux orbs only: .agents/setup installs grim,
 # wtype, and wlrctl. See "Headless rendering in a sandbox" in docs/DEVELOPMENT.md.
 set -euo pipefail
@@ -16,7 +16,7 @@ Usage: .agents/scripts/orb-gui.sh <command> [args]
   click <x> <y>       move the pointer there and left-click
   run <cmd> [args]    run a command, such as wtype or wlrctl, on the Desktop
 
-start and restart open the component gallery when OPENLOGI_COMPONENT_GALLERY=1.
+start and restart open the component gallery when GEARPORT_COMPONENT_GALLERY=1.
 Mock args such as `--fixture <profile.json>` apply only when the mock starts.
 EOF
 }
@@ -27,7 +27,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # the GUI both source this file, so they share XDG_RUNTIME_DIR and with it the
 # dev IPC socket.
 desktop_env="$HOME/.cache/amp/desktop/environment"
-app_id=org.openlogi.openlogi
+app_id=org.gearport.gearport
 
 load_desktop_env() {
   if [[ ! -f $desktop_env ]]; then
@@ -39,27 +39,27 @@ load_desktop_env() {
 }
 
 build() {
-  (cd "$repo_root" && cargo build -p openlogi-desktop -p openlogi-agent \
-    --bin openlogi-desktop --bin openlogi-agent-mock)
+  (cd "$repo_root" && cargo build -p gearport-desktop -p gearport-agent \
+    --bin gearport-desktop --bin gearport-agent-mock)
 }
 
 start_gui() {
   local gallery=""
-  if [[ -n ${OPENLOGI_COMPONENT_GALLERY:-} ]]; then
-    gallery="OPENLOGI_COMPONENT_GALLERY=$OPENLOGI_COMPONENT_GALLERY"
+  if [[ -n ${GEARPORT_COMPONENT_GALLERY:-} ]]; then
+    gallery="GEARPORT_COMPONENT_GALLERY=$GEARPORT_COMPONENT_GALLERY"
   fi
-  amp orb service start openlogi-gui --cwd "$repo_root" --command \
-    ". '$desktop_env' && exec env OPENLOGI_PROFILE=dev OPENLOGI_DEV_AGENT=0 $gallery target/debug/openlogi-desktop"
+  amp orb service start gearport-gui --cwd "$repo_root" --command \
+    ". '$desktop_env' && exec env GEARPORT_PROFILE=dev GEARPORT_DEV_AGENT=0 $gallery target/debug/gearport-desktop"
 
   if ! timeout 60 wlrctl toplevel waitfor "app_id:$app_id"; then
-    echo "No OpenLogi window after 60s; see: amp orb service logs openlogi-gui" >&2
+    echo "No Gearport window after 60s; see: amp orb service logs gearport-gui" >&2
     exit 1
   fi
   # The first launch opens a focused "Check for updates?" window, also titled
-  # OpenLogi, beside the main one. Tab focuses its "Not now" button and Return
+  # Gearport, beside the main one. Tab focuses its "Not now" button and Return
   # answers it, which marks the prompt seen in the dev config.
   sleep 2
-  if (($(wlrctl toplevel list | grep -cx "$app_id: OpenLogi") > 1)); then
+  if (($(wlrctl toplevel list | grep -cx "$app_id: Gearport") > 1)); then
     wtype -s 200 -k Tab -k Return
     echo "Answered the first-run update prompt with Not now"
   fi
@@ -86,19 +86,19 @@ case "$command" in
     # it stays available to agent-browser.
     wlrctl toplevel minimize app_id:google-chrome || true
     build
-    amp orb service start openlogi-mock --cwd "$repo_root" --command \
-      ". '$desktop_env' && exec env OPENLOGI_PROFILE=dev target/debug/openlogi-agent-mock ${*@Q}"
-    socket="$XDG_RUNTIME_DIR/openlogi-dev/agent.sock"
+    amp orb service start gearport-mock --cwd "$repo_root" --command \
+      ". '$desktop_env' && exec env GEARPORT_PROFILE=dev target/debug/gearport-agent-mock ${*@Q}"
+    socket="$XDG_RUNTIME_DIR/gearport-dev/agent.sock"
     seconds=0
     until [[ -S $socket ]]; do
       if ((++seconds > 30)); then
-        echo "No mock agent socket at $socket; see: amp orb service logs openlogi-mock" >&2
+        echo "No mock agent socket at $socket; see: amp orb service logs gearport-mock" >&2
         exit 1
       fi
       sleep 1
     done
     if wlrctl toplevel find "app_id:$app_id"; then
-      echo "OpenLogi is already running; use restart to relaunch it"
+      echo "Gearport is already running; use restart to relaunch it"
     else
       start_gui
     fi
@@ -106,12 +106,12 @@ case "$command" in
   restart)
     load_desktop_env
     build
-    amp orb service stop openlogi-gui || true
+    amp orb service stop gearport-gui || true
     start_gui
     ;;
   stop)
-    amp orb service stop openlogi-gui || true
-    amp orb service stop openlogi-mock || true
+    amp orb service stop gearport-gui || true
+    amp orb service stop gearport-mock || true
     ;;
   shot)
     load_desktop_env

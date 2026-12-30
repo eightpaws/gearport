@@ -16,6 +16,6 @@
     Checking windows-future v0.2.1
     Checking windows-numerics v0.2.0
     Checking windows v0.61.3
-    Checking openlogi-async-hid v0.5.3-openlogi.1
+    Checking gearport-async-hid v0.5.3-gearport.1
     Checking gearport-legacy v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-legacy)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.41s

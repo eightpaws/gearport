@@ -1,8 +1,8 @@
-openlogi-cli RC=0
+gearport-cli RC=0
 gearport-legacy RC=0
 gearport-qa RC=0
 gearport-advice RC=0
-openlogi-desktop RC=0
+gearport-desktop RC=0
 gearport-guard RC=0
 gearport-migrate RC=0
 test-workspace RC=101

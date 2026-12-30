@@ -175,14 +175,14 @@ fn g602_dossier_names_the_receiver_and_the_wpid_observation() {
         dossier
             .facts
             .iter()
-            .any(|fact| fact.source == "crates/openlogi-device-registry/src/receiver.rs"),
+            .any(|fact| fact.source == "crates/gearport-device-registry/src/receiver.rs"),
         "the G602 dossier must name the receiver table"
     );
     assert!(
         dossier
             .facts
             .iter()
-            .any(|fact| fact.source == "crates/openlogi-device/src/write/dpi.rs"),
+            .any(|fact| fact.source == "crates/gearport-device/src/write/dpi.rs"),
         "the G602 dossier must name the write-layer observation"
     );
     assert!(
@@ -202,7 +202,7 @@ fn g700_dossier_records_the_hidpp10_observation_only() {
         dossier
             .facts
             .iter()
-            .any(|fact| fact.source == "crates/openlogi-device/src/inventory/tests/cache.rs"),
+            .any(|fact| fact.source == "crates/gearport-device/src/inventory/tests/cache.rs"),
         "the G700 dossier must name the inventory observation"
     );
     assert!(

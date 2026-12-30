@@ -14,9 +14,9 @@ publish = false
 
 [dependencies]
 # The replay contracts work against schema types only. The strict corpus
-# loading (`openlogi-fixture` `fs` feature) is selected by the `corpus`
+# loading (`gearport-fixture` `fs` feature) is selected by the `corpus`
 # feature below, so a crate compiled without it performs no file I/O.
-openlogi-fixture = { path = "../openlogi-fixture", default-features = false }
+gearport-fixture = { path = "../gearport-fixture", default-features = false }
 
 [dev-dependencies]
 proptest = "1.12"
@@ -25,19 +25,19 @@ proptest = "1.12"
 gearport-legacy = { path = "../gearport-legacy" }
 # The 0.3 skeleton stand checks the fixture against the identity tables the
 # category skeleton looks up - the tables are the single source.
-openlogi-device-registry = { path = "../openlogi-device-registry" }
+gearport-device-registry = { path = "../gearport-device-registry" }
 serde_json.workspace = true
 # The config-parser fuzz property drives the application TOML parser, which
-# lives in `openlogi-core`. Only the pure (no-`fs`) core is needed: the fuzz
+# lives in `gearport-core`. Only the pure (no-`fs`) core is needed: the fuzz
 # compares parse verdicts, never touches disk.
-openlogi-core = { path = "../openlogi-core", default-features = false }
+gearport-core = { path = "../gearport-core", default-features = false }
 toml.workspace = true
 
 [features]
 # Pure replay contracts: schema types and the cassette replay contract only.
 default = ["corpus"]
 # Strict loading of the repository fixture corpus under `fixtures/devices`.
-corpus = ["openlogi-fixture/fs"]
+corpus = ["gearport-fixture/fs"]
 
 [lints]
 workspace = true

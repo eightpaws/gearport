@@ -21,7 +21,7 @@ description = "Read-only decode and live read-only probe of the Logitech G710+ l
 publish = false
 
 [dependencies]
-openlogi-device-registry = { workspace = true }
+gearport-device-registry = { workspace = true }
 thiserror = { workspace = true }
 
 # Live read-only transport (src/live.rs): enumeration and feature GETs go

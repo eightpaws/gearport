@@ -111,11 +111,11 @@ if ! command -v rustup >/dev/null 2>&1; then
   source "$HOME/.cargo/env"
 fi
 
-profile_marker="# OpenLogi orb Rust toolchain"
+profile_marker="# Gearport orb Rust toolchain"
 if ! grep -Fqx "$profile_marker" "$HOME/.bash_profile" 2>/dev/null; then
   cat >>"$HOME/.bash_profile" <<'EOF'
 
-# OpenLogi orb Rust toolchain
+# Gearport orb Rust toolchain
 if [ -f "$HOME/.cargo/env" ]; then
   . "$HOME/.cargo/env"
 fi
@@ -136,7 +136,7 @@ cargo fetch --locked --target "$host_target"
 echo "    completed in $((SECONDS - step_started))s"
 
 # Amp orbs default to committing as `Amp <amp@ampcode.com>`, and the orb's global
-# prepare-commit-msg hook appends a Co-authored-by trailer. OpenLogi commits must
+# prepare-commit-msg hook appends a Co-authored-by trailer. Gearport commits must
 # carry the human author and no AI attribution (see "Git & GitHub" in AGENTS.md).
 # Setup cannot choose an identity: its output is shared by everyone's orbs.
 if [[ "$(git config user.email || true)" == amp@ampcode.com ]]; then
@@ -151,4 +151,4 @@ if [[ "$(git config user.email || true)" == amp@ampcode.com ]]; then
 EOF
 fi
 
-echo "==> OpenLogi orb setup complete"
+echo "==> Gearport orb setup complete"

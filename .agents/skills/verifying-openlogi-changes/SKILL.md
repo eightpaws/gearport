@@ -1,9 +1,9 @@
 ---
-name: verifying-openlogi-changes
-description: "Plans regression proofs and runs OpenLogi verification based on the diff, affected packages, host OS, and work stage. Use when planning a bug fix, after repository changes, when reviewing test coverage, or before an authorized commit or push."
+name: verifying-gearport-changes
+description: "Plans regression proofs and runs Gearport verification based on the diff, affected packages, host OS, and work stage. Use when planning a bug fix, after repository changes, when reviewing test coverage, or before an authorized commit or push."
 ---
 
-# Verify OpenLogi Changes
+# Verify Gearport Changes
 
 Use the smallest check that can disprove the change, then apply the required final gate.
 
@@ -77,9 +77,9 @@ the host gate reproduces all CI.
 
 | Changed boundary | Additional evidence |
 | --- | --- |
-| IPC or serialized wire types | [IPC rules](../../../crates/openlogi-ipc/AGENTS.md), version discipline, fixed-byte `wire_format` tests; roundtrips alone are insufficient |
+| IPC or serialized wire types | [IPC rules](../../../crates/gearport-ipc/AGENTS.md), version discipline, fixed-byte `wire_format` tests; roundtrips alone are insufficient |
 | Platform `cfg` code | [Cross-platform rules](../../../.agents/rules/cross-platform.md), target checks or the required manual audit; host-green is not cross-platform-green |
-| UI or localization | [UI workflow](../testing-openlogi-ui/SKILL.md), [i18n rules](../../../.agents/rules/i18n.md), rendered/interaction evidence and catalog checks |
+| UI or localization | [UI workflow](../testing-gearport-ui/SKILL.md), [i18n rules](../../../.agents/rules/i18n.md), rendered/interaction evidence and catalog checks |
 | Fixtures | [Fixture workflow](../contributing-device-fixtures/SKILL.md), strict offline verification and independent semantic review |
 | Dependencies, portable crates, MSRV, docs, packaging | The corresponding extra jobs in the CI map, including wasm/rustdoc when applicable |
 

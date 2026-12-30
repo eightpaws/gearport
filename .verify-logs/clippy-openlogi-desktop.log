@@ -1,8 +1,8 @@
     Checking windows-sys v0.61.2
     Checking gearport-advice v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-advice)
-    Checking openlogi-camera v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-camera)
-   Compiling openlogi-desktop v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-desktop)
-    Checking openlogi-hidpp v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-hidpp)
+    Checking gearport-camera v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-camera)
+   Compiling gearport-desktop v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-desktop)
+    Checking gearport-hidpp v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-hidpp)
     Checking mio v1.2.5 (https://github.com/GlenDC/mio?rev=aa2fb046e5a1f09d7537d7e83acda8ed9a67827c#aa2fb046)
     Checking socket2 v0.6.4
     Checking polling v3.11.0
@@ -17,17 +17,17 @@
     Checking async-net v2.0.0
     Checking smol v2.0.2
     Checking gpui-base v0.8.1 (https://github.com/longbridge/gpui-kit?tag=v0.8.1#99576db5)
-    Checking openlogi-core v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-core)
+    Checking gearport-core v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-core)
     Checking tokio-util v0.7.18
     Checking swr-core v0.1.0
     Checking interprocess v2.4.2
     Checking swr-gpui-pre v0.1.0
     Checking tarpc v0.38.0
     Checking gpui-component v0.8.1 (https://github.com/longbridge/gpui-kit?tag=v0.8.1#99576db5)
-    Checking openlogi-hook v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-hook)
-    Checking openlogi-ui v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-ui)
-    Checking openlogi-fixture v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-fixture)
-    Checking openlogi-ipc v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-ipc)
-    Checking openlogi-device v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-device)
+    Checking gearport-hook v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-hook)
+    Checking gearport-ui v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-ui)
+    Checking gearport-fixture v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-fixture)
+    Checking gearport-ipc v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-ipc)
+    Checking gearport-device v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-device)
     Checking gpui-kit v0.8.1 (https://github.com/longbridge/gpui-kit?tag=v0.8.1#99576db5)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 41.71s

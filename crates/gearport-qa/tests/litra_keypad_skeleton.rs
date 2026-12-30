@@ -1,5 +1,5 @@
 //! 0.3 skeleton stand: the `fixtures/raw-hid/litra-keypad-0.3` fixture must
-//! agree exactly with the `openlogi_device_registry::category` skeleton and
+//! agree exactly with the `gearport_device_registry::category` skeleton and
 //! the identity tables it looks up, and the fixture itself must not smuggle
 //! in unconfirmed identities.
 
@@ -15,10 +15,10 @@
 use std::fs;
 use std::path::PathBuf;
 
-use openlogi_device_registry::LOGITECH_VENDOR_ID;
-use openlogi_device_registry::category::{Category, Detected, detect};
-use openlogi_device_registry::keypad::KEYPADS;
-use openlogi_device_registry::litra::LITRA_DEVICES;
+use gearport_device_registry::LOGITECH_VENDOR_ID;
+use gearport_device_registry::category::{Category, Detected, detect};
+use gearport_device_registry::keypad::KEYPADS;
+use gearport_device_registry::litra::LITRA_DEVICES;
 use serde_json::Value;
 
 const FIXTURE: &str = "fixtures/raw-hid/litra-keypad-0.3/records.json";

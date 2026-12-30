@@ -1,6 +1,6 @@
-   Compiling openlogi-core v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-core)
+   Compiling gearport-core v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-core)
     Finished `test` profile [unoptimized + debuginfo] target(s) in 6.90s
-   Doc-tests openlogi_core
+   Doc-tests gearport_core
 
 running 0 tests
 

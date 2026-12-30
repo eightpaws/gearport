@@ -1,7 +1,7 @@
 //! WP7: `convert` — [`MigrationPlan`] -> Gearport config (TOML).
 //!
-//! Формат выбран по существующему конфигу `openlogi-core`
-//! (`crates/openlogi-core/src/config.rs`): тот персистится как TOML
+//! Формат выбран по существующему конфигу `gearport-core`
+//! (`crates/gearport-core/src/config.rs`): тот персистится как TOML
 //! (`schema_version` + `devices` + `bindings`), поэтому `convert`
 //! выдаёт TOML-документ — без JSON и без sippy, на `toml` 0.8 из
 //! workspace-зависимостей.
@@ -25,8 +25,8 @@ use crate::plan::{MigrationPlan, parse_slot};
 
 /// Схема версия, которую объявляет сконвертированный конфиг.
 ///
-/// Зеркало `openlogi_core::config::SCHEMA_VERSION` (значение 11):
-/// владелец формата — `openlogi-core`, и объявлять более старую версию
+/// Зеркало `gearport_core::config::SCHEMA_VERSION` (значение 11):
+/// владелец формата — `gearport-core`, и объявлять более старую версию
 /// значит заставить загрузчик миграций или отказ. Держать в синхроне —
 /// ответственность вызывающей стороны.
 pub const CONVERT_SCHEMA_VERSION: u32 = 11;
@@ -67,7 +67,7 @@ pub struct MigratedDevice {
 /// ключ-значение этого уровня.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConvertedConfig {
-    /// Declared schema version; mirrors `openlogi_core::config::SCHEMA_VERSION`.
+    /// Declared schema version; mirrors `gearport_core::config::SCHEMA_VERSION`.
     pub schema_version: u32,
     /// Slots, перечисленные планом как `unmapped`; не становятся
     /// привязками, а остаются в отчёте.

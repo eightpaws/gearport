@@ -34,9 +34,9 @@
     Checking toml_edit v0.22.27
     Checking toml v0.8.23
     Checking nutype v0.7.0
-    Checking openlogi-core v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-core)
-    Checking openlogi-async-hid v0.5.3-openlogi.1
+    Checking gearport-core v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-core)
+    Checking gearport-async-hid v0.5.3-gearport.1
     Checking gearport-legacy v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-legacy)
-    Checking openlogi-fixture v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-fixture)
+    Checking gearport-fixture v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-fixture)
     Checking gearport-qa v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-qa)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.08s

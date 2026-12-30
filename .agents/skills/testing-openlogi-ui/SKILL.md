@@ -1,9 +1,9 @@
 ---
-name: testing-openlogi-ui
-description: "Verifies OpenLogi native UI with focused GPUI tests, the component gallery, and mock-agent workflows. Use when changing or testing desktop, overlay, shared controls, theme, scale, localization, or UI interactions."
+name: testing-gearport-ui
+description: "Verifies Gearport native UI with focused GPUI tests, the component gallery, and mock-agent workflows. Use when changing or testing desktop, overlay, shared controls, theme, scale, localization, or UI interactions."
 ---
 
-# Test OpenLogi UI
+# Test Gearport UI
 
 Choose evidence that proves the affected behavior, then inspect the rendered result.
 
@@ -31,24 +31,24 @@ on Windows, set the same variables using the active shell's syntax.
 For isolated controls in a debug build:
 
 ```sh
-OPENLOGI_PROFILE=dev OPENLOGI_DEV_AGENT=0 OPENLOGI_COMPONENT_GALLERY=1 cargo run -p openlogi-desktop
+GEARPORT_PROFILE=dev GEARPORT_DEV_AGENT=0 GEARPORT_COMPONENT_GALLERY=1 cargo run -p gearport-desktop
 ```
 
 For app workflows, start the mock first. After it binds its endpoint, start the
 desktop in a second terminal or managed service:
 
 ```sh
-OPENLOGI_PROFILE=dev cargo run -p openlogi-agent --bin openlogi-agent-mock
-OPENLOGI_PROFILE=dev OPENLOGI_DEV_AGENT=0 cargo run -p openlogi-desktop
+GEARPORT_PROFILE=dev cargo run -p gearport-agent --bin gearport-agent-mock
+GEARPORT_PROFILE=dev GEARPORT_DEV_AGENT=0 cargo run -p gearport-desktop
 ```
 
 - Keep all test processes on the same profile. Do not use `prod` to bypass a lock.
   Identify a conflicting process before stopping it; preserve installed apps.
 - On macOS, `cargo run` refreshes the dev bundle; `cargo build` alone does not.
-  Quit the previous dev GUI before relaunching. `OPENLOGI_DEV_AGENT=0` prevents the
+  Quit the previous dev GUI before relaunching. `GEARPORT_DEV_AGENT=0` prevents the
   runner from replacing the mock with real helpers. Linux/Windows use the raw binary.
 - If macOS rejects an external production agent, confirm separate profiles before
-  using `OPENLOGI_ALLOW_EXTERNAL_AGENT=1`; do not bypass a same-profile conflict.
+  using `GEARPORT_ALLOW_EXTERNAL_AGENT=1`; do not bypass a same-profile conflict.
 - Confirm the connected agent has the `-mock` version suffix before changing settings.
   If it disconnects, restore the mock before continuing; the GUI can auto-start helpers.
 - For repeatable captured inventory, append `-- --fixture <profile.json>` to the
@@ -82,13 +82,13 @@ Desktop and drives them:
 ## Verify the affected contract
 
 Use the installed GPUI API, not unverified upstream test helpers. The
-[gallery smoke test](../../../crates/openlogi-desktop/src/ui/gallery.rs),
-[picker interaction test](../../../crates/openlogi-desktop/src/features/profiles/picker.rs),
-and [ring scroll test](../../../crates/openlogi-desktop/src/features/action_ring/editor.rs)
+[gallery smoke test](../../../crates/gearport-desktop/src/ui/gallery.rs),
+[picker interaction test](../../../crates/gearport-desktop/src/features/profiles/picker.rs),
+and [ring scroll test](../../../crates/gearport-desktop/src/features/action_ring/editor.rs)
 show working local harnesses. Run the affected test, for example:
 
 ```sh
-cargo test -p openlogi-desktop gallery_renders_without_application_state
+cargo test -p gearport-desktop gallery_renders_without_application_state
 ```
 
 - Assert an interaction's visible result and owner state, not just successful render.
@@ -99,7 +99,7 @@ cargo test -p openlogi-desktop gallery_renders_without_application_state
   narrow layouts, and open menus or dialogs. A smoke test is not pixel verification.
 - For localized UI, change language while the view is open and inspect cached text.
   Apply the catalog and wiring checks in [i18n rules](../../../.agents/rules/i18n.md).
-- Apply [change verification](../verifying-openlogi-changes/SKILL.md) once stable.
+- Apply [change verification](../verifying-gearport-changes/SKILL.md) once stable.
   Desktop tests run on macOS in CI; a Linux CI pass does not cover those tests.
 
 Report commands and results, exercised states, and an inspected screenshot for

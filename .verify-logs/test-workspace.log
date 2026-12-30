@@ -18,7 +18,7 @@
    Compiling rusty-fork v0.3.1
    Compiling uuid v1.23.1
    Compiling icu_locale_core v2.1.1
-   Compiling openlogi-hidpp v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-hidpp)
+   Compiling gearport-hidpp v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-hidpp)
    Compiling powerfmt v0.2.0
    Compiling winapi v0.3.9
    Compiling deranged v0.5.8
@@ -35,7 +35,7 @@
    Compiling lru-slab v0.1.2
    Compiling data-encoding v2.11.1
    Compiling buffa v0.9.1
-   Compiling openlogi-flow v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-flow)
+   Compiling gearport-flow v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-flow)
    Compiling gearport-advice v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-advice)
    Compiling ed25519-compact v2.6.0
    Compiling hybrid-array v0.4.12
@@ -45,7 +45,7 @@
    Compiling num-bigint v0.4.6
    Compiling const-oid v0.10.2
    Compiling zstd-sys v2.1.2+zstd.1.5.7
-   Compiling openlogi-agent v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-agent)
+   Compiling gearport-agent v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-agent)
    Compiling crossbeam-channel v0.5.16
    Compiling symlink v0.1.0
    Compiling ct-codecs v1.1.8
@@ -53,8 +53,8 @@
    Compiling liblzma-sys v0.4.9
    Compiling zstd-safe v8.2.0
    Compiling icu_provider v2.1.1
-   Compiling openlogi-overlay v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-overlay)
-   Compiling openlogi-desktop v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-desktop)
+   Compiling gearport-overlay v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-overlay)
+   Compiling gearport-desktop v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-desktop)
    Compiling const-hex v1.19.1
    Compiling path-dedot v3.1.1
    Compiling crypto-common v0.1.7
@@ -90,13 +90,13 @@
    Compiling scrypt v0.11.0
    Compiling lnk v0.6.4
    Compiling ar v0.9.0
-   Compiling openlogi-permissions v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-permissions)
+   Compiling gearport-permissions v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-permissions)
    Compiling digest v0.11.3
    Compiling rustls v0.23.46
    Compiling lyon_algorithms v1.0.20
    Compiling lyon_tessellation v1.0.20
-   Compiling openlogi-hidpp-derive v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-hidpp-derive)
-   Compiling openlogi-device-registry v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-device-registry)
+   Compiling gearport-hidpp-derive v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-hidpp-derive)
+   Compiling gearport-device-registry v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-device-registry)
    Compiling rusticata-macros v4.1.0
    Compiling idna_adapter v1.2.1
    Compiling rust-embed v8.11.0
@@ -142,7 +142,7 @@
    Compiling quinn-udp v0.5.14
    Compiling clap_builder v4.6.0
    Compiling minisign v0.7.9
-   Compiling openlogi-assets v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-assets)
+   Compiling gearport-assets v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-assets)
    Compiling gpui-updater-core v0.2.0
    Compiling gpui-updater-core v0.4.4
    Compiling tokio v1.53.3
@@ -155,58 +155,58 @@
    Compiling gpui-updater-release v0.4.4
    Compiling clap v4.6.1
    Compiling gearport-migrate v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-migrate)
-   Compiling openlogi-core v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-core)
+   Compiling gearport-core v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-core)
    Compiling tokio-util v0.7.18
    Compiling interprocess v2.4.2
    Compiling quinn v0.11.9
    Compiling swr-core v0.1.0
    Compiling tarpc v0.38.0
-   Compiling openlogi-fixture v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-fixture)
-   Compiling openlogi-hook v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-hook)
-   Compiling openlogi-inject v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-inject)
-   Compiling openlogi-device v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-device)
+   Compiling gearport-fixture v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-fixture)
+   Compiling gearport-hook v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-hook)
+   Compiling gearport-inject v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-inject)
+   Compiling gearport-device v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-device)
    Compiling gearport-qa v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-qa)
-   Compiling openlogi-async-hid v0.5.3-openlogi.1
-   Compiling openlogi-camera v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-camera)
+   Compiling gearport-async-hid v0.5.3-gearport.1
+   Compiling gearport-camera v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-camera)
    Compiling gearport-legacy v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-legacy)
-   Compiling openlogi-hid v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-hid)
+   Compiling gearport-hid v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-hid)
    Compiling gpui-pre v0.3.10
    Compiling sysinfo v0.38.4
    Compiling accesskit_windows v0.34.0
    Compiling succession v0.2.0
-   Compiling openlogi-ipc v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-ipc)
+   Compiling gearport-ipc v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-ipc)
    Compiling xtask v0.9.0 (D:\work\gearport-wt\w1\xtask)
-   Compiling openlogi-cli v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-cli)
-   Compiling openlogi v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi)
-   Compiling openlogi-ui v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-ui)
+   Compiling gearport-cli v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-cli)
+   Compiling gearport v0.9.0 (D:\work\gearport-wt\w1\crates\gearport)
+   Compiling gearport-ui v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-ui)
    Compiling gpui-pre-windows v0.3.10
    Compiling gpui-base v0.8.1 (https://github.com/longbridge/gpui-kit?tag=v0.8.1#99576db5)
    Compiling gpui-kit-assets v0.8.1 (https://github.com/longbridge/gpui-kit?tag=v0.8.1#99576db5)
    Compiling swr-gpui-pre v0.1.0
    Compiling gpui-updater-pre v0.2.0
-   Compiling openlogi-agent-core v0.9.0 (D:\work\gearport-wt\w1\crates\openlogi-agent-core)
+   Compiling gearport-agent-core v0.9.0 (D:\work\gearport-wt\w1\crates\gearport-agent-core)
    Compiling gpui-pre-platform v0.3.10
    Compiling gpui-component v0.8.1 (https://github.com/longbridge/gpui-kit?tag=v0.8.1#99576db5)
    Compiling gpui-kit v0.8.1 (https://github.com/longbridge/gpui-kit?tag=v0.8.1#99576db5)
-warning: unused dependency `openlogi-device`
-  --> crates\openlogi-desktop\Cargo.toml:93:1
+warning: unused dependency `gearport-device`
+  --> crates\gearport-desktop\Cargo.toml:93:1
    |
-93 | openlogi-device = { path = "../openlogi-device" }
+93 | gearport-device = { path = "../gearport-device" }
    | ^^^^^^^^^^^^^^^
    |
    = note: `cargo::unused_dependencies` is set to `warn` by default
-help: consider removing the dependency on `openlogi-device`
-warning: `openlogi-desktop` (manifest) generated 1 warning
-warning: unused dependency `openlogi-core`
-  --> crates\openlogi-ui\Cargo.toml:14:1
+help: consider removing the dependency on `gearport-device`
+warning: `gearport-desktop` (manifest) generated 1 warning
+warning: unused dependency `gearport-core`
+  --> crates\gearport-ui\Cargo.toml:14:1
    |
-14 | openlogi-core = { path = "../openlogi-core" }
+14 | gearport-core = { path = "../gearport-core" }
    | ^^^^^^^^^^^^^
    |
    = note: `cargo::unused_dependencies` is set to `warn` by default
-help: consider removing the dependency on `openlogi-core`
+help: consider removing the dependency on `gearport-core`
 help: to still use for development builds, move to `dev-dependencies`
-warning: `openlogi-ui` (manifest) generated 1 warning
+warning: `gearport-ui` (manifest) generated 1 warning
     Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 00s
      Running unittests src\lib.rs (target\debug\build\gearport-advice/eff88f4287f9843f\out\gearport_advice-eff88f4287f9843f.exe)
 
@@ -678,13 +678,13 @@ test the_hypothesis_console_entry_stays_unconfirmed ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src\main.rs (target\debug\build\openlogi/9ef521ad1405270b\out\openlogi-9ef521ad1405270b.exe)
+     Running unittests src\main.rs (target\debug\build\gearport/9ef521ad1405270b\out\gearport-9ef521ad1405270b.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src\main.rs (target\debug\build\openlogi-agent/54edeb9c6b383bb8\out\openlogi_agent-54edeb9c6b383bb8.exe)
+     Running unittests src\main.rs (target\debug\build\gearport-agent/54edeb9c6b383bb8\out\gearport_agent-54edeb9c6b383bb8.exe)
 
 running 97 tests
 test binary_watch::tests::a_brief_absence_is_a_replacement_not_an_uninstall ... ok
@@ -777,7 +777,7 @@ test tray_model::tests::controls::the_wheel_choices_keep_the_torque_and_a_speed_
 test tray_model::tests::controls::a_keyboard_change_shows_at_once_and_greys_out_offline ... ok
 test tray_model::tests::controls::an_online_mouse_checks_the_dpi_it_reads_back_and_the_saved_one_until_then ... ok
 test tray_model::tests::controls::a_headset_offers_five_sidetone_levels_while_it_answers ... ok
-test tray_model::tests::while_openlogi_is_in_front_the_app_row_is_the_one_the_user_came_from ... ok
+test tray_model::tests::while_gearport_is_in_front_the_app_row_is_the_one_the_user_came_from ... ok
 test tray_model::tests::controls::a_light_offers_power_and_the_presets_its_range_can_show ... ok
 test tray_model::tests::the_app_row_counts_the_buttons_its_profile_overrides ... ok
 test tray_windows::tests::taskbar_created_adds_only_a_missing_icon ... ok
@@ -787,7 +787,7 @@ test virtual_keyboard::tests::no_device_reports_the_platform_fallback ... ok
 
 test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
-     Running unittests src\bin\mock_agent.rs (target\debug\build\openlogi-agent/9f770cccd341ecd3\out\openlogi_agent_mock-9f770cccd341ecd3.exe)
+     Running unittests src\bin\mock_agent.rs (target\debug\build\gearport-agent/9f770cccd341ecd3\out\gearport_agent_mock-9f770cccd341ecd3.exe)
 
 running 40 tests
 test tests::cancel_and_device_selection_are_atomic_in_either_order ... ok
@@ -833,7 +833,7 @@ test tests::corpus::contributed_corpus_mock_rpcs_preserve_support_and_write_read
 
 test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
 
-     Running unittests src\lib.rs (target\debug\build\openlogi-agent-core/c1876fcadcbc6445\out\openlogi_agent_core-c1876fcadcbc6445.exe)
+     Running unittests src\lib.rs (target\debug\build\gearport-agent-core/c1876fcadcbc6445\out\gearport_agent_core-c1876fcadcbc6445.exe)
 
 running 969 tests
 test action_ring::tests::a_session_outlives_the_window_it_serves ... ok
@@ -876,7 +876,7 @@ test capture_plan::tests::mouse_capture_opt_out_keeps_side_gesture_buttons_nativ
 test capture_plan::tests::mouse_capture_opt_out_keeps_single_os_hook_buttons_native ... ok
 test capture_plan::tests::mouse_capture_opt_out_keeps_standard_buttons_native_under_gshift ... ok
 test capture_plan::tests::mouse_capture_opt_out_keeps_wheel_hold_thumb_buttons_native ... ok
-test capture_plan::tests::openlogi_control_without_a_layout_captures_no_buttons ... ok
+test capture_plan::tests::gearport_control_without_a_layout_captures_no_buttons ... ok
 test capture_plan::tests::releasing_a_control_releases_its_wheel_hold_diversion ... ok
 test capture_plan::tests::single_bound_haptic_panel_is_plain_diverted_when_not_in_gesture_mode ... ok
 test capture_plan::tests::supported_desktops_request_side_gesture_hidpp_raw_xy_capture ... ok
@@ -1255,7 +1255,7 @@ test orchestrator::tests::light_changes::a_reload_during_a_gui_write_keeps_what_
 test orchestrator::tests::light_changes::a_reload_during_a_gui_write_replaces_what_the_write_took ... ok
 test orchestrator::tests::light_changes::a_save_that_removes_a_control_drops_its_change_on_the_light ... ok
 test orchestrator::tests::light_changes::a_snapshot_published_during_a_gui_write_no_longer_offers_the_old_change ... ok
-test orchestrator::tests::light_changes::a_state_an_openlogi_write_read_back_is_published_and_keeps_the_change ... ok
+test orchestrator::tests::light_changes::a_state_an_gearport_write_read_back_is_published_and_keeps_the_change ... ok
 test orchestrator::tests::light_changes::a_successful_gui_write_keeps_the_old_change_out ... ok
 test orchestrator::tests::light_changes::an_unrelated_save_keeps_the_change_and_writes_no_light ... ok
 test orchestrator::tests::light_changes::only_online_litra_lights_are_watched ... ok
@@ -1808,7 +1808,7 @@ test orchestrator::tests::disable_keys_native_write::background_policy_retains_o
 
 test result: ok. 969 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.49s
 
-     Running unittests src\lib.rs (target\debug\build\openlogi-assets/3f043a4dcbbe6087\out\openlogi_assets-3f043a4dcbbe6087.exe)
+     Running unittests src\lib.rs (target\debug\build\gearport-assets/3f043a4dcbbe6087\out\gearport_assets-3f043a4dcbbe6087.exe)
 
 running 32 tests
 test http::tests::retries_transient_failures_not_permanent_ones ... ok
@@ -1846,7 +1846,7 @@ test source::tests::only_a_newer_patch_replaces_the_range_release ... ok
 
 test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-     Running unittests src\lib.rs (target\debug\build\openlogi-camera/f345cc0909d33258\out\openlogi_camera-f345cc0909d33258.exe)
+     Running unittests src\lib.rs (target\debug\build\gearport-camera/f345cc0909d33258\out\gearport_camera-f345cc0909d33258.exe)
 
 running 86 tests
 test capture_types::tests::resources_unavailable_does_not_assert_another_application_owns_the_camera ... ok
@@ -1938,7 +1938,7 @@ test inventory::tests::lists_do_not_panic_on_this_host ... ok
 
 test result: ok. 85 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.29s
 
-     Running unittests src\lib.rs (target\debug\build\openlogi-cli/adcb599ea8f531d8\out\openlogi_cli-adcb599ea8f531d8.exe)
+     Running unittests src\lib.rs (target\debug\build\gearport-cli/adcb599ea8f531d8\out\gearport_cli-adcb599ea8f531d8.exe)
 
 running 433 tests
 test cmd::advice::tests::advice_subcommand_parses_device_only ... ok
@@ -2257,7 +2257,7 @@ test cmd::migrate::tests::convert_help_discloses_the_flags ... ok
 test cmd::migrate::tests::convert_is_wired_into_the_command_tree ... ok
 test cmd::migrate::tests::convert_requires_out ... ok
 test cmd::migrate::tests::convert_roundtrips_devices ... ok
-test cmd::migrate::tests::convert_schema_version_mirrors_openlogi_core_owner ... ok
+test cmd::migrate::tests::convert_schema_version_mirrors_gearport_core_owner ... ok
 test cmd::migrate::tests::convert_run_on_a_missing_db_reports_exit_two ... ok
 test cmd::migrate::tests::convert_refuses_existing_file_without_force ... ok
 test cmd::migrate::tests::convert_unbuilt_plan_reports_exit_two ... ok
@@ -2377,13 +2377,13 @@ test cmd::backlight::tests::agent_routing::shared_deadline_bounds_snapshot_read_
 
 test result: ok. 433 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.08s
 
-     Running unittests src\main.rs (target\debug\build\openlogi-cli/c54b93694505c7b6\out\gearport-c54b93694505c7b6.exe)
+     Running unittests src\main.rs (target\debug\build\gearport-cli/c54b93694505c7b6\out\gearport-c54b93694505c7b6.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src\lib.rs (target\debug\build\openlogi-core/1eb21f23eb331f92\out\openlogi_core-1eb21f23eb331f92.exe)
+     Running unittests src\lib.rs (target\debug\build\gearport-core/1eb21f23eb331f92\out\gearport_core-1eb21f23eb331f92.exe)
 
 running 566 tests
 test app::aliases::tests::a_name_without_text_is_no_display_name ... ok
@@ -2955,7 +2955,7 @@ test worker::tests::a_worker_runs_its_future_on_the_named_thread ... ok
 
 test result: ok. 566 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
 
-     Running unittests src\main.rs (target\debug\build\openlogi-desktop/27955fc0a30cc4ff\out\openlogi_desktop-27955fc0a30cc4ff.exe)
+     Running unittests src\main.rs (target\debug\build\gearport-desktop/27955fc0a30cc4ff\out\gearport_desktop-27955fc0a30cc4ff.exe)
 
 running 1020 tests
 test app::detail::easy_switch::tests::a_name_fits_once_trimmed_it_is_not_empty_and_within_the_channels_bytes ... ok
@@ -3338,7 +3338,7 @@ test features::profiles::tests::windows_paths_use_the_stem_for_other_executable_
 test platform::installation::linux::tests::deb_requires_exact_file_ownership_and_installed_status ... ok
 test platform::installation::linux::tests::missing_query_tool_is_inconclusive ... ok
 test platform::installation::linux::tests::nix_uses_resolved_store_boundary_and_skips_package_commands ... ok
-test platform::installation::linux::tests::rpm_and_arch_require_the_openlogi_package_not_a_similar_name ... ok
+test platform::installation::linux::tests::rpm_and_arch_require_the_gearport_package_not_a_similar_name ... ok
 test platform::installation::windows::tests::msi_registration_must_identify_this_copy_and_wins_over_portable_marker ... ok
 test platform::installation::windows::tests::packaging_supplies_the_portable_marker_and_path_bound_msi_receipt ... ok
 test platform::installation::windows::tests::portable_requires_the_exact_marker_next_to_the_running_gui ... ok
@@ -3378,7 +3378,7 @@ test services::assets::sync::tests::environment_override_takes_precedence_over_t
 test services::assets::sync::tests::fastly_preference_uses_the_shard_aware_jsdelivr_source ... ok
 test services::assets::sync::tests::g512_photo_and_metadata_are_selected_for_download ... ok
 test features::lighting::keyboard_rgb::tests::picker::the_first_pick_is_written_even_when_it_matches_the_default ... ok
-test services::assets::sync::tests::openlogi_preference_uses_the_official_source ... ok
+test services::assets::sync::tests::gearport_preference_uses_the_official_source ... ok
 test services::assets::sync::tests::standalone_target_key_is_model_scoped_not_physical ... ok
 test services::assets::tests::a_depot_that_lands_after_a_miss_is_found_by_the_same_resolver ... ok
 test services::assets::tests::a_display_name_several_depots_share_matches_none_by_model_words ... ok
@@ -3873,12 +3873,12 @@ test ui::status::tests::retry_retains_button_disabled_foreground_in_both_themes 
 test ui::theme::tests::accent_tint_active_sits_deeper_than_hover ... ok
 test ui::theme::tests::accent_tint_hover_matches_accent ... ok
 test ui::theme::tests::accent_tint_matches_accent ... ok
-test ui::theme::tests::bundled_theme_picker_keeps_upstream_and_openlogi_themes ... ok
+test ui::theme::tests::bundled_theme_picker_keeps_upstream_and_gearport_themes ... ok
 test ui::theme::tests::compliant_muted_text_is_preserved ... ok
 test ui::theme::tests::content_width_scale_preserves_the_standard_layout ... ok
-test ui::theme::tests::danger_text_reads_on_page_and_card_in_both_openlogi_themes ... ok
+test ui::theme::tests::danger_text_reads_on_page_and_card_in_both_gearport_themes ... ok
 test ui::theme::tests::muted_text_is_adjusted_for_page_and_content_surfaces ... ok
-test ui::theme::tests::openlogi_theme_text_pairs_meet_normal_text_contrast ... ok
+test ui::theme::tests::gearport_theme_text_pairs_meet_normal_text_contrast ... ok
 test ui::theme::tests::scrollbar_mode_follows_the_platform_setting ... ok
 test ui::gallery::tests::gallery_renders_without_application_state ... ok
 test ui::theme::tests::the_synced_scrollbar_mode_holds_across_a_theme_change ... ok
@@ -3981,7 +3981,7 @@ test windows::update_consent::tests::invalid_manifest_disables_enable_but_escape
 
 test result: ok. 1020 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.29s
 
-     Running unittests src\lib.rs (target\debug\build\openlogi-device/695157157db5c0e6\out\openlogi_device-695157157db5c0e6.exe)
+     Running unittests src\lib.rs (target\debug\build\gearport-device/695157157db5c0e6\out\gearport_device-695157157db5c0e6.exe)
 
 running 909 tests
 test channel::registry::tests::current_check_uses_only_the_exact_winning_publication ... ok
@@ -4583,7 +4583,7 @@ test write::backlight::tests::a_duration_sets_both_inactivity_fades_and_keeps_th
 test write::backlight::tests::a_level_is_held_in_permanent_manual_mode ... ok
 test write::backlight::tests::a_short_config_reply_is_never_written_back ... ok
 test write::backlight::tests::a_held_level_the_keyboard_did_not_keep_is_reported ... ok
-test write::backlight::tests::firmware_modes_round_trip_through_openlogi_modes ... ok
+test write::backlight::tests::firmware_modes_round_trip_through_gearport_modes ... ok
 test write::backlight::tests::software_disable_status_is_mapped ... ok
 test write::backlight::tests::before_version_3_turning_the_sensor_off_keeps_the_stored_level ... ok
 test write::backlight::tests::battery_saving_flips_only_its_own_option ... ok
@@ -4880,7 +4880,7 @@ test replay::tests::slot_state::slot_state_applies_to_existing_channels_and_opti
 test inventory::tests::bolt::a_receiver_probe_that_waited_for_its_register_phase_keeps_its_whole_io_budget ... ok
 test session::host_switch::tests::pending_restore_recovers_only_through_a_new_current_publication ... ok
 test session::host_switch::tests::a_preparation_out_of_time_tells_whether_the_device_is_here ... ok
-test write::litra::hidpp_tests::openlogis_own_write_is_reported_once_and_not_as_a_change_on_the_light ... ok
+test write::litra::hidpp_tests::gearports_own_write_is_reported_once_and_not_as_a_change_on_the_light ... ok
 test inventory::tests::bolt::a_lost_second_codename_chunk_keeps_the_probe_inside_its_budget ... ok
 test pairing::tests::an_unconfirmed_unifying_lock_fails_the_session_and_closes_the_lock ... ok
 test replay::tests::slot_state::receiver_names_remain_readable_offline_but_not_when_empty ... ok
@@ -4896,7 +4896,7 @@ test replay::session_replay_tests::capture_replay_failed_wake_discovery_restores
 
 test result: ok. 909 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.13s
 
-     Running unittests src\lib.rs (target\debug\build\openlogi-device-registry/e93c85b6dc81e6b5\out\openlogi_device_registry-e93c85b6dc81e6b5.exe)
+     Running unittests src\lib.rs (target\debug\build\gearport-device-registry/e93c85b6dc81e6b5\out\gearport_device_registry-e93c85b6dc81e6b5.exe)
 
 running 38 tests
 test camera::tests::camera_identities_are_unique_within_each_table ... ok
@@ -4940,7 +4940,7 @@ test receiver::tests::superlight_dex_receiver_is_lightspeed_over_unifying_protoc
 
 test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running unittests src\lib.rs (target\debug\build\openlogi-fixture/78c3302e26eeaa08\out\openlogi_fixture-78c3302e26eeaa08.exe)
+     Running unittests src\lib.rs (target\debug\build\gearport-fixture/78c3302e26eeaa08\out\gearport_fixture-78c3302e26eeaa08.exe)
 
 running 42 tests
 test fs::tests::canonical_profile_only_fixture_loads_without_fabricated_cases ... ok
@@ -4988,7 +4988,7 @@ test schema::tests::a_profile_recorded_before_the_timer_shipped_still_loads ... 
 
 test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-     Running unittests src\lib.rs (target\debug\build\openlogi-flow/af1ef12d3c31a700\out\openlogi_flow-af1ef12d3c31a700.exe)
+     Running unittests src\lib.rs (target\debug\build\gearport-flow/af1ef12d3c31a700\out\gearport_flow-af1ef12d3c31a700.exe)
 
 running 62 tests
 test discovery::tests::live_mdns_round_trip ... ignored, requires multicast-capable host networking
@@ -5056,7 +5056,7 @@ test transport::tests::stalled_handshake_does_not_delay_a_concurrent_accept ... 
 
 test result: ok. 61 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.03s
 
-     Running tests\quic_protocol.rs (target\debug\build\openlogi-flow/e9d4cc10229ec264\out\quic_protocol-e9d4cc10229ec264.exe)
+     Running tests\quic_protocol.rs (target\debug\build\gearport-flow/e9d4cc10229ec264\out\quic_protocol-e9d4cc10229ec264.exe)
 
 running 19 tests
 test bind_rejects_a_caller_supplied_session_nonce ... ok
@@ -5081,7 +5081,7 @@ test quiet_pairing_connection_outlives_the_idle_timeout ... ok
 
 test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.44s
 
-     Running tests\session_manager.rs (target\debug\build\openlogi-flow/6cc9e3854488969d\out\session_manager-6cc9e3854488969d.exe)
+     Running tests\session_manager.rs (target\debug\build\gearport-flow/6cc9e3854488969d\out\session_manager-6cc9e3854488969d.exe)
 
 running 6 tests
 test simultaneous_dial_converges_on_the_key_order_tiebreak ... ok
@@ -5093,7 +5093,7 @@ test racing_addresses_complete_only_one_hello ... ok
 
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
 
-     Running unittests src\lib.rs (target\debug\build\openlogi-hid/3fb854f58e02b85e\out\openlogi_hid-3fb854f58e02b85e.exe)
+     Running unittests src\lib.rs (target\debug\build\gearport-hid/3fb854f58e02b85e\out\gearport_hid-3fb854f58e02b85e.exe)
 
 running 70 tests
 test lighting::tests::detached_reapply_survives_requester_and_does_not_cancel ... ok
@@ -5169,7 +5169,7 @@ test lighting::tests::standalone_finish_does_not_return_at_the_request_deadline 
 
 test result: ok. 70 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.11s
 
-     Running unittests src\lib.rs (target\debug\build\openlogi-hidpp/51083b112f00503f\out\hidpp-51083b112f00503f.exe)
+     Running unittests src\lib.rs (target\debug\build\gearport-hidpp/51083b112f00503f\out\hidpp-51083b112f00503f.exe)
 
 running 414 tests
 test channel::message::tests::only_hidpp_report_ids_are_hidpp ... ok
@@ -5589,7 +5589,7 @@ test device::tests::lost_feature_entry_is_retried_before_giving_up ... ok
 
 test result: ok. 414 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.20s
 
-     Running unittests src\lib.rs (target\debug\build\openlogi-hidpp-derive/c8ef05d70f3767fc\out\openlogi_hidpp_derive-c8ef05d70f3767fc.exe)
+     Running unittests src\lib.rs (target\debug\build\gearport-hidpp-derive/c8ef05d70f3767fc\out\gearport_hidpp_derive-c8ef05d70f3767fc.exe)
 
 running 10 tests
 test tests::field_order_does_not_affect_shape_detection ... ok
@@ -5605,7 +5605,7 @@ test tests::wrong_endpoint_field_type_is_an_error ... ok
 
 test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running unittests src\lib.rs (target\debug\build\openlogi-hook/439876cf496a2680\out\openlogi_hook-439876cf496a2680.exe)
+     Running unittests src\lib.rs (target\debug\build\gearport-hook/439876cf496a2680\out\gearport_hook-439876cf496a2680.exe)
 
 running 37 tests
 test probe::tests::points_beyond_the_display_are_outside ... ok
@@ -5648,7 +5648,7 @@ test pointer::tests::activity_wakes_the_waiter_and_is_consumed_once ... ok
 
 test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 
-     Running unittests src\lib.rs (target\debug\build\openlogi-inject/d7a21836145f3b52\out\openlogi_inject-d7a21836145f3b52.exe)
+     Running unittests src\lib.rs (target\debug\build\gearport-inject/d7a21836145f3b52\out\gearport_inject-d7a21836145f3b52.exe)
 
 running 65 tests
 test inject::space_switch::tests::a_late_wakeup_delays_only_the_frames_already_due ... ok
@@ -5719,7 +5719,7 @@ test inject::windows::tests::shell_command_runs_unquoted_path_with_spaces ... ok
 
 test result: ok. 64 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.14s
 
-     Running unittests src\lib.rs (target\debug\build\openlogi-ipc/45ba86586e0594ce\out\openlogi_ipc-45ba86586e0594ce.exe)
+     Running unittests src\lib.rs (target\debug\build\gearport-ipc/45ba86586e0594ce\out\gearport_ipc-45ba86586e0594ce.exe)
 
 running 11 tests
 test client::tests::a_closed_connection_is_an_error_every_time_it_is_asked ... ok
@@ -5736,7 +5736,7 @@ test client::tests::the_notice_backlight_and_lock_key_observers_follow_their_own
 
 test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running tests\wire_format.rs (target\debug\build\openlogi-ipc/c0769fb5136b42e9\out\wire_format-c0769fb5136b42e9.exe)
+     Running tests\wire_format.rs (target\debug\build\gearport-ipc/c0769fb5136b42e9\out\wire_format-c0769fb5136b42e9.exe)
 
 running 41 tests
 test agent_identity_is_two_plain_integers ... ok
@@ -5783,7 +5783,7 @@ test switch_host ... ok
 
 test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-     Running unittests src\main.rs (target\debug\build\openlogi-overlay/bcc2fc449a03211e\out\openlogi_overlay-bcc2fc449a03211e.exe)
+     Running unittests src\main.rs (target\debug\build\gearport-overlay/bcc2fc449a03211e\out\gearport_overlay-bcc2fc449a03211e.exe)
 
 running 76 tests
 test backlight::tests::highest_reported_level_fills_the_bar ... ok
@@ -5867,30 +5867,30 @@ failures:
 
 ---- tests::overlay_window_titles_keep_brand_and_translate_in_every_locale stdout ----
 
-thread 'tests::overlay_window_titles_keep_brand_and_translate_in_every_locale' (74496) panicked at crates\openlogi-overlay\src\tests.rs:98:13:
+thread 'tests::overlay_window_titles_keep_brand_and_translate_in_every_locale' (74496) panicked at crates\gearport-overlay\src\tests.rs:98:13:
 be overlay.actions_ring_window_title dropped brand name: Gearport Кола дзеянняў
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- ring::tests::reusable_ring_window_resets_hover_hands_off_session_and_retitles stdout ----
 
-thread 'ring::tests::reusable_ring_window_resets_hover_hands_off_session_and_retitles' (114180) panicked at crates\openlogi-overlay\src\ring.rs:1634:9:
+thread 'ring::tests::reusable_ring_window_resets_hover_hands_off_session_and_retitles' (114180) panicked at crates\gearport-overlay\src\ring.rs:1634:9:
 assertion `left == right` failed
   left: Some("Gearport Actions Ring")
- right: Some("OpenLogi Actions Ring")
+ right: Some("Gearport Actions Ring")
 
 ---- tests::all_four_overlay_windows_are_named_in_the_active_language stdout ----
 
-thread 'tests::all_four_overlay_windows_are_named_in_the_active_language' (87352) panicked at crates\openlogi-overlay\src\tests.rs:267:9:
+thread 'tests::all_four_overlay_windows_are_named_in_the_active_language' (87352) panicked at crates\gearport-overlay\src\tests.rs:267:9:
 assertion `left == right` failed: wrong window titles for locale en
   left: [Some("Gearport Actions Ring"), Some("Gearport Backlight"), Some("Gearport Lock Keys"), Some("Gearport Notice")]
- right: [Some("OpenLogi Actions Ring"), Some("OpenLogi Backlight"), Some("OpenLogi Lock Keys"), Some("OpenLogi Notice")]
+ right: [Some("Gearport Actions Ring"), Some("Gearport Backlight"), Some("Gearport Lock Keys"), Some("Gearport Notice")]
 
 ---- tests::multi_display_ring_opening_names_every_window stdout ----
 
-thread 'tests::multi_display_ring_opening_names_every_window' (17728) panicked at crates\openlogi-overlay\src\tests.rs:338:5:
+thread 'tests::multi_display_ring_opening_names_every_window' (17728) panicked at crates\gearport-overlay\src\tests.rs:338:5:
 assertion `left == right` failed
   left: [Some("Gearport Actions Ring"), Some("Gearport Actions Ring")]
- right: [Some("OpenLogi Actions Ring"), Some("OpenLogi Actions Ring")]
+ right: [Some("Gearport Actions Ring"), Some("Gearport Actions Ring")]
 
 
 failures:
@@ -5901,14 +5901,14 @@ failures:
 
 test result: FAILED. 72 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-error: test failed, to rerun pass `-p openlogi-overlay --bin openlogi-overlay`
-     Running unittests src\lib.rs (target\debug\build\openlogi-permissions/13b719f6e730867d\out\openlogi_permissions-13b719f6e730867d.exe)
+error: test failed, to rerun pass `-p gearport-overlay --bin gearport-overlay`
+     Running unittests src\lib.rs (target\debug\build\gearport-permissions/13b719f6e730867d\out\gearport_permissions-13b719f6e730867d.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src\lib.rs (target\debug\build\openlogi-ui/3412585ebbb6708c\out\openlogi_ui-3412585ebbb6708c.exe)
+     Running unittests src\lib.rs (target\debug\build\gearport-ui/3412585ebbb6708c\out\gearport_ui-3412585ebbb6708c.exe)
 
 running 7 tests
 test action_icons::tests::every_bundled_glyph_is_embedded ... ok
@@ -5921,7 +5921,7 @@ test color::tests::accent_shades_keep_the_brand_hue_and_saturation ... ok
 
 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running tests\catalog_parity.rs (target\debug\build\openlogi-ui/16b9960be6920699\out\catalog_parity-16b9960be6920699.exe)
+     Running tests\catalog_parity.rs (target\debug\build\gearport-ui/16b9960be6920699\out\catalog_parity-16b9960be6920699.exe)
 
 running 1 test
 test locale_files_have_the_same_keys ... ok
@@ -6173,8 +6173,8 @@ failures:
 ---- commands::macos::bundle::identity::tests::a_dev_bundle_fails_production_verification stdout ----
 ==> bundle identity (dev)
     app: org.gearport.gearport-dev (Gearport Dev)
-    agent helper: org.openlogi.agent-dev (OpenLogi Agent Dev)
-    overlay helper: org.openlogi.overlay-dev (OpenLogi Overlay Dev)
+    agent helper: org.gearport.agent-dev (Gearport Agent Dev)
+    overlay helper: org.gearport.overlay-dev (Gearport Overlay Dev)
 
 thread 'commands::macos::bundle::identity::tests::a_dev_bundle_fails_production_verification' (79264) panicked at xtask\src\commands\macos\bundle\identity\tests.rs:115:5:
 the error must name the dev identity it found and the channel it wanted, got: app: CFBundleIdentifier is Some("org.gearport.gearport-dev"), expected "org.gearport.gearport" on the production channel (C:\Users\GREENS~1\AppData\Local\Temp\.tmpEjd79X\Contents/Info.plist)
@@ -6245,61 +6245,61 @@ running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests openlogi_agent_core
+   Doc-tests gearport_agent_core
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests openlogi_assets
+   Doc-tests gearport_assets
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests openlogi_camera
+   Doc-tests gearport_camera
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests openlogi_cli
+   Doc-tests gearport_cli
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests openlogi_core
+   Doc-tests gearport_core
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests openlogi_device
+   Doc-tests gearport_device
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests openlogi_device_registry
+   Doc-tests gearport_device_registry
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests openlogi_fixture
+   Doc-tests gearport_fixture
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests openlogi_flow
+   Doc-tests gearport_flow
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests openlogi_hid
+   Doc-tests gearport_hid
 
 running 0 tests
 
@@ -6308,50 +6308,50 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
    Doc-tests hidpp
 
 running 1 test
-test crates\openlogi-hidpp\src\lib.rs - (line 46) ... ignored
+test crates\gearport-hidpp\src\lib.rs - (line 46) ... ignored
 
 test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests openlogi_hidpp_derive
+   Doc-tests gearport_hidpp_derive
 
 running 1 test
-test crates\openlogi-hidpp-derive\src\lib.rs - (line 9) ... ignored
+test crates\gearport-hidpp-derive\src\lib.rs - (line 9) ... ignored
 
 test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 all doctests ran in 0.32s; merged doctests compilation took 0.25s
-   Doc-tests openlogi_hook
+   Doc-tests gearport_hook
 
 running 1 test
-test crates\openlogi-hook\src\lib.rs - (line 11) - compile ... ok
+test crates\gearport-hook\src\lib.rs - (line 11) - compile ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 all doctests ran in 0.56s; merged doctests compilation took 0.49s
-   Doc-tests openlogi_inject
+   Doc-tests gearport_inject
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests openlogi_ipc
+   Doc-tests gearport_ipc
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests openlogi_permissions
+   Doc-tests gearport_permissions
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-   Doc-tests openlogi_ui
+   Doc-tests gearport_ui
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 error: 2 targets failed:
-    `-p openlogi-overlay --bin openlogi-overlay`
+    `-p gearport-overlay --bin gearport-overlay`
     `-p xtask --bin xtask`

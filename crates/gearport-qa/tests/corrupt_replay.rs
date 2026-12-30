@@ -28,7 +28,7 @@ use std::path::Path;
 use gearport_qa::{
     CassetteReplay, ReplayOutcome, corpus_ids, fixture_dir, load_fixture, replay_fixture,
 };
-use openlogi_fixture::fs::Fixture;
+use gearport_fixture::fs::Fixture;
 
 /// One specimen of the corpus, used by the loader-damage shapes.
 const SPECIMEN: &str = "g502-x-lightspeed-001";

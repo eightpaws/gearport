@@ -332,10 +332,10 @@ mod tests {
     #[test]
     fn remove_run_value_is_idempotent() {
         let mut backend = ScVendorBackend;
-        let key = r"HKCU\Software\OpenLogiGuardTest";
+        let key = r"HKCU\Software\GearportGuardTest";
         // Тест создаёт и удаляет собственный ключ, не трогая рабочий `Run`.
         let (sub, _) = RegKey::predef(HKEY_CURRENT_USER)
-            .create_subkey_with_flags(r"Software\OpenLogiGuardTest", KEY_WRITE)
+            .create_subkey_with_flags(r"Software\GearportGuardTest", KEY_WRITE)
             .expect("создать тестовый ключ");
         sub.set_value("GearportTest", &"value").expect("записать значение");
         // Существующее значение удаляется без ошибки.
@@ -348,7 +348,7 @@ mod tests {
             .expect("повторное удаление - успех");
         // Чистка: тестовый ключ удаляем.
         let _ = sub.delete_value("GearportTest");
-        let _ = RegKey::predef(HKEY_CURRENT_USER).delete_subkey(r"Software\OpenLogiGuardTest");
+        let _ = RegKey::predef(HKEY_CURRENT_USER).delete_subkey(r"Software\GearportGuardTest");
     }
 
     /// Ключа нет - значений нет, удаление - идемпотентный успех.
@@ -356,7 +356,7 @@ mod tests {
     fn remove_run_value_missing_key_is_success() {
         let mut backend = ScVendorBackend;
         backend
-            .remove_run_value(r"HKCU\Software\OpenLogiGuardTestMissingKey", "GearportTest")
+            .remove_run_value(r"HKCU\Software\GearportGuardTestMissingKey", "GearportTest")
             .expect("ключа нет - успех");
     }
 }

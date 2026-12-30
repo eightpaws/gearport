@@ -1,24 +1,24 @@
 ---
 paths:
-  - "crates/openlogi-desktop/src/platform/**"
-  - "crates/openlogi-overlay/src/platform.rs"
-  - "crates/openlogi-permissions/**"
-  - "crates/openlogi-camera/**"
-  - "crates/openlogi-agent/src/activity_macos.rs"
-  - "crates/openlogi-agent/src/tray.rs"
-  - "crates/openlogi-agent/src/status_item.rs"
-  - "crates/openlogi-agent/src/lifecycle/armed_session.rs"
-  - "crates/openlogi-agent-core/src/watchers/camera.rs"
-  - "crates/openlogi-hook/src/macos.rs"
-  - "crates/openlogi-hook/src/macos/**"
-  - "crates/openlogi-inject/src/inject/macos.rs"
-  - "crates/openlogi-inject/src/inject/macos/**"
-  - "crates/openlogi-hid/src/permissions.rs"
+  - "crates/gearport-desktop/src/platform/**"
+  - "crates/gearport-overlay/src/platform.rs"
+  - "crates/gearport-permissions/**"
+  - "crates/gearport-camera/**"
+  - "crates/gearport-agent/src/activity_macos.rs"
+  - "crates/gearport-agent/src/tray.rs"
+  - "crates/gearport-agent/src/status_item.rs"
+  - "crates/gearport-agent/src/lifecycle/armed_session.rs"
+  - "crates/gearport-agent-core/src/watchers/camera.rs"
+  - "crates/gearport-hook/src/macos.rs"
+  - "crates/gearport-hook/src/macos/**"
+  - "crates/gearport-inject/src/inject/macos.rs"
+  - "crates/gearport-inject/src/inject/macos/**"
+  - "crates/gearport-hid/src/permissions.rs"
 ---
 
 # macOS native FFI
 
-OpenLogi's Objective-C FFI runs on **`objc2`** (0.6 / framework crates 0.3):
+Gearport's Objective-C FFI runs on **`objc2`** (0.6 / framework crates 0.3):
 `Retained<T>` smart pointers, typed framework objects, `define_class!` for
 subclasses. It is spread across crates rather than one directory — the GUI owns
 almost none of it. The whole workspace's native macOS surface is exactly these
@@ -26,32 +26,32 @@ files; **keep this table in sync when you add or move one**:
 
 | File | What it carries |
 |---|---|
-| `openlogi-agent/src/activity_macos.rs` | the device-I/O gate's levels: the `IOPMConnection` powerd subscription (hand-declared SPI, see below) and the `CGSessionCopyCurrentDictionary` console read |
-| `openlogi-agent/src/status_item.rs` | safe `objc2` wrappers over `NSStatusItem` / `NSMenu` / `NSMenuItem` |
-| `openlogi-agent/src/tray.rs` | the menu-bar semantics, `MenuTarget` + `SessionTarget` + the `NSApplicationDelegate` `AppDelegate` (`define_class!`), the Accessory `NSApplication` loop, the `NSWorkspace` session (fast-user-switch) notifications, `terminate:` routed to the graceful exit, the `NSRunningApplication` quit of a running GUI |
-| `openlogi-agent-core/src/watchers/camera.rs` | the CoreMediaIO "camera is running" property read |
-| `openlogi-camera/src/capture_macos.rs` | `AVCaptureSession` capture + the `define_class!` frame delegate, and the Camera TCC prompt |
-| `openlogi-camera/src/macos.rs` | `AVCaptureDevice` enumeration (`objc2-av-foundation`), with `modelID` read as nullable |
-| `openlogi-camera/src/uvc_macos.rs`, `.../uvc_macos/iokit.rs` | IOKit USB / UVC control transfers; every `unsafe` in the macOS UVC backend lives in `iokit.rs` |
-| `openlogi-desktop/src/platform/registration/macos.rs` | `SMAppService` registration of the agent's launchd service (the login-item side of the agent lifecycle; the GUI must own it — the API resolves the plist against the calling app's bundle) |
-| `openlogi-desktop/src/platform/os.rs` | `NSProcessInfo` OS version + the `NSAppearance` titlebar sync |
-| `openlogi-hid/src/permissions.rs` | `IOHIDCheckAccess` / `IOHIDRequestAccess` (the prompting half of Input Monitoring) |
-| `openlogi-hook/src/macos.rs` | the CGEventTap (on `core-graphics`, see below), the Accessibility-trust check/prompt, the off-tap `NSWorkspace` frontmost-app read, and the `CGGetEventTapList` enumeration |
-| `openlogi-hook/src/macos/foreground.rs` | the `NSWorkspace` activation observer, the `NSRunningApplication` conversion behind every frontmost-app read, and the Safari PID snapshot |
-| `openlogi-hook/src/macos/probe.rs` | Flow's pointer probe: the modifier read (`CGEventSourceFlagsState`), `CGGetActiveDisplayList` / `CGDisplayBounds`, and the `CGWarpMouseCursorPosition` warp |
-| `openlogi-hook/src/macos/secure_input.rs` | the Secure Event Input read: `IsSecureEventInputEnabled` (hand-declared, see below) and the `kCGSSessionSecureInputPID` entry of `CGSessionCopyCurrentDictionary`, named through `foreground.rs`'s `NSRunningApplication` conversion |
-| `openlogi-hook/src/macos/sender.rs` | the HID sender-id lookup and the IOKit registry walk that resolves it to a device |
-| `openlogi-inject/src/inject/macos.rs` | CGEvent key and click synthesis, media-key `NSEvent`s |
-| `openlogi-inject/src/inject/macos/scroll.rs` | CGEvent scroll synthesis, including the continuous-scroll phase fields, and the zoom retyping of wheel events while Accessibility Zoom's scroll modifiers are held (`+[NSEvent modifierFlags]` and the `com.apple.universalaccess` defaults) |
-| `openlogi-inject/src/inject/macos/ax.rs` | the shared `AXUIElement` attribute reads (`CFRetained` adoption of the Copy-rule out-pointer) and `AXChildren` iteration |
-| `openlogi-inject/src/inject/macos/browser.rs` | Safari's toolbar-button navigation over `ax.rs`, and the off-thread `NSWorkspace` Safari validation |
-| `openlogi-inject/src/inject/macos/menu_shortcut.rs` | the hidden probe `NSMenu` AppKit remaps for the keyboard layout, and pressing the frontmost app's matching menu item through AX |
-| `openlogi-inject/src/inject/macos/{app_services,dock,symbolic_hotkey}.rs` | the `dlopen`'d private SPIs: `CoreDockSendNotification` and the CGS symbolic-hotkey trio |
-| `openlogi-inject/src/inject/macos/keyboard_layout.rs` | the active keyboard layout's `uchr` data (Text Input Source Services, read on the main thread) and `UCKeyTranslate` over it |
-| `openlogi-inject/src/inject/macos/main_thread.rs` | the bounded hand-off of main-thread work from the action worker to the main queue (`dispatch2`) |
-| `openlogi-inject/src/inject/macos/virtual_keyboard/device.rs` | the `IOHIDUserDevice` virtual keyboard that key synthesis types through: its creation (which needs the `com.apple.developer.hid.virtual.device` entitlement) and its timestamped input reports. The report state in `virtual_keyboard.rs` above it is safe code |
-| `openlogi-overlay/src/platform.rs` | the Actions Ring helper's window policy and reused panel lifecycle: accessory activation, a non-activating panel that a click does not make key (with `NSWindowAnimationBehavior::None` on the ring), `MacRingWindow` frame repositioning/resizing and `display` / `orderFront:` / `orderOut:` over `NSScreen` coordinates, the `NSEvent` global click-away monitor (`block2`), and `CGGetActiveDisplayList` / `CGDisplayBounds` |
-| `openlogi-permissions/src/macos.rs` | non-prompting permission reads + System-Settings deep links; `+[CBManager authorization]` via an `AnyClass` lookup |
+| `gearport-agent/src/activity_macos.rs` | the device-I/O gate's levels: the `IOPMConnection` powerd subscription (hand-declared SPI, see below) and the `CGSessionCopyCurrentDictionary` console read |
+| `gearport-agent/src/status_item.rs` | safe `objc2` wrappers over `NSStatusItem` / `NSMenu` / `NSMenuItem` |
+| `gearport-agent/src/tray.rs` | the menu-bar semantics, `MenuTarget` + `SessionTarget` + the `NSApplicationDelegate` `AppDelegate` (`define_class!`), the Accessory `NSApplication` loop, the `NSWorkspace` session (fast-user-switch) notifications, `terminate:` routed to the graceful exit, the `NSRunningApplication` quit of a running GUI |
+| `gearport-agent-core/src/watchers/camera.rs` | the CoreMediaIO "camera is running" property read |
+| `gearport-camera/src/capture_macos.rs` | `AVCaptureSession` capture + the `define_class!` frame delegate, and the Camera TCC prompt |
+| `gearport-camera/src/macos.rs` | `AVCaptureDevice` enumeration (`objc2-av-foundation`), with `modelID` read as nullable |
+| `gearport-camera/src/uvc_macos.rs`, `.../uvc_macos/iokit.rs` | IOKit USB / UVC control transfers; every `unsafe` in the macOS UVC backend lives in `iokit.rs` |
+| `gearport-desktop/src/platform/registration/macos.rs` | `SMAppService` registration of the agent's launchd service (the login-item side of the agent lifecycle; the GUI must own it — the API resolves the plist against the calling app's bundle) |
+| `gearport-desktop/src/platform/os.rs` | `NSProcessInfo` OS version + the `NSAppearance` titlebar sync |
+| `gearport-hid/src/permissions.rs` | `IOHIDCheckAccess` / `IOHIDRequestAccess` (the prompting half of Input Monitoring) |
+| `gearport-hook/src/macos.rs` | the CGEventTap (on `core-graphics`, see below), the Accessibility-trust check/prompt, the off-tap `NSWorkspace` frontmost-app read, and the `CGGetEventTapList` enumeration |
+| `gearport-hook/src/macos/foreground.rs` | the `NSWorkspace` activation observer, the `NSRunningApplication` conversion behind every frontmost-app read, and the Safari PID snapshot |
+| `gearport-hook/src/macos/probe.rs` | Flow's pointer probe: the modifier read (`CGEventSourceFlagsState`), `CGGetActiveDisplayList` / `CGDisplayBounds`, and the `CGWarpMouseCursorPosition` warp |
+| `gearport-hook/src/macos/secure_input.rs` | the Secure Event Input read: `IsSecureEventInputEnabled` (hand-declared, see below) and the `kCGSSessionSecureInputPID` entry of `CGSessionCopyCurrentDictionary`, named through `foreground.rs`'s `NSRunningApplication` conversion |
+| `gearport-hook/src/macos/sender.rs` | the HID sender-id lookup and the IOKit registry walk that resolves it to a device |
+| `gearport-inject/src/inject/macos.rs` | CGEvent key and click synthesis, media-key `NSEvent`s |
+| `gearport-inject/src/inject/macos/scroll.rs` | CGEvent scroll synthesis, including the continuous-scroll phase fields, and the zoom retyping of wheel events while Accessibility Zoom's scroll modifiers are held (`+[NSEvent modifierFlags]` and the `com.apple.universalaccess` defaults) |
+| `gearport-inject/src/inject/macos/ax.rs` | the shared `AXUIElement` attribute reads (`CFRetained` adoption of the Copy-rule out-pointer) and `AXChildren` iteration |
+| `gearport-inject/src/inject/macos/browser.rs` | Safari's toolbar-button navigation over `ax.rs`, and the off-thread `NSWorkspace` Safari validation |
+| `gearport-inject/src/inject/macos/menu_shortcut.rs` | the hidden probe `NSMenu` AppKit remaps for the keyboard layout, and pressing the frontmost app's matching menu item through AX |
+| `gearport-inject/src/inject/macos/{app_services,dock,symbolic_hotkey}.rs` | the `dlopen`'d private SPIs: `CoreDockSendNotification` and the CGS symbolic-hotkey trio |
+| `gearport-inject/src/inject/macos/keyboard_layout.rs` | the active keyboard layout's `uchr` data (Text Input Source Services, read on the main thread) and `UCKeyTranslate` over it |
+| `gearport-inject/src/inject/macos/main_thread.rs` | the bounded hand-off of main-thread work from the action worker to the main queue (`dispatch2`) |
+| `gearport-inject/src/inject/macos/virtual_keyboard/device.rs` | the `IOHIDUserDevice` virtual keyboard that key synthesis types through: its creation (which needs the `com.apple.developer.hid.virtual.device` entitlement) and its timestamped input reports. The report state in `virtual_keyboard.rs` above it is safe code |
+| `gearport-overlay/src/platform.rs` | the Actions Ring helper's window policy and reused panel lifecycle: accessory activation, a non-activating panel that a click does not make key (with `NSWindowAnimationBehavior::None` on the ring), `MacRingWindow` frame repositioning/resizing and `display` / `orderFront:` / `orderOut:` over `NSScreen` coordinates, the `NSEvent` global click-away monitor (`block2`), and `CGGetActiveDisplayList` / `CGDisplayBounds` |
+| `gearport-permissions/src/macos.rs` | non-prompting permission reads + System-Settings deep links; `+[CBManager authorization]` via an `AnyClass` lookup |
 
 Every rule below binds all of them, whichever crate they live in.
 
@@ -59,29 +59,29 @@ Spawning the agent under its own macOS TCC identity (so its Accessibility /
 Input-Monitoring grants aren't attributed to the GUI, issue #214) lives in the
 external [`disclaim`](https://crates.io/crates/disclaim) crate — `posix_spawn` +
 the private `responsibility_spawnattrs_setdisclaim`, not ObjC.
-`openlogi-desktop/src/services/ipc/launch.rs`'s `spawn_agent` uses it; there is no
+`gearport-desktop/src/services/ipc/launch.rs`'s `spawn_agent` uses it; there is no
 in-tree FFI for it. Likewise, installed-application discovery and icon
 rendering for per-app profiles live in the external
 [`appcatalog`](https://crates.io/crates/appcatalog) crate (`NSWorkspace` +
-`NSBitmapImageRep` there, not here); `openlogi-desktop/src/platform/app_icon.rs`
+`NSBitmapImageRep` there, not here); `gearport-desktop/src/platform/app_icon.rs`
 only wraps its PNG bytes into a `gpui::Image`. The privacy-grant change
 notifications — the `com.apple.accessibility.api` distributed notification and
 tccd's `com.apple.tcc.access.changed` Darwin notification — are observed by the
 external [`axwatch`](https://crates.io/crates/axwatch) crate
-(`CFNotificationCenter` there, not here); `openlogi-hook`'s `grant::ProbeCue`
-and `openlogi-agent-core`'s grant watchers only consume its wakes. The System
+(`CFNotificationCenter` there, not here); `gearport-hook`'s `grant::ProbeCue`
+and `gearport-agent-core`'s grant watchers only consume its wakes. The System
 Settings drag guide for the agent's Accessibility and Input Monitoring grants
 lives in the external [`gpui-tcc`](https://github.com/AprilNEA/gpui-tcc) crate
 (the `NSWorkspace` icon and frontmost-app reads, the
 `CGWindowListCopyWindowInfo` lookup of the System Settings window, and the
 overlay `NSWindow` level and `NSVisualEffectView` material are there, not
-here); `openlogi-desktop/src/platform/permission_guide.rs` only decides when
+here); `gearport-desktop/src/platform/permission_guide.rs` only decides when
 to present it and which agent bundle it holds.
 
-The rest of `openlogi-desktop/src/platform/` (`updater.rs`, on `gpui_updater`,
+The rest of `gearport-desktop/src/platform/` (`updater.rs`, on `gpui_updater`,
 and `permission_guide.rs`, on `gpui_tcc`) carries **no** ObjC FFI — don't add
-any. Neither do `openlogi-core`'s `single_instance.rs` (fs4 lock) or
-`openlogi-agent`'s `autostart/macos.rs` (legacy-plist cleanup via `std::fs`).
+any. Neither do `gearport-core`'s `single_instance.rs` (fs4 lock) or
+`gearport-agent`'s `autostart/macos.rs` (legacy-plist cleanup via `std::fs`).
 
 ## Ownership: `Retained<T>`, never raw `id`
 
@@ -131,7 +131,7 @@ every 2 s tray refresh under the old `cocoa`/`objc` 0.x path).
   firmware capture and exited. Without it AppKit answers `terminate:` — an
   Apple-Event quit, logout, shutdown — with a bare `exit()` that leaves every
   diverted control leaked in device RAM (#917).
-- `openlogi-camera`'s frame delegate is deliberately the opposite: an
+- `gearport-camera`'s frame delegate is deliberately the opposite: an
   `NSObject` subclass with no `thread_kind`, because AVFoundation drives it on
   a background dispatch queue. Its one ivar is the owning session's
   `Arc<FrameSink>` (`Send + Sync`), so which session a frame belongs to is
@@ -147,10 +147,10 @@ is its own framework call, so "the TCC layer" is just this table:
 
 | Permission | Crate | Symbol | Read / prompt |
 |---|---|---|---|
-| Accessibility | `objc2-application-services` (`HIServices` + `AXUIElement`) | `AXIsProcessTrusted` / `AXIsProcessTrustedWithOptions` | both in `openlogi-hook` |
-| Input Monitoring / Post Event | `objc2-io-kit` (`hidsystem`) | `IOHIDCheckAccess` / `IOHIDRequestAccess` | read in `openlogi-permissions`, prompt in `openlogi-hid` |
-| Bluetooth | `objc2` class lookup (see below) | `+[CBManager authorization]` | `openlogi-permissions` |
-| Camera / microphone | `openlogi-camera` (`capture_macos.rs`) | `+[AVCaptureDevice authorizationStatusForMediaType:]` / `requestAccessForMediaType:` | `openlogi-camera` |
+| Accessibility | `objc2-application-services` (`HIServices` + `AXUIElement`) | `AXIsProcessTrusted` / `AXIsProcessTrustedWithOptions` | both in `gearport-hook` |
+| Input Monitoring / Post Event | `objc2-io-kit` (`hidsystem`) | `IOHIDCheckAccess` / `IOHIDRequestAccess` | read in `gearport-permissions`, prompt in `gearport-hid` |
+| Bluetooth | `objc2` class lookup (see below) | `+[CBManager authorization]` | `gearport-permissions` |
+| Camera / microphone | `gearport-camera` (`capture_macos.rs`) | `+[AVCaptureDevice authorizationStatusForMediaType:]` / `requestAccessForMediaType:` | `gearport-camera` |
 | Screen Recording (unused) | `objc2-core-graphics` | `CGPreflightScreenCaptureAccess` | — |
 | Full Disk Access (unused) | — | no API; only a probe of a protected path | — |
 
@@ -206,7 +206,7 @@ Rules:
 
 The bundles declare macOS 13.0 (`MACOSX_DEPLOYMENT_TARGET` in the release
 workflows, `LSMinimumSystemVersion` in the `Info.plist` templates under
-`crates/openlogi-desktop/bundle/`), but `objc2` generates every symbol a header
+`crates/gearport-desktop/bundle/`), but `objc2` generates every symbol a header
 declares regardless of its `API_AVAILABLE(macos(N))`, and Rust has no
 `@available` check. A *function* newer than the floor merely crashes
 when called on an older macOS; an extern *static* — `SMAppServiceErrorDomain`
@@ -228,19 +228,19 @@ Typed framework crates are the default; a hand-written `unsafe extern "C"` block
 is allowed **only** for symbols objc2 has no bindings for, and it stays next to
 its single user. The current set, all deliberate:
 
-- `openlogi-hook`: `CGEventCopyIOHIDEvent` / `IOHIDEventGetSenderID` —
+- `gearport-hook`: `CGEventCopyIOHIDEvent` / `IOHIDEventGetSenderID` —
   undocumented, no bindings anywhere.
-- `openlogi-hook/src/macos/secure_input.rs`: `IsSecureEventInputEnabled` —
+- `gearport-hook/src/macos/secure_input.rs`: `IsSecureEventInputEnabled` —
   Carbon HIToolbox, which `objc2-carbon` skips. It takes no arguments and has
   no precondition, so the block declares it `safe fn`.
-- `openlogi-agent/src/activity_macos.rs`: the `IOPMConnection` SPI
+- `gearport-agent/src/activity_macos.rs`: the `IOPMConnection` SPI
   (`IOPMConnectionCreate` / `SetNotification` / `SetDispatchQueue` /
   `AcknowledgeEvent` / `Release` / `GetSystemCapabilities`) — exported by IOKit
   since 10.6 and what `pmset` is built on, but declared only in Apple's
   open-source `IOKitUser/pwr_mgt.subproj/IOPMLibPrivate.h`, so `objc2-io-kit`
   cannot generate it. It is the only API that reports a DarkWake → FullWake
   transition, which is why the gate needs it (see `docs/DECISIONS.md`).
-- `openlogi-inject`: the `dlopen`/`dlsym`-resolved private SPIs
+- `gearport-inject`: the `dlopen`/`dlsym`-resolved private SPIs
   (`CoreDockSendNotification`, the CGS symbolic-hotkey trio), and in
   `keyboard_layout.rs` Text Input Source Services, `LMGetKbdType`, and
   `UCKeyTranslate` — `objc2-carbon` skips HIToolbox and `objc2-core-services`
@@ -305,7 +305,7 @@ under a `SAFETY` comment. Where it currently lives on macOS:
   queue, so it needs no `Activate` / `Cancel` pair: releasing it removes it.
 - `permissions/macos.rs` — the CoreBluetooth force-link and the `CBManager`
   class-method send. `IOHIDCheckAccess` needs none: `objc2-io-kit` exposes it as
-  a safe fn, in `openlogi-permissions` and `openlogi-hid` alike.
+  a safe fn, in `gearport-permissions` and `gearport-hid` alike.
 - `overlay/platform.rs` — borrowing GPUI's live `NSView` from
   `RawWindowHandle::AppKit` on the main thread (`mac_ring_window`, retained into
   `Retained<NSView>`), `NSEvent::removeMonitor`, and the
@@ -324,7 +324,7 @@ under a `SAFETY` comment. Where it currently lives on macOS:
 
 ## CGEventTap stays on `core-graphics` — on purpose
 
-The event tap in `openlogi-hook/src/macos.rs` is **not** migrated.
+The event tap in `gearport-hook/src/macos.rs` is **not** migrated.
 `objc2-core-graphics` 0.3 *does* expose `CGEvent::tap_create`/`tap_enable` (it's
 not an availability gap), but the tap's Accessibility-revoke **freeze-hazard**
 state machine (the 500 ms run-loop slice + self-disable on its own thread) is
@@ -338,23 +338,23 @@ code on a bare thread does, because the framework still autoreleases internal
 temporaries. The call sites that keep an explicit
 `objc2::rc::autoreleasepool`, and the only ones that should:
 
-- `openlogi-hook`'s frontmost-application reads and activation observer — the
+- `gearport-hook`'s frontmost-application reads and activation observer — the
   watcher and notification callback may run on threads with no run loop, and
   `to_str` borrows its UTF-8 view from the pool (both the bundle id and the
   localized name). Registration and removal use the same boundary so AppKit's
   internal autoreleased temporaries are drained as well. The Secure Event
   Input app read names its app through the same conversion, on the
   secure-input watcher thread, under its own pool.
-- `openlogi-inject`'s `post_media_key` — the hook/gesture dispatch threads, where
+- `gearport-inject`'s `post_media_key` — the hook/gesture dispatch threads, where
   both the `NSEvent` creation and the `CGEvent` getter autorelease temporaries.
-- `openlogi-inject`'s `ax_browser_navigate` — the action worker, where `to_str`
+- `gearport-inject`'s `ax_browser_navigate` — the action worker, where `to_str`
   borrows the current frontmost app's bundle id while validating the captured
   Safari process.
-- `openlogi-inject`'s menu-shortcut press — the action worker, where the
+- `gearport-inject`'s menu-shortcut press — the action worker, where the
   `NSWorkspace` frontmost-app reads autorelease temporaries.
-- `openlogi-inject`'s wheel-event zoom check — the scroll worker and hook
+- `gearport-inject`'s wheel-event zoom check — the scroll worker and hook
   threads, where the `NSUserDefaults` suite read autoreleases temporaries.
-- `openlogi-camera`'s device enumeration and stream-mode listing — AVFoundation
+- `gearport-camera`'s device enumeration and stream-mode listing — AVFoundation
   autoreleases internally, and everything read is copied out before the pool
   drains, so no `Retained<T>` escapes it.
 

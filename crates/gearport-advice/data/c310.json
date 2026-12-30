@@ -8,34 +8,34 @@
     {
       "topic": "UVC controls",
       "q": "Какие контролы у веб-камеры?",
-      "a": "UVC-контролы читаются и пишутся `openlogi camera set <control> <value>`; справочник имён - `openlogi camera set --help` (zoom, pan, tilt, focus, exposure, sharpness, …), текущие значения - `openlogi camera get`.",
+      "a": "UVC-контролы читаются и пишутся `gearport camera set <control> <value>`; справочник имён - `gearport camera set --help` (zoom, pan, tilt, focus, exposure, sharpness, …), текущие значения - `gearport camera get`.",
       "steps": [
-        "Запустите `openlogi camera set zoom 50`.",
+        "Запустите `gearport camera set zoom 50`.",
         "Проверьте результат в приложении."
       ],
-      "source": "crates/openlogi-cli/src/cmd/camera.rs",
+      "source": "crates/gearport-cli/src/cmd/camera.rs",
       "updated": "2026-12-29"
     },
     {
       "topic": "Snapshot",
       "q": "Как сделать снимок кадра?",
-      "a": "`openlogi snapshot` - один кадр из веб-камеры Logitech в PNG; `--camera <uid>` выбирает камеру.",
+      "a": "`gearport snapshot` - один кадр из веб-камеры Logitech в PNG; `--camera <uid>` выбирает камеру.",
       "steps": [
         "Подключите камеру.",
-        "Запустите `openlogi snapshot [--camera <uid>]`."
+        "Запустите `gearport snapshot [--camera <uid>]`."
       ],
-      "source": "crates/openlogi-cli/src/cmd/snapshot.rs",
+      "source": "crates/gearport-cli/src/cmd/snapshot.rs",
       "updated": "2026-12-29"
     },
     {
       "topic": "Serial/id",
       "q": "Как узнать идентификатор камеры?",
-      "a": "Камера определяется по usb vid:pid; `openlogi devices` печатает список с маскировкой, `--include-private` покажет серийники (диагностика).",
+      "a": "Камера определяется по usb vid:pid; `gearport devices` печатает список с маскировкой, `--include-private` покажет серийники (диагностика).",
       "steps": [
-        "Запустите `openlogi devices`.",
+        "Запустите `gearport devices`.",
         "Для полного вывода добавьте `--include-private`."
       ],
-      "source": "crates/openlogi-cli/src/cmd/devices.rs",
+      "source": "crates/gearport-cli/src/cmd/devices.rs",
       "updated": "2026-12-29"
     },
     {
@@ -51,7 +51,7 @@
       "q": "Нужно ли сопряжение?",
       "a": "Нет: C310 - проводная USB-камера, подключение - кабель USB; BT - не предусмотрено (в спецификации только USB).",
       "steps": [
-        "Подключите USB и проверьте `openlogi list`."
+        "Подключите USB и проверьте `gearport list`."
       ],
       "source": "https://logitech.com/en-us/product/hd-webcam-c310",
       "updated": "2026-12-29"
@@ -59,12 +59,12 @@
     {
       "topic": "Connection",
       "q": "Какие системные требования?",
-      "a": "USB 2.0, не менее 1 Мбит/с аплоад, Intel Core 2 Duo 2.4 GHz, 2 GB RAM, 200 MB свободного места; для HD - экран 1280x720. В этом проекте камера читается через UVC: `openlogi camera`, `openlogi snapshot`.",
+      "a": "USB 2.0, не менее 1 Мбит/с аплоад, Intel Core 2 Duo 2.4 GHz, 2 GB RAM, 200 MB свободного места; для HD - экран 1280x720. В этом проекте камера читается через UVC: `gearport camera`, `gearport snapshot`.",
       "steps": [
         "Подключите кабель USB.",
-        "`openlogi list` / `openlogi devices` - 'Logi C310 HD WebCam' (046d:081b)."
+        "`gearport list` / `gearport devices` - 'Logi C310 HD WebCam' (046d:081b)."
       ],
-      "source": "https://logitech.com/en-us/product/hd-webcam-c310; crates/openlogi-cli/src/cmd/devices.rs (тест: 046d:081b)",
+      "source": "https://logitech.com/en-us/product/hd-webcam-c310; crates/gearport-cli/src/cmd/devices.rs (тест: 046d:081b)",
       "updated": "2026-12-29"
     },
     {
@@ -78,9 +78,9 @@
     {
       "topic": "Buttons",
       "q": "Есть у C310 кнопки?",
-      "a": "На корпусе - нет; управление - UVC-контролы (переменные через `openlogi camera set <control> <value>`, см. 'UVC controls').",
+      "a": "На корпусе - нет; управление - UVC-контролы (переменные через `gearport camera set <control> <value>`, см. 'UVC controls').",
       "steps": [
-        "`openlogi camera set --help` - имена контролов."
+        "`gearport camera set --help` - имена контролов."
       ],
       "source": "проверить (кнопок на корпусе в спецификации нет)",
       "updated": "2026-12-29"
@@ -104,9 +104,9 @@
     {
       "topic": "Driver",
       "q": "Нужен ли драйвер?",
-      "a": "Нет: UVC - стандартный класс, работает без драйвера в UVC-совместимых приложениях; в этом проекте - `openlogi camera`/`openlogi snapshot` поверх системного стека.",
+      "a": "Нет: UVC - стандартный класс, работает без драйвера в UVC-совместимых приложениях; в этом проекте - `gearport camera`/`gearport snapshot` поверх системного стека.",
       "steps": [
-        "`openlogi camera set zoom 50` - проверка контрола."
+        "`gearport camera set zoom 50` - проверка контрола."
       ],
       "source": "https://logitech.com/en-us/product/hd-webcam-c310 (USB/UVC); детали UVC-стека - проверить",
       "updated": "2026-12-29"
@@ -116,7 +116,7 @@
       "q": "Какое качество видео у C310?",
       "a": "720p/30fps (16:9), фикс-фокус, поле зрения 60°, моно-микрофон с шумоподавлением; фото - до 5 Мп (софт-энханс). Это максимум модели; для 1080p - другие модели (например, из линейки C9xx - проверить).",
       "steps": [
-        "`openlogi snapshot` - тестовый кадр."
+        "`gearport snapshot` - тестовый кадр."
       ],
       "source": "https://logitech.com/en-us/product/hd-webcam-c310 (720p/30fps, фикс-фокус, поле зрения 60°)",
       "updated": "2026-12-29"
@@ -144,22 +144,22 @@
     {
       "topic": "Troubleshooting",
       "q": "Камера не определяется - что делать?",
-      "a": "Проверьте USB-кабель/порт; `openlogi list`/`openlogi devices` - 'Logi C310 HD WebCam' (046d:081b); для проверки кадра - `openlogi snapshot`; имена UVC-контролов - `openlogi camera set --help`.",
+      "a": "Проверьте USB-кабель/порт; `gearport list`/`gearport devices` - 'Logi C310 HD WebCam' (046d:081b); для проверки кадра - `gearport snapshot`; имена UVC-контролов - `gearport camera set --help`.",
       "steps": [
         "Смените USB-порт/кабель.",
-        "`openlogi devices` - 046d:081b.",
-        "`openlogi snapshot` - кадр."
+        "`gearport devices` - 046d:081b.",
+        "`gearport snapshot` - кадр."
       ],
-      "source": "crates/openlogi-cli/src/cmd/devices.rs (тест: 046d:081b); docs/USAGE.md",
+      "source": "crates/gearport-cli/src/cmd/devices.rs (тест: 046d:081b); docs/USAGE.md",
       "updated": "2026-12-29"
     },
     {
       "topic": "Troubleshooting",
       "q": "Камера может быть занята другой программой?",
-      "a": "Веб-камеры UVC обычно занимает одна программа: закройте приложение-владельца (плеер, мессенджер) и повторите `openlogi snapshot`; статус камеры в `openlogi devices` - проверить.",
+      "a": "Веб-камеры UVC обычно занимает одна программа: закройте приложение-владельца (плеер, мессенджер) и повторите `gearport snapshot`; статус камеры в `gearport devices` - проверить.",
       "steps": [
         "Закройте приложения с доступом к камере.",
-        "`openlogi snapshot` - повторите."
+        "`gearport snapshot` - повторите."
       ],
       "source": "проверить (правило UVC в репозитории не описано)",
       "updated": "2026-12-29"
@@ -167,23 +167,23 @@
     {
       "topic": "Connection",
       "q": "Как выбрать нужную камеру, если их несколько?",
-      "a": "`openlogi snapshot --camera <uid>` - кадр с выбранной камеры; список камер - `openlogi devices` (по умолчанию серийники скрыты; для диагностики - `--include-private`/`--redact-serial`).",
+      "a": "`gearport snapshot --camera <uid>` - кадр с выбранной камеры; список камер - `gearport devices` (по умолчанию серийники скрыты; для диагностики - `--include-private`/`--redact-serial`).",
       "steps": [
-        "`openlogi devices` - список камер.",
-        "`openlogi snapshot --camera <uid>`."
+        "`gearport devices` - список камер.",
+        "`gearport snapshot --camera <uid>`."
       ],
-      "source": "crates/openlogi-cli/src/cmd/snapshot.rs; crates/openlogi-cli/src/cmd/devices.rs",
+      "source": "crates/gearport-cli/src/cmd/snapshot.rs; crates/gearport-cli/src/cmd/devices.rs",
       "updated": "2026-12-29"
     },
     {
       "topic": "Lighting",
       "q": "Как настроить экспозицию/яркость?",
-      "a": "Через UVC-контролы: `openlogi camera set <control> <value>` (exposure, sharpness, ... - справочник `openlogi camera set --help`); какие контролы поддерживает C310 - проверить (зависит от UVC-контролов камеры).",
+      "a": "Через UVC-контролы: `gearport camera set <control> <value>` (exposure, sharpness, ... - справочник `gearport camera set --help`); какие контролы поддерживает C310 - проверить (зависит от UVC-контролов камеры).",
       "steps": [
-        "`openlogi camera set --help` - имена контролов.",
-        "`openlogi camera set exposure <value>`."
+        "`gearport camera set --help` - имена контролов.",
+        "`gearport camera set exposure <value>`."
       ],
-      "source": "crates/openlogi-cli/src/cmd/camera.rs; проверить (набор контролов C310)",
+      "source": "crates/gearport-cli/src/cmd/camera.rs; проверить (набор контролов C310)",
       "updated": "2026-12-29"
     },
     {
@@ -191,7 +191,7 @@
       "q": "Поддерживает ли C310 1080p?",
       "a": "Нет: максимум 720p/30fps (16:9) - спецификация Logitech; для 1080p - другие модели (например, из линейки C9xx - проверить).",
       "steps": [
-        "`openlogi snapshot` - тестовый кадр."
+        "`gearport snapshot` - тестовый кадр."
       ],
       "source": "https://logitech.com/en-us/product/hd-webcam-c310 (720p/30fps)",
       "updated": "2026-12-29"
@@ -201,7 +201,7 @@
       "q": "Можно ли обновить прошивку C310?",
       "a": "В этом проекте обновление прошивки не реализовано; у Logitech для веб-камер C-линейки - проверить (официальный софт/утилиты).",
       "steps": [
-        "`openlogi devices --json` - текущее состояние.",
+        "`gearport devices --json` - текущее состояние.",
         "Обновление - у Logitech (проверить)."
       ],
       "source": "проверить (обновления прошивки в этом проекте нет)",

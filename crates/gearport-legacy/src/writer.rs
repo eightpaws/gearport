@@ -5,7 +5,7 @@
 //! round-trip verification before anything goes out, and a session log with
 //! the intent, the bytes, and the read-back response. The live channel itself
 //! (the raw-HID transport on the second USB interface) is owned by
-//! `openlogi-device` or a later crate; nothing here may reach a device.
+//! `gearport-device` or a later crate; nothing here may reach a device.
 //!
 //! This module is the in-crate part of that plan. A [`WritePlan`] collects
 //! typed [`WriteIntent`]s, encodes each of them through the crate's encoders,

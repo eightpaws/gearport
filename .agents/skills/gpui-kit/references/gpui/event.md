@@ -1,4 +1,4 @@
-<!-- OpenLogi modification: normalized trailing whitespace and final newlines. -->
+<!-- Gearport modification: normalized trailing whitespace and final newlines. -->
 
 # Events & Subscriptions
 

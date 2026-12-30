@@ -8,7 +8,7 @@ name: Windows x64 (fmt, clippy, tests)
 # Reproduce locally through the repo wrapper (MSVC toolchain):
 #   D:\work\gearport\cargo-msvc.cmd fmt --all -- --check
 #   D:\work\gearport\cargo-msvc.cmd clippy --workspace --all-targets -- -D warnings
-#   D:\work\gearport\cargo-msvc.cmd test --workspace --exclude openlogi-desktop
+#   D:\work\gearport\cargo-msvc.cmd test --workspace --exclude gearport-desktop
 
 on:
   push:
@@ -75,4 +75,4 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' }}
       # Everything but the desktop crate, matching ci.yml's test-windows:
       # the GUI's GPUI tests are out of scope for this gate.
-      - run: cargo test --workspace --exclude openlogi-desktop
+      - run: cargo test --workspace --exclude gearport-desktop
