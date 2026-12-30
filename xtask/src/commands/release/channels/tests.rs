@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use gpui_updater_release::{Appcast, AppcastItem, Enclosure};
-use openlogi_core::update_feed::{MANIFEST_FILE_NAME, UpdateChannel};
+use gearport_core::update_feed::{MANIFEST_FILE_NAME, UpdateChannel};
 use strum::VariantArray as _;
 
 use super::{Args, ChannelFile, Outcome, destination, feed_items, write_channels, write_files};
@@ -14,16 +14,16 @@ const BASE: &str = "https://updates.example";
 fn manifest(tag: &str, channel: &str) -> String {
     let manifest: Manifest = serde_json::from_value(serde_json::json!({
         "schema_version": 1,
-        "app_id": "com.openlogi.app",
+        "app_id": "com.gearport.app",
         "version": tag.trim_start_matches('v'),
         "tag": tag,
         "channel": channel,
         "published_at": "2026-10-23T08:00:00Z",
-        "release_url": format!("https://github.com/AprilNEA/OpenLogi/releases/tag/{tag}"),
+        "release_url": format!("https://github.com/AprilNEA/Gearport/releases/tag/{tag}"),
         "assets": [{
-            "name": format!("OpenLogi-{tag}-macos-arm64.dmg"),
-            "url": format!("{BASE}/releases/{tag}/OpenLogi-{tag}-macos-arm64.dmg"),
-            "signature_url": format!("{BASE}/releases/{tag}/OpenLogi-{tag}-macos-arm64.dmg.minisig"),
+            "name": format!("Gearport-{tag}-macos-arm64.dmg"),
+            "url": format!("{BASE}/releases/{tag}/Gearport-{tag}-macos-arm64.dmg"),
+            "signature_url": format!("{BASE}/releases/{tag}/Gearport-{tag}-macos-arm64.dmg.minisig"),
             "os": "macos",
             "arch": "arm64",
             "format": "dmg",
@@ -45,7 +45,7 @@ fn is_beta(tag: &str) -> bool {
 fn item(tag: &str, build: &str, arch: MacArch) -> AppcastItem {
     let version = tag.trim_start_matches('v');
     let dmg = format!(
-        "{BASE}/releases/{tag}/OpenLogi-{tag}-macos-{}.dmg",
+        "{BASE}/releases/{tag}/Gearport-{tag}-macos-{}.dmg",
         arch.as_str()
     );
     let mut enclosure = Enclosure::new(dmg, 1234, "application/x-apple-diskimage");
@@ -53,7 +53,7 @@ fn item(tag: &str, build: &str, arch: MacArch) -> AppcastItem {
     // A fixed date: without one the item takes the time it renders at, and
     // two renders a second apart would differ.
     let item = AppcastItem::new(build, enclosure)
-        .title(format!("OpenLogi {version}"))
+        .title(format!("Gearport {version}"))
         .pub_date(Some("Fri, 23 Oct 2026 08:00:00 +0000".to_owned()))
         .short_version(version);
     if is_beta(tag) {
@@ -68,7 +68,7 @@ fn appcast(link: &str, description: &str, items: Vec<AppcastItem>) -> String {
     items
         .into_iter()
         .fold(
-            Appcast::new("OpenLogi", link).description(description),
+            Appcast::new("Gearport", link).description(description),
             Appcast::item,
         )
         .render()
@@ -101,7 +101,7 @@ fn record(mirror: &Path, tag: &str, build: &str) {
 fn stable_feed(arch: MacArch, items: &[(&str, &str)]) -> String {
     appcast(
         &appcast_url(BASE, arch),
-        "OpenLogi updates (stable channel)",
+        "Gearport updates (stable channel)",
         items
             .iter()
             .map(|(tag, build)| item(tag, build, arch))

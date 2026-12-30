@@ -24,17 +24,17 @@ fn rejects_unpublished_path_dependency_of_published_package() {
     let metadata = json!({
         "packages": [
             package(
-                "openlogi-cli",
+                "gearport-cli",
                 &Value::Null,
-                &json!([dependency("openlogi-ipc", "^0.7.7", &Value::Null)]),
+                &json!([dependency("gearport-ipc", "^0.7.7", &Value::Null)]),
             ),
-            package("openlogi-ipc", &json!([]), &json!([])),
+            package("gearport-ipc", &json!([]), &json!([])),
         ],
     });
 
     let error = validate(&metadata.to_string()).unwrap_err().to_string();
 
-    assert!(error.contains("`openlogi-cli` depends on unpublished path package `openlogi-ipc`"));
+    assert!(error.contains("`gearport-cli` depends on unpublished path package `gearport-ipc`"));
 }
 
 #[test]
@@ -42,18 +42,18 @@ fn rejects_path_dependency_without_registry_version() {
     let metadata = json!({
         "packages": [
             package(
-                "openlogi-ipc",
+                "gearport-ipc",
                 &Value::Null,
-                &json!([dependency("openlogi-core", "*", &Value::Null)]),
+                &json!([dependency("gearport-core", "*", &Value::Null)]),
             ),
-            package("openlogi-core", &Value::Null, &json!([])),
+            package("gearport-core", &Value::Null, &json!([])),
         ],
     });
 
     let error = validate(&metadata.to_string()).unwrap_err().to_string();
 
     assert!(error.contains(
-        "`openlogi-ipc` path dependency on `openlogi-core` must declare a registry version"
+        "`gearport-ipc` path dependency on `gearport-core` must declare a registry version"
     ));
 }
 
@@ -62,17 +62,17 @@ fn accepts_publishable_normal_and_build_closure_and_ignores_dev_dependencies() {
     let metadata = json!({
         "packages": [
             package(
-                "openlogi-cli",
+                "gearport-cli",
                 &Value::Null,
                 &json!([
-                    dependency("openlogi-core", "^0.7.8", &Value::Null),
-                    dependency("openlogi-build", "^0.7.8", &json!("build")),
-                    dependency("openlogi-test", "*", &json!("dev")),
+                    dependency("gearport-core", "^0.7.8", &Value::Null),
+                    dependency("gearport-build", "^0.7.8", &json!("build")),
+                    dependency("gearport-test", "*", &json!("dev")),
                 ]),
             ),
-            package("openlogi-core", &Value::Null, &json!([])),
-            package("openlogi-build", &Value::Null, &json!([])),
-            package("openlogi-test", &json!([]), &json!([])),
+            package("gearport-core", &Value::Null, &json!([])),
+            package("gearport-build", &Value::Null, &json!([])),
+            package("gearport-test", &json!([]), &json!([])),
         ],
     });
 

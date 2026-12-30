@@ -8,7 +8,7 @@ use super::{
     Args, Release, ensure_sparkle_orders, item, record, release_dmgs, signing_key, write_appcasts,
 };
 use crate::support::update_feed::MacArch;
-use openlogi_core::update_feed::UpdateChannel;
+use gearport_core::update_feed::UpdateChannel;
 
 /// Golden values made with Sparkle 2.10's own tools (also pinned in
 /// gpui-updater-core's verifier tests): the seed `[7; 32]` exported the way
@@ -70,22 +70,22 @@ fn touch(dir: &Path, name: &str, contents: &[u8]) {
 #[test]
 fn every_architecture_needs_exactly_one_dmg() {
     let dist = tempfile::tempdir().unwrap();
-    touch(dist.path(), "OpenLogi-v0.8.14-macos-x86_64.dmg", b"x86");
+    touch(dist.path(), "Gearport-v0.8.14-macos-x86_64.dmg", b"x86");
     touch(
         dist.path(),
-        "OpenLogi-v0.8.14-macos-x86_64.dmg.minisig",
+        "Gearport-v0.8.14-macos-x86_64.dmg.minisig",
         b"sig",
     );
-    touch(dist.path(), "OpenLogi-v0.8.14-windows-x86_64.msi", b"msi");
+    touch(dist.path(), "Gearport-v0.8.14-windows-x86_64.msi", b"msi");
     touch(dist.path(), "SHA256SUMS", b"sums");
     let missing = release_dmgs(dist.path()).unwrap_err();
     assert!(missing.to_string().contains("no arm64 DMG"), "{missing}");
 
-    touch(dist.path(), "OpenLogi-v0.8.14-macos-arm64.dmg", b"arm");
+    touch(dist.path(), "Gearport-v0.8.14-macos-arm64.dmg", b"arm");
     // A delta's name ends in `.sparkle.delta`, so it is never taken for a DMG.
     touch(
         dist.path(),
-        "OpenLogi-v0.8.14-macos-arm64.dmg.from-0.8.13.sparkle.delta",
+        "Gearport-v0.8.14-macos-arm64.dmg.from-0.8.13.sparkle.delta",
         b"delta",
     );
     let dmgs = release_dmgs(dist.path()).unwrap();
@@ -96,12 +96,12 @@ fn every_architecture_needs_exactly_one_dmg() {
     assert_eq!(
         found,
         [
-            (MacArch::Arm64, "OpenLogi-v0.8.14-macos-arm64.dmg"),
-            (MacArch::X86_64, "OpenLogi-v0.8.14-macos-x86_64.dmg"),
+            (MacArch::Arm64, "Gearport-v0.8.14-macos-arm64.dmg"),
+            (MacArch::X86_64, "Gearport-v0.8.14-macos-x86_64.dmg"),
         ]
     );
 
-    touch(dist.path(), "OpenLogi-dev-macos-arm64.dmg", b"arm");
+    touch(dist.path(), "Gearport-dev-macos-arm64.dmg", b"arm");
     let duplicate = release_dmgs(dist.path()).unwrap_err();
     assert!(
         duplicate.to_string().contains("two arm64 DMGs"),
@@ -131,7 +131,7 @@ fn release(notes: Option<&str>) -> Release<'static> {
         version: "0.8.14",
         channel: UpdateChannel::Stable,
         pub_date: "Mon, 12 Oct 2026 01:02:03 +0000".into(),
-        page_url: "https://github.com/AprilNEA/OpenLogi/releases/tag/v0.8.14".into(),
+        page_url: "https://github.com/AprilNEA/Gearport/releases/tag/v0.8.14".into(),
         notes: notes.map(Into::into),
     }
 }
@@ -142,7 +142,7 @@ fn enclosure(url: &str, length: u64) -> Enclosure {
     enclosure
 }
 
-/// The item OpenLogi wrote with its own template before rendering moved to
+/// The item Gearport wrote with its own template before rendering moved to
 /// gpui-updater-release. Installed apps have parsed exactly this shape since
 /// 0.8.14, and `release channels` copies the record's item into the feed they
 /// read, so a release without deltas must keep producing it byte for byte.
@@ -161,17 +161,17 @@ fn a_record_item_without_deltas_is_unchanged() {
         r#"<?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
-    <title>OpenLogi</title>
+    <title>Gearport</title>
     <link>https://u.example/releases/v0.8.14/feed/appcast-arm64.xml</link>
-    <description>OpenLogi 0.8.14 for arm64 (feed record)</description>
+    <description>Gearport 0.8.14 for arm64 (feed record)</description>
     <item>
-      <title>OpenLogi 0.8.14</title>
+      <title>Gearport 0.8.14</title>
       <pubDate>Mon, 12 Oct 2026 01:02:03 +0000</pubDate>
       <sparkle:version>0.8.14</sparkle:version>
       <sparkle:shortVersionString>0.8.14</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/AprilNEA/OpenLogi/releases/tag/v0.8.14</link>
-      <sparkle:fullReleaseNotesLink>https://github.com/AprilNEA/OpenLogi/releases/tag/v0.8.14</sparkle:fullReleaseNotesLink>
+      <link>https://github.com/AprilNEA/Gearport/releases/tag/v0.8.14</link>
+      <sparkle:fullReleaseNotesLink>https://github.com/AprilNEA/Gearport/releases/tag/v0.8.14</sparkle:fullReleaseNotesLink>
       <description sparkle:format="markdown"><![CDATA[## Fixes
 - a ]]]]><![CDATA[> b
 ]]></description>
@@ -188,7 +188,7 @@ fn a_record_item_without_deltas_is_unchanged() {
 fn appcast_item_carries_what_sparkle_reads() {
     // Markup that must survive: XML specials and a CDATA terminator.
     let notes = "## Fixes\n- a < b && c > d\n- literal ]]> stays\n";
-    let url = "https://u.example/releases/v0.8.14/OpenLogi-v0.8.14-macos-arm64.dmg?a=1&b=2";
+    let url = "https://u.example/releases/v0.8.14/Gearport-v0.8.14-macos-arm64.dmg?a=1&b=2";
     let xml = record(
         "https://u.example/releases/v0.8.14/feed/appcast-arm64.xml",
         &release(None),
@@ -277,12 +277,12 @@ fn release_dist() -> tempfile::TempDir {
     let dist = tempfile::tempdir().unwrap();
     touch(
         dist.path(),
-        "OpenLogi-v0.8.15-macos-arm64.dmg",
+        "Gearport-v0.8.15-macos-arm64.dmg",
         &golden_payload(),
     );
     touch(
         dist.path(),
-        "OpenLogi-v0.8.15-macos-x86_64.dmg",
+        "Gearport-v0.8.15-macos-x86_64.dmg",
         b"intel dmg",
     );
     dist
@@ -347,7 +347,7 @@ fn each_feed_offers_its_architectures_dmg_signed_with_the_embedded_key() {
         assert_eq!(
             enclosure.attribute("url").unwrap(),
             format!(
-                "https://updates.example/releases/v0.8.15/OpenLogi-v0.8.15-macos-{}.dmg",
+                "https://updates.example/releases/v0.8.15/Gearport-v0.8.15-macos-{}.dmg",
                 arch.as_str()
             )
         );
@@ -374,7 +374,7 @@ fn each_feed_offers_its_architectures_dmg_signed_with_the_embedded_key() {
 fn deltas_go_into_their_architectures_feed_signed() {
     let dist = release_dist();
     let out = tempfile::tempdir().unwrap();
-    let arm = "OpenLogi-v0.8.15-macos-arm64.dmg";
+    let arm = "Gearport-v0.8.15-macos-arm64.dmg";
     let from_14 = delta(dist.path(), arm, "0.8.14", "0.8.15", b"delta from 14");
     let from_13 = delta(dist.path(), arm, "0.8.13", "0.8.15", b"delta from 13");
     write_appcasts(
@@ -429,7 +429,7 @@ fn deltas_go_into_their_architectures_feed_signed() {
 
 #[test]
 fn a_delta_that_does_not_fit_this_release_writes_no_feed() {
-    let arm = "OpenLogi-v0.8.15-macos-arm64.dmg";
+    let arm = "Gearport-v0.8.15-macos-arm64.dmg";
     let out = tempfile::tempdir().unwrap();
 
     // Made for another release: Sparkle would rebuild a bundle the feed does
@@ -498,8 +498,8 @@ fn a_delta_that_does_not_fit_this_release_writes_no_feed() {
 fn a_key_the_bundles_do_not_embed_signs_nothing() {
     let dist = tempfile::tempdir().unwrap();
     let out = tempfile::tempdir().unwrap();
-    touch(dist.path(), "OpenLogi-v0.8.14-macos-arm64.dmg", b"arm");
-    touch(dist.path(), "OpenLogi-v0.8.14-macos-x86_64.dmg", b"x86");
+    touch(dist.path(), "Gearport-v0.8.14-macos-arm64.dmg", b"arm");
+    touch(dist.path(), "Gearport-v0.8.14-macos-x86_64.dmg", b"x86");
     let other_key = BASE64.encode([8_u8; 32]);
     let error = write_appcasts(
         &args(dist.path(), out.path(), "v0.8.14", PUBLIC_KEY),
@@ -530,12 +530,12 @@ fn a_beta_record_offers_its_build_version_on_the_beta_channel() {
     let out = tempfile::tempdir().unwrap();
     touch(
         dist.path(),
-        "OpenLogi-v0.8.15-beta.4-macos-arm64.dmg",
+        "Gearport-v0.8.15-beta.4-macos-arm64.dmg",
         b"arm",
     );
     touch(
         dist.path(),
-        "OpenLogi-v0.8.15-beta.4-macos-x86_64.dmg",
+        "Gearport-v0.8.15-beta.4-macos-x86_64.dmg",
         b"x86",
     );
     let mut beta = args(dist.path(), out.path(), "v0.8.15-beta.4", PUBLIC_KEY);
@@ -556,11 +556,11 @@ fn a_beta_record_offers_its_build_version_on_the_beta_channel() {
         "0.8.15-beta.4"
     );
     assert_eq!(text(item, Some(SPARKLE_NS), "channel"), "beta");
-    assert_eq!(text(item, None, "title"), "OpenLogi 0.8.15-beta.4");
+    assert_eq!(text(item, None, "title"), "Gearport 0.8.15-beta.4");
     assert_eq!(
         child(item, None, "enclosure").attribute("url"),
         Some(
-            "https://updates.example/releases/v0.8.15-beta.4/OpenLogi-v0.8.15-beta.4-macos-arm64.dmg"
+            "https://updates.example/releases/v0.8.15-beta.4/Gearport-v0.8.15-beta.4-macos-arm64.dmg"
         )
     );
 }

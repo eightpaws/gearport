@@ -9,14 +9,14 @@ use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 
 // The manifest advertises the identity the shipped bundle is stamped with, so
 // both come from one constant.
-use openlogi_core::brand::APP_ID;
-use openlogi_core::update_feed::MANIFEST_FILE_NAME;
+use gearport_core::brand::APP_ID;
+use gearport_core::update_feed::MANIFEST_FILE_NAME;
 
 use crate::support::release_tag::ReleaseTag;
 use crate::support::update_feed::{self, BASE_URL_ENV, MACOS_MINIMUM_OS_VERSION};
 
 /// Windows 10+. Informational — the client updater doesn't gate on it today,
-/// and everything that can run OpenLogi reports at least 10.0.
+/// and everything that can run Gearport reports at least 10.0.
 const WINDOWS_MINIMUM_OS_VERSION: &str = "10.0";
 
 #[derive(Parser)]
@@ -32,7 +32,7 @@ pub(crate) struct Args {
     /// Release tag, for example `v0.2.0`.
     #[arg(long, env = "GITHUB_REF_NAME")]
     tag: String,
-    /// Public update base URL, for example `https://updates.openlogi.org`.
+    /// Public update base URL, for example `https://updates.gearport.org`.
     #[arg(long, env = BASE_URL_ENV)]
     base_url: String,
     /// Also emit the per-arch Windows `.msi`/`.zip` entries. Off by default so

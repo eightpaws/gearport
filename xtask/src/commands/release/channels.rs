@@ -47,7 +47,7 @@ use anyhow::{Context as _, Result, bail, ensure};
 use clap::Parser;
 use gpui_updater_release::Appcast;
 use gpui_updater_release::appcast::SPARKLE_NAMESPACE;
-use openlogi_core::update_feed::{MANIFEST_FILE_NAME, UpdateChannel};
+use gearport_core::update_feed::{MANIFEST_FILE_NAME, UpdateChannel};
 use strum::VariantArray as _;
 
 use super::latest_json::Manifest;
@@ -73,7 +73,7 @@ pub(crate) struct Args {
     /// so nothing stale is uploaded with them.
     #[arg(long, default_value = ".release/channels")]
     output_dir: PathBuf,
-    /// Public update base URL, for example `https://updates.openlogi.org`.
+    /// Public update base URL, for example `https://updates.gearport.org`.
     #[arg(long, env = update_feed::BASE_URL_ENV)]
     base_url: String,
 }
@@ -421,9 +421,9 @@ fn compose(selection: &Selection<'_>, base_url: &str) -> Result<Vec<ChannelFile>
 
 /// The Sparkle feed `arch`'s bundles read, offering `items`.
 fn feed(base_url: &str, arch: MacArch, items: &[&str]) -> Result<String> {
-    let envelope = Appcast::new("OpenLogi", update_feed::appcast_url(base_url, arch))
+    let envelope = Appcast::new("Gearport", update_feed::appcast_url(base_url, arch))
         .description(format!(
-            "OpenLogi updates ({} channel)",
+            "Gearport updates ({} channel)",
             APPCAST_CHANNEL.as_str()
         ))
         .render();
@@ -548,7 +548,7 @@ fn served_version(mirror: &Path, channel: UpdateChannel) -> Option<String> {
 fn read_manifest(path: &Path) -> Result<(Manifest, String)> {
     let text = fs_err::read_to_string(path)?;
     let manifest = serde_json::from_str(&text)
-        .with_context(|| format!("{} is not an OpenLogi update manifest", path.display()))?;
+        .with_context(|| format!("{} is not an Gearport update manifest", path.display()))?;
     Ok((manifest, text))
 }
 

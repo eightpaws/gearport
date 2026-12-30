@@ -20,19 +20,19 @@ pub(crate) struct Args {
 
 /// The package name `packaging/linux/nfpm.yaml` declares, which starts every
 /// package's file name.
-const PACKAGE_NAME: &str = "openlogi";
+const PACKAGE_NAME: &str = "gearport";
 
 /// The binaries `packaging/linux/nfpm.yaml` installs into `/usr/bin`.
 ///
 /// One list drives both the build and the existence check below. They used to
 /// be written out separately and drifted: the build stopped one short of the
-/// package, so `openlogi-overlay` only ever reached a `.deb` when a cached
+/// package, so `gearport-overlay` only ever reached a `.deb` when a cached
 /// `target/release` happened to still hold one from an earlier run.
 const PACKAGED_BINS: [&str; 4] = [
-    openlogi_core::brand::CLI_EXECUTABLE,
-    openlogi_core::brand::GUI_EXECUTABLE,
-    openlogi_core::brand::Helper::Overlay.executable(),
-    openlogi_core::brand::Helper::Agent.executable(),
+    gearport_core::brand::CLI_EXECUTABLE,
+    gearport_core::brand::GUI_EXECUTABLE,
+    gearport_core::brand::Helper::Overlay.executable(),
+    gearport_core::brand::Helper::Agent.executable(),
 ];
 
 pub(crate) fn run(args: &Args) -> Result<()> {

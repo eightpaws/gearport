@@ -45,10 +45,10 @@ fn the_first_sparkle_release_has_nothing_to_update_from() {
 fn a_beta_gets_no_deltas() {
     // Neither the DMG nor GitHub is touched: the path does not exist.
     let args = Args {
-        dmg: "/nonexistent/OpenLogi-v0.8.19-beta.2-macos-arm64.dmg".into(),
+        dmg: "/nonexistent/Gearport-v0.8.19-beta.2-macos-arm64.dmg".into(),
         tag: "v0.8.19-beta.2".into(),
         count: 3,
-        repo: "AprilNEA/OpenLogi".into(),
+        repo: "AprilNEA/Gearport".into(),
     };
     run(&args).unwrap();
     // A tag that is not a release tag still fails.

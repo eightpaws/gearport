@@ -21,7 +21,7 @@ use xshell::{Shell, cmd};
 use crate::support::github_output;
 use crate::support::manifest::parse_workspace_package;
 use crate::support::release_tag::{BetaBase, BuildVersion, ReleaseTag};
-use openlogi_core::update_feed::UpdateChannel;
+use gearport_core::update_feed::UpdateChannel;
 
 #[derive(Parser)]
 pub(crate) struct Args {
