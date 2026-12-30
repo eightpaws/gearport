@@ -29,6 +29,9 @@ rem   - every argument is scanned, not just %1, and unknown arguments abort
 rem     before anything is built or pushed;
 rem   - GEARPORT_NO_PUSH=1 in the environment vetoes the push even with
 rem     --push;
+rem   - --push requires the current branch to be develop; the push is an
+rem     explicit refs/heads/develop:refs/heads/develop, never a feature
+rem     branch's HEAD;
 rem   - pushing and the GitHub Release run only after the release build, the
 rem     MSI and the local tag have all succeeded.
 rem ============================================================================
@@ -80,6 +83,17 @@ if "%PARSE%"=="ok" if "%DO_PUSH%"=="0" if "%PUSH%"=="1" if /i "%GEARPORT_NO_PUSH
     echo GEARPORT_NO_PUSH=1: --push vetoed by the environment; nothing will be pushed.
 )
 
+rem == branch:begin ===========================================================
+rem --push may only run from develop: pushing HEAD from a feature branch
+rem (or a worktree) would publish the wrong tip as develop.
+set "BRANCH="
+if "%DO_PUSH%"=="1" for /f "usebackq delims=" %%B in (`git rev-parse --abbrev-ref HEAD`) do set "BRANCH=%%B"
+if "%DO_PUSH%"=="1" if not "%BRANCH%"=="develop" (
+    echo error: --push only works on the 'develop' branch (current: %BRANCH%^)
+    exit /b 1
+)
+rem == branch:end =============================================================
+
 set "VERSION="
 for /f "tokens=3 delims= " %%V in ('findstr /b /c:"version = " Cargo.toml') do if not defined VERSION set "VERSION=%%~V"
 if "%VERSION%"=="" ( echo failed to read version & exit /b 1 )
@@ -95,7 +109,7 @@ if errorlevel 1 (
 echo [1/5] release build
 call scripts\build-release.cmd
 if errorlevel 1 exit /b 1
-call D:\work\gearport\cargo-msvc.cmd build --release -p openlogi-overlay --bin openlogi-overlay
+call "%~dp0..\cargo-msvc.cmd" build --release -p openlogi-overlay --bin openlogi-overlay
 if errorlevel 1 exit /b 1
 copy /y target\release\openlogi-overlay.exe dist\openlogi-overlay.exe >nul
 
@@ -114,7 +128,7 @@ if "%DO_PUSH%"=="0" (
 )
 
 echo [4/5] push develop + %TAG%
-git push origin HEAD:develop
+git push origin refs/heads/develop:refs/heads/develop
 if errorlevel 1 exit /b 1
 git push origin %TAG%
 if errorlevel 1 exit /b 1
