@@ -59,6 +59,9 @@ fn repository(version: &str) -> (tempfile::TempDir, Shell) {
     // locked signing agent then fails every test commit with exit 128 —
     // these fixtures must not depend on that state.
     cmd!(sh, "git config commit.gpgsign false").run().unwrap();
+    // A machine-global core.hooksPath (hooks that refuse commits by branch or
+    // subject) must not leak into these fixtures either.
+    cmd!(sh, "git config core.hooksPath disabled-hooks").run().unwrap();
     write_manifest(directory.path(), version, "");
     commit(&sh, "initial version");
     (directory, sh)

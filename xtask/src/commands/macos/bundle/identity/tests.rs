@@ -112,8 +112,9 @@ fn a_dev_bundle_fails_production_verification() {
         .unwrap_err()
         .to_string();
 
+    let dev_app_id = openlogi_core::brand::dev_id(openlogi_core::brand::APP_ID);
     assert!(
-        error.contains("org.openlogi.openlogi-dev") && error.contains("production"),
+        error.contains(&dev_app_id) && error.contains("production"),
         "the error must name the dev identity it found and the channel it wanted, got: {error}"
     );
 }
