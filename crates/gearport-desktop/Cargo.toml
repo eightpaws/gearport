@@ -27,7 +27,7 @@ gearport-ipc = { path = "../gearport-ipc" }
 # category and the read/control verdict from `category::detect`, the single
 # owner of that decision.
 gearport-device-registry = { workspace = true }
-gearport-advice = { path = "../gearport-advice", version = "0.1.1" }
+gearport-advice = { path = "../gearport-advice", version = "0.1.2" }
 tarpc = { workspace = true }
 gpui-kit = { workspace = true }
 swr-core = { workspace = true }
