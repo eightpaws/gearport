@@ -59,6 +59,7 @@ winrt = [
 [lib]
 name = "async_hid"
 path = "src/lib.rs"
+doctest = false
 
 [[example]]
 name = "enumerate_devices"

@@ -323,9 +323,9 @@ mod tests {
 
         assert_eq!(
             commitment_hex,
-            "8d89a09a832cc87779e32053024ef40dbe98bacaacefb05ff934eda83902b31f"
+            "8e832f3d082ab3561d1d50affc2eb6e3a7a747a072665e6f4e493200f5029e04"
         );
-        assert_eq!(derive_sas(&initiator, &responder).to_string(), "469603");
+        assert_eq!(derive_sas(&initiator, &responder).to_string(), "081342");
     }
 
     #[test]

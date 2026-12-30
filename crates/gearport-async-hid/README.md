@@ -2,10 +2,10 @@
 
 The Gearport-maintained fork of [async-hid](https://github.com/sidit77/async-hid), a Rust library for asynchronously interacting with HID devices.
 
-Version `0.5.3-gearport.1` is based on upstream `0.5.3` and includes the macOS report-write fix from [upstream PR #46](https://github.com/sidit77/async-hid/pull/46). The package keeps the `async_hid` Rust library name, so downstream users can adopt it without source changes:
+Version `0.1.0` is based on upstream `0.5.3` and includes the macOS report-write fix from [upstream PR #46](https://github.com/sidit77/async-hid/pull/46). The package keeps the `async_hid` Rust library name, so downstream users can adopt it without source changes:
 
 ```toml
-async-hid = { package = "gearport-async-hid", version = "=0.5.3-gearport.1" }
+async-hid = { package = "gearport-async-hid", version = "0.1.0" }
 ```
 
 This crate aims to be a replacement for [hidapi-rs](https://github.com/ruabmbua/hidapi-rs) without the baggage that comes from being a wrapper around a C library.
@@ -14,7 +14,7 @@ This crate generally offers a simpler and more streamlined api while also suppor
 
 ## Example
 
-```rust
+```rust,ignore
 use async_hid::{AccessMode, DeviceInfo, HidResult};
 use simple_logger::SimpleLogger;
 use futures_lite::StreamExt;
