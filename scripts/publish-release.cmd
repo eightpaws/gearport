@@ -1,5 +1,6 @@
 @echo off
 setlocal enabledelayedexpansion
+set "SCRIPT_DIR=%~dp0"
 
 rem ============================================================================
 rem  publish-release.cmd - cut a Gearport release (GitHub Releases).
@@ -109,7 +110,7 @@ if errorlevel 1 (
 echo [1/5] release build
 call scripts\build-release.cmd
 if errorlevel 1 exit /b 1
-call cargo-msvc.cmd build --release -p openlogi-overlay --bin openlogi-overlay
+call "%SCRIPT_DIR%..\cargo-msvc.cmd" build --release -p openlogi-overlay --bin openlogi-overlay
 if errorlevel 1 exit /b 1
 copy /y target\release\openlogi-overlay.exe dist\openlogi-overlay.exe >nul
 
