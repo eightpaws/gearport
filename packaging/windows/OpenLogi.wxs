@@ -54,14 +54,16 @@
 
     <!-- Windows Installer compares only the first three ProductVersion fields.
          A beta's build version adds a fourth to the stable release it follows
-         (0.8.16.12 after 0.8.16), so without AllowSameVersionUpgrades the two
-         would install side by side instead of one replacing the other.
+         (0.8.16.12 after 0.8.16), so upgrades between builds of the same
+         version would install side by side; MSI forbids pairing
+         AllowDowngrades="yes" with AllowSameVersionUpgrades
+         (WIX0035), so AllowDowngrades is kept alone.
          AllowDowngrades: 0.1.0 is numerically older than the 0.9.2 upstream
          package (leading-zero-incomparable versioning), so without it Windows
          Installer refuses the install as a downgrade and the Block A "install
          0.1.0 over 0.9.2" step fails (qa-release.md 4.3). Later upgrades
          (0.1.1+) stay normal forward upgrades. -->
-    <MajorUpgrade AllowSameVersionUpgrades="yes" AllowDowngrades="yes" DowngradeErrorMessage="A newer version of Gearport is already installed." />
+    <MajorUpgrade AllowDowngrades="yes" />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <!--
