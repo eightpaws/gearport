@@ -17,9 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   зависимости); `Cargo.lock` обновлён
 - добавлен `NOTICE` с атрибуцией OpenLogi и перечнем изменений форка
 
-## [0.1.1] - 2026-12-30
+## [0.9.3] - 2026-12-30
 
-Финальный релиз 0.1.1: версия `0.1.1` в `Cargo.toml` (bump - волна 56,
+Финальный релиз 0.9.3: версия `0.1.1` в `Cargo.toml` (bump - волна 56,
 w2). Сводка волн 54-56 поверх 0.1.0-alpha (`ae3c24d4`); состав по
 `git log --no-merges ae3c24d4..HEAD`.
 

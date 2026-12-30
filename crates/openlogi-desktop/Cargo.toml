@@ -27,7 +27,7 @@ openlogi-ipc = { path = "../openlogi-ipc" }
 # category and the read/control verdict from `category::detect`, the single
 # owner of that decision.
 openlogi-device-registry = { workspace = true }
-gearport-advice = { path = "../gearport-advice", version = "0.1.0" }
+gearport-advice = { path = "../gearport-advice", version = "0.9.3" }
 tarpc = { workspace = true }
 gpui-kit = { workspace = true }
 swr-core = { workspace = true }
