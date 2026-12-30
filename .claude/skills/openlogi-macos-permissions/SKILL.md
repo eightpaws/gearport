@@ -1,9 +1,9 @@
 ---
-name: openlogi-macos-permissions
-description: Decide whether a macOS problem is a privacy-permission (TCC) problem, and act on it correctly. Use when triaging a report that no devices appear / the GUI is empty while `openlogi list` works / "Failed to open device" / "Pairing failed" on macOS; when a user asks which permission OpenLogi needs or why they were never prompted; when reasoning about Input Monitoring, Accessibility, kTCCServiceListenEvent, kTCCServiceAccessibility, code-signing identity, responsible process, or bundle identifiers; and before changing anything under openlogi-permissions, openlogi-hid/permissions.rs, the agent's launch/self-restart path, the GUI's settings permission rows, or the macOS bundling and signing code in xtask.
+name: gearport-macos-permissions
+description: Decide whether a macOS problem is a privacy-permission (TCC) problem, and act on it correctly. Use when triaging a report that no devices appear / the GUI is empty while `gearport list` works / "Failed to open device" / "Pairing failed" on macOS; when a user asks which permission Gearport needs or why they were never prompted; when reasoning about Input Monitoring, Accessibility, kTCCServiceListenEvent, kTCCServiceAccessibility, code-signing identity, responsible process, or bundle identifiers; and before changing anything under gearport-permissions, gearport-hid/permissions.rs, the agent's launch/self-restart path, the GUI's settings permission rows, or the macOS bundling and signing code in xtask.
 ---
 
-# macOS permissions (TCC) in OpenLogi
+# macOS permissions (TCC) in Gearport
 
 One sentence to keep: **TCC does not authorize processes, it authorizes
 identities.** A permission report is a claim, not a root cause. Identify the
@@ -23,11 +23,11 @@ list). Classify before doing anything else. The discriminator is one log line:
 | `opened HID++ channel` … then `Device::new failed` / `enumerate_features failed` with `Channel(Timeout)` or `report writer callback error: 0xE00002D6` | probe | **No.** The open succeeded, so investigate the probe/transport path, including the current status of upstream `sidit77/async-hid#45`. |
 
 All of these lines are `debug`-level except the open failure, which is a
-`warn`. A log captured without `OPENLOGI_LOG=debug` can only ever show the
+`warn`. A log captured without `GEARPORT_LOG=debug` can only ever show the
 middle row — in such a log, the absence of the other lines is not evidence
 of anything.
 
-Read `openlogi list`'s stderr provenance before using its result:
+Read `gearport list`'s stderr provenance before using its result:
 
 - `(inventory read from the running agent)` means the HID++ rows came from the
   same agent snapshot the GUI consumes.
@@ -36,7 +36,7 @@ Read `openlogi list`'s stderr provenance before using its result:
   usable compatible agent snapshot was available.
 
 Camera enumeration is direct in both cases. Without the provenance, a device in
-`openlogi list` is not evidence for or against the agent's TCC grant.
+`gearport list` is not evidence for or against the agent's TCC grant.
 
 If there is no log at all, go to §3 — getting a log is the whole job.
 
@@ -47,32 +47,32 @@ operations use the CLI's identity instead.
 
 | Identity | Binary | Needs |
 |---|---|---|
-| `org.openlogi.agent` | `…/Contents/Library/LoginItems/OpenLogi Agent.app` | **Input Monitoring** (opens HID) and **Accessibility** (owns the event tap) |
-| `org.openlogi.openlogi` | `…/Contents/MacOS/openlogi-desktop` | Camera only. It is a pure IPC client and needs neither of the above. |
-| `openlogi` | `…/Contents/MacOS/openlogi` (embedded CLI) | Input Monitoring only when `list` falls back to direct HID or a hardware diagnostic accesses HID directly |
-| `org.openlogi.overlay` | `…/LoginItems/OpenLogiOverlay.app` | Nothing |
+| `org.gearport.agent` | `…/Contents/Library/LoginItems/Gearport Agent.app` | **Input Monitoring** (opens HID) and **Accessibility** (owns the event tap) |
+| `org.gearport.gearport` | `…/Contents/MacOS/gearport-desktop` | Camera only. It is a pure IPC client and needs neither of the above. |
+| `gearport` | `…/Contents/MacOS/gearport` (embedded CLI) | Input Monitoring only when `list` falls back to direct HID or a hardware diagnostic accesses HID directly |
+| `org.gearport.overlay` | `…/LoginItems/GearportOverlay.app` | Nothing |
 
 Rules that drive most reports:
 
-- The identity the user must grant is **OpenLogi Agent**, which lives inside the
+- The identity the user must grant is **Gearport Agent**, which lives inside the
   app bundle. Bundles built before the rename spell that directory
-  `OpenLogiAgent.app`; both are the same identity (`org.openlogi.agent`), and
+  `GearportAgent.app`; both are the same identity (`org.gearport.agent`), and
   the grant survived the rename because the path is not part of the designated
-  requirement. Say this explicitly; do not tell someone to "grant OpenLogi
+  requirement. Say this explicitly; do not tell someone to "grant Gearport
   permission".
 - The System Settings `+` picker cannot browse into a bundle. To add the agent
   to the Accessibility or Input Monitoring list, give the steps for the
   reporter's release:
-  - After 0.9.0: click **Open** on that permission in OpenLogi's Settings →
-    Permissions, then drag **OpenLogi Agent** from the panel over System
+  - After 0.9.0: click **Open** on that permission in Gearport's Settings →
+    Permissions, then drag **Gearport Agent** from the panel over System
     Settings into the list. The panel appears unless the agent already reports
     the grant, and it closes when the agent reports the grant.
   - 0.9.0 and earlier, or when no panel appears: click `+`, press ⇧⌘G (Go to
-    Folder), enter `/Applications/OpenLogi.app/Contents/Library/LoginItems`,
+    Folder), enter `/Applications/Gearport.app/Contents/Library/LoginItems`,
     and choose the agent bundle there.
 - A grant to the GUI does nothing for the agent, and vice versa. There is no
   bundle-wide grant.
-- **Every copy is its own identity.** A dev build (`org.openlogi.agent-dev`), a
+- **Every copy is its own identity.** A dev build (`org.gearport.agent-dev`), a
   second install, or a bundle still sitting in `~/Downloads` each get their own
   row. Confirm which binary is actually running before trusting any grant — the
   diagnose script warns when the running agent is not the one being inspected.
@@ -90,15 +90,15 @@ case ${XDG_STATE_HOME:-} in
   /*) state_home=$XDG_STATE_HOME ;;
   *) state_home=$HOME/.local/state ;;
 esac
-ls "$state_home/openlogi/"
+ls "$state_home/gearport/"
 ```
 
 It carries panics too. Only when that file is missing or predates the failure
 is a foreground run worth its cost:
 
 ```sh
-OPENLOGI_LOG=debug \
-  "/Applications/OpenLogi.app/Contents/Library/LoginItems/OpenLogi Agent.app/Contents/MacOS/openlogi-agent"
+GEARPORT_LOG=debug \
+  "/Applications/Gearport.app/Contents/Library/LoginItems/Gearport Agent.app/Contents/MacOS/gearport-agent"
 ```
 
 Note what that costs: run from a terminal, the agent's responsible process
@@ -115,16 +115,16 @@ Access.
 
 macOS attributes a TCC request to the *responsible* process, which for a plain
 child process is the parent. An agent spawned directly by the GUI therefore asks
-with the **GUI's** identity, and the user's grant to `OpenLogi Agent` appears
+with the **GUI's** identity, and the user's grant to `Gearport Agent` appears
 to do nothing.
 
 The launch paths that break the chain live in
-`openlogi-desktop/src/services/ipc/launch.rs` and run in this order:
+`gearport-desktop/src/services/ipc/launch.rs` and run in this order:
 
 - registered login item → `launchctl kickstart gui/<uid>/<service label>`
   (launchd spawns it directly: its own responsible process, plus crash
   respawn from the service plist's `KeepAlive`). The registration itself is
-  `SMAppService` in `openlogi-desktop/src/platform/registration/macos.rs`, driven by
+  `SMAppService` in `gearport-desktop/src/platform/registration/macos.rs`, driven by
   the `launch_at_login` setting.
 - packaged helper, not registered → `/usr/bin/open -g -n <bundle>`
   (LaunchServices parents it under launchd, so it is its own responsible
@@ -135,10 +135,10 @@ The launch paths that break the chain live in
 Never spawn a helper with plain `std::process::Command` on macOS. Check with:
 
 ```sh
-sudo launchctl procinfo $(pgrep -x openlogi-agent) | grep -i responsible
+sudo launchctl procinfo $(pgrep -x gearport-agent) | grep -i responsible
 ```
 
-It must name the agent itself. `OpenLogi.app` or `Terminal.app` there means
+It must name the agent itself. `Gearport.app` or `Terminal.app` there means
 every grant on that machine is being ignored.
 
 ## 5. What the APIs actually do
@@ -153,7 +153,7 @@ every grant on that machine is being ignored.
   `binary_watch::relaunch_after_input_monitoring_grant()`.
 - `IOHIDDeviceOpen` — **denial is silent**. There is no TCC-specific error, so
   the transport pairs every open failure with
-  `openlogi_hid::permissions::has_access()` and says which case it is (§1).
+  `gearport_hid::permissions::has_access()` and says which case it is (§1).
   Keep it that way: a bare `Failed to open device` is not reportable.
 
 ## 6. Invariants — do not break these
@@ -195,7 +195,7 @@ Re-check linked upstream transport issues before attributing a probe timeout to 
 Say so plainly rather than promising a fix:
 
 - Apple's `+` picker not browsing into bundles. The drag guide (§2) avoids the
-  picker only when the user starts from OpenLogi's **Open** button. A user who
+  picker only when the user starts from Gearport's **Open** button. A user who
   opens System Settings another way still needs Go to Folder.
 - `IOHIDDeviceOpen`'s silent denial — we can only infer it by checking access
   separately.

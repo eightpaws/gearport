@@ -23,10 +23,10 @@ packaging and the desktop binary reference them):
 - design/icon/gearport/gearport-tray{,-white,-prism}@2x.png: tray glyphs,
   36 px monochrome, SMALL tier (the shell displays them at 16-24 px);
 - replaces the committed contents of the existing paths:
-  design/icon/openlogi.{png,ico}, openlogi-{16..512}.png,
-  openlogi-prism.{png,ico}, the two .icon documents' Assets,
-  crates/openlogi-desktop/icon/AppIcon.icns,
-  crates/openlogi-agent/assets/tray-icon{,-white,-prism}@2x.png.
+  design/icon/gearport.{png,ico}, gearport-{16..512}.png,
+  gearport-prism.{png,ico}, the two .icon documents' Assets,
+  crates/gearport-desktop/icon/AppIcon.icns,
+  crates/gearport-agent/assets/tray-icon{,-white,-prism}@2x.png.
 
 No SVG renderer (Inkscape/cairosvg/rsvg) and no ImageMagick are installed,
 so the raster is drawn here with Pillow at 4x supersampling and downscaled
@@ -370,15 +370,15 @@ def main() -> None:
     la.save(os.path.join(GEARPORT, "gearport-tray-prism@2x.png"), optimize=True)
 
     # --- replace committed paths, names unchanged --------------------------
-    master_img.save(os.path.join(DESIGN, "openlogi.png"), optimize=True)
+    master_img.save(os.path.join(DESIGN, "gearport.png"), optimize=True)
     for s in (16, 32, 48, 64, 128, 256, 512):
-        render(s).save(os.path.join(DESIGN, f"openlogi-{s}.png"), optimize=True)
-    prism_img.save(os.path.join(DESIGN, "openlogi-prism.png"), optimize=True)
+        render(s).save(os.path.join(DESIGN, f"gearport-{s}.png"), optimize=True)
+    prism_img.save(os.path.join(DESIGN, "gearport-prism.png"), optimize=True)
 
-    write_ico(os.path.join(DESIGN, "openlogi.ico"), ico_payloads)
-    write_ico(os.path.join(DESIGN, "openlogi-prism.ico"), prism_ico)
+    write_ico(os.path.join(DESIGN, "gearport.ico"), ico_payloads)
+    write_ico(os.path.join(DESIGN, "gearport-prism.ico"), prism_ico)
 
-    for doc, name in (("openlogi.icon", "OpenLogi.png"), ("openlogi-prism.icon", "OpenLogi-1.png")):
+    for doc, name in (("gearport.icon", "Gearport.png"), ("gearport-prism.icon", "Gearport-1.png")):
         assets = os.path.join(DESIGN, doc, "Assets")
         os.makedirs(assets, exist_ok=True)
         img = prism_img if "prism" in doc else master_img
@@ -388,9 +388,9 @@ def main() -> None:
     for t, s in (("ic11", 32), ("ic12", 64), ("ic07", 128), ("ic08", 256),
                  ("ic13", 256), ("ic09", 512), ("ic14", 512), ("ic10", 1024)):
         icns_payloads.append((t, png_bytes(render(s))))
-    write_icns(os.path.join(ROOT, "crates", "openlogi-desktop", "icon", "AppIcon.icns"), icns_payloads)
+    write_icns(os.path.join(ROOT, "crates", "gearport-desktop", "icon", "AppIcon.icns"), icns_payloads)
 
-    tray_dir = os.path.join(ROOT, "crates", "openlogi-agent", "assets")
+    tray_dir = os.path.join(ROOT, "crates", "gearport-agent", "assets")
     dark.save(os.path.join(tray_dir, "tray-icon@2x.png"), optimize=True)
     white.save(os.path.join(tray_dir, "tray-icon-white@2x.png"), optimize=True)
     la.save(os.path.join(tray_dir, "tray-icon-prism@2x.png"), optimize=True)
@@ -416,19 +416,19 @@ def verify() -> None:
     checks = 0
 
     png_expect = {
-        os.path.join(DESIGN, "openlogi.png"): 1024,
-        os.path.join(DESIGN, "openlogi-prism.png"): 1024,
-        os.path.join(DESIGN, "openlogi.icon", "Assets", "OpenLogi.png"): 1024,
-        os.path.join(DESIGN, "openlogi-prism.icon", "Assets", "OpenLogi-1.png"): 1024,
+        os.path.join(DESIGN, "gearport.png"): 1024,
+        os.path.join(DESIGN, "gearport-prism.png"): 1024,
+        os.path.join(DESIGN, "gearport.icon", "Assets", "Gearport.png"): 1024,
+        os.path.join(DESIGN, "gearport-prism.icon", "Assets", "Gearport-1.png"): 1024,
         os.path.join(GEARPORT, "gearport-tray@2x.png"): 36,
         os.path.join(GEARPORT, "gearport-tray-white@2x.png"): 36,
         os.path.join(GEARPORT, "gearport-tray-prism@2x.png"): 36,
-        os.path.join(ROOT, "crates", "openlogi-agent", "assets", "tray-icon@2x.png"): 36,
-        os.path.join(ROOT, "crates", "openlogi-agent", "assets", "tray-icon-white@2x.png"): 36,
-        os.path.join(ROOT, "crates", "openlogi-agent", "assets", "tray-icon-prism@2x.png"): 36,
+        os.path.join(ROOT, "crates", "gearport-agent", "assets", "tray-icon@2x.png"): 36,
+        os.path.join(ROOT, "crates", "gearport-agent", "assets", "tray-icon-white@2x.png"): 36,
+        os.path.join(ROOT, "crates", "gearport-agent", "assets", "tray-icon-prism@2x.png"): 36,
     }
     for s in (16, 32, 48, 64, 128, 256, 512):
-        png_expect[os.path.join(DESIGN, f"openlogi-{s}.png")] = s
+        png_expect[os.path.join(DESIGN, f"gearport-{s}.png")] = s
     for p, s in png_expect.items():
         assert _png_dims(p) == (s, s), (p, _png_dims(p), "expected", (s, s))
         checks += 1
@@ -437,8 +437,8 @@ def verify() -> None:
     for ico_path in (
         os.path.join(GEARPORT, "gearport.ico"),
         os.path.join(GEARPORT, "gearport-prism.ico"),
-        os.path.join(DESIGN, "openlogi.ico"),
-        os.path.join(DESIGN, "openlogi-prism.ico"),
+        os.path.join(DESIGN, "gearport.ico"),
+        os.path.join(DESIGN, "gearport-prism.ico"),
     ):
         with open(ico_path, "rb") as f:
             data = f.read()
@@ -467,7 +467,7 @@ def verify() -> None:
         assert pos == len(data), (ico_path, pos, len(data))
         checks += 1
 
-    icns_path = os.path.join(ROOT, "crates", "openlogi-desktop", "icon", "AppIcon.icns")
+    icns_path = os.path.join(ROOT, "crates", "gearport-desktop", "icon", "AppIcon.icns")
     with open(icns_path, "rb") as f:
         data = f.read()
     assert data[:4] == b"icns", icns_path

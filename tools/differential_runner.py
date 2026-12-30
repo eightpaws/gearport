@@ -8,8 +8,8 @@ each fixture is compared inside its own device scope.
 
 Key rules mirror the Rust owners:
 
-- Request keys: openlogi-fixture::RequestMatch::request_key
-  (crates/openlogi-fixture/src/schema.rs):
+- Request keys: gearport-fixture::RequestMatch::request_key
+  (crates/gearport-fixture/src/schema.rs):
     exact   -> raw bytes
     hidpp20 -> byte[3] &= 0xF0 when len >= 4 and the request starts with
                0x10 or 0x11 (normalize_hidpp20, schema.rs:1001)
@@ -66,12 +66,12 @@ class RunnerError(Exception):
 
 
 # --------------------------------------------------------------------------
-# key rules (prototype copy of the decision owned by openlogi-fixture)
+# key rules (prototype copy of the decision owned by gearport-fixture)
 # --------------------------------------------------------------------------
 
 
 def normalize_hidpp20(request: bytes) -> bytes:
-    """Mirror of openlogi-fixture normalize_hidpp20 (schema.rs:1001)."""
+    """Mirror of gearport-fixture normalize_hidpp20 (schema.rs:1001)."""
     out = bytearray(request)
     if len(out) >= 4 and out[0] in (0x10, 0x11):
         out[3] &= 0xF0

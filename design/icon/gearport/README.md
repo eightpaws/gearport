@@ -1,17 +1,17 @@
 # Gearport icon masters
 
 The Gearport mark: a gear ring with an arrow exiting through the hub
-(порт / шестерёнка / стрелка). Hand-drawn geometry, no OpenLogi symbol.
+(порт / шестерёнка / стрелка). Hand-drawn geometry, no Gearport symbol.
 
 ## Contents
 
 - `generate.py` - the only source of truth: draws the mark with Pillow at
   4x supersampling, writes the SVG masters, both ICOs, the tray glyphs,
   and replaces the committed contents of every path the build and
-  packaging reference (`design/icon/openlogi*`, the two `.icon`
+  packaging reference (`design/icon/gearport*`, the two `.icon`
   documents' Assets, `AppIcon.icns`, `tray-icon*.png`). Names are kept
   because `build.rs` (rc.exe, Windows), `packaging/linux/nfpm.yaml` and
-  `crates/openlogi-desktop/src/app_assets.rs` point at them.
+  `crates/gearport-desktop/src/app_assets.rs` point at them.
 - `gearport.svg` / `gearport-prism.svg` - master artwork, the same
   geometry the rasterizer uses.
 - `gearport.ico` / `gearport-prism.ico` - 16/24/32/48/64/128/256 PNG
@@ -34,7 +34,7 @@ python design/icon/gearport/generate.py
   rendering the SVG. The ICO and ICNS containers are written by hand
   (both accept PNG payloads; the ICNS types follow the Apple icon table
   ic11/ic12/ic07/ic08/ic13/ic09/ic14/ic10).
-- `design/icon/openlogi.icon` and `openlogi-prism.icon` remain the Icon
+- `design/icon/gearport.icon` and `gearport-prism.icon` remain the Icon
   Composer masters: only their referenced artwork was replaced, so
   `cargo xtask macos icon` (actool, Xcode 26+) can still compile
   `AppIcon.icns` and `Assets.car` on a Mac.

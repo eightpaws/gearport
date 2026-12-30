@@ -1,18 +1,18 @@
 # Gearport
 
 Нативный, локальный (без облака и телеметрии) клиент для периферии Logitech - форк
-проекта `AprilNEA/OpenLogi` (`eightpaws/gearport`, апстрим-коммит
+проекта `AprilNEA/Gearport` (`eightpaws/gearport`, апстрим-коммит
 `fe60c43f43e3d7491cd66a0e212705ffca797fa4`).
 
 **Что это.** Gearport - рабочее имя форка: приложения для мышей, клавиатур и веб-камер
 Logitech по протоколу HID++ (приёмники Logi Bolt / Unifying, Bluetooth, провод) и UVC:
 переназначение кнопок, DPI, SmartShift, профили по приложениям, подсветка. Три процесса
-в бандле: GUI (`openlogi-desktop`), демон (`openlogi-agent`), overlay (`openlogi-overlay`);
+в бандле: GUI (`gearport-desktop`), демон (`gearport-agent`), overlay (`gearport-overlay`);
 командный вход - бинарь `gearport`. Ядро и инструменты - Rust (workspace-версия
 `0.9.0`; рабочее имя релиза - 0.4-alpha), конфиг - один TOML-файл.
-Имена крейтов `openlogi-*`
+Имена крейтов `gearport-*`
 сохранены осознанно (переименование не входит в объём волн); отображаемое имя и пути -
-`Gearport` (`APP_ID=org.gearport.gearport`, `~/.config/gearport`, старый `openlogi/`
+`Gearport` (`APP_ID=org.gearport.gearport`, `~/.config/gearport`, старый `gearport/`
 читается при отсутствии нового). Имя `Logitech` в этом файле - только имя производителя
 устройств, не бренд продукта.
 
@@ -40,14 +40,14 @@ Logitech по протоколу HID++ (приёмники Logi Bolt / Unifying,
   `2982b1ce`).
 - **Инспектор: категория/семейство/подтверждение.** Строки «Категория»,
   «Семейство», «Подтверждение» из `category::detect`
-  (`openlogi-device-registry`): Litra - «Подтверждено, HID++ 0x1990
+  (`gearport-device-registry`): Litra - «Подтверждено, HID++ 0x1990
   Illumination», MX Creative Keypad - «Только план, dry-run», не
   опознанная пара - «Нет вердикта» ([`0.4-ui-light-keypad.md`](docs/reports/0.4-ui-light-keypad.md),
   `7b421a8b`).
 - **Локали.** 8 новых ключей (`inspector.*`, `category_light`,
   `category_keypad`, `family`, `confirmation_illumination`,
   `confirmation_dry_run`, `no_verdict`, …) во всех 24 каталогах
-  `openlogi-ui/locales/`: `ru` переведён, остальные - английские до
+  `gearport-ui/locales/`: `ru` переведён, остальные - английские до
   Crowdin; parity-тест зелёный.
 - **Linux `check`.** 13 крейтов рабочего контура (включая Linux-ветки
   `hook`/`inject`/`hid`) проходят `--target x86_64-unknown-linux-gnu`
@@ -83,7 +83,7 @@ Logitech по протоколу HID++ (приёмники Logi Bolt / Unifying,
 - **Litra: detect + `light` CLI.** `046d:c900/c901`, HID++ `0x1990` +
   raw-фолбэк; `gearport light list/detect/status/on/off/brightness/
   temperature`, `light detect` - read-only вердикт по таблицам
-  `openlogi-device-registry` (включая `dry-run`-категорию MX Creative
+  `gearport-device-registry` (включая `dry-run`-категорию MX Creative
   Keypad `046d:c354`).
 - **Keypad: detect + категория.** `category::detect` по таблицам
   `KEYPADS`, строка `kind: numpad` в инвентаре и `devices --json`.
@@ -102,7 +102,7 @@ Logitech по протоколу HID++ (приёмники Logi Bolt / Unifying,
   [`0.3-guard-vm-scenario.md`](docs/reports/0.3-guard-vm-scenario.md)).
 - **Fix `light detect` (волна 42, H-1).** `--vid`/`--pid` принимают
   `0x`-префикс и десятичные USB-ids, не только чистый hex (`14b500ac`);
-  тест парсера переведён на `expect_err`, `clippy -p openlogi-cli`
+  тест парсера переведён на `expect_err`, `clippy -p gearport-cli`
   чист (`821c60fa`).
 - **Тег `0.3-alpha`** - аннотированный, указывает на `2e521ac5`
   (тэггер `Anton`, 29.12.2026 14:59:27 +0300, сообщение «Gearport 0.3
@@ -145,12 +145,12 @@ v2 (`d87331ab`), фикстура и тесты Logi Options+ (`2982b1ce`),
 Быстрый старт 0.4-alpha (сборка из хеда волны):
 
 ```bat
-cargo-msvc.cmd build -p openlogi-cli
+cargo-msvc.cmd build -p gearport-cli
 target\debug\gearport.exe advice g502x --topic battery --json
 target\debug\gearport.exe advice --topic battery
 ```
 
-Четыре поверхности контура (сверены с `crates/openlogi-cli/src/cmd.rs`
+Четыре поверхности контура (сверены с `crates/gearport-cli/src/cmd.rs`
 на хеде `2e521ac5` = тег `0.3-alpha`, с поправками волны 44):
 
 - **`advice` (темы).** Каноническое имя команды - `advice`, видимый
@@ -168,7 +168,7 @@ target\debug\gearport.exe advice --topic battery
   исправлена в волне 43 (`1210c1db`), гейт покрыт тестами.
   Ограничение прежнее: на живом Litra запись не подтверждена
   (нет USB-захвата, `docs/USAGE.md`).
-- **`legacy`.** Две поверхности: `openlogi diag legacy --fixture
+- **`legacy`.** Две поверхности: `gearport diag legacy --fixture
   PATH` - read-only декодирование записи G710+ продакшен-декодерами
   `gearport-legacy`; `gearport g710 status/backup/leds/backlight/
   game-mode/profile/remap` - живая запись с `--yes`, верификацией и
@@ -212,8 +212,8 @@ target\debug\gearport.exe advice --topic battery
 ## 0.2 - запуск из `dist`
 
 `dist\` собран скриптом `scripts\build-release.cmd` и содержит четыре бинаря
-(`gearport.exe`, `openlogi-agent.exe`, `openlogi-desktop.exe`,
-`openlogi-overlay.exe`), `MANIFEST.txt` (коммит, версия, размеры и SHA-256,
+(`gearport.exe`, `gearport-agent.exe`, `gearport-desktop.exe`,
+`gearport-overlay.exe`), `MANIFEST.txt` (коммит, версия, размеры и SHA-256,
 без имён хостов и путей пользователя) и `gearport-0.2.0.zip` с сайдкаром.
 Состав и хеши - [`docs/reports/0.2-release.md`](docs/reports/0.2-release.md).
 
@@ -239,11 +239,11 @@ dist\gearport.exe receiver unpair bolt --slot N --confirm
 dist\gearport.exe migrate live --plan ПЛАН.json --dir КАТАЛОГ --confirm
 
 :: GUI: агент должен быть запущен и слышен по IPC
-dist\openlogi-desktop.exe
+dist\gearport-desktop.exe
 ```
 
 Без подключенного железа GUI запускается на мок-агенте:
-`cargo-msvc.cmd run -p openlogi-agent --bin openlogi-agent-mock`
+`cargo-msvc.cmd run -p gearport-agent --bin gearport-agent-mock`
 (скриптованный инвентарь на том же IPC-сокете, продакшен-путь не затрагивается).
 
 Полный отчёт о сборке 0.2 - [`docs/reports/0.2-release.md`](docs/reports/0.2-release.md);
@@ -256,9 +256,9 @@ dist\openlogi-desktop.exe
 
 - `dist\gearport.exe` - CLI: инвентарь, приёмники, диагностика, миграция, G710+.
   Работает автономно, без агента (прямой доступ к железу).
-- `dist\openlogi-desktop.exe` - GUI (единый список устройств, read-only инспектор,
+- `dist\gearport-desktop.exe` - GUI (единый список устройств, read-only инспектор,
   мастер импорта). Окно открывается и без агента; за живым инвентарем он стоит
-  пустой, пока не запущен `openlogi-agent.exe` (GUI ищет его рядом с собой).
+  пустой, пока не запущен `gearport-agent.exe` (GUI ищет его рядом с собой).
 
 Быстрый старт:
 
@@ -270,13 +270,13 @@ dist\gearport.exe receiver slots --json
 dist\gearport.exe migrate detect
 
 :: GUI: агент должен быть запущен и слышен по IPC
-:: (скопируйте openlogi-agent.exe из target\release рядом с GUI,
-:: - либо соберите: cargo-msvc.cmd build --release -p openlogi-agent)
-dist\openlogi-desktop.exe
+:: (скопируйте gearport-agent.exe из target\release рядом с GUI,
+:: - либо соберите: cargo-msvc.cmd build --release -p gearport-agent)
+dist\gearport-desktop.exe
 ```
 
 Без подключенного железа GUI запускается на мок-агенте:
-`cargo-msvc.cmd run -p openlogi-agent --bin openlogi-agent-mock`
+`cargo-msvc.cmd run -p gearport-agent --bin gearport-agent-mock`
 (скриптованный инвентарь на том же IPC-сокете, продакшен-путь не затрагивается).
 
 Полный отчёт о сборке 0.1 - [`docs/reports/0.1-release.md`](docs/reports/0.1-release.md):
@@ -300,22 +300,22 @@ cargo-msvc.cmd locate-project --workspace
 Типичные команды (из каталога репозитория или его worktree):
 
 ```bat
-cargo-msvc.cmd build --release -p openlogi-cli -p openlogi-desktop
-cargo-msvc.cmd test -p openlogi-cli
-cargo-msvc.cmd check -p openlogi-core
-cargo-msvc.cmd run -p openlogi-desktop
+cargo-msvc.cmd build --release -p gearport-cli -p gearport-desktop
+cargo-msvc.cmd test -p gearport-cli
+cargo-msvc.cmd check -p gearport-core
+cargo-msvc.cmd run -p gearport-desktop
 ```
 
 Релизные бинарники и `dist\` со сводным манифестом кладёт `scripts\build-release.cmd`
-(сборка `--release`, staging в `dist\`, дымовой тест `openlogi-desktop.exe`,
+(сборка `--release`, staging в `dist\`, дымовой тест `gearport-desktop.exe`,
 `MANIFEST.txt` с размерами и SHA-256).
 
 ## Команды: `gearport`
 
-Бинарь `gearport` (`crates/openlogi-cli`, `[[bin]] name = "gearport"`) - тот же
-командный набор, что и `openlogi` (крейт `openlogi` - тонкий вход, вызывающий
-`openlogi_cli::run`). Ниже - команды рабочего контура 0.2-0.3 (сверены с
-`crates/openlogi-cli/src/cmd.rs`: `devices`, `receiver`, `diag`, `migrate`,
+Бинарь `gearport` (`crates/gearport-cli`, `[[bin]] name = "gearport"`) - тот же
+командный набор, что и `gearport` (крейт `gearport` - тонкий вход, вызывающий
+`gearport_cli::run`). Ниже - команды рабочего контура 0.2-0.3 (сверены с
+`crates/gearport-cli/src/cmd.rs`: `devices`, `receiver`, `diag`, `migrate`,
 `g710`, `light`, `guard`, `battery`, `mic`, `advice`/`help` и др.); полный
 список - `gearport --help`.
 
@@ -359,7 +359,7 @@ gearport receiver unpair <bolt|unifying> --slot N [--dry-run | --confirm] [--jso
   `docs/reports/hw-matrix-status.md` §4).
 - `pair` / `unpair` (0.2): `--dry-run` печатает байты, которые живой поток
   паринга записал бы в приёмник, ничего не трогая; `--confirm` ведёт живую
-  сессию через `openlogi-device::pairing` (регистры приёмника пишутся,
+  сессию через `gearport-device::pairing` (регистры приёмника пишутся,
   состояние приёмника меняется). Флаги `--dry-run` и `--confirm`
   взаимоисключающие; без одного из двух команда отказывает с ненулевым кодом.
   Для `bolt` адрес устройства (`--address`) обязателен. Занятый или
@@ -480,7 +480,7 @@ gearport light temperature --kelvin N [--device ИМЯ]
   (яркость, температура, питание).
 - `detect` - лёгкий детект, только чтение и без открытия устройства:
   с `--vid`/`--pid` (взаимно обязательны) - lookup в таблицах
-  `openlogi-device-registry`, строка вида `046d:c900 - Litra Glow
+  `gearport-device-registry`, строка вида `046d:c900 - Litra Glow
   (light) [illumination]`; без аргументов - обход standalone-инвентаря.
   Вердикт единый и из одного владельца (`category::detect`):
   `illumination` для Litra, `dry-run` - для MX Creative Keypad
@@ -554,7 +554,7 @@ Health-чтение батареи устройства из инвентаря:
 gearport battery health [--json] [--device ИМЯ]
 ```
 
-- `health` - вердикт по модели `openlogi-core::battery_health`
+- `health` - вердикт по модели `gearport-core::battery_health`
   (`Good` / `Fair` / `Degraded` / `Unknown`): `level_pct`,
   `voltage_mv`, `est_capacity_pct`, `est_cycles`, `source`.
   `--device` - устройство по подстроке имени (по умолчанию - первое
@@ -627,7 +627,7 @@ gearport help ЗАПРОС [--json]   :: тот же алиас
   0.2: `migrate live --plan ПЛАН.json --dir КАТАЛОГ --confirm` - живой
   путь в рабочий каталог (бэкап, атомарная запись, sha256-верификация);
   без `--confirm` отказ, код 2.
-- **GUI** (`dist\openlogi-desktop.exe`, кнопка `Import` в шапке Home):
+- **GUI** (`dist\gearport-desktop.exe`, кнопка `Import` в шапке Home):
   мастер импорта (`windows/import_wizard.rs`) - выбор источника (G HUB /
   LGS), предпросмотр плана, папка песочницы (по умолчанию
   `%TEMP%\gearport-migrate-<pid>`), кнопки `Apply` / `Verify` / `Rollback`
@@ -649,7 +649,7 @@ gearport help ЗАПРОС [--json]   :: тот же алиас
 | Мастер импорта (`windows/import_wizard.rs`) | готов (0.2: правка плана до `apply`) |
 | Настройки G502 X Lightspeed (0.2) | готов (`0.2-g502-ui.md`) |
 | Панель G710+ (LED/игровой режим) | нет (0.2: только модели и IPC) |
-| Экраны макросов и пер-приложенческих профилей | нет (0.2: только модели `openlogi-core`) |
+| Экраны макросов и пер-приложенческих профилей | нет (0.2: только модели `gearport-core`) |
 
 Скриншоты: [`docs/reports/ui-0.1-main.png`](docs/reports/ui-0.1-main.png) -
 главное окно, снято `scripts/capture-ui.ps1` (отчёт
@@ -663,7 +663,7 @@ gearport help ЗАПРОС [--json]   :: тот же алиас
 [`acceptance-0.2.md`](docs/reports/acceptance-0.2.md)):
 
 - MSI не собран: WiX/candle/light на этом ПК отсутствуют;
-  `OpenLogi.wxs` проверен статически; альтернатива -
+  `Gearport.wxs` проверен статически; альтернатива -
   `dist\gearport-0.2.0.zip` (с сайдкаром `.sha256`).
 - Winget-манифест (`packaging\winget\`) содержит плейсхолдеры
   `InstallerSha256`/`InstallerUrl` - заменить при первой публичной
@@ -676,7 +676,7 @@ gearport help ЗАПРОС [--json]   :: тот же алиас
 - G710+: запись фичи 9 (remap) не верифицируема по read-back -
   USBPcap-эталон обязателен до продакшна; панель G710+ в GUI не
   реализована (есть только модели и IPC).
-- Макросы и именованные профили - только модели `openlogi-core`
+- Макросы и именованные профили - только модели `gearport-core`
   (`macros-core`, `NamedProfile`); UI-экранов нет.
 - Миграция: `apply` - только песочница; `live` - рабочий каталог с
   `--confirm`, бэкапом и верификацией; `convert` даёт черновик конфига,

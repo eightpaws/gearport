@@ -107,7 +107,7 @@ BLOB_KEY_WHITELIST = {
 }
 
 # G HUB slot (binding point) -> candidate Gearport ButtonId.
-# Verified entries exist 1:1 in openlogi-core ButtonId (bindings/button.rs:
+# Verified entries exist 1:1 in gearport-core ButtonId (bindings/button.rs:
 # G_BUTTONS = G6..G9). G1..G5, G10, G11 have no 1:1 counterpart in the
 # ButtonId enum — on G502 X LIGHTSPEED some are physical buttons the
 # Gearport models under the OS-hook surface (Back/Forward/DpiToggle),
@@ -174,7 +174,7 @@ def plan_for_db(db_path: Path) -> dict:
         "notes": [
             "read-only: mode=ro + PRAGMA query_only; ничего не пишется",
             "значения секретных ключей не раскрываются",
-            "маппинг на ButtonId: см. openlogi-core bindings/button.rs; "
+            "маппинг на ButtonId: см. gearport-core bindings/button.rs; "
             "UNPARSED = слот не распознан",
         ],
     }
