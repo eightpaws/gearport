@@ -3,15 +3,13 @@
 //! One task, spawned onto GPUI's executor, owning the state that outlives any
 //! single event — the merged device set, the asset resolver, the asset cache —
 //! and one `select!` arm per source that can change it: the agent's IPC
-//! updates, the camera scan, the Settings → Assets commands, finished
-//! downloads, and `gearport://` deeplinks.
+//! updates, the Settings → Assets commands, finished downloads, and
+//! `gearport://` deeplinks.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use std::time::Duration;
 
 use gpui::{AppContext as _, AsyncApp, Task};
-use gearport_camera::Camera;
 use gearport_core::brand::DeeplinkCommand;
 use gearport_core::config::{AssetSourcePreference, Config};
 use gearport_core::device::{DeviceInventory, StandaloneDevice};
@@ -26,13 +24,6 @@ use crate::services::assets::{self, sync};
 use crate::services::ipc;
 use crate::state::{self, AppState, ConfigPersistence, Sources};
 use crate::{app, windows};
-
-/// How often the UI re-enumerates USB cameras. They are UVC devices the agent
-/// never opens, so nothing tells the GUI when one is plugged in — this is the
-/// one thing here that still has to be asked on a timer. Chosen so the scan
-/// stays out of the way: at two seconds the MMDevice enumeration was the only
-/// per-second cost while idling, which the 72-hour perf review flagged.
-const CAMERA_SCAN_PERIOD: Duration = Duration::from_secs(10);
 
 /// Deliver a saved-reload verdict only to the transaction that requested it.
 fn apply_saved_config_reload(
@@ -141,10 +132,10 @@ pub(crate) fn spawn(startup: Startup, cx: &mut gpui::App) {
             mut deeplinks,
         } = startup;
 
-        // Open the main window immediately without waiting for AVFoundation /
-        // V4L2 camera enumeration or disk-backed `AssetResolver` index parsing.
-        // Both run concurrently on the background executor right after first
-        // paint and fold into `Runtime` as soon as they finish.
+        // Open the main window immediately without waiting for the
+        // disk-backed `AssetResolver` index parsing. It runs concurrently on
+        // the background executor right after first paint and folds into
+        // `Runtime` as soon as it finishes.
         let initial_resolver = assets::AssetResolver::empty();
         let swr = cx.update(|cx| {
             initialize_window_and_state(config, persistence, ipc_commands, &initial_resolver, cx)
@@ -159,21 +150,13 @@ pub(crate) fn spawn(startup: Startup, cx: &mut gpui::App) {
         ensure_registration_at_startup(cx);
 
         let (sync_tx, mut sync_done) = tokio::sync::mpsc::unbounded_channel::<()>();
-        let mut rt = Runtime::new(Vec::new(), sync_tx, swr, initial_resolver);
-        // Kick off both initial camera discovery and disk asset-index loading
-        // off the UI thread so neither delays window creation or blocks IPC.
-        let mut camera_probe: Option<Task<(Vec<Camera>, state::CameraAudio)>> =
-            Some(cx.background_executor().spawn(async {
-                (
-                    gearport_camera::enumerate_cameras(),
-                    state::CameraAudio::scan(),
-                )
-            }));
+        let mut rt = Runtime::new(sync_tx, swr, initial_resolver);
+        // Kick off the disk asset-index load off the UI thread so it does not
+        // delay window creation or block IPC.
         let mut resolver_load: Option<Task<assets::AssetResolver>> = Some(
             cx.background_executor()
                 .spawn(async { assets::AssetResolver::new() }),
         );
-        let mut camera_scan = Box::pin(cx.background_executor().timer(CAMERA_SCAN_PERIOD));
         // Cleared when the IPC update channel closes (the client thread died),
         // so the select stops polling a closed receiver.
         let mut ipc_open = true;
@@ -200,34 +183,6 @@ pub(crate) fn spawn(startup: Startup, cx: &mut gpui::App) {
                     resolver_load = None;
                     rt.on_resolver_loaded(loaded, cx);
                 }
-                scanned = await_optional_task(&mut camera_probe), if camera_probe.is_some() => {
-                    camera_probe = None;
-                    rt.on_cameras_scanned(scanned, cx);
-                }
-                // GPUI drives this task on its own executor, never inside a
-                // Tokio runtime, so a `tokio::time::interval` panics the moment
-                // it is built ("there is no reactor running"). The background
-                // executor's timer is what the rest of the app schedules on. It
-                // is armed once and re-armed only after it fires, so a busy IPC
-                // arm cannot keep starving the scan the way a per-iteration
-                // timer would, and a late tick simply runs late instead of
-                // catching up — the same behaviour `MissedTickBehavior::Delay`
-                // asked for.
-                () = &mut camera_scan => {
-                    camera_scan.set(cx.background_executor().timer(CAMERA_SCAN_PERIOD));
-                    // Nothing to show it to while idling in the menu bar with
-                    // every window closed, and never overlap two scans.
-                    if camera_probe.is_none() && !cx.update(|cx| cx.windows().is_empty()) {
-                        camera_probe = Some(
-                            cx.background_executor().spawn(async {
-                                (
-                                    gearport_camera::enumerate_cameras(),
-                                    state::CameraAudio::scan(),
-                                )
-                            }),
-                        );
-                    }
-                }
                 Some(cmd) = asset_commands.recv() => {
                     if rt.on_asset_command(cmd, cx) == ResolverReload::Reload {
                         resolver_load = Some(
@@ -238,9 +193,10 @@ pub(crate) fn spawn(startup: Startup, cx: &mut gpui::App) {
                 }
                 // Unguarded: we hold a live `sync_tx`, so this arm simply pends
                 // between downloads. The old guard existed to let `else => break`
-                // fire, which the always-armed camera timer above already makes
-                // unreachable. Manual commands no longer queue behind a sync —
-                // per-key in-flight state makes the exclusion the cache's job.
+                // fire; as written it would never be reachable anyway because
+                // the channel's other senders outlive it. Manual commands no
+                // longer queue behind a sync — per-key in-flight state makes
+                // the exclusion the cache's job.
                 Some(()) = sync_done.recv() => {
                     assets::refresh_scaled_image_cache();
                     resolver_load = Some(
@@ -283,14 +239,6 @@ fn ensure_registration_at_startup(cx: &mut gpui::AsyncApp) {
 
 /// State the event loop carries between events.
 struct Runtime {
-    /// The camera set last merged into the UI.
-    cams: Vec<Camera>,
-    /// Consecutive empty camera scans while cameras were showing — see the
-    /// grace in [`Runtime::on_cameras_scanned`].
-    camera_misses: u8,
-    /// The agent's last reported state, so a camera hotplug can re-run the
-    /// merge without waiting for the agent to change something of its own.
-    snapshot: Option<AgentSnapshot>,
     /// Perf instrumentation helper: the first update from the client thread
     /// marks the IPC link as live; one mark, ever.
     ipc_first_update_marked: bool,
@@ -335,15 +283,11 @@ enum ResolverReload {
 
 impl Runtime {
     fn new(
-        cams: Vec<Camera>,
         sync_tx: UnboundedSender<()>,
         swr: SwrClient,
         resolver: assets::AssetResolver,
     ) -> Self {
         Self {
-            cams,
-            camera_misses: 0,
-            snapshot: None,
             ipc_first_update_marked: false,
             snapshot_marked: false,
             resolver,
@@ -376,7 +320,6 @@ impl Runtime {
         match update {
             ipc::GuiUpdate::Snapshot(snapshot) => {
                 self.apply_snapshot(&snapshot, cx);
-                self.snapshot = Some(*snapshot);
             }
             ipc::GuiUpdate::Reconnecting => {
                 cx.update(|cx| AppState::apply(cx, AppState::agent_link_lost));
@@ -503,14 +446,8 @@ impl Runtime {
         }
     }
 
-    /// Merge one agent snapshot plus the locally enumerated camera set into the
-    /// UI state, then offer the result to the background asset sync.
-    ///
-    /// Called from two places on purpose. The agent tells us when *its* half of
-    /// the device list changed; cameras are UVC rather than HID++, so they
-    /// never come over IPC and the UI scans for them itself — but they feed the
-    /// same merge, so a camera hotplug has to be able to drive it with the last
-    /// known snapshot.
+    /// Merge one agent snapshot into the UI state, then offer the result to
+    /// the background asset sync.
     fn apply_snapshot(&mut self, snapshot: &AgentSnapshot, cx: &AsyncApp) {
         // Keep the latest completed enumeration for the manual Refresh / Clear
         // arm — a not-yet-ready agent's empty pre-enumeration list must not
@@ -526,7 +463,7 @@ impl Runtime {
         let (auto_download, asset_source, models) = cx.update(|cx| {
             let (changes, auto_download, asset_source, models) =
                 AppState::update(cx, |state, cx| {
-                    let changes = state.apply_agent_snapshot(snapshot, &self.resolver, &self.cams);
+                    let changes = state.apply_agent_snapshot(snapshot, &self.resolver, &[]);
                     changes.events.clone().emit(cx);
                     let settings = state.app_settings();
                     (
@@ -556,40 +493,8 @@ impl Runtime {
         // device set so persisted identities are covered when a live probe
         // temporarily lacks model info.
         if auto_download && self.auto_sync {
-            let targets: Vec<_> = models
-                .into_iter()
-                .chain(camera_targets(&self.cams))
-                .collect();
+            let targets = models;
             self.ensure_assets(asset_source, targets.into_iter(), cx);
-        }
-    }
-
-    /// Fold a finished background camera/audio enumeration into the UI state.
-    fn on_cameras_scanned(&mut self, scanned: (Vec<Camera>, state::CameraAudio), cx: &AsyncApp) {
-        let (scanned, audio) = scanned;
-        cx.update(|cx| {
-            AppState::apply(cx, |state| state.set_camera_audio(audio));
-        });
-        // An empty scan gets a two-tick grace before it evicts anything: a USB
-        // control seize (e.g. another process's CLI) blinks the camera out of
-        // discovery for a moment, and one blink must not tear down the card —
-        // or the detail page — the user is looking at.
-        if scanned.is_empty() && !self.cams.is_empty() && self.camera_misses < 2 {
-            self.camera_misses += 1;
-            return;
-        }
-        self.camera_misses = 0;
-        if scanned == self.cams {
-            return;
-        }
-        self.cams = scanned;
-        // Taken and put back rather than borrowed: the merge needs the rest of
-        // `self` mutably, and cloning a snapshot copies the whole device list.
-        if let Some(snapshot) = self.snapshot.take() {
-            self.apply_snapshot(&snapshot, cx);
-            self.snapshot = Some(snapshot);
-        } else {
-            self.refresh_devices(cx);
         }
     }
 
@@ -610,11 +515,8 @@ impl Runtime {
                     state.asset_models(),
                 )
             });
-            if auto_download && (!models.is_empty() || !self.cams.is_empty()) {
-                let targets: Vec<_> = models
-                    .into_iter()
-                    .chain(camera_targets(&self.cams))
-                    .collect();
+            if auto_download && !models.is_empty() {
+                let targets = models;
                 self.ensure_assets(asset_source, targets.into_iter(), cx);
             }
         }
@@ -650,10 +552,7 @@ impl Runtime {
             ResolverReload::Keep
         };
         assets::queries::invalidate_all(&self.swr);
-        let targets: Vec<_> = models
-            .into_iter()
-            .chain(camera_targets(&self.cams))
-            .collect();
+        let targets = models;
         self.ensure_assets(asset_source, targets.into_iter(), cx);
         reload
     }
@@ -666,7 +565,7 @@ impl Runtime {
                     &self.inventories,
                     &self.standalone,
                     &self.resolver,
-                    &self.cams,
+                    &[],
                 );
                 let changed = !events.is_empty();
                 events.emit(cx);
@@ -770,17 +669,6 @@ impl<H> Subscriptions<H> {
     }
 }
 
-/// Cameras are enumerated on the UI side (UVC, not HID++), so
-/// `AppState::asset_models` — built from the HID++ device list — can't see
-/// them. Synthesize their targets so a webcam's product art downloads like any
-/// other device's.
-fn camera_targets(cams: &[Camera]) -> impl Iterator<Item = AssetTarget> + '_ {
-    cams.iter().map(|c| AssetTarget::Hidpp {
-        model: state::camera_model_info(c),
-        codename: Some(c.name.clone()),
-    })
-}
-
 /// Update [`AppState`]'s agent link, refreshing the windows only when it
 /// actually changed (the IPC client may repeat a notice across reconnect
 /// episodes).
@@ -793,12 +681,10 @@ mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use gearport_camera::Camera;
-
     use gearport_core::config::AssetSourcePreference;
 
-    use super::{AssetWatch, Subscriptions, camera_targets, watch_key};
-    use crate::services::assets::sync::model_key;
+    use super::{AssetWatch, Subscriptions, watch_key};
+    use crate::services::assets::sync::AssetTarget;
 
     /// Stands in for a live subscription. Dropping a real one unsubscribes, so
     /// the tests below assert on drops rather than on any handle contents.
@@ -871,18 +757,6 @@ mod tests {
         assert_eq!(*dropped.borrow(), ["a"]);
     }
 
-    fn camera(product_id: u16, unique_id: &str) -> Camera {
-        Camera {
-            name: "MX Brio".into(),
-            unique_id: unique_id.into(),
-            serial_number: None,
-            vendor_id: 0x046d,
-            product_id,
-            max_resolution: None,
-            max_fps: None,
-        }
-    }
-
     #[test]
     fn a_source_change_rekeys_every_subscription() {
         // A fetcher captures the source it was built with, and reconciliation
@@ -890,9 +764,9 @@ mod tests {
         // source change would go on fetching from the old mirror, and the
         // Settings dropdown would appear to do nothing until a restart.
         // Re-keying is what turns a source change into drop-and-reopen.
-        let target = camera_targets(&[camera(0x0944, "0x2031")])
-            .next()
-            .expect("one camera yields one target");
+        let target = AssetTarget::Standalone {
+            registry_model_id: "test-model".into(),
+        };
         let watches = [AssetWatch::Index, AssetWatch::Model(target)];
 
         for watch in &watches {
@@ -901,19 +775,5 @@ mod tests {
                 watch_key(AssetSourcePreference::Cloudflare, watch),
             );
         }
-    }
-
-    #[test]
-    fn a_camera_keeps_one_subscription_across_snapshots() {
-        // A camera's asset key must depend only on model-level identity. Fold
-        // anything per-connection into it — the OS capture id changes across a
-        // port change — and every snapshot would drop and reopen the
-        // subscription, refetching art the cache already holds.
-        let moved_ports = [camera(0x0944, "0x2031"), camera(0x0944, "0x2042")];
-        let keys: Vec<_> = camera_targets(&moved_ports)
-            .map(|t| model_key(&t))
-            .collect();
-
-        assert_eq!(keys[0], keys[1]);
     }
 }
