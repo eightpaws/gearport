@@ -15,14 +15,14 @@ flash `wave27/w6 ui-import-panel` (мерж `9334c1b2`, голова `3c9e0229`)
 
 ## HIGH-1: новые wire-типы `Migrate*` не покрыты golden-тестами
 
-Мерж-флайш `3c9e0229` («wave27: ui-import-panel») в `crates/openlogi-ipc/src/ipc.rs`:
+Мерж-флайш `3c9e0229` («wave27: ui-import-panel») в `crates/gearport-ipc/src/ipc.rs`:
 
 - поднял `PROTOCOL_VERSION` 47 -> 48 (и обновил пин `protocol_version_is_pinned`,
   тест зелёный);
 - добавил `MigrateSource`, `MigrateRequest`, `MigrateResponse` и RPC
   `Agent::run_migrate`.
 
-В `crates/openlogi-ipc/tests/wire_format.rs` (38 тестов, все зелёные) нет ни одного
+В `crates/gearport-ipc/tests/wire_format.rs` (38 тестов, все зелёные) нет ни одного
 упоминания `Migrate*` (`grep -i Migrate` пуст). Проволочный сдвиг сделки проходит без
 сериализационного золотого якоря: перестановка вариантов `MigrateRequest` или полей
 `MigrateResponse` не поймается ни одним тестом. Контракт `ipc` требует якорь на каждый
@@ -50,22 +50,22 @@ flash `wave27/w6 ui-import-panel` (мерж `9334c1b2`, голова `3c9e0229`)
 - g710: `LightCommand`/ветки `Light*` в `G710Cmd` отсутствуют (`grep Light` пуст);
   разрешение `bf3c64c3` добавило `--yes`-гейт на каждый write, 16-bit парсинг без
   обрезки (тест `hex16_parsing_keeps_the_full_usage_width`), `status` отвергает
-  `--yes`; все тесты (`cargo test -p openlogi-cli g710`) — 15/15.
+  `--yes`; все тесты (`cargo test -p gearport-cli g710`) — 15/15.
 - `gearport-migrate`: `execute()/build_plan/detect_source` + детект G HUB/LGS,
-  `SandboxDir`-гард на пути; `cargo test -p openlogi-agent-core migrate` — 3/3.
+  `SandboxDir`-гард на пути; `cargo test -p gearport-agent-core migrate` — 3/3.
 - `wire_format.rs`: 38/38 зелёные, включая `protocol_version_is_pinned` (пин = 48) и
   `request_variant_order`.
-- `openlogi-agent`: `cargo check -p openlogi-agent --quiet` — 0 ошибок.
-- i18n: `rust_i18n::i18n!` объявлен в `openlogi-desktop/src/main.rs`; ключ
-  `[import_wizard]` присутствует во всех 24 файлах `crates/openlogi-ui/locales/*.toml`
+- `gearport-agent`: `cargo check -p gearport-agent --quiet` — 0 ошибок.
+- i18n: `rust_i18n::i18n!` объявлен в `gearport-desktop/src/main.rs`; ключ
+  `[import_wizard]` присутствует во всех 24 файлах `crates/gearport-ui/locales/*.toml`
   (+53 строки на файл в `3c9e0229`).
 - Секреты/креденциалы в диффе волны не встречались.
 
 ## Команды проверки (воспроизводимо, все через `D:\work\gearport\cargo-msvc.cmd`)
 
-- `test -p openlogi-ipc --test wire_format`
-- `test -p openlogi-agent-core migrate`
-- `test -p openlogi-cli g710`
-- `check -p openlogi-agent --quiet`
+- `test -p gearport-ipc --test wire_format`
+- `test -p gearport-agent-core migrate`
+- `test -p gearport-cli g710`
+- `check -p gearport-agent --quiet`
 - `git log --first-parent 121565fa..0d0f1132` (17 коммитов),
   `git log --merges 121565fa..0d0f1132` (включает `9334c1b2 merge flash: wave27/w6 ui-import-panel`).

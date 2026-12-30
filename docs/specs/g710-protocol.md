@@ -1,7 +1,7 @@
 # G710+ (046D:C24D): протокол, отчёты, фикстура
 
 Статус: черновик WP5, написан по LGS 9.04 (9.04.49, `LCore.exe`), по коду
-`openlogi-hidpp`/`openlogi-device-registry` и по внешним драйверам
+`gearport-hidpp`/`gearport-device-registry` и по внешним драйверам
 (`Wattos/logitech-g710-linux-driver`, `jk8978/logitech-g710-macos`). Живого
 G710+ в момент написания не было: capture-план в § 7 обязателен перед
 реализацией. Команды, не подтверждённые захватом, помечены «[гипотеза]».
@@ -156,7 +156,7 @@ USBPcap установлен: `C:\Program Files\USBPcap\USBPcapCMD.exe` (не в
 
 Каталог с `manifest.json` и `profile.json` (без `cases/` - фикстура
 profile-only; сырые записи реплея лежат отдельно в
-`fixtures/raw-hid/g710-001/records.json`). Схема `openlogi-fixture`
+`fixtures/raw-hid/g710-001/records.json`). Схема `gearport-fixture`
 уже поддерживает `DeviceRoute::RawHid` (`generate.rs`, `manifest.rs`);
 `FixtureManifest` объявляет `deny_unknown_fields`, поэтому нижеследующий
 пример - реальное содержимое `fixtures/devices/g710-001/manifest.json`
@@ -184,7 +184,7 @@ profile-only; сырые записи реплея лежат отдельно �
       "representations": [
         {
           "kind": "raw_hid_profile_identity",
-          "value": "OPENLOGI-FIXTURE-RAWHID-001",
+          "value": "GEARPORT-FIXTURE-RAWHID-001",
           "occurrences": [
             {
               "location": { "asset": "profile", "field": "raw_hid_address_identity" },
@@ -205,8 +205,8 @@ profile-only; сырые записи реплея лежат отдельно �
 В `profile.json` - `standalone[0].address`: `vendor_id 1133 (0x046d)`,
 `product_id 49741 (0xc24d)`, `usage_page 65280 (0xff00)`,
 `usage_id: 0` (плейсхолдер до захвата, см. g710-hidpp10-ids.md § 1,
-строка 8), `identity: "OPENLOGI-FIXTURE-RAWHID-001"`; `driver_id:
-"g710-legacy"` - нигде не зарегистрирован в `openlogi-device-registry`
+строка 8), `identity: "GEARPORT-FIXTURE-RAWHID-001"`; `driver_id:
+"g710-legacy"` - нигде не зарегистрирован в `gearport-device-registry`
 (нет `matches_g710`/`G710_DRIVER_ID`) - известный пробел плана § 9
 (g710-code-review.md, E6); верификация корпуса driver_id против реестра
 не сверяет.
@@ -218,10 +218,10 @@ raw-HID в реплее; сырые записи при этом реплеят�
 
 ## 9. Интеграция (задел, код не меняем)
 
-- `openlogi-device-registry`: новый модуль по образцу `g600.rs` —
+- `gearport-device-registry`: новый модуль по образцу `g600.rs` —
   `matches_g710(vendor, pid, usage_page, usage_id)` + `G710_NAME`,
   `G710_DRIVER_ID`; `lib.rs` — `pub mod g710;`.
-- `openlogi-device/src/inventory/standalone.rs`: ветка как у G600,
+- `gearport-device/src/inventory/standalone.rs`: ветка как у G600,
   игнорировать стандартные 0x0001/0x0006 коллекции.
 - `gearport-legacy`: новый крейт — сырые репорты G710 (репорт 3
   события, 6/8/9 запись), кэш подсветки; команды только после § 7.
@@ -229,10 +229,10 @@ raw-HID в реплее; сырые записи при этом реплеят�
 
 ## 10. Проверки
 
-- `cargo check -p openlogi-device-registry` после изменения реестра (какой
+- `cargo check -p gearport-device-registry` после изменения реестра (какой
   минимальный).
-- Реплей фикстуры: `cargo test -p openlogi-fixture g710` (после добавления).
-- Реестр: `openlogi diag` на живом G710+ — inventory должен показать
+- Реплей фикстуры: `cargo test -p gearport-fixture g710` (после добавления).
+- Реестр: `gearport diag` на живом G710+ — inventory должен показать
   `G710` с `usage_page 0xff00`.
 
 ## 11. Источники
@@ -245,5 +245,5 @@ raw-HID в реплее; сырые записи при этом реплеят�
 - kernelthread: `Add support for the Logitech G710/G710+ (046d:c24d) …
   hid-lg-g15`
 - Внутренние: `docs/GEARPORT-CODE-MAP.md` (строки 25, 97, 98),
-  `fixtures/README.md`, `crates/openlogi-fixture/src/generate.rs`,
-  `crates/openlogi-device/src/inventory/standalone.rs`.
+  `fixtures/README.md`, `crates/gearport-fixture/src/generate.rs`,
+  `crates/gearport-device/src/inventory/standalone.rs`.

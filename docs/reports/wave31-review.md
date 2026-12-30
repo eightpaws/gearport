@@ -19,7 +19,7 @@ HEAD `f550f527` (`docs: 0.1 hotfix artifacts, battery visibility, agent in dist`
 - `18cc0abc` `wave31: mediums-close` - закрыть MEDIUM 1-3 (`STATUS_PARTIAL`,
   политика `default_policy` + `deny_device_ids`, `ApplyError` с журналом,
   `skip_open_failure` в `discover_receivers`, синхронизация `CONVERT_SCHEMA_VERSION`);
-- `11d6e70b` `fix: ship openlogi-agent in dist; show battery percentage` -
+- `11d6e70b` `fix: ship gearport-agent in dist; show battery percentage` -
   `dist` с агентом + процент батареи на карточках;
 - `f550f527` `docs: 0.1 hotfix artifacts` - переписаны разделы 0.1-release.
 
@@ -33,11 +33,11 @@ HEAD `f550f527` (`docs: 0.1 hotfix artifacts, battery visibility, agent in dist`
   `set_value_failure_out_of_band_has_rollforward_journal_only`,
   `set_value_failure_carries_pre_set_value_and_scope_names`,
   `get_failure_returns_apply_error_without_rewritten_keys`);
-- `test -p openlogi-cli` - 373 passed, 0 failed (включая
+- `test -p gearport-cli` - 373 passed, 0 failed (включая
   `skips_receiver_that_cannot_open_and_continues_with_the_next_one`,
   `hidden_device_paths_do_not_run_plugin_backends` в `cmd/list.rs`);
 - `fmt --all -- --check` - RC 0, чисто;
-- `test -p openlogi-desktop` - прогон на хеде `f550f527` (включая новый
+- `test -p gearport-desktop` - прогон на хеде `f550f527` (включая новый
   тест `device_card_renders_battery_percent_when_available`) - см. п. 5.
 
 Числа надёжны: совпадают с вердиктом `0.1-release.md` §9/§10 (guard 11,
@@ -75,7 +75,7 @@ migrate 105, cli 373), т.е. заявленные в документы про�
   запуск возможна, пока не введён `entry_id`-ключ. Низкий приоритет
   (песочница одноразовая), но для 0.2 - зафиксировать инвариант.
 
-### 3.4 `openlogi-cli/src/cmd/receiver.rs` (18cc0abc) - низко
+### 3.4 `gearport-cli/src/cmd/receiver.rs` (18cc0abc) - низко
 
 - `skip_open_failure` глушит все ошибки `BackendError` и продолжает
   обход; дубликат строки `receiver open failed:` в `discovery`-ветке
@@ -83,7 +83,7 @@ migrate 105, cli 373), т.е. заявленные в документы про�
   устройства. Для CLI-диагностики приемлемо, для 0.2 - добавить
   `hex_id` в сообщение.
 
-### 3.5 `openlogi-desktop/src/ui/battery.rs` (11d6e70b) - низко
+### 3.5 `gearport-desktop/src/ui/battery.rs` (11d6e70b) - низко
 
 - `glance_readout` и `inline_readout` теперь печатают `value_label`;
   комментарий «The number is hidden for now» и закомментированный
@@ -100,8 +100,8 @@ migrate 105, cli 373), т.е. заявленные в документы про�
    (хэш `gearport.exe` `5F35423D...` и зип `20 391 104 B` на хеде не
    совпадают; §10 фиксирует `D3AE6C0F...` и `29 465 702 B` на
    `11d6e70b`). Т.е. §2 описывает устаревший `dist`.
-2. `0.1-release.md` §2, строка 65: «`openlogi-agent.exe` в состав `dist\`
-   не входит» - противоречит §9/§10 (`11d6e70b` «ship openlogi-agent
+2. `0.1-release.md` §2, строка 65: «`gearport-agent.exe` в состав `dist\`
+   не входит» - противоречит §9/§10 (`11d6e70b` «ship gearport-agent
    in dist», агент теперь в `dist`). Утверждение устарело.
 3. `0.1-release.md` §3 (строки 70-97): «дерево после `5bf77391` не
    менялось - `git diff 5bf77391..HEAD -- crates/` пуст» - на хеде
@@ -110,7 +110,7 @@ migrate 105, cli 373), т.е. заявленные в документы про�
    §9-вердикта (373/968/11); сами §9-цифры подтверждены прогоном
    (см. п. 2).
 4. `0.1-release.md` §6, п. 6 (строка ~176): «Примечание:
-   `openlogi-agent.exe` в состав `dist\` не входит ... не блокирует
+   `gearport-agent.exe` в состав `dist\` не входит ... не блокирует
    0.2» - противоречит §9/§10 и коммиту `11d6e70b`; требует правки
    до 0.2.
 5. `0.1-release.md` §9 (строка 243): «тег `0.1`, commit `11d6e70b`
@@ -134,17 +134,17 @@ migrate 105, cli 373), т.е. заявленные в документы про�
    `11d6e70b`. `acceptance.md` нужно пересобрать на хеде `f550f527`.
 9. `0.1-release.md` §9/§10: строка «агент не входит в состав
    дистрибутива» (п. 2/4 выше) противоречит §10 «В состав входит
-   `openlogi-agent.exe`» - тот же дефект, к тому же оставлен в двух
+   `gearport-agent.exe`» - тот же дефект, к тому же оставлен в двух
    разделах одного файла.
 
 ## 5. Подтверждённые прогоны на хеде `f550f527` (запланированные в §2)
 
-- `test -p openlogi-desktop` (включая новый
+- `test -p gearport-desktop` (включая новый
   `device_card_renders_battery_percent_when_available`) -
   **968 passed, 0 failed** (26.28s) - совпадает с §9.
 - `clippy --workspace --all-targets` - **exit 0**; единственные
-  `warning:` - манифестные (unused dependency `openlogi-permissions`,
-  `openlogi-inject`, `openlogi-hook`; unused field `description` в
+  `warning:` - манифестные (unused dependency `gearport-permissions`,
+  `gearport-inject`, `gearport-hook`; unused field `description` в
   `workspace.package`) - не кодовые линты.
 
 Итого все девять вердикт-строки §9 воспроизведены на хеде:

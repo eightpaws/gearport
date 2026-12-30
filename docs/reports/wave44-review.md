@@ -3,11 +3,11 @@
 Дата: 29.12.2026 (RTZ 2, зима). Worktree `D:\work\gearport-wt\w3`,
 ветка `wave45/w3`, хед `8f9c3e54` (merge wave44: wave44/w6).
 База ревью: `2fd8d1a1` (хед wave43) .. `8f9c3e54` - 16 коммитов,
-43 файла, +2100/-92. Код волны: `crates/openlogi-cli/src/cmd/advice.rs`
+43 файла, +2100/-92. Код волны: `crates/gearport-cli/src/cmd/advice.rs`
 (+381/-69), `crates/gearport-advice/src/search.rs` (+101/-2),
-`crates/openlogi-desktop/src/features/inspector.rs` (+183/-13),
-`crates/openlogi-desktop/Cargo.toml` (+4), 24 x
-`crates/openlogi-ui/locales/*.toml` (+8 x 24),
+`crates/gearport-desktop/src/features/inspector.rs` (+183/-13),
+`crates/gearport-desktop/Cargo.toml` (+4), 24 x
+`crates/gearport-ui/locales/*.toml` (+8 x 24),
 `crates/gearport-migrate/tests/options_plus_fixture.rs` (+211),
 фикстуры `tests/fixtures/optionsplus/` (+44), `Cargo.lock` (+1).
 Сборка и тесты - только `D:\work\gearport\cargo-msvc.cmd`
@@ -41,7 +41,7 @@
   поля `query`/`matched_devices`/`topic_filter`;
 - `7b421a8b` (ui-light-keypad-inspector): `inspector.rs` +183
   (`category::detect`, строки «Категория/Семейство/Подтверждение»),
-  `openlogi-desktop/Cargo.toml` (+`openlogi-device-registry`),
+  `gearport-desktop/Cargo.toml` (+`gearport-device-registry`),
   24 локали (+8 ключей).
 
 Утверждение «код не менялся» - правда только для одной ветки волны
@@ -116,7 +116,7 @@ Battery») его и не заметил.
 
 Смена `SCHEMA_VERSION` 1 -> 2, новый флаг `--topic`, слово-поиск,
 строки семейства в инспекторе, новая зависимость
-`openlogi-device-registry` в `openlogi-desktop` - ни одного
+`gearport-device-registry` в `gearport-desktop` - ни одного
 упоминания в `CHANGELOG.md` (см. H-3: файл не трогали). Следующий
 релиз-нотс будет неполным; для `0.3-alpha` это сделано
 («Тег 0.3-alpha...»), для волны 44 - нет.
@@ -127,8 +127,8 @@ Battery») его и не заметил.
 крейтов на старте волны; `d87331ab` (advice-cli-polish) вошёл в
 15:19:47, `7b421a8b` (w6) смержен последним. Итого: ни один
 отчёт волны не покрывает финальный хед целиком - clippy для
-`openlogi-cli`/`gearport-advice` был в `0.4-advice-cli.md:103-104`,
-для `openlogi-desktop` - `check` в `0.4-ui-light-keypad.md:60`,
+`gearport-cli`/`gearport-advice` был в `0.4-advice-cli.md:103-104`,
+для `gearport-desktop` - `check` в `0.4-ui-light-keypad.md:60`,
 но не `clippy`. В этом ревью хед прогнан заново ( см. §4):
 зелёный, но сама волна зелёный хед не оставила.
 
@@ -145,7 +145,7 @@ Battery») его и не заметил.
 
 ### L-3. `ru.toml`: `category_keypad = "Клавиатура"`
 
-`crates/openlogi-ui/locales/ru.toml:1139`: «Клавиатура» для
+`crates/gearport-ui/locales/ru.toml:1139`: «Клавиатура» для
 Keypad - в русском UI Logitech «клавиатура» читается как primary
 keyboard; для numpad-семейства уместнее «Цифровая панель» /
 «Дополнительная клавиатура». Остальные 23 локали получили
@@ -191,15 +191,15 @@ keyboard; для numpad-семейства уместнее «Цифровая �
   снимает SHA-256 до/после - настоящая проверка read-only.
 - `0.4-ui-light-keypad.md`: ключи `inspector.*` - в 24/24
   каталогах (`grep -c` по всем `locales/*.toml` = 8 на файл),
-  `cargo test -p openlogi-ui locale` -> `locale_files_have_the_
+  `cargo test -p gearport-ui locale` -> `locale_files_have_the_
   same_keys ... ok`.
-- `category::detect` (`openlogi-device-registry/src/category.rs`):
+- `category::detect` (`gearport-device-registry/src/category.rs`):
   чистая таблица, без I/O; `Detected::control()` - константный
   вердикт (`Light` -> `Illumination`, `Keypad` -> `DryRun`);
   `046d:c902` (неизвестный Litra-PID) -> `None` - «никогда не
   угадывает» подтверждено тестом `an_unknown_identity_is_never_
-  claimed`. Добавление `openlogi-device-registry` в
-  `openlogi-desktop/Cargo.toml` аргументировано (комментарий в
+  claimed`. Добавление `gearport-device-registry` в
+  `gearport-desktop/Cargo.toml` аргументировано (комментарий в
   Cargo.toml, `0.4-ui-light-keypad.md:13-19`), контракт
   «desktop не трогает устройство» не нарушен: `inspector.rs`
   читает таблицы идентичности из снапшота, без HID-вызовов.
@@ -208,22 +208,22 @@ keyboard; для numpad-семейства уместнее «Цифровая �
 
 Все прогоны - `D:\work\gearport\cargo-msvc.cmd`, хед `8f9c3e54`:
 
-- `test -p openlogi-cli` - 441 passed / 0 failed (в `0.4-advice-
+- `test -p gearport-cli` - 441 passed / 0 failed (в `0.4-advice-
   cli.md:99` заявлено 441 - сходится).
 - `test -p gearport-advice` - 19 passed / 0 failed (заявлено 19).
 - `test -p gearport-migrate` - 125 + 5 (интеграционные
   `options_plus_fixture`) / 0 failed (заявлено 125+5).
-- `test -p openlogi-device-registry` - 38 passed / 0 failed.
-- `test -p openlogi-desktop --bin openlogi-desktop inspector` -
+- `test -p gearport-device-registry` - 38 passed / 0 failed.
+- `test -p gearport-desktop --bin gearport-desktop inspector` -
   27 passed / 0 failed, 997 filtered out (заявлено
   `0.4-ui-light-keypad.md:58-59`: 27 / 997 - сходится).
-- `test -p openlogi-ui locale` - `locale_files_have_the_same_keys`
+- `test -p gearport-ui locale` - `locale_files_have_the_same_keys`
   ok.
 - `fmt --all -- --check` - rc 0.
-- `clippy -p openlogi-cli -p gearport-advice -p gearport-migrate
-  -p openlogi-device-registry --all-targets -- -D warnings` -
+- `clippy -p gearport-cli -p gearport-advice -p gearport-migrate
+  -p gearport-device-registry --all-targets -- -D warnings` -
   rc 0, 0 предупреждений.
-- `clippy -p openlogi-desktop --all-targets -- -D warnings` -
+- `clippy -p gearport-desktop --all-targets -- -D warnings` -
   rc 0.
 
 Паник в продуктовом коде новой волны не найдено: все `expect`/
@@ -232,7 +232,7 @@ unwrap()` в новых файловых путях - пусто.
 
 ## 5. Что не являлось находкой
 
-- `Cargo.toml` `openlogi-desktop` (+`openlogi-device-registry`):
+- `Cargo.toml` `gearport-desktop` (+`gearport-device-registry`):
   аргументирован (см. §3), чистый крейт, `Cargo.lock` +1 строка
   - согласуется.
 - Поведенческая смена `advice`: старая `search()` (точное

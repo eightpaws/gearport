@@ -25,13 +25,13 @@ Config Manager, MMDevice) и формы полей сбора — `camera-audio-
 
 ## 2. Что печатает `gearport devices --json` (факт, 28.12.2026)
 
-Целевой бинарь волны — `gearport` (`openlogi-cli/Cargo.toml`,
-`[[bin]] name = "gearport"`, волна 11). Код один: `openlogi_cli`
-(`crates/openlogi/src/main.rs` вызывает `openlogi_cli::run()`),
-поэтому `openlogi` и `gearport` печатают одинаковую строку;
+Целевой бинарь волны — `gearport` (`gearport-cli/Cargo.toml`,
+`[[bin]] name = "gearport"`, волна 11). Код один: `gearport_cli`
+(`crates/gearport/src/main.rs` вызывает `gearport_cli::run()`),
+поэтому `gearport` и `gearport` печатают одинаковую строку;
 `git-orport`-имя в отчётах означало `gearport`.
 
-Обложка (`crates/openlogi-cli/src/cmd/devices.rs`, `run`):
+Обложка (`crates/gearport-cli/src/cmd/devices.rs`, `run`):
 
 ```json
 {
@@ -52,16 +52,16 @@ Config Manager, MMDevice) и формы полей сбора — `camera-audio-
 
 | Класс | `category` | `kind` | `transport` | Источник строки |
 |---|---|---|---|---|
-| Вебкамера (UVC) | `camera` | `camera` | `uvc` | `camera_row` (`openlogi_camera::enumerate_cameras`) |
+| Вебкамера (UVC) | `camera` | `camera` | `uvc` | `camera_row` (`gearport_camera::enumerate_cameras`) |
 | Гарнитура Logitech (донгл, сырой HID) | `standalone` | `headset` | `raw` | `standalone_row` (`driver: "logitech-gaming-headset"`, `features_count: 0`) |
 | Гарнитура на приёмнике | `paired` | `headset` | `equad`/`btle`/… | `paired_row` (аудио-фичи 0x8300/0x8310 — `details.audio`, расширение §9) |
 | Микрофон (MMDevice `eCapture`-точка) | — | — | — | **не попадает**: `list_microphones` не рендерится (`devices.rs` его не вызывает) |
 
-`DeviceKind` (`openlogi-core/src/device.rs`): `Headset`, `Camera`
+`DeviceKind` (`gearport-core/src/device.rs`): `Headset`, `Camera`
 есть; **микрофона в `DeviceKind` нет** — MMDevice-точки (микрофон/
 гарнитура/колонка) в `devices[]` строку не дают; для них есть
 `AudioKind` (`microphone|headset|speaker`) в
-`openlogi-camera/src/inventory.rs` и вариант с `data.camera_audio`
+`gearport-camera/src/inventory.rs` и вариант с `data.camera_audio`
 (§3).
 
 Порядок строк: `receiver`, `paired`, `standalone`, `camera`,
@@ -275,11 +275,11 @@ WP11-спека вводит объект `data.camera_audio` с `cameras[]`,
 
 ## 7. Материальная основа
 
-- `crates/openlogi-cli/src/cmd/devices.rs` (строки, обложка, `SerialPolicy`)
-- `crates/openlogi-camera/src/{lib,uvc_windows,usb_windows,capture_windows,inventory,controls,com_windows}.rs`
-- `crates/openlogi-device-registry/src/headset.rs` (`GAMING_HEADSETS`)
-- `crates/openlogi-core/src/device.rs` (`DeviceKind`)
-- `crates/openlogi-ipc/src/ipc.rs` (`AgentSnapshot`: `camera_active`)
+- `crates/gearport-cli/src/cmd/devices.rs` (строки, обложка, `SerialPolicy`)
+- `crates/gearport-camera/src/{lib,uvc_windows,usb_windows,capture_windows,inventory,controls,com_windows}.rs`
+- `crates/gearport-device-registry/src/headset.rs` (`GAMING_HEADSETS`)
+- `crates/gearport-core/src/device.rs` (`DeviceKind`)
+- `crates/gearport-ipc/src/ipc.rs` (`AgentSnapshot`: `camera_active`)
 - `docs/specs/devinfo-contract.md` §1, §4, §5, §7
 - `docs/specs/devinfo-extension.md` §1, §4, §7, §8, §9, §11, §12
 - `docs/specs/camera-audio-info.md` §1, §2, §5, §6

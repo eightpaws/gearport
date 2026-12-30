@@ -29,7 +29,7 @@
   на середине даёт частичные изменения, но журнал плана уже существует —
   `rollback_journal` восстанавливает EXACT-снимок.
 
-### `crates/openlogi-cli/src/cmd/guard.rs`
+### `crates/gearport-cli/src/cmd/guard.rs`
 
 Порядок `apply --confirm` перестроен (§9.4):
 
@@ -53,7 +53,7 @@ CLI-интерфейс (флаги, подкоманды) не изменён.
 - `commit_failure_midway_is_rolled_back_from_earlier_journal` — сбой
   `set` на середине; откат по раннему журналу восстанавливает EXACT.
 
-`crates/openlogi-cli/src/cmd/guard.rs`:
+`crates/gearport-cli/src/cmd/guard.rs`:
 
 - `journal_write_failure_leaves_registry_untouched` — сбой записи
   журнала (нет писабельных кандидатов): `set` не вызван ни разу,
@@ -69,11 +69,11 @@ CLI-интерфейс (флаги, подкоманды) не изменён.
 
 ## Верификация
 
-`cargo-msvc.cmd test -p gearport-guard -p openlogi-cli`:
+`cargo-msvc.cmd test -p gearport-guard -p gearport-cli`:
 
 - `gearport-guard` (lib): 19 passed, 0 failed (было 17 + 2 новых).
-- `openlogi-cli` (lib): 445 passed, 0 failed (было 441 + 4 новых).
-- `cargo-msvc.cmd clippy -p gearport-guard -p openlogi-cli --all-targets
+- `gearport-cli` (lib): 445 passed, 0 failed (было 441 + 4 новых).
+- `cargo-msvc.cmd clippy -p gearport-guard -p gearport-cli --all-targets
   -- -D warnings`: чисто.
 
 CLI-интерфейс (`guard status/apply/rollback`, флаги `--deny`, `--json`,

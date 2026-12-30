@@ -4,7 +4,7 @@
 ветка `wave42/w3`. Хед волны: `14b500ac` (fix(cli): light detect accepts
 0x prefix and decimal USB ids); база волны: `b9da9769` (merge wave40:
 wave40/w8). Зона ревью: `git diff b9da9769..HEAD` - 17 файлов, из них
-код только `openlogi-cli` (`cmd.rs`, `cmd/advice.rs`, `cmd/light.rs`,
+код только `gearport-cli` (`cmd.rs`, `cmd/advice.rs`, `cmd/light.rs`,
 `lib.rs`); остальное - отчёты, документация, скрипт упаковки.
 Сборка и тесты только через `D:\work\gearport\cargo-msvc.cmd`
 (cargo 1.101.0, `stable-x86_64-pc-windows-msvc`). Код не менялся.
@@ -25,7 +25,7 @@ wave40/w8). Зона ревью: `git diff b9da9769..HEAD` - 17 файлов, и
 ## H-1. Фикс H-1 волны 40 сам сломал клippy-гейт (HIGH)
 
 `14b500ac` («fix(cli): light detect accepts 0x prefix and decimal USB
-ids (wave40 review H-1)») добавил в `crates/openlogi-cli/src/cmd/light.rs`
+ids (wave40 review H-1)») добавил в `crates/gearport-cli/src/cmd/light.rs`
 тест `usb_ids_accept_hex_prefix_and_decimal` с тремя
 `assert!(super::parse_hex_u16(..).is_err())` (строки 601-603).
 Воркспейс-линты запрещают `assert!` на `Result`-состояниях
@@ -33,14 +33,14 @@ ids (wave40 review H-1)») добавил в `crates/openlogi-cli/src/cmd/light.
  `-D warnings` в CI). Факт (проверено на этом хеде):
 
 ```
-> cargo-msvc.cmd clippy -p openlogi-cli --all-targets -- -D warnings
+> cargo-msvc.cmd clippy -p gearport-cli --all-targets -- -D warnings
 error: called `assert!` with `Result::is_err`
-   --> crates\openlogi-cli\src\cmd\light.rs:601:9
+   --> crates\gearport-cli\src\cmd\light.rs:601:9
    [... 602:9, 603:9 - те же три ...]
-error: could not compile `openlogi-cli` (lib test) due to 3 previous errors
+error: could not compile `gearport-cli` (lib test) due to 3 previous errors
 
 > cargo-msvc.cmd clippy --workspace --all-targets -- -D warnings
-EXIT 101 (те же 3 ошибки; `clippy -p openlogi-cli` без --all-targets
+EXIT 101 (те же 3 ошибки; `clippy -p gearport-cli` без --all-targets
 - чисто, т.е. ломается только test-таргет)
 ```
 
@@ -51,10 +51,10 @@ EXIT 101 (те же 3 ошибки; `clippy -p openlogi-cli` без --all-target
 asserта - единственный дефект: разорвать `assert!(..is_err())` на
 `..unwrap_err()` (или `assert!(matches!(.., Err(_)))`) - локальный
 фикс одной строки на каждый. Открытых тестов `light.rs` это не
-ломает: `cargo test -p openlogi-cli` - 431 passed, 0 failed.
+ломает: `cargo test -p gearport-cli` - 431 passed, 0 failed.
 
 Рекомендация: отдельным коммитом перевести три assert'а на
-`unwrap_err()` и перезапустить `clippy -p openlogi-cli --all-targets
+`unwrap_err()` и перезапустить `clippy -p gearport-cli --all-targets
 -- -D warnings` (и `fmt --check` - он чист).
 
 ## M-1. `0.3-verification.md`: ложные утверждения о поверхности CLI (MEDIUM)
@@ -76,7 +76,7 @@ asserта - единственный дефект: разорвать `assert!(.
   -> `046d:c900 - Litra Glow (light) [illumination]`;
 - подкоманда `advice` вьехала в волну 41 (`0a39e40b`, смержен в
   `7cf6b5f7`, т.е. ДО мержа w7 - `07b433a5` унаследовал `Advice`).
-  На хеде волны `openlogi advice` - основная команда, `help` -
+  На хеде волны `gearport advice` - основная команда, `help` -
   видимый алиас (`gearport --help`: «advice ... [aliases: help]»).
   Тот же текст «команды нет» уже был отмечен в wave40-review как M-1
   (про `0.3-demo.md`) - волна 41 воспроизвела ту же ошибку в своём
@@ -96,8 +96,8 @@ asserта - единственный дефект: разорвать `assert!(.
 - строка 10: «Настоящий документ - нарезка на Adapter PR» -
   бессвязный обрывок (латиница вместо ожидаемых слов;
   смысл - «нарезка на PR-ы» потерян);
-- строка 40: «`CLIsrc/lib.rs`» - потерянный префикс `openlogi-`
-  (в разделе A файла нет: `openlogi-cli/src/lib.rs`);
+- строка 40: «`CLIsrc/lib.rs`» - потерянный префикс `gearport-`
+  (в разделе A файла нет: `gearport-cli/src/lib.rs`);
 - строка 42: «... для апстрима это внутренний артефакт, đề
   ArgumentOutOfRangeException обсудить включение» - в посередине
   фразы вставлен идентификатор исключения (видимо, автодополнение
@@ -143,23 +143,23 @@ asserта - единственный дефект: разорвать `assert!(.
 ## Что проверено и чем
 
 1. **Состав волны**: `git diff b9da9769..HEAD --stat` - 17 файлов;
-   код только в `openlogi-cli` (4 файла, +301/-91), остальное -
+   код только в `gearport-cli` (4 файла, +301/-91), остальное -
    `docs/reports/*` (9 отчётов), `README-GEARPORT.md`,
    `docs/USAGE.md`, `docs/CONFIGURATION.md`,
    `scripts/package-release-0.3-alpha.cmd`; вне зоны - только
    удаление `scratch_widgets.txt` (`5dbd7062`).
 
 2. **Тесты (все через `cargo-msvc.cmd`)**:
-   - `test -p openlogi-cli`: **431 passed, 0 failed** (430 -
+   - `test -p gearport-cli`: **431 passed, 0 failed** (430 -
      отчётность `0.3-advice-cli.md` + 1 тест `usb_ids_accept_...`
      из `14b500ac`; старая база - 423);
    - `test -p gearport-advice`: **17 passed, 0 failed**;
-   - `clippy -p openlogi-cli` (без `--all-targets`): чисто;
-     `clippy -p openlogi-cli --all-targets -- -D warnings`: **101**
+   - `clippy -p gearport-cli` (без `--all-targets`): чисто;
+     `clippy -p gearport-cli --all-targets -- -D warnings`: **101**
      (3 ошибки, H-1);
      `clippy --workspace --all-targets -- -D warnings`: **101**
      (то же);
-   - `fmt -p openlogi-cli -p gearport-advice -- --check`: без
+   - `fmt -p gearport-cli -p gearport-advice -- --check`: без
      диффов; `fmt --all -- --check`: EXIT 0.
 
 3. **Живой прогон CLI** (`target/debug/gearport.exe`, только
@@ -200,7 +200,7 @@ asserта - единственный дефект: разорвать `assert!(.
 5. **Инварианты, на которые ссылаются отчёты**:
    `PROTOCOL_VERSION = 49` (ipc.rs:209) - подтверждено;
    `LITRA_BEAM_PRODUCT_ID = 0xc901` (litra.rs:10) - подтверждено;
-   `keypad_vendor.rs` существует (`openlogi-device/src/lib.rs:21`);
+   `keypad_vendor.rs` существует (`gearport-device/src/lib.rs:21`);
    `packaging/winget/EightPaws.Gearport.yaml` - плейсхолдеры
    (64 нуля, `PackageVersion: 0.2.0`, URL v0.2.0) - как заявлено в
    `acceptance-0.3.md` §3.1.

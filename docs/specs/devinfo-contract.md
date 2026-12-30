@@ -1,26 +1,26 @@
-# Контракт JSON: `gearport devices --json` (целевое) и `openlogi api devices` (фактическое)
+# Контракт JSON: `gearport devices --json` (целевое) и `gearport api devices` (фактическое)
 
 WP2 (72-часовой план). Статус: **контракт** — код не реализован;
 реализация — волна «Инспектор» (WP2). В этом файле «сейчас» — уже
-существующий код `openlogi api`, «v1» — целевая форма волны.
+существующий код `gearport api`, «v1» — целевая форма волны.
 
 Материальная основа на текущий коммит:
 
-- `crates/openlogi-cli/src/cmd/api.rs` — обложка `ApiCommand::{Status,
+- `crates/gearport-cli/src/cmd/api.rs` — обложка `ApiCommand::{Status,
   Devices}` (`schema_version`/`ok`/`data`/`error`) и `exit_code`:
   успех — `0`, ошибка — `1`; `list` отдельно использует `2`
   («нет железа»), у `api` его нет;
-- `crates/openlogi-cli/src/cmd/api/output.rs` — `envelope()`,
+- `crates/gearport-cli/src/cmd/api/output.rs` — `envelope()`,
   `ApiError` (поле `code: &'static str`, **строчные** коды),
   `inventory_health()` — `scanning|ready|unavailable`, `devices()` —
   текущая проекция `data`;
-- `crates/openlogi-core/src/device.rs` — `DeviceKind`, `BatteryInfo`,
+- `crates/gearport-core/src/device.rs` — `DeviceKind`, `BatteryInfo`,
   `Capabilities`, `DeviceModelInfo`, `DeviceTransports`,
   `PairedDevice`/`StandaloneDevice`, `ReceiverInfo`, `RawDeviceAddress`;
-- `crates/openlogi-core/src/hid/route.rs` — `DeviceRoute`,
+- `crates/gearport-core/src/hid/route.rs` — `DeviceRoute`,
   `for_slot`, `Display` («`slot N on receiver <uid>`» /
   «`direct 046d:xxxx`» / «`raw …`»);
-- `crates/openlogi-ipc/src/ipc.rs` — `AgentSnapshot`,
+- `crates/gearport-ipc/src/ipc.rs` — `AgentSnapshot`,
   `AgentStatus.inventory` (`InventoryHealth`), `AgentSnapshot.config_revision`;
 - `fixtures/devices/g502-x-lightspeed-001/profile.json` (WP1) —
   фактические данные G502 X LS: приёмник C547 (Lightspeed,
@@ -29,10 +29,10 @@ WP2 (72-часовой план). Статус: **контракт** — код 
 - `docs/specs/g710-protocol.md` (WP6) — G710+ (`046d:c24d`) — сырой HID
   (usage page `0xff00`), **не** HID++ ни 1.0 ни 2.0; в текущем коде
   G710+ не распознаётся (нет записи в реестре, см. преамбулу `g710-protocol.md`
-  и `G600` в `openlogi-device-registry` как единственный raw-прецедент);
+  и `G600` в `gearport-device-registry` как единственный raw-прецедент);
 - `docs/specs/fixtures-replay.md` §1.1 — `privacy_domain: synthetic_test_identity`.
 
-Имя бина в коде — `openlogi`; `gearport` — целевое имя волны (переименование
+Имя бина в коде — `gearport`; `gearport` — целевое имя волны (переименование
 не сделано). Приёмка WP2 в плане (строка 62
 plan-72h-review): «на этом ПК `gearport devices --json` печатает
 G710, G502 X и MX Brio» — выполнение разделами 2-6.
@@ -95,7 +95,7 @@ Exit-статус **сейчас** (`api.rs::run`): `0` — успех; `1` — 
 ```
 
 `inventory` — **строка** `scanning|ready|unavailable`
-(`InventoryHealth`, `openlogi-ipc/src/ipc.rs`; `api/output.rs::inventory_health`).
+(`InventoryHealth`, `gearport-ipc/src/ipc.rs`; `api/output.rs::inventory_health`).
 Тест `inventory_json_keeps_unknowns_and_does_not_open_devices`
 (`api/tests.rs`) фиксирует эту форму.
 
@@ -118,7 +118,7 @@ Exit-статус **сейчас** (`api.rs::run`): `0` — успех; `1` — 
 - `health` — `scanning|ready|unavailable` (та же строка, без новых
   значений; `probing`/`stale`/`empty`/`degraded`/`error` в коде нет);
 - `revision` — `AgentSnapshot::config_revision` (ревизия `config.toml`,
-  `openlogi-ipc`);
+  `gearport-ipc`);
 - `device_count` — число записей в `devices`.
 
 ## 3. Поле устройства (`devices[]`)
@@ -229,7 +229,7 @@ JSON не выносятся; текст остаётся в `message`.
 (Lightspeed) }`, `unique_id: 4F4C5201`, wpid `0x409f`, `model_ids
 [16543 (eQuad), 49304 (USB), 0]`, батарея 69 % / good / discharging,
 `serial_number: null`. Выполнение приёмки WP2 «печатает G502 X» —
-`openlogi api devices` (сейчас) или целевая `gearport devices --json`.
+`gearport api devices` (сейчас) или целевая `gearport devices --json`.
 
 ```json
 {
@@ -276,7 +276,7 @@ G710+ — `046d:c24d`, сырой HID (usage page `0xff00`), **не** HID++:
 нет ответа 0x0003/0x1b04 ⇒ `capabilities: null`, `wpid: null`,
 `battery: null`. **В текущем коде G710+ не распознаётся** (нет записи в
 реестре; прецедент — G600, `0xc24a`/`0xff80:0x0080`,
-`openlogi-device-registry::g600`). Распознавание G710+ — волна «G710»;
+`gearport-device-registry::g600`). Распознавание G710+ — волна «G710»;
 после неё устройство войдёт в `StandaloneDevice` (не `Direct` —
 у `direct`-маршрута есть HID++), и `id` будет `RawHid`-строкой
 (`route Display`): `raw 046d:c24d usage ff00:NNNN (<identity>)`
@@ -318,8 +318,8 @@ G710+ — `046d:c24d`, сырой HID (usage page `0xff00`), **не** HID++:
 
 Пока `firmware: null` всегда: `DeviceModelInfo`/`AgentSnapshot` не
 несут версии прошивки. Кандидат — `DeviceInformation` (0x0003,
-`entity_count` есть в `openlogi-hidpp`) + `0x0130` — **в текущем
-форке не реализован** (в `openlogi-hidpp` нет). В v1 поле
+`entity_count` есть в `gearport-hidpp`) + `0x0130` — **в текущем
+форке не реализован** (в `gearport-hidpp` нет). В v1 поле
 зарезервировано, чтобы потребители не завязывались на позицию.
 
 ## 8. Контракт `migrate` (WP7, черновик) — ссылки на владельца
@@ -345,12 +345,12 @@ single source of truth — обещание одно, владелец один)
 
 | Что | Где |
 |---|---|
-| JSON-обложка, `ApiError`, `ExitCode` | `crates/openlogi-cli/src/cmd/api.rs`, `…/cmd/api/output.rs` |
-| `AgentSnapshot`, `InventoryHealth`, `config_revision` | `crates/openlogi-ipc/src/ipc.rs` |
-| `DeviceKind`, `Capabilities`, `BatteryInfo`, `DeviceModelInfo`, `DeviceTransports`, `DeviceInventory`, `StandaloneDevice` | `crates/openlogi-core/src/device.rs` |
-| `DeviceRoute` (`for_slot`, `direct`, `raw`, `Display`) | `crates/openlogi-core/src/hid/route.rs` |
+| JSON-обложка, `ApiError`, `ExitCode` | `crates/gearport-cli/src/cmd/api.rs`, `…/cmd/api/output.rs` |
+| `AgentSnapshot`, `InventoryHealth`, `config_revision` | `crates/gearport-ipc/src/ipc.rs` |
+| `DeviceKind`, `Capabilities`, `BatteryInfo`, `DeviceModelInfo`, `DeviceTransports`, `DeviceInventory`, `StandaloneDevice` | `crates/gearport-core/src/device.rs` |
+| `DeviceRoute` (`for_slot`, `direct`, `raw`, `Display`) | `crates/gearport-core/src/hid/route.rs` |
 | G502 X — данные фикстуры | `fixtures/devices/g502-x-lightspeed-001/profile.json` |
-| G710+ — не распознан | `crates/openlogi-device-registry` (нет записи), `docs/specs/g710-protocol.md` |
+| G710+ — не распознан | `crates/gearport-device-registry` (нет записи), `docs/specs/g710-protocol.md` |
 
 Пробелы v1 (закрыть волной WP2): стабильный `id` (в `DeviceRoute::Display`
 сейчас — форма с `slot N on receiver <uid>`); `vendor_id`/`product_id`/

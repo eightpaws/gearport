@@ -36,7 +36,7 @@
 ### w6-1 (P2): `--deny ""` и HWID из пробелов проходят валидацию и пишут пустое имя значения в реестр
 
 - `crates/gearport-guard/src/policy.rs:82-91` (`blocked_ids`),
-  `crates/openlogi-cli/src/cmd/guard.rs:53-54` (`--deny`-параметр).
+  `crates/gearport-cli/src/cmd/guard.rs:53-54` (`--deny`-параметр).
 - Цитата (`policy.rs:84-88`):
 
   ```rust
@@ -60,7 +60,7 @@
 
 ### w6-2 (P2): `status` и dry-run `apply` на не-Windows молча показывают «текущее: нет» из пустого `MemoryBackend`
 
-- `crates/openlogi-cli/src/cmd/guard.rs:232-249` (`backend_for_writes`),
+- `crates/gearport-cli/src/cmd/guard.rs:232-249` (`backend_for_writes`),
   `269-282` (`status`), `351-370` (dry-run `apply`).
 - Цитата (`cmd/guard.rs:244-248`):
 
@@ -87,7 +87,7 @@
 
 ### w6-3 (P3): ротация журнала сиротит старый снимок: `newest_journal` не сканирует `guard-journal.<stamp>.json`
 
-- `crates/openlogi-cli/src/cmd/guard.rs:150-199` (`write_journal`,
+- `crates/gearport-cli/src/cmd/guard.rs:150-199` (`write_journal`,
   `rotate_existing_journal`), `205-225` (`newest_journal`).
 - Цитата (`cmd/guard.rs:162-164`):
 
@@ -165,7 +165,7 @@
 
 - `crates/gearport-guard/src/{lib,policy,windows,apply,journal,backend}.rs`
   - прочитано целиком (942 строки).
-- `crates/openlogi-cli/src/cmd/guard.rs` - прочитано целиком
+- `crates/gearport-cli/src/cmd/guard.rs` - прочитано целиком
   (1201 строка), цитаты проверены `sed`/`grep`.
 - `crates/gearport-legacy/src/*` (13 файлов) + `legacy/{mod,g600}.rs` -
   прочитано целиком (5632 строки); `session.rs` - частичное чтение

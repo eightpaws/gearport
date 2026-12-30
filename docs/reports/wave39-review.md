@@ -25,7 +25,7 @@ Critical/high-регрессий в коде волны 39 не найдено. 
    только чтение реестра, состояние не меняется. Диффы в отчёте
    `0.3-guard-vm-scenario.md` честные: VM не запускалась, VM-доказательств нет.
 
-2. **`crates/openlogi-desktop/src/platform/updater.rs`** (+7): `std::env::consts::ARCH`
+2. **`crates/gearport-desktop/src/platform/updater.rs`** (+7): `std::env::consts::ARCH`
    заменён на `host_arch()` (`platform/os.rs`, +113 + тесты). Реализация
    корректна: `std::env::consts::ARCH` для x86_64/aarch64, иначе
    `std::env::vars()`-фолбэк; значение в `ReportedPackage::host_arch` в
@@ -33,27 +33,27 @@ Critical/high-регрессий в коде волны 39 не найдено. 
 
 3. **`windows-x64.yml`** (новый workflow, `2994e3e9`): шаги зеркалят `ci.yml`
    (`fmt --all -- --check`, `clippy --all-targets -D warnings`, `test
-   --workspace --exclude openlogi-desktop`), триггеры `push: [master, main]`,
+   --workspace --exclude gearport-desktop`), триггеры `push: [master, main]`,
    без Namespace-меток - как заявлено в `0.3-arm64-ci.md`. Версии воркфлоу-акшенов
    (`actions/checkout@v7`, `dtolnay/rust-toolchain@stable`) совпадают с
    `ci.yml`. Замечание не критичное: у workflow нет `concurrency:` (в `ci.yml`
    есть) и нет ухудшений безопасности.
 
 4. **Тесты, прогнанные локально** (всё зелёное):
-   - `cargo clippy -p openlogi-desktop --all-targets -- -D warnings` - 0;
-   - `cargo test -p openlogi-device-registry` - 3/3;
-   - `cargo test -p openlogi-agent ring_guard` - 2/2;
-   - `cargo test -p openlogi-fixture` - OK;
-   - `cargo test -p openlogi-flow --lib` - 61 passed, 0 failed;
-   - `cargo test --workspace --exclude openlogi-desktop` - 29 крейтов прошли,
+   - `cargo clippy -p gearport-desktop --all-targets -- -D warnings` - 0;
+   - `cargo test -p gearport-device-registry` - 3/3;
+   - `cargo test -p gearport-agent ring_guard` - 2/2;
+   - `cargo test -p gearport-fixture` - OK;
+   - `cargo test -p gearport-flow --lib` - 61 passed, 0 failed;
+   - `cargo test --workspace --exclude gearport-desktop` - 29 крейтов прошли,
      BUT см. п.5.
 
 5. **Единственный сбой - локальный, не репозиторный**: в полноворкспейс-прогоне
-   `test --workspace --exclude openlogi-desktop` хелпер `openlogi-flow` падает
+   `test --workspace --exclude gearport-desktop` хелпер `gearport-flow` падает
    `"(never executed) … (os error 2)"`: после успешного линка в
-   `target/debug/build/openlogi-flow/059f9421d6be4008/out/` лежат только `.d`
+   `target/debug/build/gearport-flow/059f9421d6be4008/out/` лежат только `.d`
    и `.pdb`, а `.exe` тестового бинарника не появляется; тот же профиль в
-   изолированном `-p openlogi-flow` строится и проходит. Воспроизводится
+   изолированном `-p gearport-flow` строится и проходит. Воспроизводится
    на обоих деревьях (`D:\work\gearport` и этот worktree) при одинаковом хede
    `04c01084`. На машине Defender (RTP выключен) + Kaspersky (21.24/21.27,
    `avp` запущен) - наиболее правдоподобная причина: антивирус вырезает
@@ -75,6 +75,6 @@ Critical/high-регрессий в коде волны 39 не найдено. 
 ## Вывод
 
 Волна 39 не вносит critical/high-проблем. Единственный найденный дефект
-(пропажа .exe тестового бинарника `openlogi-flow` в полном воркспейс-прогоне)
+(пропажа .exe тестового бинарника `gearport-flow` в полном воркспейс-прогоне)
 - локальный, воспроизводится на обоих деревьях и связан с окружением
 (антивирус), а не с кодом; для гейта достаточно изолированных прогонов + CI.

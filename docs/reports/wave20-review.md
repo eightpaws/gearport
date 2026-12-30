@@ -11,8 +11,8 @@
 `f05adf59` (каждый мерж линейно вносил ровно один коммит волны).
 
 Код волны 20: `crates/gearport-guard` (новый крейт, 7 файлов),
-`crates/openlogi-cli/src/cmd/diag/legacy.rs` + `diag.rs`,
-`crates/openlogi-camera/src/inventory.rs` + регресс-тест.
+`crates/gearport-cli/src/cmd/diag/legacy.rs` + `diag.rs`,
+`crates/gearport-camera/src/inventory.rs` + регресс-тест.
 
 ## Вердикт
 
@@ -31,8 +31,8 @@ High:
 2. **clippy-гейт красный: `gearport-migrate`.** `clippy -p gearport-migrate
    -- -D warnings` - 11 ошибок (в `72h-итог` на волне 19 было 28; борг
    волн 11-16, крейт не менялся с `c4b7bc69`). Это не вклад волны 20, но
-   гейт блокирует всю зависимую ветку: `openlogi-cli` тянет `gearport-migrate`,
-   поэтому `clippy -p openlogi-cli --all-targets -D warnings` на HEAD
+   гейт блокирует всю зависимую ветку: `gearport-cli` тянет `gearport-migrate`,
+   поэтому `clippy -p gearport-cli --all-targets -D warnings` на HEAD
    не проходит (проверено - падает компиляция `gearport-migrate`).
 
 ## Medium
@@ -75,16 +75,16 @@ High:
 
 - `test -p gearport-guard` - 10/10 зелёные (заявленное в `72h-C-w2g`
   подтверждено).
-- `test -p openlogi-cli` - все тесты зелёные (включая 12 тестов `legacy`).
-- `test -p openlogi-camera` - 81/81 зелёные, включая
+- `test -p gearport-cli` - все тесты зелёные (включая 12 тестов `legacy`).
+- `test -p gearport-camera` - 81/81 зелёные, включая
   `audio_enumeration_survives_a_bare_thread` (регресс COM-апартаментов).
-- `clippy -p gearport-guard -p openlogi-camera --all-targets -D warnings` -
+- `clippy -p gearport-guard -p gearport-camera --all-targets -D warnings` -
   чисто (единственное предупреждение `workspace.package.description` -
   предсуществующее, вне зоны).
 - `clippy -p gearport-migrate -- -D warnings` - 11 ошибок (см. High-2).
 - `check --workspace` - успех (только предупреждения `unused_dependencies`
-  в `openlogi-ui` и `workspace.package.description`).
-- Живой прогон `openlogi diag legacy --fixture
+  в `gearport-ui` и `workspace.package.description`).
+- Живой прогон `gearport diag legacy --fixture
   fixtures/raw-hid/g710-001/records.json` - команда работает, 19 step-строк
   декодируются без ошибки.
 - `fmt --all -- --check` - 112 блоков, из них 13 в `gearport-guard`.

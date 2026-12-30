@@ -4,8 +4,8 @@
   вершина `767a7cdd` = `merge wave4: wave4/w8`).
 - Файлов волна тронула 24, но **код** поменяли только три:
   `crates/gearport-legacy/` (новый крейт, только декодирование, без
-  железа), `crates/openlogi-core/src/binding/gaming.rs` (только тесты),
-  `crates/openlogi-cli/src/cmd/devices.rs` (политика приватности + тесты).
+  железа), `crates/gearport-core/src/binding/gaming.rs` (только тесты),
+  `crates/gearport-cli/src/cmd/devices.rs` (политика приватности + тесты).
   Остальное - отчёты (`docs/reports/*.md`) и спеки
   (`docs/specs/lgs-settings-sample.md`, `contracts-review`, `fixtures`).
 - Модель: qwen4. Ветка: `wave5/w5`, работать здесь, не пушить, не мержить
@@ -16,12 +16,12 @@
 | Проверка | Результат |
 |---|---|
 | `test -p gearport-legacy` | **31/31 ok** |
-| `test -p openlogi-cli devices` | **23/23 ok** |
-| `test -p openlogi-core binding::gaming` | **22/22 ok** |
-| `test -p openlogi-cli` (весь) | **217/217 ok** |
-| `test -p openlogi-core` (весь) | **527/527 ok** |
-| `clippy -p gearport-legacy -p openlogi-core --all-targets -D warnings` | чисто |
-| `clippy -p openlogi-cli --all-targets -D warnings` | чисто, кроме пред-существующего `workspace.package.description` (не волна 4) |
+| `test -p gearport-cli devices` | **23/23 ok** |
+| `test -p gearport-core binding::gaming` | **22/22 ok** |
+| `test -p gearport-cli` (весь) | **217/217 ok** |
+| `test -p gearport-core` (весь) | **527/527 ok** |
+| `clippy -p gearport-legacy -p gearport-core --all-targets -D warnings` | чисто |
+| `clippy -p gearport-cli --all-targets -D warnings` | чисто, кроме пред-существующего `workspace.package.description` (не волна 4) |
 
 Исходники зондов (`tools/ghub_probe.py`, `tools/lgs_probe.py`,
 `tools/probe_common.py`) прочитаны: маскируют по имени (`name_is_secret`),
@@ -66,11 +66,11 @@
 
 ### 2. MEDIUM - `devices --json` не использует штатный envelope, а строит свой
 
-`crates/openlogi-cli/src/cmd/devices.rs:145-160` печатает **плоский**
+`crates/gearport-cli/src/cmd/devices.rs:145-160` печатает **плоский**
 конверт-JSON `{schema_version, source, count, private_suppressed,
 devices}`. Но `devinfo-contract.md` §1 (строки 42-48) требует конверт
 `{schema_version, ok, data}` для **всех** JSON-выводов, а
-`crates/openlogi-cli/src/cmd/api/output.rs:55` (`envelope()`) это уже
+`crates/gearport-cli/src/cmd/api/output.rs:55` (`envelope()`) это уже
 делает: `{"schema_version": 1, "ok": true, "data": ...}`
 и `{"schema_version": 1, "ok": false, "error": ...}`.
 
@@ -104,7 +104,7 @@ devices}`. Но `devinfo-contract.md` §1 (строки 42-48) требует к
 
 ### 4. Наблюдение - `gearport-legacy` пока не подключён нигде
 
-Новый крейт `gearport-legacy` зависит только от `openlogi-core` и не
+Новый крейт `gearport-legacy` зависит только от `gearport-core` и не
 используется ни одним потребителем (в `Cargo.toml` только членство в
 воркспейсе). Это чистое декодирование, хорошо задокументировано как
 гипотеза, тесты зелёные. Не баг, но пометить, чтобы не стал брошенным

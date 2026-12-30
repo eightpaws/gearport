@@ -16,22 +16,22 @@
 scripts\build-release.cmd          :: ОЖИДАНИЕ: build-release OK, SMOKETEST OK
 
 :: дымовые тесты собранных бинарей
-python crates\openlogi-desktop\scripts\smoke-launch.py dist\openlogi-desktop.exe 6
+python crates\gearport-desktop\scripts\smoke-launch.py dist\gearport-desktop.exe 6
 dist\gearport.exe devices --json
 ```
 
 Условия живого приёмочного прогона: подключены G502 X LS (046d:409f)
 через ресивер C547 (046d:c547), G710+ (046d:c24d), Logi C310 (камера +
 микрофон), гарнитура Logitech (если есть - список гарнитур подтягивается
-из `openlogi_camera::list_headsets`). Бэкап `settings.db` сделан до любых
+из `gearport_camera::list_headsets`). Бэкап `settings.db` сделан до любых
 прогонов.
 
 ## 1. Запуск и единый список устройств
 
 | # | Шаг | Проверка | Готово |
 |---|---|---|---|
-| 1.1 | `dist\openlogi-desktop.exe` | Окно открывается за <=10 с, не падает (единый процесс, singleton) | [ ] |
-| 1.2 | Нет ошибки подключения к агенту в статусной строке | Агент запущен и отвечает по IPC; если не - `OPENLOGI_DEV_AGENT`-путь не использовать, только живой агент | [ ] |
+| 1.1 | `dist\gearport-desktop.exe` | Окно открывается за <=10 с, не падает (единый процесс, singleton) | [ ] |
+| 1.2 | Нет ошибки подключения к агенту в статусной строке | Агент запущен и отвечает по IPC; если не - `GEARPORT_DEV_AGENT`-путь не использовать, только живой агент | [ ] |
 | 1.3 | Главный экран: список всех устройств в одной колонке, без дублей | В списке: G502 X (Lightspeed, через C547), G710+ (проводной), C310 (UVC-камера), микрофоны C310; гарнитуры, если подключены | [ ] |
 | 1.4 | Серийники не светятся | `serial: null` / маскировка - `private_suppressed: true`, в UI без хоста/пути имени | [ ] |
 | 1.5 | Виртуальные c231/c232 не показаны как физические или помечены `virtual` | Проверить по факту; на HEAD `2c41568d` фильтрация не найдена - зафиксировать статус честно | [ ] |
@@ -54,7 +54,7 @@ dist\gearport.exe devices --json
 
 ## 3. Импорт (план → песочница → apply/verify/rollback)
 
-Важно: живой `dist\openlogi-desktop.exe` 0.1 показывает устройства и
+Важно: живой `dist\gearport-desktop.exe` 0.1 показывает устройства и
 инспектор; мастера импорта в UI пока нет (план в `docs/specs/ui-inspector-plan.md`
 §4, файла `windows/import_wizard.rs` в репозитории не найдено), поэтому
 приёмка 3.x идёт через `dist\gearport.exe` - те же контракты `migrate`,

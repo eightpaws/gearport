@@ -18,8 +18,8 @@ RUST_MIN_STACK...`), 112 файлов, +10 251/−362. код не менялс�
 ## Проверено (реальные прогоны, `D:\work\gearport\cargo-msvc.cmd`, MSVC, rust 1.101)
 
 - `test --workspace --no-fail-fast` на `478cbff2` (полный, ~5 000 тестов):
-  все цели зелёные, кроме трёх задокументированных: `openlogi-overlay`
-  (72+4), `xtask` (200+3), `openlogi-flow --test quic_protocol`
+  все цели зелёные, кроме трёх задокументированных: `gearport-overlay`
+  (72+4), `xtask` (200+3), `gearport-flow --test quic_protocol`
   (транзиент: «could not execute ... os error 2» - артефакт сборки,
   тот же, что зафиксирован в `acceptance-0.2.md` §6). Ключевые числа:
   guard 17/17, gearport-advice 17/17, migrate 122/122, legacy 93+5+3,
@@ -34,7 +34,7 @@ RUST_MIN_STACK...`), 112 файлов, +10 251/−362. код не менялс�
   подсчётом `acceptance-0.2.md` §6; на HEAD не исправлено.
 - Локали: все 100 новых ключей UI (`macros.*`, `inspector.*`,
   `profiles.*`, `common.*`, `device.*`) присутствуют во всех 24
-  каталогах `openlogi-ui/locales/*.toml`.
+  каталогах `gearport-ui/locales/*.toml`.
 - Данные советов: 6 файлов, 88 ответов (14-18 на устройство), все даты
   `2026-12-29`, валидация `validate.rs` строга (слаг, ключи `matches`,
   даты `ГГГГ-ММ-ДД`, непустые поля).
@@ -64,7 +64,7 @@ RUST_MIN_STACK...`), 112 файлов, +10 251/−362. код не менялс�
 
 ### Medium
 
-- **M1 (унаследовано, открыто).** `crates/openlogi-cli/src/cmd/guard.rs:390-418`:
+- **M1 (унаследовано, открыто).** `crates/gearport-cli/src/cmd/guard.rs:390-418`:
   `JournalFile::load`/`validate` не сверяют поле `version` с
   `JOURNAL_VERSION` - проверяются только пары `(key, name)` против
   `build_policy(&self.deny_ids)`. Безопасность журнала от чужих путей
@@ -73,14 +73,14 @@ RUST_MIN_STACK...`), 112 файлов, +10 251/−362. код не менялс�
   M1), на HEAD не изменено.
 - **M2 (унаследовано, открыто).** `packaging/winget/EightPaws.Gearport.yaml:32-36`:
   `InstallerSha256` = 64 нуля (плейсхолдер), `InstallerUrl` ведёт на
-  неподтверждённый `OpenLogi-v0.2.0-windows-*.msi`, `Silent`/
+  неподтверждённый `Gearport-v0.2.0-windows-*.msi`, `Silent`/
   `SilentWithProgress` = `/passive` (для публикации - `/quiet`).
   Состояние задокументировано (`0.2-package.md`, `0.2-release.md` §4.2):
   заполнить и подтвердить перед первой публичной выкладкой; до выкладки
   не годится.
 - **M3 (воспроизведено на HEAD).** Падения тестов, зафиксированные в
-  `acceptance-0.2.md` §6, на `478cbff2` те же: `openlogi-overlay`
-  (4 теста: заголовки `Gearport ...` в коде против `OpenLogi ...` в
+  `acceptance-0.2.md` §6, на `478cbff2` те же: `gearport-overlay`
+  (4 теста: заголовки `Gearport ...` в коде против `Gearport ...` в
   тестах - бренд-строки волн 2, тесты не обновлены), `xtask` (2 теста
   `checkout_version_bump` - падение из-за глобального `core.hooksPath`
   хостовой машины; 1 тест `a_dev_bundle_fails_production_verification` -
@@ -90,7 +90,7 @@ RUST_MIN_STACK...`), 112 файлов, +10 251/−362. код не менялс�
 
 ### Low / наблюдения
 
-- **L1 (унаследовано, открыто).** `crates/openlogi-core/src/macros.rs:190-200`:
+- **L1 (унаследовано, открыто).** `crates/gearport-core/src/macros.rs:190-200`:
   `total_delay_ms()` - `sum()` без `saturating_*`; валидированный `Macro`
   даёт ≤ 600 000, но публичный конструктор `Macro { .. }` (поля публичны)
   теоретически обходит `Macro::new` и может переполниться в
@@ -120,7 +120,7 @@ RUST_MIN_STACK...`), 112 файлов, +10 251/−362. код не менялс�
   `проверить`, формулировки без чисел). Перед публичной выдачей контента
   факты с этим марком стоит подтвердить.
 - **L8.** `ast-grep`-правило `core-battery-health-reading-owner`
-  (`crates/openlogi-core/.ast-grep/rules/`) покрывает единый источник
+  (`crates/gearport-core/.ast-grep/rules/`) покрывает единый источник
   вердикта батареи (`from_reading`), зарегистрировано в `sgconfig.yml` -
   соответствует требованию AGENTS.md о гардах.
 
@@ -133,7 +133,7 @@ RUST_MIN_STACK...`), 112 файлов, +10 251/−362. код не менялс�
   отчётов между собой есть; H1 выше).
 - Числа тестов в отчётах волн 33-35b и приёмки совпали с прогоном HEAD
   (17/17, 122, 411, 969, 907, 97+40, 1009 вместо 976 - рост из-за
- волн 35b, не расхождение; `openlogi-core` 566 против 562 - старые +
+ волн 35b, не расхождение; `gearport-core` 566 против 562 - старые +
   макросы).
 - `8b0984c7`/`214786e6`/`334ca3ab`/`ca5d85e1`/`cb81b00b` - утверждения
   волн 33-34 (mio-патч `rev aa2fb046`, `allow-git` в `deny.toml`,

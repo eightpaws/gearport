@@ -6,7 +6,7 @@
 
 ## Итог
 
-- Файлов в зоне: 20 в `crates/gearport-migrate/src` + `crates/openlogi-cli/src/cmd/migrate.rs` (всего 11959 строк в зоне).
+- Файлов в зоне: 20 в `crates/gearport-migrate/src` + `crates/gearport-cli/src/cmd/migrate.rs` (всего 11959 строк в зоне).
 - Глубоко разобрано: `live.rs` (706), `sandbox.rs` (2309), `rollback_manifest.rs` (534), `convert.rs`, `lgs_plan.rs`, `secrets.rs`, `options_plus.rs`, `backup.rs`, `cmd/migrate.rs` + по головному содержимому `plan.rs`, `detect.rs`, `files.rs`, `wal.rs`, `sqlite_ro.rs`, `timestamp.rs`, `main.rs`.
 - Кандидатов: 12. Находок: 3. Проверено на уже закрытое волнами 33/46/47/48/49: не дублирую (см. ниже).
 
@@ -79,7 +79,7 @@
 "план истёк") обходится одной подделанной датой; дрейф часов вперёд на
 машине-генераторе даёт тот же эффект.
 
-Как воспроизвести: правим `built_at` в плане на будущее, `openlogi migrate
+Как воспроизвести: правим `built_at` в плане на будущее, `gearport migrate
 apply --sandbox S` (дефолтный `--max-age`) - проходит, ожидался код 4.
 Тест: `check_plan_age("2030-01-01T00:00:00Z", 24.0)` - сейчас `Ok`;
 предлагаемое поведение - `Err(Expired)` (или `BadJson`) и отдельный тест
@@ -118,7 +118,7 @@ apply --sandbox S` (дефолтный `--max-age`) - проходит, ожид
 получит `partial` (код 6) без возможности отличить подмену. Имя `stamp`
 секундное (`live.rs:221`), попадание в ту же секунду реально.
 
-Как воспроизвести: два окна с `openlogi migrate apply --plan P --sandbox S`
+Как воспроизвести: два окна с `gearport migrate apply --plan P --sandbox S`
 (или `--live`) одновременно, одно убить на фазе бэкапа; затем `rollback` -
 восстановленные байты не равны ожидаемым, статус `partial`.
 Предлагаемый фикс (не кодволна): резервирование `OpenOptions::new()
@@ -171,7 +171,7 @@ apply --sandbox S` (дефолтный `--max-age`) - проходит, ожид
 
 ## Как воспроизводить находки
 
-1. `cargo run -p openlogi --bin openlogi -- migrate apply --plan P --sandbox S`
+1. `cargo run -p gearport --bin gearport -- migrate apply --plan P --sandbox S`
    (или `--live -c`), затем правка `S/.gearport/manifest.json` (`backup`) и
    `migrate rollback S`.
 2. Правка `plan.built_at` на будущее, `migrate apply --sandbox S` (код 4

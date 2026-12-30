@@ -42,8 +42,8 @@ KEY`, `Bearer`, `token=`, `api_key`, `password`; совпадения тольк
 
 Дополнительно в красной зоне, но вне зоны волны 5 (претензии не к волне 5
 как к автору, но пуш всё равно заблокируют): `crates/gearport-legacy`
-(7 файлов, волна 4) и `crates/openlogi-cli/src/cmd/devices.rs` с
-`crates/openlogi-core/src/binding/gaming.rs` (апстрим-файлы, не менялись
+(7 файлов, волна 4) и `crates/gearport-cli/src/cmd/devices.rs` с
+`crates/gearport-core/src/binding/gaming.rs` (апстрим-файлы, не менялись
 в волнах 4-5).
 
 Фикс: `cargo fmt --all` и проверка `cargo fmt --all -- --check` перед пушем.
@@ -95,7 +95,7 @@ workspace. Стиль, не нарушение.
 ### L3. `GEARPORT-CODE-MAP.md:6` - «23 крейта + xtask»
 
 Фактически в `Cargo.toml` 25 членов: 24 крейта + `xtask` (волна 3 добавила
-`openlogi-flow`, волна 4 - `gearport-legacy`, волна 5 - `gearport-migrate`).
+`gearport-flow`, волна 4 - `gearport-legacy`, волна 5 - `gearport-migrate`).
 В карте v2 счёт занижен на единицу; поправить при обновлении карты.
 
 ### L4. Тест `json_carries_no_secret_shaped_tokens` (`detect.rs:152`)

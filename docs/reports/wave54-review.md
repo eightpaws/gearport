@@ -25,18 +25,18 @@
 
 | # | Критерий (план v2) | Проверка на дереве (00:31 MSK) | Статус |
 |---|---|---|---|
-| T1 | URL `eightpaws/gearport`, версия 0.1.0, тест brand | `brand.rs:21-25` - `AprilNEA/OpenLogi`; `Cargo.toml:48` - `0.9.2`; нет тестов | не начата |
-| T2 | нет `openlogi`/`prism`; иконки в exe/трее/MSI | `design/icon/` - только `openlogi*`/`openlogi-prism*`; `design/icon/gearport/` нет; `xtask/src/icon.rs` Windows-путь под вопросом | не начата |
-| T3 | 0.1.0 ставится поверх 0.9.2 | в `w3` (влито): `packaging/windows/OpenLogi.wxs:64` - `<MajorUpgrade AllowSameVersionUpgrades="yes" AllowDowngrades="yes" .../>`; на `w16` до мержа - старая строка 59 | код готов, ВМ/приёмка - дневной блок |
-| T4 | `GEARPORT_PERF=1` пишет этапы; замер старта; CPU idle | `GEARPORT_PERF` = 0 вхождений; `crates/openlogi-core/src/perf.rs` отсутствует; `CAMERA_SCAN_PERIOD` 2 с (`runtime.rs:33`) | не начата |
-| T5 | `devices` печатает G710+; тест | `grep c24d` по `openlogi-device-registry` = 0; `g710.rs` в реестре нет | не начата |
-| T6 | mock-тесты `Status`/`Backup`/`confirm=false` | `features/g710/`, `state/g710.rs`, `windows/details/g710/` отсутствуют; `G710Request` в `openlogi-desktop` = 0 вызовов | не начата |
+| T1 | URL `eightpaws/gearport`, версия 0.1.0, тест brand | `brand.rs:21-25` - `AprilNEA/Gearport`; `Cargo.toml:48` - `0.9.2`; нет тестов | не начата |
+| T2 | нет `gearport`/`prism`; иконки в exe/трее/MSI | `design/icon/` - только `gearport*`/`gearport-prism*`; `design/icon/gearport/` нет; `xtask/src/icon.rs` Windows-путь под вопросом | не начата |
+| T3 | 0.1.0 ставится поверх 0.9.2 | в `w3` (влито): `packaging/windows/Gearport.wxs:64` - `<MajorUpgrade AllowSameVersionUpgrades="yes" AllowDowngrades="yes" .../>`; на `w16` до мержа - старая строка 59 | код готов, ВМ/приёмка - дневной блок |
+| T4 | `GEARPORT_PERF=1` пишет этапы; замер старта; CPU idle | `GEARPORT_PERF` = 0 вхождений; `crates/gearport-core/src/perf.rs` отсутствует; `CAMERA_SCAN_PERIOD` 2 с (`runtime.rs:33`) | не начата |
+| T5 | `devices` печатает G710+; тест | `grep c24d` по `gearport-device-registry` = 0; `g710.rs` в реестре нет | не начата |
+| T6 | mock-тесты `Status`/`Backup`/`confirm=false` | `features/g710/`, `state/g710.rs`, `windows/details/g710/` отсутствуют; `G710Request` в `gearport-desktop` = 0 вызовов | не начата |
 | T7 | `wire_format` зелёный, бэкап+reload, атомарно | `MigrateRequest` (`ipc.rs:1325-1364`) = 7 вариантов, `Commit` нет; `PROTOCOL_VERSION = 49` (`ipc.rs:209`) | не начата |
 | T8 | UI-тест с mock, откат доступен, ошибки читаемы | `windows/import_wizard.rs` = 1573 строки (как в `desktop-ux.md`); `MigrateRequest::Commit` = 0 | не начата |
 | T9 | белый список, dry-run, журнал, тесты | `crates/gearport-guard/src/vendor_process.rs` отсутствует | не начата |
 | T10 | 3 кнопки, подписи capabilities, RU-тексты | без коммита; `home.rs` в базе | не начата |
 | T11 | пустое состояние, слоты свободен/занят, тесты | без коммита | не начата |
-| T12 | тесты на моках, `--json` | `heal` = 0 в `openlogi-device/src/pairing/`, `cmd/receiver.rs` | не начата |
+| T12 | тесты на моках, `--json` | `heal` = 0 в `gearport-device/src/pairing/`, `cmd/receiver.rs` | не начата |
 | T13 | лимит байт; тесты | `MAX_TOTAL_BYTES` = 0; кэш по слотам `MAX_SCALED_CACHE_ENTRIES=128/64/32` (`images.rs:515-517`) - база | не начата |
 | T14 | тесты `decode/encode/control/session` | без коммита | не начата |
 | T15 | понятные шаги владельца, RU | без коммита (лог w15 показывает работу) | не начата |
@@ -99,26 +99,26 @@
 Все цитаты проверялись терминалом на `3235c9d6` (w16), если не
 сказано иное:
 
-- `packaging/windows/OpenLogi.wxs:59` (до вложения T3) -
+- `packaging/windows/Gearport.wxs:59` (до вложения T3) -
   `<MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage=.../>`;
   на `w3` (после) - строка 64 с `AllowDowngrades="yes"`.
-- `openlogi-desktop/src/runtime.rs:33` -
+- `gearport-desktop/src/runtime.rs:33` -
   `const CAMERA_SCAN_PERIOD: Duration = Duration::from_secs(2);`
   (таймеры `:167`, `:208`).
-- `openlogi-desktop/src/services/assets/images.rs:515-517` -
+- `gearport-desktop/src/services/assets/images.rs:515-517` -
   `MAX_SCALED_CACHE_ENTRIES: 128`, `MAX_DECODED_SOURCES: 64`,
   `MAX_FALLBACK_ENTRIES: 32`.
-- `openlogi-core/src/brand.rs:21,23,25` - `REPO_URL`,
-  `HELP_URL`, `RELEASES_URL` = `AprilNEA/OpenLogi`.
-- `openlogi-ipc/src/ipc.rs:209` - `pub const PROTOCOL_VERSION: u32 = 49;`.
-- `openlogi-ipc/src/ipc.rs:1325-1364` - `MigrateRequest` = 7
+- `gearport-core/src/brand.rs:21,23,25` - `REPO_URL`,
+  `HELP_URL`, `RELEASES_URL` = `AprilNEA/Gearport`.
+- `gearport-ipc/src/ipc.rs:209` - `pub const PROTOCOL_VERSION: u32 = 49;`.
+- `gearport-ipc/src/ipc.rs:1325-1364` - `MigrateRequest` = 7
   вариантов (`Detect`, `DetectBoth`, `Plan`, `Apply`, `Verify`,
   `Rollback`, `Status`); `Commit` отсутствует.
-- `openlogi-ipc/src/ipc.rs:1389` - `G710Request` существует.
+- `gearport-ipc/src/ipc.rs:1389` - `G710Request` существует.
 - `Cargo.toml:48` - `version = "0.9.2"`.
-- `openlogi-desktop/src/windows/import_wizard.rs` = 1573 строки.
-- `grep c24d` по `openlogi-device-registry` = 0 совпадений.
-- `G710Request`/`run_g710` в `openlogi-desktop` = 0 вызовов.
+- `gearport-desktop/src/windows/import_wizard.rs` = 1573 строки.
+- `grep c24d` по `gearport-device-registry` = 0 совпадений.
+- `G710Request`/`run_g710` в `gearport-desktop` = 0 вызовов.
 - `GEARPORT_PERF` = 0 вхождений во всём `crates/`+`scripts/`.
 - `MAX_TOTAL_BYTES` = 0; `vendor_process.rs`, `perf.rs`,
   `features/g710/`, `state/g710.rs`, `windows/details/g710/`,
@@ -135,7 +135,7 @@
    без T1 (версия/бренд) и T4 (GEARPORT_PERF) не даёт приёмки
    Блока A даже после мержа остальных веток.
 3. **IPC-гонка T7/T8.** `MigrateRequest::Commit` + `wire_format`
-   (одна строка `v50` по `openlogi-ipc/AGENTS.md`) и мастер
+   (одна строка `v50` по `gearport-ipc/AGENTS.md`) и мастер
    импорта - это два потока в `ipc.rs`/`import_wizard.rs`; в
    T8 `Commit` ещё нет (план v2 §5 - мерж по одной ветке).
 4. **Семвер-понижение НЕ решено MSI-фиксом полностью.** Даже

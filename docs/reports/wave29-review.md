@@ -34,16 +34,16 @@
 красный, и не исправил два HIGH многословной давности.
 
 ## HIGH-1: `5bf77391` (final-gates) - ложный вердикт про
-`test -p openlogi-agent`, сьют красный на HEAD
+`test -p gearport-agent`, сьют красный на HEAD
 
 `0.1-final-gates.md` §3, строка таблицы:
 
-> | 42 | `test -p openlogi-agent` |
+> | 42 | `test -p gearport-agent` |
 
 Факт, прогон этой ревю на `b9cb5262`:
 
 ```
-cargo-msvc.cmd test -p openlogi-agent
+cargo-msvc.cmd test -p gearport-agent
 test result: FAILED. 91 passed; 4 failed; 0 ignored; 0 measured
 ```
 
@@ -51,28 +51,28 @@ test result: FAILED. 91 passed; 4 failed; 0 ignored; 0 measured
 
 - `a_change_that_did_not_take_says_why_once` (`tests.rs:1272`):
   left `"Not saved: this connection has its own value. Change it in
-  Gearport."` != right `"… Change it in OpenLogi."`;
+  Gearport."` != right `"… Change it in Gearport."`;
 - `a_online_mouse_checks_the_dpi_it_reads_back_and_the_saved_one_until_then`
   и `an_offline_mouse_changes_the_dpi_and_wheel_it_gets_at_reconnect`
-  (`tests.rs:642`): `no "Managed by OpenLogi" in [...]`;
+  (`tests.rs:642`): `no "Managed by Gearport" in [...]`;
 - `a_keyboard_change_shows_at_once_and_greys_out_offline`
-  (`tests.rs:1017`): тот же фильтр `"Managed by OpenLogi"`.
+  (`tests.rs:1017`): тот же фильтр `"Managed by Gearport"`.
 
-Корень - одна причина: `crates/openlogi-ui/locales/en.toml:1075`
+Корень - одна причина: `crates/gearport-ui/locales/en.toml:1075`
 (`change_link_override`) переименован в «Gearport» коммитом `b93d9976`
 (wave2: wp0-brand), а `tray_model/tests.rs` до сих пор ожидает
-«OpenLogi» (`642`, `1017`, `1272`, `1274`). Волна 29 `tray_model` не
+«Gearport» (`642`, `1017`, `1272`, `1274`). Волна 29 `tray_model` не
 трогала - сьют красный и до неё; но `0.1-final-gates.md` записал
 «42 passed / зелёно», чего невозможно ни по числу (95 тестов в
-`--bin openlogi-agent`), ни по результату. Это та же ошибка, что
+`--bin gearport-agent`), ни по результату. Это та же ошибка, что
 HIGH-1 ревю wave28 (ложный вердикт `clippy`), только в другом
 гейте. Числа `0.1-final-gates.md` §3 в целом недостоверны:
-`openlogi-agent-core` заявлен как 126, фактически 961; `openlogi-desktop`
+`gearport-agent-core` заявлен как 126, фактически 961; `gearport-desktop`
 - 962, совпадает.
 
-Рекомендация: считать строку «42 / `test -p openlogi-agent`» в
+Рекомендация: считать строку «42 / `test -p gearport-agent`» в
 `0.1-final-gates.md` недостоверной; до приёмки либо починить ожидания
-тестов (замена «OpenLogi» на «Gearport» в `tray_model/tests.rs`), либо
+тестов (замена «Gearport» на «Gearport» в `tray_model/tests.rs`), либо
 переписать отчёт. До этого «гейты зелёные»=False.
 
 ## HIGH-2 (перенос из wave28): `hw-g710-live-proof.md:4` - несуществующий
@@ -120,7 +120,7 @@ RC 0 (единственные предупреждения - манифест-�
    `lghub_agent` держит приёмник - та же картина, что в волнах 26-28;
    13 capture-endpoints = 2+8+3; все ссылки в отчёте
    разрешаются.
-4. Красный `openlogi-agent` - долг не волны 29 (живёт с `b93d9976`),
+4. Красный `gearport-agent` - долг не волны 29 (живёт с `b93d9976`),
    но волна 29 пометила его зелёным; нельзя принимать строку
    `0.1-final-gates.md` по остальным пунктам без прогона.
 
@@ -147,11 +147,11 @@ RC 0 (единственные предупреждения - манифест-�
 - `fmt --all -- --check` - RC 0.
 - `clippy --workspace --all-targets -- -D warnings` - RC 0 (1 м 00 с;
   только манифест-варнинги) - подтверждает фикс `5bf77391`.
-- `test -p openlogi-agent-core` - 961 passed, 0 failed.
-- `test -p openlogi-desktop` - 962 passed, 0 failed (совпадает с
+- `test -p gearport-agent-core` - 961 passed, 0 failed.
+- `test -p gearport-desktop` - 962 passed, 0 failed (совпадает с
   числом в `wave28-review.md`).
-- `test -p openlogi-agent --lib` - 0 тестов (тесты в `--bin`).
-- `test -p openlogi-agent` - 91 passed, 4 FAILED (HIGH-1).
+- `test -p gearport-agent --lib` - 0 тестов (тесты в `--bin`).
+- `test -p gearport-agent` - 91 passed, 4 FAILED (HIGH-1).
 - README-ссылки существуют: `docs/specs/migrate-contract.md`,
   `scripts/build-release.cmd`, `docs/reports/ui-acceptance-checklist.md`;
   «внутренняя версия 0.9.0, рабочее имя 0.1» соответствует
@@ -164,7 +164,7 @@ RC 0 (единственные предупреждения - манифест-�
 Код волны 29 чист и безопасен; все гейты компилятора/формата/линтов
 зелёные и подтверждены моим прогоном.НО доказательная база волны
 недостоверна в одном новом месте (HIGH-1: ложно-зелёный
-`test -p openlogi-agent`, сьют на HEAD красный) и не исправила два
+`test -p gearport-agent`, сьют на HEAD красный) и не исправила два
 переноса из ревю wave28 (HIGH-2, HIGH-3). Плюс процессный HIGH-4
 (серийник в трекаемых файлах, пуш блокировать до решения F17).
 До исправления HIGH-1..3 и решения F17 «гейты зелёные» и «живое

@@ -5,7 +5,7 @@
 
 | Коммит | Содержание |
 |---|---|
-| `104eb033`, `7a03bf03` | `camera-audio-enum` — `openlogi-camera/src/inventory.rs` (643 строки): перечисление камер, микрофонов, гарнитур |
+| `104eb033`, `7a03bf03` | `camera-audio-enum` — `gearport-camera/src/inventory.rs` (643 строки): перечисление камер, микрофонов, гарнитур |
 | `3250d887` | `cli-migrate-source` — `migrate plan --source ghub\|lgs` |
 | `1d5d4bf5` | `usbpcap-to-fixture` — `tools/usbpcap_g710_parse.py --fixture` + тесты |
 | `6210a884` | `migrate-roundtrip` — `convert.rs`: детект конфликтов привязок, классы клавиатуры |
@@ -60,7 +60,7 @@
 ## Находки (не блокирующие)
 
 ### M1 (medium) — новый линтовый провал волны 15
-`cargo clippy -p gearport-migrate -p openlogi-cli --all-targets -- -D warnings`
+`cargo clippy -p gearport-migrate -p gearport-cli --all-targets -- -D warnings`
 падает. Единственная ошибка, введённая волной 15:
 - `crates/gearport-migrate/src/convert.rs:155` — `unnecessary_to_owned`
   (`&button.to_string()` в `get`), из `6210a884`; правится одной строкой.
@@ -82,11 +82,11 @@
 
 ## Проверки (локально, `D:\work\gearport\cargo-msvc.cmd`)
 - `cargo test -p gearport-migrate` — 94/94 OK
-- `cargo test -p openlogi-camera` — 80/80 OK
-- `cargo test -p openlogi-cli migrate` — 45/45 OK (233 теста вне фильтра)
+- `cargo test -p gearport-camera` — 80/80 OK
+- `cargo test -p gearport-cli migrate` — 45/45 OK (233 теста вне фильтра)
 - `python tools/tests/test_usbpcap_g710_parse.py` — 52/52 OK
-- `cargo clippy -p openlogi-camera --all-targets -- -D warnings` — OK
-- `cargo clippy -p gearport-migrate -p openlogi-cli --all-targets -- -D warnings` —
+- `cargo clippy -p gearport-camera --all-targets -- -D warnings` — OK
+- `cargo clippy -p gearport-migrate -p gearport-cli --all-targets -- -D warnings` —
   падает (см. M1: 1 новый + предсуществующие ошибки)
 
 ## Вердикт

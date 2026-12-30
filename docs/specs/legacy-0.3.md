@@ -30,12 +30,12 @@ worktree `D:\work\gearport-wt\w5` (отчёт:
 
 | Устройство | Идентичность | Репорты | источник |
 |---|---|---|---|
-| G600 (046d:c24a) | `matches_g600(vendor, pid=0xc24a, usage_page=0xff80, usage_id=0x0080)` | `0xf0` (активный профиль + слот DPI), `0xf3`–`0xf5` (три onboard-профиля по 154 байта) | `openlogi-device-registry/src/g600.rs` (перевод libratbag `driver-logitech-g600.c`) |
-| G602 (комплект) | только ресивер `046d:c537` (Nano, Unifying) + wpid `0x402c`, отказывающий на `getSensorDpiList` (`InvalidArgument`) - наблюдение, не идентичность коллекции | нет | `openlogi-device-registry/src/receiver.rs`, `openlogi-device/src/write/dpi.rs` |
-| G700/G700n | нет записи | нет | `docs/specs/legacy-devices.md` §2.1: «[гипотеза] требовал бы отдельный зонд»; наблюдение: G700-серия отвечает на HID++ 2.0 protocol ping (sub id `0x00`) ошибкой HID++ 1.0 `invalid-sub-id` - `openlogi-device/src/inventory/tests/cache.rs` |
+| G600 (046d:c24a) | `matches_g600(vendor, pid=0xc24a, usage_page=0xff80, usage_id=0x0080)` | `0xf0` (активный профиль + слот DPI), `0xf3`–`0xf5` (три onboard-профиля по 154 байта) | `gearport-device-registry/src/g600.rs` (перевод libratbag `driver-logitech-g600.c`) |
+| G602 (комплект) | только ресивер `046d:c537` (Nano, Unifying) + wpid `0x402c`, отказывающий на `getSensorDpiList` (`InvalidArgument`) - наблюдение, не идентичность коллекции | нет | `gearport-device-registry/src/receiver.rs`, `gearport-device/src/write/dpi.rs` |
+| G700/G700n | нет записи | нет | `docs/specs/legacy-devices.md` §2.1: «[гипотеза] требовал бы отдельный зонд»; наблюдение: G700-серия отвечает на HID++ 2.0 protocol ping (sub id `0x00`) ошибкой HID++ 1.0 `invalid-sub-id` - `gearport-device/src/inventory/tests/cache.rs` |
 | G110, G500 | нет записи | нет | не упоминаются нигде, кроме этого каркаса |
 
-Единственный источник ID в репозитории - `openlogi-device-registry`
+Единственный источник ID в репозитории - `gearport-device-registry`
 (правило `legacy-devices.md` §5: «не создавать второй список ID»).
 Каркас `gearport-legacy::legacy::detect` делегирует G600 в
 `g600::matches_g600` и не дублирует список.
@@ -76,7 +76,7 @@ worktree `D:\work\gearport-wt\w5` (отчёт:
 
 Чего каркас **не** делает намеренно: не читает и не пишет устройства
 (живого канала нет, как и для G710+), не хранит состояния, не выводит
-`kind`-вердикт в индекс/инспектор (правило `openlogi-device/AGENTS.md`).
+`kind`-вердикт в индекс/инспектор (правило `gearport-device/AGENTS.md`).
 
 ## 3. Фикстура `fixtures/raw-hid/legacy-0.3/records.json`
 
@@ -97,19 +97,19 @@ worktree `D:\work\gearport-wt\w5` (отчёт:
    `0xf0`, `0xf3`-`0xf5` (по образцу `g710-usbpcap-plan.md`), затем
    декодер содержимого по захваченным байтам. Приоритет P2
    (`legacy-devices.md` §4).
-2. **G700/G602**: зонд + запись в `openlogi-device-registry` только
+2. **G700/G602**: зонд + запись в `gearport-device-registry` только
    после подтверждения на живом устройстве.
 3. **G110/G500**: сначала проверка существования в LGS,
    потом то же. Вероятно, останутся в `legacy-devices.md` §5 «не трогать».
 
 ## 5. Границы волны
 
-- Не расширять `openlogi-device-registry` в этой волне: это флагманская
+- Не расширять `gearport-device-registry` в этой волне: это флагманская
   зона реестра, изменения - отдельный PR с верификацией.
 - Не трогать `gearport-qa` сверх нового тест-файла; существующие
   `g710_replay`/`fixture_manifests` не меняются.
 - G600-реестровые константы не дублируются: `legacy.rs` импортирует их
-  из `openlogi-device-registry`.
+  из `gearport-device-registry`.
 
 ## 6. Досье доказательств (волна 40)
 

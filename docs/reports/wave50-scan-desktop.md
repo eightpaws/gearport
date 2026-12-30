@@ -1,4 +1,4 @@
-# Волна 50: аудит `openlogi-desktop` + `openlogi-overlay` (поток w8)
+# Волна 50: аудит `gearport-desktop` + `gearport-overlay` (поток w8)
 
 Дата: 29.12.2026. Основа: HEAD `6769d7b3`, ветка `wave50/w8`. Read-only: сборка,
 тесты и изменения кода не выполнялись; находки верифицированы чтением и
@@ -8,8 +8,8 @@
 
 | Метрика | Значение |
 |---|---|
-| Файлов `openlogi-desktop/src` | 225 (99 618 строк) |
-| Файлов `openlogi-overlay/src` | 18 (7 221 строк) |
+| Файлов `gearport-desktop/src` | 225 (99 618 строк) |
+| Файлов `gearport-overlay/src` | 18 (7 221 строк) |
 | Файлов с продакшн-кандидатами в сканере | 71 |
 | Всего кандидатов сканера (прод) | 260 |
 | Классы хитов | `let _ = {...}`, `.ok()`, `unwrap`, `expect`, `panic`, `spawn`, `persist_and_reload`, `index0` - разобраны по контексту |
@@ -20,7 +20,7 @@
 
 ### w8-1 (P2) - движок обновления игнорирует канал
 
-`crates/openlogi-desktop/src/platform/updater.rs:156-171`
+`crates/gearport-desktop/src/platform/updater.rs:156-171`
 
 ```rust
 fn engine_updater(channel: UpdateChannel, cx: &mut Context<Updater>) -> Updater {
@@ -52,7 +52,7 @@ reads that channel's manifest".
 
 ### w8-2 (P2) - мастер импорта показывает сырой i18n-ключ
 
-`crates/openlogi-desktop/src/windows/import_wizard.rs:306,320 + 1073-1079`
+`crates/gearport-desktop/src/windows/import_wizard.rs:306,320 + 1073-1079`
 
 ```rust
 306|  self.last_error = Some("import_wizard.status_agent_unavailable".to_string());
@@ -76,7 +76,7 @@ reads that channel's manifest".
 `sender.send` отклонён) - в футере вместо "The background agent is unavailable."
 показывается литерал "import_wizard.status_agent_unavailable".
 
-Как воспроизвести: `cargo run -p openlogi-desktop`, остановить агент, открыть
+Как воспроизвести: `cargo run -p gearport-desktop`, остановить агент, открыть
 мастер импорта - строка ошибки.
 
 Тест: рендер `error_text` для входа `"import_wizard.status_agent_unavailable"`

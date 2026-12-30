@@ -1,15 +1,15 @@
-# Wave 46 — Аудит багов: `gearport-guard` + `openlogi-cli cmd/guard`
+# Wave 46 — Аудит багов: `gearport-guard` + `gearport-cli cmd/guard`
 
 Дата: 2026-12-29. Ветка: `wave46/w2`, worktree `D:\work\gearport-wt\w2`.
 Область: `crates/gearport-guard/{lib,windows,apply,journal,policy,backend}.rs`,
-вызов из `crates/openlogi-cli/src/cmd/guard.rs`. Контракт — `docs/specs/vendor-autoinstall-block.md`.
+вызов из `crates/gearport-cli/src/cmd/guard.rs`. Контракт — `docs/specs/vendor-autoinstall-block.md`.
 Сырые тесты крейтов зелёные (17/17, 13/13) — ниже найдено то, что тесты не ловят.
 
 Формат: severity · файл:строка · суть · воспроизведение.
 
 ## HIGH-1. `apply` выбрасывает частичный журнал при потере на середине политики
 
-- `crates/openlogi-cli/src/cmd/guard.rs:253-254`
+- `crates/gearport-cli/src/cmd/guard.rs:253-254`
 - Суть: `apply_policy` возвращает `Err(ApplyError { error, journal })`, где `journal` —
   честный журнал уже сделанных шагов (спека §9.4: «без журнала откат невозможен»).
   CLI делает `.map_err(|error| anyhow!("применение прервано: {error}"))` —
@@ -23,7 +23,7 @@
 
 ## HIGH-2. Журнал пишется ПОСЛЕ изменения реестра; сбой записи = необкатываемые изменения
 
-- `crates/openlogi-cli/src/cmd/guard.rs:253-264`
+- `crates/gearport-cli/src/cmd/guard.rs:253-264`
 - Суть: порядок «`apply_policy` (пишет реестр) → `write_journal`». Если `write_journal`
   падает (оба кандидата `%PROGRAMDATA%` и `%LOCALAPPDATA%` недоступны для записи —
   locked-down машина, read-only профиль, UAC-ограничения), команда возвращает Err,
@@ -35,7 +35,7 @@
 
 ## MED-1. `rollback` выбирает первый СУЩЕСТВУЮЩИЙ кандидат, а не самый свежий
 
-- `crates/openlogi-cli/src/cmd/guard.rs:292-295` + `144-153`
+- `crates/gearport-cli/src/cmd/guard.rs:292-295` + `144-153`
 - Суть: `write_journal` всегда пробует `%PROGRAMDATA%` первым; `rollback` без
   `--journal` берёт `journal_candidates().find(|c| c.exists())` — снова `%PROGRAMDATA%`.
   Сценарий: (1) `apply --confirm` под админом → журнал в `%PROGRAMDATA%\Gearport`;
@@ -48,7 +48,7 @@
 
 ## MED-2. Повторный `apply` перезаписывает единственный журнал — изначальный снимок теряется
 
-- `crates/gearport-guard/src/journal.rs:20-25`, `crates/openlogi-cli/src/cmd/guard.rs:28,386`
+- `crates/gearport-guard/src/journal.rs:20-25`, `crates/gearport-cli/src/cmd/guard.rs:28,386`
 - Суть: журнал — один файл `guard-journal.json`, `std::fs::write` перезаписывает
   его целиком, без ротации/апенда. Второй `apply --confirm` (ретрай после частичного
   сбоя из HIGH-1, или с другим `--deny`) фиксирует `previous` = значения, записанные
@@ -61,7 +61,7 @@
 
 ## MED-3. Журнал пишется неатомарно — краш в момент записи делает откат невозможен
 
-- `crates/openlogi-cli/src/cmd/guard.rs:386`
+- `crates/gearport-cli/src/cmd/guard.rs:386`
 - Суть: `std::fs::write` в финальный путь без «temp + rename». Обрыв записи
   (краш, влажный выключил машина во время `apply`) → обрезанный JSON → `load`
   падает «журнал … повреждён» → откатиться нечем; в связке с HIGH-1/2
@@ -72,7 +72,7 @@
 
 ## MED-4. `status`/dry-run `apply` глотают ошибки чтения бэкенда как «нет»
 
-- `crates/openlogi-cli/src/cmd/guard.rs:207, 234`
+- `crates/gearport-cli/src/cmd/guard.rs:207, 234`
 - Суть: `backend.get(&value.key, &value.name).ok().flatten()`. Это расходится с
   собственной политикой крейта: `windows.rs:61-66` прямо разделяет «не было»
   (`NotFound`) и отка (например, `PermissionDenied`). В `status` и в «перед»
@@ -117,7 +117,7 @@
 
 ## LOW-4. Нет взаимного исключения между процессами: гонки `apply`/`rollback` и безlocks-запись
 
-- `crates/openlogi-cli/src/cmd/guard.rs` (весь модуль), `crates/gearport-guard/src/windows.rs:99-140`
+- `crates/gearport-cli/src/cmd/guard.rs` (весь модуль), `crates/gearport-guard/src/windows.rs:99-140`
 - Суть: обе `guard`-команды не берут лок; `apply` читает `previous` (`get`),
   затем пишет (`set`) — без атомарности; два параллельных `apply`/`rollback`
   чередуют записи, а `write_journal` (неатомарный, см. MED-3) может быть прочитан
@@ -130,7 +130,7 @@
 
 ## LOW-5. Вывод `rollback` врёт про `target`
 
-- `crates/openlogi-cli/src/cmd/guard.rs:310-316, 331-340`
+- `crates/gearport-cli/src/cmd/guard.rs:310-316, 331-340`
 - Суть: `EntryView { target: 1, ... }` — жёстко «1» в dry-run и в «после»
   `rollback`, хотя фактическая цель отката — `entry.previous`. Текст/JSON-отчёт
   вводит в заблуждение ( COSMETIC).

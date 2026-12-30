@@ -92,15 +92,15 @@ relative build paths (wave36 review)`). База сравнения: `fa1ee02d`
    `AutoUpdateProgress: false`, хеши `0.2.0` - для выпускного 0.2.1
    ожидаемо: манифест 0.2.0-фейк, артефакты не пересобраны (показано
    плейсхолдером в `0.2.1-release.md`). `PROTOCOL_VERSION = 5` не
-   менялся (в `openlogi-ipc` нет диффов).
+   менялся (в `gearport-ipc` нет диффов).
 
 ## Прогон тестов (проверка ревьюера, 29.12.2026)
 
-- `cargo-msvc.cmd test -p openlogi-cli -p gearport-legacy -p gearport-qa
-  -p openlogi-device-registry` - EXIT 0:
-  `openlogi-cli` 418, `gearport-legacy` 106 + 8 + 1 (ignored),
-  `openlogi-qa` 35, `openlogi-device-registry` 35 - все `ok`.
-- `cargo-msvc.cmd test -p openlogi-desktop --bins` - EXIT 0,
+- `cargo-msvc.cmd test -p gearport-cli -p gearport-legacy -p gearport-qa
+  -p gearport-device-registry` - EXIT 0:
+  `gearport-cli` 418, `gearport-legacy` 106 + 8 + 1 (ignored),
+  `gearport-qa` 35, `gearport-device-registry` 35 - все `ok`.
+- `cargo-msvc.cmd test -p gearport-desktop --bins` - EXIT 0,
   `1013 passed; 0 failed`.
 
 (Базовый прогон волны 37: `0.2-guard-journal-v.md` - все гейты пройдены
@@ -118,7 +118,7 @@ relative build paths (wave36 review)`). База сравнения: `fa1ee02d`
    не выделена; артефакты 0.2.1 не собраны (плейсхолдер в
    `0.2.1-release.md`) - ожидаемо до волны сборки.
 3. [Низкий] Для 0.2.1 не заведён гейт версии в CI (`cargo test -p
-   openlogi-ipc` не проверяет `0.2.1`) - аналог замечания из
+   gearport-ipc` не проверяет `0.2.1`) - аналог замечания из
    `wave36-review.md#8`, остаётся нерешённым.
 
 ## Вердикт
@@ -127,6 +127,6 @@ relative build paths (wave36 review)`). База сравнения: `fa1ee02d`
 wave37-review.md` можно; правки к коду не нужны.
 
 Контрольные цифры: 64 файла `fa1ee02d..65da99cd` (+2554/-188);
-`cargo-msvc.cmd test -p openlogi-desktop --bins` - `1013 passed`;
-`cargo-msvc.cmd test -p openlogi-cli -p gearport-legacy -p gearport-qa
--p openlogi-device-registry` - `418 + 114 + 35 + 35 = 602` пройдено.
+`cargo-msvc.cmd test -p gearport-desktop --bins` - `1013 passed`;
+`cargo-msvc.cmd test -p gearport-cli -p gearport-legacy -p gearport-qa
+-p gearport-device-registry` - `418 + 114 + 35 + 35 = 602` пройдено.

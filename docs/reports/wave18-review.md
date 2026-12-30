@@ -11,24 +11,24 @@
 | `b93952f2` | desktop-build | `docs/reports/72h-H-w1.md` (+34) |
 | `efcfff53` | ui-inspector-plan | `docs/specs/ui-inspector-plan.md` (+313), `72h-H-w2.md` (переписан) |
 | `0408a9a1` | final-demo | `scripts/demo-dry-run.cmd`, `docs/reports/demo-dry-run.log`, `72h-final-demo.md` (+2391), `72h-H-w8.md` (+80) |
-| `b478d5d2` | privacy-fixes | `crates/openlogi-cli/src/cmd/devices.rs` (+24/-3), `72h-C-w7d.md` (+75) |
+| `b478d5d2` | privacy-fixes | `crates/gearport-cli/src/cmd/devices.rs` (+24/-3), `72h-C-w7d.md` (+75) |
 | `e30b58c4` | 72h-итог-update | `docs/reports/72h-итог.md` (+259/-327) |
 | `d9d50966` | review-wave17 | `docs/reports/wave17-review.md` (+100) |
 | `a80bfe1c` | receiver pair/unpair dry-run | `cmd/receiver.rs` (+473), `cmd.rs` (+3/-2), `pairing.rs` (+5), `72h-C-w3h.md` (+93) |
 
 ## Проверки (свежие, на `55f029b3`; Rust-код между `bacb76d7` и HEAD не менялся)
 
-1. `cargo-msvc.cmd test -p openlogi-cli` - **299 passed, 0 failed** (EXIT 0).
+1. `cargo-msvc.cmd test -p gearport-cli` - **299 passed, 0 failed** (EXIT 0).
 2. `cargo-msvc.cmd fmt --all -- --check` - **EXIT 1, 87 блоков** в 14 файлах.
-   В `crates/openlogi-cli/src/cmd/receiver.rs` - **10 блоков** (строки 231,
+   В `crates/gearport-cli/src/cmd/receiver.rs` - **10 блоков** (строки 231,
    241, 286, 313, 327, 444, 458, 475, 593, 784). На базе `7a859b05` тот же
    файл даёт **6 блоков** (`rustfmt --check` на извлечённом файле), т.е.
    волна 18 добавила **+4 блока** в `receiver.rs`. Остальные 77 - долг волн
    11-17 (`sandbox.rs` 29, `lgs_plan.rs` 17, `wal.rs` 7, `fixture_manifests.rs` 6
    и т.д.).
-3. `cargo-msvc.cmd clippy -p openlogi-cli -p openlogi-device --all-targets -- -D warnings`
+3. `cargo-msvc.cmd clippy -p gearport-cli -p gearport-device --all-targets -- -D warnings`
    - **EXIT 101**, но падает на зависимости `gearport-migrate` (те же 11 ошибок
-   lib, что в волнах 16-17); до проверки `openlogi-cli`/`openlogi-device`
+   lib, что в волнах 16-17); до проверки `gearport-cli`/`gearport-device`
    прогон не доходит. Своих ошибок в новых файлах не видно (отчёт и
    `acceptance.md` утверждают то же), но независимо подтвердить это на HEAD
    нельзя, пока не зелёный `gearport-migrate`.
@@ -42,9 +42,9 @@
 CI-джоба rustfmt падает на любом коммите волны. Волна 19 Rust-код не трогала,
 т.е. долг перешёл дальше без изменений.
 
-### HIGH-2. `openlogi-desktop.exe` падает stack overflow при прямом запуске
+### HIGH-2. `gearport-desktop.exe` падает stack overflow при прямом запуске
 
-`72h-H-w1.md` честно фиксирует: `cargo build -p openlogi-desktop` - EXIT 0,
+`72h-H-w1.md` честно фиксирует: `cargo build -p gearport-desktop` - EXIT 0,
 но запуск бинаря из консоли даёт `agent not reachable` и **stack overflow в
 main**. Волна ограничилась сборкой, диагностику отложила. Это не косметика:
 в волне 19 (`e74fab42`) этот же бинарь кладётся в release-артефакт `dist\`,
@@ -90,7 +90,7 @@ main**. Волна ограничилась сборкой, диагностик
 используется общий `MAX_SLOTS = 6`. На запись это не влияет (dry-run), но
 CLI-контракт неровный; лучше валидировать строго и отклонять лишние опции.
 
-### MEDIUM-4. `pub mod requests` расширяет публичный API `openlogi-device`
+### MEDIUM-4. `pub mod requests` расширяет публичный API `gearport-device`
 
 `pairing.rs`: `pub(crate) mod requests` -> `pub mod requests`. Мотивация
 (печатать те же байты, что шлёт устройство) понятна, комментарий есть, но это
@@ -126,7 +126,7 @@ api_key|Bearer|-----BEGIN|@gmail|@yandex|192.168.` даёт только про�
 read-only: без `open_hidpp`, без записи в устройство, `--dry-run` обязателен
 и проверяется в рантайме (`bail!`), `--json` и валидация слота есть, 299
 тестов зелёные. Главные проблемы: красный fmt-гейт с +4 блоками от волны
-(HIGH), stack overflow `openlogi-desktop.exe`, который волна 19 отгружает в
+(HIGH), stack overflow `gearport-desktop.exe`, который волна 19 отгружает в
 release (HIGH), и демо-артефакт, снятый на базе волны, а не на её коде, плюс
 локальные пути/хэши в логах (MEDIUM). Открытых critical-находок и утечек
 секретов нет.

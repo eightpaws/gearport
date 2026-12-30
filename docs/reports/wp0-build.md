@@ -1,7 +1,7 @@
 # WP0 — проверка базовой сборки на Windows
 
 Дата: 27.12.2026. Проверка окружения, код не менялся, коммитов нет.
-База: форк eightpaws/gearport (OpenLogi), коммит fe60c43f.
+База: форк eightpaws/gearport (Gearport), коммит fe60c43f.
 
 ## 1. Тулчейн
 
@@ -28,9 +28,9 @@ stable, target `x86_64-pc-windows-gnu` единственный установл
 - Windows Kits нет (`C:\Program Files (x86)\Windows Kits` отсутствует).
 - msys64 нет.
 
-## 3. cargo check -p openlogi-core
+## 3. cargo check -p gearport-core
 
-Команда: `cargo check -p openlogi-core` (из D:\work\gearport, gnu toolchain).
+Команда: `cargo check -p gearport-core` (из D:\work\gearport, gnu toolchain).
 
 Зависимости начали компилироваться (toml, thiserror, regex и др.), сборка
 упала на `getrandom` и `windows-sys`:
@@ -50,10 +50,10 @@ rustc вызывает `dlltool.exe` из binutils mingw-w64, а mingw-w64 gcc/b
 Базовая сборка сейчас **заблокирована дважды**:
 
 1. Нет MSVC Build Tools (нет vswhere/cl.exe/link.exe/Windows SDK) — апстрим
-   OpenLogi целится в `x86_64-pc-windows-msvc` (см. WP9: MSI x64/ARM64),
+   Gearport целится в `x86_64-pc-windows-msvc` (см. WP9: MSI x64/ARM64),
    без него MSVC-сборка невозможна.
 2. Текущий gnu-тулчейн неработоспособен: нет mingw-w64 binutils (`dlltool.exe`),
-   `cargo check` падает даже на чистом `-p openlogi-core`.
+   `cargo check` падает даже на чистом `-p gearport-core`.
 
 ### Что нужно доустановить (вариант A — рекомендуемый, MSVC)
 
@@ -64,7 +64,7 @@ rustc вызывает `dlltool.exe` из binutils mingw-w64, а mingw-w64 gcc/b
 2. Добавить MSVC target: `rustup target add x86_64-pc-windows-msvc`
    (и при желании сделать его default / прописать в rust-toolchain.toml
    `targets = ["x86_64-pc-windows-msvc"]` — решение за WP0).
-3. Повторить `cargo check -p openlogi-core` под msvc.
+3. Повторить `cargo check -p gearport-core` под msvc.
 
 Итого доустановить: VS Build Tools (C++ workload + Windows SDK), rustup target
 x86_64-pc-windows-msvc. Тяжёлых установок не выполнял — по условию только
@@ -82,8 +82,8 @@ x86_64-pc-windows-msvc. Тяжёлых установок не выполнял 
   вызывать по абсолютному пути.
 - `rust-toolchain.toml` не фиксирует targets и host — при переходе на MSVC
   стоит указать `targets` явно.
-- Проверка ограничена `openlogi-core` (чистые типы, без I/O) — после установки
-  MSVC имеет смысл прогнать ещё `openlogi-hid`/`openlogi-agent` как первые
+- Проверка ограничена `gearport-core` (чистые типы, без I/O) — после установки
+  MSVC имеет смысл прогнать ещё `gearport-hid`/`gearport-agent` как первые
   платформенные крейты.
 
 
@@ -91,16 +91,16 @@ x86_64-pc-windows-msvc. Тяжёлых установок не выполнял 
 
 MSVC Build Tools установлены (MSVC 14.44.35207, Windows SDK 10.0.26100.0), тулчейн stable-x86_64-pc-windows-msvc установлен.
 Причина прошлой ошибки link: в git-bash /usr/bin/link перебивал MSVC link.exe. Решение: запускать cargo через `D:\work\gearport\cargo-msvc.cmd` (вызывает VsDevCmd.bat, выставляет LIB/INCLUDE, RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc) и с CRLF.
-Проверка: `cargo-msvc.cmd check -p openlogi-core` -> EXIT 0, 16,77 с. Установщик VS Build Tools ещё завершает работу.
+Проверка: `cargo-msvc.cmd check -p gearport-core` -> EXIT 0, 16,77 с. Установщик VS Build Tools ещё завершает работу.
 
 
 ## Дополнение 27.12.2026 23:09
 
-`cargo-msvc.cmd check --workspace` -> EXIT 0 за 2 м 05 с. Ошибок нет. Warnings: неиспользуемые зависимости openlogi-permissions в openlogi-desktop, openlogi-inject в openlogi-hook, openlogi-hook в openlogi-overlay, openlogi-core в openlogi-ui (4 manifest warning апстрима, не наши).
+`cargo-msvc.cmd check --workspace` -> EXIT 0 за 2 м 05 с. Ошибок нет. Warnings: неиспользуемые зависимости gearport-permissions в gearport-desktop, gearport-inject в gearport-hook, gearport-hook в gearport-overlay, gearport-core в gearport-ui (4 manifest warning апстрима, не наши).
 
 ## Дополнение 27.12.2026 23:10
 
-`cargo-msvc.cmd test -p openlogi-core` -> EXIT 0 за 16,33 с. test result: ok. 514 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s; test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+`cargo-msvc.cmd test -p gearport-core` -> EXIT 0 за 16,33 с. test result: ok. 514 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s; test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 ## Дополнение 27.12.2026 23:11
 

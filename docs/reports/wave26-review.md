@@ -20,7 +20,7 @@
 
 ### H1 — Корпус-тест десктопа красный: `contributed_corpus_projects...` ( детерминированный провал) — HIGH
 
-`cargo test -p openlogi-desktop` → **955 passed, 1 failed, 20 ignored**. Падает
+`cargo test -p gearport-desktop` → **955 passed, 1 failed, 20 ignored**. Падает
 `app::tests::corpus::contributed_corpus_projects_identity_battery_capabilities_and_detail_tabs`
 на `corpus.rs:71`: `assert!(state.devices().iter().all(|record| !record.is_online()))`.
 
@@ -33,11 +33,11 @@
 Статус: **предсуществующая**, не регрессия волны 26 (дифф `66b595b9..121565fa` по
 `state/` трогает только `camera_audio.rs`/`receivers.rs`, не присутствие), но волна 26
 заявляла зелёный гейт («974 тестов» в e2e-отчёте), а десктоп-набор красный: `scripts/e2e-migrate.cmd`
-не запускает `cargo test -p openlogi-desktop` (только `cargo test --lib` по крейтам
+не запускает `cargo test -p gearport-desktop` (только `cargo test --lib` по крейтам
 яда/CLI) — слепое пятно гейта.
 
 Действие: починить фикстуру (`online: false` в g710 standalone) или тест (офлайн
-и standalone) в отдельной задаче; добавить `-p openlogi-desktop` в e2e-гейт.
+и standalone) в отдельной задаче; добавить `-p gearport-desktop` в e2e-гейт.
 
 ### H2 — G710 `backlight`: верификация только хостовым кэшем (задокументированное ограничение)
 
@@ -57,12 +57,12 @@
 ## Подтверждённые «чисто» (проверено прогоном)
 
 - `cargo test --lib -p gearport-legacy` — 359 passed, 0 failed.
-- `cargo test -p openlogi-cli` — 83 passed, 0 failed.
+- `cargo test -p gearport-cli` — 83 passed, 0 failed.
 - `cargo check --workspace` — без ошибок (единственное замечание:
-  `openlogi-ui` имеет неиспользуемую зависимость `openlogi-core`).
+  `gearport-ui` имеет неиспользуемую зависимость `gearport-core`).
 - Локали `36f7f879`: все ключи (`slots_used`, `slots_occupied`, `empty_slot`,
   `receiver_slot_number`) присутствуют во всех 24 локалях.
-- `scripts/package-release.cmd`: сборка `cargo build -p openlogi --release`,
+- `scripts/package-release.cmd`: сборка `cargo build -p gearport --release`,
   а не `--workspace`; срез после `cargo build`.
 - `ab111955` `host_owns_firmware_reads` — состояние гонки с агентом закрыто
   (агент монопольный владелец сессии).
@@ -72,7 +72,7 @@
 ## Ошибки процесса волны
 
 1. E2E-скрипт не запускает десктоп-набор тестов (см. H1) — зелёный отчёт
-   не покрывает `openlogi-desktop`.
+   не покрывает `gearport-desktop`.
 2. Отчёт `0.1-e2e-real.md` заявляет «974 тестов», тогда как фактический ряд
    ядра+CLI+desktop = 359 + 83 + 976 — цифра не подтверждается ничем.
 
@@ -83,5 +83,5 @@
 Блокирующих для пуша артефактов волны (скрипты, отчёты, локали, документы) не
 найдено; Wochenende гейт-команды (ядро, CI, документ) зелёные.
 
-Артефакты проверки: `gearport-legacy` 359/0, `openlogi-cli` 83/0,
-`openlogi-desktop` 955/1/20 (см. H1), `cargo check --workspace` OK.
+Артефакты проверки: `gearport-legacy` 359/0, `gearport-cli` 83/0,
+`gearport-desktop` 955/1/20 (см. H1), `cargo check --workspace` OK.

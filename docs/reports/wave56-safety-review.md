@@ -24,9 +24,9 @@ receivers), плюс wire-слой guard (`f717a3af`).
 
 Файлы:
 
-- `crates/openlogi-desktop/src/features/g710/panel.rs:110-129` (`finish`),
+- `crates/gearport-desktop/src/features/g710/panel.rs:110-129` (`finish`),
   `:155-164` (`led_bit_button`);
-- `crates/openlogi-agent-core/src/g710.rs:185-195` (`status_report`);
+- `crates/gearport-agent-core/src/g710.rs:185-195` (`status_report`);
 - `crates/gearport-legacy/src/led.rs:11,30-38` (`LED_REPORT_SHIFT = 4`,
   `decode_leds`).
 
@@ -72,7 +72,7 @@ wire-формат `vec![leds.bits() << 4]` (строка 190, комментар
 
 ### 3. W3: частичный сбой Commit оставляет смешанную рабочую конфиг-директорию
 
-Файлы: `crates/openlogi-agent-core/src/migrate.rs:245-292` (`commit_into`).
+Файлы: `crates/gearport-agent-core/src/migrate.rs:245-292` (`commit_into`).
 
 `commit_into` копирует записи манифеста в `target` по одной; если одна
 запись падает (строки 276-279), предыдущие уже скопированы, а функция
@@ -122,7 +122,7 @@ apply/rollback рапортуют "готово", хотя автозапуск 
 - W8: `features/mouse/presets.rs` - чистые списки действий, `is_held()`
   отсечён, дубликаты тестом; никто ничего не пишет в обход
   обычного `on_pick`.
-- `openlogi-agent-core/src/guard.rs` (wire-слой): все записи отклоняются
+- `gearport-agent-core/src/guard.rs` (wire-слой): все записи отклоняются
   до хост-интеграции, `confirm: false` - отказ в первую очередь
   (`execute`, строки 23-47), тесты есть.
 
@@ -142,7 +142,7 @@ read-only, без железа):
 4. `MigrateRequest::Commit` в реальную `config_dir()` (тесты только
    на `tempfile`-таргетах; `commit_applies_a_verified_sandbox_into_the_
    target`, `migrate.rs:394-437`).
-5. MSI-smoke и публикация (`build-release.cmd` smoke под `OPENLOGI_
+5. MSI-smoke и публикация (`build-release.cmd` smoke под `GEARPORT_
    PROFILE=dev` - требует согласованного запуска на хосте).
 
 ## Итог

@@ -11,7 +11,7 @@
 
 Волна 21 - фиксы и документация: 3 коммита меняют код
 (`9fee639c` `lgs_plan`, `d8f27873` `pairing/plan`, `500877f2`
-тест `openlogi-camera`), 2 - скрипты (`4181d8ae`
+тест `gearport-camera`), 2 - скрипты (`4181d8ae`
 `demo-dry-run.cmd`, `550b2593` `build-release.cmd`), 2 -
 документация (`7f67fdcc` `acceptance/72h-J-w6`, `1a59e2a2`
 `wave20-review`). Каждый коммит маленький, со своим отчётом и
@@ -21,11 +21,11 @@
 
 | Команда | Результат |
 |---|---|
-| `check -p gearport-migrate -p openlogi-device` | EXIT 0 |
+| `check -p gearport-migrate -p gearport-device` | EXIT 0 |
 | `test -p gearport-migrate --lib` | 103/103 |
-| `test -p openlogi-device pairing::plan` | 16/16 |
-| `test -p openlogi-camera repeated_audio` | 1/1 |
-| `clippy -p openlogi-device -p gearport-migrate --all-targets -- -D warnings` | красный; 17 ошибок, все в `gearport-migrate` (`convert.rs` 1, `plan.rs` 5, `sqlite_ro.rs` 11); `lgs_plan.rs` и `pairing/plan.rs` - 0; `openlogi-device` чист |
+| `test -p gearport-device pairing::plan` | 16/16 |
+| `test -p gearport-camera repeated_audio` | 1/1 |
+| `clippy -p gearport-device -p gearport-migrate --all-targets -- -D warnings` | красный; 17 ошибок, все в `gearport-migrate` (`convert.rs` 1, `plan.rs` 5, `sqlite_ro.rs` 11); `lgs_plan.rs` и `pairing/plan.rs` - 0; `gearport-device` чист |
 | `fmt --check` (`lgs_plan.rs` в `/tmp`, вне дерева) | до волны (`f05adf59`) - 17 «Diff in», после (`9b69985a`) - 16: не регрессия |
 
 `demo-dry-run.log`: маскировка сработала - `C:\Users\...`
@@ -84,7 +84,7 @@
 - Волна 21 может идти дальше; гейты `fmt`/`clippy` - отдельный
   план-ревью долг, не волна 21.
 - Focus по `acceptance.md` §6: живые проверки G502 X / G710
-  (нужен USBPcap), MSI-gate (`OpenLogi.wxs:166`), диагностика
+  (нужен USBPcap), MSI-gate (`Gearport.wxs:166`), диагностика
   высокого риска (`wave18`).
 
 ## Откат

@@ -67,8 +67,8 @@ CI-гейты, под которые это писано (`.github/workflows/ci.
 `cargo fmt --all -- --check` в этом дереве даёт диффы в ~30 файлах,
 включая файлы самой волны 14: `lgs_plan.rs` (16) и
 `fixture_manifests.rs` (7). Также красный в файлах, которых волна не
- трогала (`wal.rs` — волна 6, `openlogi-cli`, `openlogi-desktop`,
-`openlogi-agent/src/autostart/windows.rs`); по `72h-итог.md` это
+ трогала (`wal.rs` — волна 6, `gearport-cli`, `gearport-desktop`,
+`gearport-agent/src/autostart/windows.rs`); по `72h-итог.md` это
 задокументированный долг (61 «Diff in» на хеде волны 13). Без CI-логов
 нельзя различить «гейт уже красный на мастере» и «локальный rustfmt >=
 CI-шного», но файлы волны красны в любом случае: перед PR нужен
@@ -118,9 +118,9 @@ WriteIntent, WritePlan` — `DeviceSnapshot` нет. Внешний код мо�
 ### 4.7 (Информационно) Спеки и аудит волны 14 — проверяемые, я проверил
 
 - `vendor-autoinstall-block.md`: `LOGITECH_VENDOR_ID` —
-  `openlogi-device-registry/src/lib.rs:22` ✓; `DeviceRoute` —
-  `openlogi-core/src/hid/route.rs:42` ✓; автозапуск HKCU Run —
-  `openlogi-agent/src/autostart/windows.rs:11-13` ✓;
+  `gearport-device-registry/src/lib.rs:22` ✓; `DeviceRoute` —
+  `gearport-core/src/hid/route.rs:42` ✓; автозапуск HKCU Run —
+  `gearport-agent/src/autostart/windows.rs:11-13` ✓;
   `slots.rs`/`receiver.rs` существуют ✓.
 - `g710-spec-fixes` (`a2260ad8`): исправления (`RegionMixin0`/`M3000`-списки,
   удаление «six special codes» из `g710-write-plan`/`g710-gkeys`)

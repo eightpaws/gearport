@@ -22,7 +22,7 @@ Rust-код крейтов в волне не менялся - только docs
 1. `cargo-msvc.cmd fmt --all -- --check` - EXIT 1, **87 блоков** в 14 файлах
    (см. `wave18-review.md`); новых блоков волна 19 не добавила (Rust не
    трогала), но и не закрыла.
-2. `cargo-msvc.cmd test -p openlogi-cli` - 299 passed, 0 failed.
+2. `cargo-msvc.cmd test -p gearport-cli` - 299 passed, 0 failed.
 3. `git diff bacb76d7..55f029b3` grep по `password|token|secret|api_key|Bearer|
    -----BEGIN|@gmail|@yandex|192.168.` - секретов и ключей нет; совпадения
    только в прозе отчётов и в именах полей (`secret_values_ignored`).
@@ -35,14 +35,14 @@ Rust-код крейтов в волне не менялся - только docs
 
 В `f32c757f` (раздел "Что осталось", гейты на `bacb76d7`) записано:
 `cargo fmt --all -- --check` - EXIT 1, **98 блоков**, разбивка:
-`gearport-migrate` 68, `openlogi-cli` 11 (все `receiver.rs`),
-`gearport-legacy` 9, `gearport-qa` 7, `openlogi-desktop` 2, `openlogi-core` 1;
+`gearport-migrate` 68, `gearport-cli` 11 (все `receiver.rs`),
+`gearport-legacy` 9, `gearport-qa` 7, `gearport-desktop` 2, `gearport-core` 1;
 и тут же "+5 - новый код `receiver.rs` волны 18". Факт на `55f029b3`
 (и на `bacb76d7`, поскольку Rust между ними не менялся): **87 блоков** -
 `gearport-legacy` 4 (не 9), `gearport-migrate` 65 (не 68: `sandbox.rs` 29,
 `lgs_plan.rs` 17, `wal.rs` 7, `sqlite_ro.rs` 5, `convert.rs` 3,
-`rollback_manifest.rs` 3, `plan.rs` 1), `gearport-qa` 6, `openlogi-cli` 10
-(все `receiver.rs`), `openlogi-desktop` 2, `openlogi-core` **0** (блоков там
+`rollback_manifest.rs` 3, `plan.rs` 1), `gearport-qa` 6, `gearport-cli` 10
+(все `receiver.rs`), `gearport-desktop` 2, `gearport-core` **0** (блоков там
 нет вовсе). Прирост от волны 18 - **+4** блока, а не +5 (на базе 6, сейчас 10),
 и внутренняя арифметика абзаца (11 в receiver.rs против "+5") сама себе
 противоречит. Это главный документ приёмки; недостоверные цифры в нём
@@ -84,7 +84,7 @@ LGS-план **отклонён `apply` (код 2)** из-за дефекта п
 - Проверка `if not exist "%RELEASE_DIR%\"` защищает от сборки "не туда",
   это плюс; но `call "%MSVC%" --version` внутри `for /f` - тонкое место cmd
   (кавычки/пробелы), при сбое получаем `TOOLCHAIN=unknown` молча.
-- `openlogi-desktop.exe` в манифесте есть, но его запуск не проверяется;
+- `gearport-desktop.exe` в манифесте есть, но его запуск не проверяется;
   при известном stack overflow (волна 18, `72h-H-w1`) релизный GUI-бинарь
   отгружается без smoke-теста.
 
@@ -125,7 +125,7 @@ LGS-план **отклонён `apply` (код 2)** из-за дефекта п
 
 ### MEDIUM-5. `receiver-pairing-protocol.md`: байты сверены, но спека - описание, не контракт
 
-Сверил таблицу §1.1 с `crates/openlogi-device/src/pairing/requests.rs`:
+Сверил таблицу §1.1 с `crates/gearport-device/src/pairing/requests.rs`:
 `BoltDiscoveryStart` `[timeout, 0x01, 0x00]` (0xc0), `Stop` `[timeout, 0x02, 0x00]`,
 `BoltPair` `[0x01, 0x00, addr[6], auth, entropy, 0...]` (0xc1, Long),
 `BoltCancel` `[0x02, 0...]`, `BoltUnpair` `[0x03, slot, 0...]`,
@@ -164,7 +164,7 @@ end-to-end скрипт миграции в песочнице, README, спек
 `e2e` реально не пишет в источник (SHA-256 `settings.db` до/после равны).
 Главные проблемы: недостоверные цифры `fmt` в `acceptance.md` (HIGH),
 e2e-лог и e2e-цикл сняты до волны и прошли по демо-плану из-за открытого
-бага `lgs_plan` (HIGH), релизный `openlogi-desktop.exe` отгружается без
+бага `lgs_plan` (HIGH), релизный `gearport-desktop.exe` отгружается без
 smoke-теста при известном stack overflow (HIGH, унаследовано из волны 18).
 Секретов и critical-утечек нет. Оценка волны: **частично приемлема** -
 документы и скрипты полезны, но доказательная база требует перезапуска на

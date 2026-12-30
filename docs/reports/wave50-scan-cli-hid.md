@@ -1,9 +1,9 @@
 # Wave 50 — поток w7: аудит CLI / HID++ / device / device-registry
 
 Дата: 2026-12-29. Ветка: `wave50/w7`, база `6769d7b3`.
-Зона: `crates/openlogi-cli` (devices, receiver, light, advice, mic, battery, diag,
-fixture), `crates/openlogi-hidpp`, `crates/openlogi-device`,
-`crates/openlogi-device-registry`.
+Зона: `crates/gearport-cli` (devices, receiver, light, advice, mic, battery, diag,
+fixture), `crates/gearport-hidpp`, `crates/gearport-device`,
+`crates/gearport-device-registry`.
 Метод: read-only; цитаты и строки проверены `rg`/`sed` по текущему дереву.
 Не дублирует находки волн 47-49 (`cli-F1..F7`, `guard-*`, `desktop-*`,
 `advise-*` закрыты ранее; см. `docs/reports/bugs-summary.md`).
@@ -12,9 +12,9 @@ fixture), `crates/openlogi-hidpp`, `crates/openlogi-device`,
 
 ### w7-1 — P2 — help `receiver slots` обещает маркер "RED", код печатает `<redacted>`
 
-- Путь: `crates/openlogi-cli/src/cmd/receiver.rs:122-123` (текст помощи),
-  `crates/openlogi-cli/src/cmd/devices.rs:99` (значение маркера),
-  `crates/openlogi-cli/src/cmd/receiver.rs:385-388` (`slot_detail`).
+- Путь: `crates/gearport-cli/src/cmd/receiver.rs:122-123` (текст помощи),
+  `crates/gearport-cli/src/cmd/devices.rs:99` (значение маркера),
+  `crates/gearport-cli/src/cmd/receiver.rs:385-388` (`slot_detail`).
 - Дословно, `receiver.rs:122-123`:
 
       /// Mask slot unit ids and stored names with "RED" instead of hiding
@@ -31,8 +31,8 @@ fixture), `crates/openlogi-hidpp`, `crates/openlogi-device`,
   разбирающий вывод по обещанному токену ("RED"), не найдёт его; user-facing
   контракт маскирования расходится между `receiver slots` (текст помощи) и
   фактическим выводом.
-- Как воспроизвести: `openlogi receiver slots --help` — в описании
-  `--redact-serial` фигурирует "RED"; затем `openlogi receiver
+- Как воспроизвести: `gearport receiver slots --help` — в описании
+  `--redact-serial` фигурирует "RED"; затем `gearport receiver
   slots --redact-serial --json` — в `slots[].device_id`/`slots[].name`
   маркер `<redacted>` (тот же, что в `devices --redact-serial`).
 - Тест: сравнить help-текст с фактическим маркером —
@@ -42,7 +42,7 @@ fixture), `crates/openlogi-hidpp`, `crates/openlogi-device`,
 
 ### w7-2 — P2 — `receiver pair --confirm`: паника сессии показывается как "ресивер не ответил"
 
-- Путь: `crates/openlogi-cli/src/cmd/receiver.rs:916` и `:933`.
+- Путь: `crates/gearport-cli/src/cmd/receiver.rs:916` и `:933`.
 - Дословно, `receiver.rs:916`:
 
       if let Ok(Err(error)) = handle.await {
@@ -67,17 +67,17 @@ fixture), `crates/openlogi-hidpp`, `crates/openlogi-device`,
 
 ## Гипотезы (не подтверждены, на будущее)
 
-- H1 — `openlogi-device/src/slots.rs:147` (`read_codename`): для Unifying
+- H1 — `gearport-device/src/slots.rs:147` (`read_codename`): для Unifying
   ресивера на каждый слот первым идёт Bolt-чтение `0x60+(n-1)` (два
   раунда), и лишь при неудаче — Unifying `0x40+(n-1)`. Лишний трафик
   регистров `0xB5` на каждый слот; по поведению не ломает (клампы и
   `from_utf8(...).ok()` в `parse_bolt_codename`/`parse_unifying_codename`
   корректны, тесты есть). Стоимость - медленнее `receiver slots` на
   Unifying; кандидат на оптимизацию, не баг.
-- H2 — `openlogi-hidpp/src/receiver.rs:96-99` (`detect`): `.ok()`
+- H2 — `gearport-hidpp/src/receiver.rs:96-99` (`detect`): `.ok()`
   превращает ошибку `Receiver::new` (сбой чтения регистров) в `None`,
   то есть "ресивер не найден" смешивается с "не ресивер". Диагностический
-  путь; в основном коде `openlogi-hid` ошибки своей дорогой. Кандидат на
+  путь; в основном коде `gearport-hid` ошибки своей дорогой. Кандидат на
   явный `Result`, если `detect` когда-нибудь используется в диалаг-ветках.
 
 ## Что проверено и признано чистым (ложные срабатывания)

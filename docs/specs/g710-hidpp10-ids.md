@@ -5,10 +5,10 @@ worktree `D:\work\gearport-wt\w6`.
 
 Цель: единый реестр всех ID устройства G710+ (identity +
 репорты + LGS-фичи) с направлением (get/set/event), размером и
-статусом подтверждения, чтобы `openlogi-device-registry` и
+статусом подтверждения, чтобы `gearport-device-registry` и
 `gearport-legacy` не выдумывали байты. Источники:
 `docs/specs/g710-protocol.md` (WP5-черновик), код
-`openlogi-hidpp`/`openlogi-device-registry`, LGS 9.04.49 на диске
+`gearport-hidpp`/`gearport-device-registry`, LGS 9.04.49 на диске
 (`C:\Program Files\Logitech Gaming Software`:
 `Resources\G710\Manifest\Device_Manifest.xml`,
 `SDK\G-key\{x86,x64}\LogitechGkey.dll`, `Drivers\LGJoyHid\`), внешние
@@ -21,11 +21,11 @@ K900/g710). Живого G710+ при написании не было: непо
 - LGS-манифест содержит `hid_probe usagepage="0xff00" pid="0xc24d"
   vid="0x046d"/` и ни одного HID++-идентификатора фич.
 - G710+ - сырой HID: два USB-интерфейса (проверено
-  `crates/openlogi-device/src/inventory/hid_only.rs`: 0xc24d уже
+  `crates/gearport-device/src/inventory/hid_only.rs`: 0xc24d уже
   учитывается в `hid_only_products`), второй - 149-байтный
   report-дескриптор с NKRO (report 1), Consumer (report 2) и
   vendor-репорты 3-9 (usage page `0xff00`).
-- В `openlogi-hidpp` нет фичи, по которой G710+ мог бы ответить:
+- В `gearport-hidpp` нет фичи, по которой G710+ мог бы ответить:
   ветка «HID++1.0» там существует (`protocol.rs`, старые
   ресиверы), но G-клавиатуры LGS-эпохи говорят сырыми LGS-репортами.
   Поэтому «реестр HID++ 1.0 для G710+» значит: сырые репорты
@@ -33,7 +33,7 @@ K900/g710). Живого G710+ при написании не было: непо
   относится.
 - g710-protocol.md § 1 фиксирует то же: «не HID++ 1.0 и не 2.0».
 
-## 1. Идентичность USB (для `openlogi-device-registry`)
+## 1. Идентичность USB (для `gearport-device-registry`)
 
 Опорный код: `g600.rs` (`matches_g600(vendor, pid, usage_page,
 usage_id)`, `G600_PRODUCT_ID=0xc24a`, `G600_USAGE_PAGE=0xff80`,
@@ -101,13 +101,13 @@ S = set (запись).
 
 ## 3. Гипотетическая ветка HID++ 1.0/2.0 - не применима (таблица доказательств)
 
-Проверено: `openlogi-hidpp/src/feature/registry.rs` (все ID
+Проверено: `gearport-hidpp/src/feature/registry.rs` (все ID
 известных фич) и `src/protocol.rs`. G710+ не отвечает ни на одну.
 Ближайшие конкуренты (только для HUB-устройств, не для G710+):
 
 | Фича | ID | Почему не для G710+ |
 |---|---|---|
-| `Root` / `FeatureSet` | `0x0000` / `0x0001` | G710 не отвечает на 0x00; проверить `openlogi list` на живом |
+| `Root` / `FeatureSet` | `0x0000` / `0x0001` | G710 не отвечает на 0x00; проверить `gearport list` на живом |
 | `GamingGKeys` | `0x8010` | HUB/Options+ (G913 и новее); G710 вне HUB, LGS-манифест не содержит 0x8010 |
 | `GamingMKeys` | `0x8020` | то же |
 | `MacroRecord` | `0x8030` | то же |
@@ -185,10 +185,10 @@ PATH).
 
 ## 6. Интеграция (план; код не меняем - WP5, документ)
 
-- `openlogi-device-registry`: `g710.rs` по образцу `g600.rs` -
+- `gearport-device-registry`: `g710.rs` по образцу `g600.rs` -
   `matches_g710(vendor, pid, usage_page)` (+`usage_id` после
   захвата), `G710_NAME`, `G710_DRIVER_ID`; `lib.rs`: `pub mod g710;`.
-- `openlogi-device/src/inventory/standalone.rs`: ветка как у G600;
+- `gearport-device/src/inventory/standalone.rs`: ветка как у G600;
   игнорировать стандартные 0x0001/0x0006 коллекции.
 - `gearport-legacy`: новый крейт - сырые репорты (3 события, 6/8/9
   запись), кэш подсветки; команды - только после § 5.
@@ -199,16 +199,16 @@ PATH).
   (`fixtures/README.md`) - фикстура остаётся standalone.
 - Известный пробел: `driver_id: "g710-legacy"` в
   `fixtures/devices/g710-001/profile.json` нигде не зарегистрирован
-  (в `openlogi-device-registry` нет `g710`/`G710_DRIVER_ID`);
+  (в `gearport-device-registry` нет `g710`/`G710_DRIVER_ID`);
   верификация корпуса driver_id против реестра не сверяет
   (g710-code-review.md, E6). Дозакрыть вместе с модулем реестра выше.
 
 ## 7. Проверки
 
-- `cargo check -p openlogi-device-registry` (после изменения
+- `cargo check -p gearport-device-registry` (после изменения
   реестра).
-- `cargo test -p openlogi-fixture g710` (после добавления фикстуры).
-- `openlogi list` на живом G710+ - inventory должен показать G710 с
+- `cargo test -p gearport-fixture g710` (после добавления фикстуры).
+- `gearport list` на живом G710+ - inventory должен показать G710 с
   `usage_page 0xff00`.
 - Этот документ сверен построчно с `g710-protocol.md`,
   `g600.rs`, `registry.rs`, `hid_only.rs` и LGS-манифестом.
@@ -235,11 +235,11 @@ PATH).
 - Внутренние: `docs/specs/g710-protocol.md`,
   `docs/GEARPORT-CODE-MAP.md` (строки 25, 97-98),
   `fixtures/README.md`,
-  `crates/openlogi-hidpp/src/feature/{registry,gaming_g_keys,
+  `crates/gearport-hidpp/src/feature/{registry,gaming_g_keys,
   gaming_m_keys,macro_record}.rs`,
-  `crates/openlogi-hidpp/src/protocol.rs`,
-  `crates/openlogi-device-registry/src/g600.rs`,
-  `crates/openlogi-device/src/inventory/hid_only.rs`.
+  `crates/gearport-hidpp/src/protocol.rs`,
+  `crates/gearport-device-registry/src/g600.rs`,
+  `crates/gearport-device/src/inventory/hid_only.rs`.
 
 ## 9. Открытые точки (требуют USBPcap до кода)
 

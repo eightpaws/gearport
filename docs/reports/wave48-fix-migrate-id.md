@@ -1,7 +1,7 @@
 # Wave48: fix-migrate-id-sandbox (HIGH-1, wave46-3)
 
 Дата: 2026-12-29. Ветка: `wave48/w1`. Зона: `crates/gearport-migrate`
-(live.rs, sandbox.rs), `crates/openlogi-cli/src/cmd/migrate.rs` (только чтение
+(live.rs, sandbox.rs), `crates/gearport-cli/src/cmd/migrate.rs` (только чтение
 в ходе анализа; изменений нет).
 
 ## Устранено
@@ -50,7 +50,7 @@ HIGH-1 из `docs/reports/bugs-wave46-3-migrate.md`: `item.id` плана не
 ## Верификация
 
 - `cargo-msvc.cmd test -p gearport-migrate` - 132 + 5, все зелёные.
-- `cargo-msvc.cmd test -p openlogi-cli` - зелёные (см. вывод прогона).
+- `cargo-msvc.cmd test -p gearport-cli` - зелёные (см. вывод прогона).
 
 ## Откат
 

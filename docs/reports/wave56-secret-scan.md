@@ -19,7 +19,7 @@ b337a4bc..develop` и поштучный `git show` каждого коммит�
 URL вида `scheme://user:pass@`, `Server=...;Password=*** 0 совпадений.
 
 Бинарные файлы в диапазоне - только иконки (PNG/ICO/ICNS в
-`design/icon/` и `crates/openlogi-agent/assets/`), секретов не содержат.
+`design/icon/` и `crates/gearport-agent/assets/`), секретов не содержат.
 
 ## 2. .hermes-tmp - чисто
 

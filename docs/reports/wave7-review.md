@@ -11,7 +11,7 @@
 
 | Коммит | Тема | Файлы |
 |---|---|---|
-| `2d4a4885` | `wave7: wp2-devinfo-fix` | `openlogi-cli/src/cmd/devices.rs` +133/-1, `72h-C-w9.md` |
+| `2d4a4885` | `wave7: wp2-devinfo-fix` | `gearport-cli/src/cmd/devices.rs` +133/-1, `72h-C-w9.md` |
 | `7ef86342` | `wave7: wp1-diff-report` | `gearport-qa/src/differential.rs` +142, `72h-C-w10.md` |
 | `71a2a3b0` | `wave7: tools-audit` | `tools-audit.md`, `migrate-contract.md` |
 | `a77991e5` | `wave7: vendor-modularity` | `vendor-modularity.md`, `72h-C-w8c.md` |
@@ -38,13 +38,13 @@
 
 Строки, введённые `e950d7d7` (`mouse_buttons.rs:172,182`,
 `lib.rs:336,355`) и `2d4a4885` (`devices.rs:808`), не соответствуют
-rustfmt. Итог: `cargo fmt -p openlogi-cli -p gearport-qa -- --check`
+rustfmt. Итог: `cargo fmt -p gearport-cli -p gearport-qa -- --check`
 даёт 12 диффов. Отчёты `72h-C-w7-1.md` и `72h-C-w10.md`
 декларируют "fmt --check чист", на текущем тулчейне это
 не воспроизводимо; часть диффов (`devices.rs:206,278,342,516`)
 введена в волнах 3/4, то есть дрейф тулчейла поверх старых
 дефектов, но строки волны 7 сами сломали формат. Перед пушем
-волны 8 нужен `cargo fmt -p openlogi-cli`.
+волны 8 нужен `cargo fmt -p gearport-cli`.
 
 ### M2. Мёртвый код и неточный docstring в `tools/migrate_plan.py` (79d26be8)
 
@@ -58,22 +58,22 @@ rustfmt. Итог: `cargo fmt -p openlogi-cli -p gearport-qa -- --check`
 
 ### Z1. Падение `clippy --all-targets` через `gearport-migrate` (долг волны 6)
 
-`cargo clippy -p openlogi-cli --all-targets -- -D warnings`
-краснеет не на коде `openlogi-cli`: `gearport-migrate`
+`cargo clippy -p gearport-cli --all-targets -- -D warnings`
+краснеет не на коде `gearport-cli`: `gearport-migrate`
 (волна 6, вошёл через `d9094b76`) не проходит `-D warnings`
 на rust 1.101 (`too_many_lines`, `collapsible_if`,
 `assigning_clones`, `single_match_else`, `map_unwrap_or`,
-`manual_let_else`, 10 ошибок). `clippy -p openlogi-cli --no-deps`
+`manual_let_else`, 10 ошибок). `clippy -p gearport-cli --no-deps`
 чист, `clippy -p gearport-qa --all-targets -D warnings` чист.
-Логика `openlogi-cli`/`gearport-qa` не затронута, но гейт
+Логика `gearport-cli`/`gearport-qa` не затронута, но гейт
 пуши волны 8 его поднимет, чинить в волне 8.
 
 ### Z2. Неточности в отчётах волны (не код)
 
 - `72h-C-w7-1.md` заявляет "clippy --all-targets -D warnings = 0
-  для openlogi-cli", на текущем тулчейне не воспроизводимо
+  для gearport-cli", на текущем тулчейне не воспроизводимо
   (причина в зависимостях, см. Z1).
-- `72h-C-w9.md`: 236 тестов `openlogi-cli`, на текущем тулчейне
+- `72h-C-w9.md`: 236 тестов `gearport-cli`, на текущем тулчейне
   234 (2 теста не воспроизводятся без живого устройства;
   234 подтверждены прогоном).
 
@@ -81,12 +81,12 @@ rustfmt. Итог: `cargo fmt -p openlogi-cli -p gearport-qa -- --check`
 
 - `cargo-msvc.cmd test -p gearport-qa`: 30/30 зелёные
   (`diff_fixtures`, `render_markdown` из 7ef86342).
-- `cargo-msvc.cmd test -p openlogi-cli`: 234/234 зелёные
+- `cargo-msvc.cmd test -p gearport-cli`: 234/234 зелёные
   (`--slots` из e950d7d7, `device_rows` из 2d4a4885).
 - `python tools/tests/test_migrate_plan.py`: 17/17 зелёные.
 - `cargo-msvc.cmd clippy -p gearport-qa --all-targets -- -D warnings`: 0;
-  `clippy -p openlogi-cli --no-deps`: 0.
-- `cargo-msvc.cmd fmt -p openlogi-cli -p gearport-qa -- --check`:
+  `clippy -p gearport-cli --no-deps`: 0.
+- `cargo-msvc.cmd fmt -p gearport-cli -p gearport-qa -- --check`:
   12 диффов (M1).
 - Символьная проверка ссылок: `G502_X_LIGHTSPEED`,
   `GamingLayout::slots`, `Button::label` существуют; фикстуры
@@ -102,6 +102,6 @@ rustfmt. Итог: `cargo fmt -p openlogi-cli -p gearport-qa -- --check`
 
 Волна 7 принята условно: критических и блокирующих находок
 нет, утечек нет. Для волны 8 обязательны: `cargo fmt`
-для `openlogi-cli` (M1), чистка `migrate_plan.py` (M2),
+для `gearport-cli` (M1), чистка `migrate_plan.py` (M2),
 починка `clippy` для `gearport-migrate` (Z1) как долг
 волны 6.
