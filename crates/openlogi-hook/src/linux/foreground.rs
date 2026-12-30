@@ -35,7 +35,7 @@ pub(super) use x11::X11Source;
 ///
 /// Implementations are display-server / desktop specific. The string returned
 /// by `frontmost_app_id` is compared against per-app profile keys by exact
-/// match (`openlogi_core::Config::effective_bindings`), so its exact form
+/// match (`gearport_core::Config::effective_bindings`), so its exact form
 /// matters and is backend-specific. The X11 and gnome-shell backends both
 /// return the `WM_CLASS` class component (e.g. "Firefox"); the wlr backend
 /// returns the xdg-shell `app_id` (e.g. "org.mozilla.firefox"). These two
@@ -180,7 +180,7 @@ fn detect_frontmost_source() -> Box<dyn FrontmostSource> {
             if session == SessionKind::Wayland && source.name() == "x11" {
                 debug!(
                     "frontmost: on Wayland but using the X11/XWayland backend; \
-                     native Wayland windows will report None. Install the OpenLogi \
+                     native Wayland windows will report None. Install the Gearport \
                      GNOME Shell extension (GNOME) or KWin script (Plasma), or use \
                      a wlroots compositor."
                 );
@@ -321,7 +321,7 @@ impl PendingWorker {
             stop_pair().map_err(ForegroundApplicationObserverError::StopPipe)?;
         let (start, start_rx) = mpsc::sync_channel::<ObserverWorkerStart>(0);
         let thread = thread::Builder::new()
-            .name("openlogi-frontmost".into())
+            .name("gearport-frontmost".into())
             .spawn(move || match start_rx.recv() {
                 Ok((source, stop_token, publish)) => source.observe(stop_token, publish),
                 Err(_) => Box::new(NullSource),

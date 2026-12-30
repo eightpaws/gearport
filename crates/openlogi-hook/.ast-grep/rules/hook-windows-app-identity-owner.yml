@@ -4,8 +4,8 @@ language: rust
 severity: error
 message: Use windows::hook::application_for_process so pointer and foreground profiles share executable-path normalization.
 files:
-  - crates/openlogi-hook/src/**/*.rs
+  - crates/gearport-hook/src/**/*.rs
 ignores:
-  - crates/openlogi-hook/src/windows/hook.rs
+  - crates/gearport-hook/src/windows/hook.rs
 rule:
   pattern: QueryFullProcessImageNameW($$$ARGS)

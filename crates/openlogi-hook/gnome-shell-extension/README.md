@@ -1,24 +1,24 @@
-# OpenLogi Frontmost Window — GNOME Shell extension
+# Gearport Frontmost Window — GNOME Shell extension
 
 GNOME (Mutter) does not let ordinary clients see which window is focused on
 Wayland, and it implements neither `wlr-foreign-toplevel` nor a focused-window
 portal. This minimal extension bridges that gap: it exports the WM_CLASS of the
-focused window over D-Bus and emits every native focus change so OpenLogi's
+focused window over D-Bus and emits every native focus change so Gearport's
 `gnome-shell` backend can drive per-app mouse-profile switching without
 polling.
 
-The extension also excludes `openlogi-action-ring` windows from GNOME's window
+The extension also excludes `gearport-action-ring` windows from GNOME's window
 animations. GNOME's opening animation scales the surface, changing its local
 pointer coordinates while it appears. The ring anchors to the first pointer
 report, so without this exception it can stay far from the cursor after the
-animation ends, especially near screen edges ([#1210](https://github.com/AprilNEA/OpenLogi/issues/1210)).
+animation ends, especially near screen edges ([#1210](https://github.com/AprilNEA/Gearport/issues/1210)).
 Other windows retain their normal animation policy; disabling the extension
 restores GNOME's original policy. The global animation setting is never changed.
 
 Because Mutter has no layer shell, the ring is an ordinary window and takes
 keyboard focus when it maps. The ring itself only needs the pointer, but the
 shortcut a slot injects (Copy, Paste, Back, ...) goes to the focused window, so
-it would reach the ring instead of the application ([#1826](https://github.com/AprilNEA/OpenLogi/issues/1826)).
+it would reach the ring instead of the application ([#1826](https://github.com/AprilNEA/Gearport/issues/1826)).
 The extension hands keyboard focus straight back to the window that was focused
 before the ring. It focuses without raising, so the ring stays on top.
 
@@ -26,15 +26,15 @@ No titles, window contents, or input are read, and the extension adds no UI.
 
 ## D-Bus surface
 
-- name: `org.openlogi.Frontmost`
-- path: `/org/openlogi/Frontmost`
+- name: `org.gearport.Frontmost`
+- path: `/org/gearport/Frontmost`
 - method: `GetFocusedWmClass() -> s` (empty string when nothing is focused)
 - signal: `FocusedWmClassChanged(s)` (emitted on each GNOME focus change)
 
 ## Install
 
 ```sh
-UUID=openlogi-frontmost@openlogi.dev
+UUID=gearport-frontmost@gearport.dev
 DEST="$HOME/.local/share/gnome-shell/extensions/$UUID"
 mkdir -p "$DEST"
 cp metadata.json extension.js ringWindow.js ringAnimation.js ringFocus.js "$DEST"/
@@ -52,22 +52,22 @@ gnome-extensions info "$UUID"   # State should be ACTIVE
 
 ```sh
 # Introspect the service:
-busctl --user introspect org.openlogi.Frontmost /org/openlogi/Frontmost
+busctl --user introspect org.gearport.Frontmost /org/gearport/Frontmost
 
 # Focus a window, then query it:
 gdbus call --session \
-  -d org.openlogi.Frontmost \
-  -o /org/openlogi/Frontmost \
-  -m org.openlogi.Frontmost.GetFocusedWmClass
+  -d org.gearport.Frontmost \
+  -o /org/gearport/Frontmost \
+  -m org.gearport.Frontmost.GetFocusedWmClass
 
 # Watch focus changes:
 gdbus monitor --session \
-  -d org.openlogi.Frontmost \
-  -o /org/openlogi/Frontmost
+  -d org.gearport.Frontmost \
+  -o /org/gearport/Frontmost
 ```
 
 If the call prints the focused window's WM_CLASS and the monitor reports
-`FocusedWmClassChanged` while switching windows, OpenLogi's GNOME backend will
+`FocusedWmClassChanged` while switching windows, Gearport's GNOME backend will
 pick it up automatically the next time the hook starts.
 
 With GNOME animations enabled, open the Actions Ring repeatedly over a native
@@ -86,7 +86,7 @@ The animation-policy and focus regression tests need Node.js 22 or newer and
 no running shell:
 
 ```sh
-node --test crates/openlogi-hook/gnome-shell-extension/tests/*.test.mjs
+node --test crates/gearport-hook/gnome-shell-extension/tests/*.test.mjs
 ```
 
 Run that command from the repository root. It does not replace the live GNOME
@@ -98,9 +98,9 @@ placement check above.
   releases may need an added entry; the API used here (`Gio.DBusExportedObject`,
   `global.display.focus_window`, `Meta.Window.get_wm_class`) has been stable
   across these versions.
-- The extension name/UUID and the D-Bus name (`org.openlogi.*`) are placeholders
+- The extension name/UUID and the D-Bus name (`org.gearport.*`) are placeholders
   that should track the project's namespace; if they change, update the matching
-  constants in `crates/openlogi-hook/src/linux/gnome_shell.rs`.
+  constants in `crates/gearport-hook/src/linux/gnome_shell.rs`.
 - The scoped animation exception uses GNOME Shell's `_shouldAnimateActor` hook
   through its `InjectionManager`. When adding a new shell version, check that
   hook and run the live placement check as well as the policy tests.

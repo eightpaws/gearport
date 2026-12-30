@@ -19,7 +19,7 @@
 //! the device is linked, bit `1` charging, bit `2` charge complete.
 
 use num_enum::TryFromPrimitive;
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{
     feature::FeatureEndpoint,

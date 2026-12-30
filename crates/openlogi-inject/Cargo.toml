@@ -1,19 +1,19 @@
 [package]
-name = "openlogi-inject"
+name = "gearport-inject"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "OS input-event synthesis for OpenLogi actions (macOS CGEvent/NSEvent, Linux uinput/D-Bus, Windows SendInput)."
+description = "OS input-event synthesis for Gearport actions (macOS CGEvent/NSEvent, Linux uinput/D-Bus, Windows SendInput)."
 keywords = ["logitech", "input", "uinput", "sendinput", "mouse"]
 categories = ["hardware-support", "os"]
 
 [dependencies]
 shellexpand.workspace = true
 opener.workspace = true
-openlogi-core = { path = "../openlogi-core", version = "0.1.0" }
+gearport-core = { path = "../gearport-core", version = "0.1.0" }
 tracing = { workspace = true }
 
 [dev-dependencies]

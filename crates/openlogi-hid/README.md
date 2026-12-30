@@ -1,16 +1,16 @@
-# openlogi-hid
+# gearport-hid
 
-HID++ device discovery and control helpers for OpenLogi.
+HID++ device discovery and control helpers for Gearport.
 
-This crate is the OpenLogi-oriented HID layer built on top of
+This crate is the Gearport-oriented HID layer built on top of
 [`async-hid`](https://crates.io/crates/async-hid) and the workspace's vendored
-[`openlogi-hidpp`](https://crates.io/crates/openlogi-hidpp) protocol crate. It
+[`gearport-hidpp`](https://crates.io/crates/gearport-hidpp) protocol crate. It
 owns device enumeration, receiver routing, shared-channel transport setup, and a
 small set of typed operations used by the CLI, agent, and GUI.
 
-Use this crate when OpenLogi needs to talk to Logitech HID++ devices through the
-host HID stack. Use `openlogi-hidpp` directly when implementing protocol-level
-feature support that is independent of OpenLogi's discovery and transport
+Use this crate when Gearport needs to talk to Logitech HID++ devices through the
+host HID stack. Use `gearport-hidpp` directly when implementing protocol-level
+feature support that is independent of Gearport's discovery and transport
 policy.
 
 Public entry points include:
@@ -24,5 +24,5 @@ Public entry points include:
   the `PerKeyLighting` (`0x8080`) stream.
 - `dump_features` and `dump_reprog_controls` for diagnostics.
 
-Protocol-level feature support lives in `openlogi-hidpp`; this crate adds the
+Protocol-level feature support lives in `gearport-hidpp`; this crate adds the
 discovery, routing, fallback, and error-classification policy on top.

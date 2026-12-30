@@ -14,8 +14,8 @@ note: |
 files:
   - crates/**/*.rs
 ignores:
-  - crates/openlogi-hidpp/src/channel/pending.rs
-  - crates/openlogi-hidpp/src/channel/pending/**
+  - crates/gearport-hidpp/src/channel/pending.rs
+  - crates/gearport-hidpp/src/channel/pending/**
 utils:
   grace:
     any:

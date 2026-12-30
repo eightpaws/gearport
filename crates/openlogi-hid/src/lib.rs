@@ -1,7 +1,7 @@
-//! `openlogi-device` over `async-hid`: this host's HID stack, and the wiring
+//! `gearport-device` over `async-hid`: this host's HID stack, and the wiring
 //! that points the device layer at it.
 //!
-//! Everything that knows HID++ lives in `openlogi-device` and is handed a
+//! Everything that knows HID++ lives in `gearport-device` and is handed a
 //! backend. This crate is the backend — enumeration and opening through
 //! `async-hid`, the Windows composite channel, macOS Input Monitoring, the
 //! on-disk probe cache — plus [`host`], which supplies it to the entry points
@@ -25,8 +25,8 @@ pub mod recording;
 // The device layer, verbatim. `host` shadows the entry points that need a
 // backend with versions that supply this host's; everything else is the same
 // item under a shorter path.
-pub use openlogi_device::*;
-pub use openlogi_device::{backend, inventory, pairing, session, write};
+pub use gearport_device::*;
+pub use gearport_device::{backend, inventory, pairing, session, write};
 
 pub use hidpp::feature::FeatureType;
 pub use hidpp::feature::device_information::DeviceEntityType;

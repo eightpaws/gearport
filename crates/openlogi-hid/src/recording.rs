@@ -11,7 +11,7 @@ use std::thread::{self, JoinHandle};
 
 use hidpp::async_trait;
 use hidpp::channel::{ChannelObservation, ChannelObserver};
-use openlogi_device::backend::{BackendError, HidBackend, NodeInfo, RawWriter};
+use gearport_device::backend::{BackendError, HidBackend, NodeInfo, RawWriter};
 
 mod accumulator;
 mod cassette;
@@ -43,7 +43,7 @@ impl NativeRecorder {
         }
         let (sender, receiver) = sync_channel(capacity);
         let worker = thread::Builder::new()
-            .name("openlogi-native-recorder".into())
+            .name("gearport-native-recorder".into())
             .spawn(move || Accumulator::default().run(&receiver))
             .map_err(|error| NativeRecordingError::WorkerStart(error.to_string()))?;
         Ok(Self {

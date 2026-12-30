@@ -6,7 +6,7 @@
 //! in precision mode, and never hands it back
 //! (`devio::Feature1300LEDControl`, `logi::devices::feature_1300_led_control`).
 
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{feature::FeatureEndpoint, protocol::v20::Hidpp20Error};
 
@@ -43,7 +43,7 @@ impl LedKind {
 /// A state software can set on an LED with `SetLEDState`.
 ///
 /// The spec lists more states (blink, breathing and others) as bits of the
-/// same field. OpenLogi writes only these two.
+/// same field. Gearport writes only these two.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum LedState {
     /// The LED is dark.

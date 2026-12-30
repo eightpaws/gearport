@@ -231,7 +231,7 @@ pub(crate) fn watch_frontmost_application_activations(
     let thread_worker = Arc::clone(&worker);
     let thread_failure = Arc::clone(&failure);
     let join = thread::Builder::new()
-        .name("openlogi-windows-foreground".into())
+        .name("gearport-windows-foreground".into())
         .spawn(move || {
             let callback: ActivationCallback = Box::new(on_activation);
             observer_thread(&callback, &ready_tx, &thread_worker, &thread_failure);

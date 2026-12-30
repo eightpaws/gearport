@@ -9,11 +9,11 @@
 //!
 //! Receivers can generally only be differentiated by their USB vendor and
 //! product IDs, so [`detect`] dispatches through the shared
-//! `openlogi-device-registry`.
+//! `gearport-device-registry`.
 
 use std::sync::Arc;
 
-use openlogi_device_registry::receiver::{ReceiverProtocol, find_receiver};
+use gearport_device_registry::receiver::{ReceiverProtocol, find_receiver};
 use thiserror::Error;
 
 use crate::{channel::HidppChannel, protocol::v10::Hidpp10Error};

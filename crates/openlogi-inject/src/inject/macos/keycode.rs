@@ -12,8 +12,8 @@
 //! Screen key, and macOS reads a PC keyboard's Print Screen as F13, so
 //! [`hid_usage_to_macos`] presses F13 for it and F13 reads back as F13.
 
-use openlogi_core::binding::KeyboardUsage;
-use openlogi_core::config::FunctionKey;
+use gearport_core::binding::KeyboardUsage;
+use gearport_core::config::FunctionKey;
 
 /// `Keyboard Escape`, the usage of [`FunctionKey::Esc`].
 const ESCAPE: u8 = 0x29;
@@ -188,8 +188,8 @@ fn function_key_usage(key: FunctionKey) -> Option<u8> {
 mod tests {
     use std::collections::HashSet;
 
-    use openlogi_core::binding::KeyboardUsage;
-    use openlogi_core::config::FunctionKey;
+    use gearport_core::binding::KeyboardUsage;
+    use gearport_core::config::FunctionKey;
 
     use super::{hid_usage_to_macos, keys, macos_to_hid_usage, pressed_usage, read_by_macos};
     use crate::inject::macos::keyboard_layout::typing_keys;

@@ -1,4 +1,4 @@
-# openlogi-hook — OS input capture
+# gearport-hook — OS input capture
 
 The event-tap crate: CGEventTap on macOS, evdev+uinput on Linux, WH_MOUSE_LL
 on Windows. Cross-platform cfg discipline is

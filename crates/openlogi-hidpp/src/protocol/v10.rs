@@ -116,7 +116,7 @@ impl From<Message> for HidppMessage {
 /// first byte of its reply. Without the check, one slot's read is satisfied by
 /// any other slot's reply — including one requested by another process sharing
 /// the node, which is how a phantom "slot 3" appeared in inventories whenever
-/// two OpenLogi processes probed a Bolt receiver at once. Error replies carry
+/// two Gearport processes probed a Bolt receiver at once. Error replies carry
 /// no data byte and are matched on the header alone.
 fn is_rap_response(
     device: u8,

@@ -14,7 +14,7 @@
 //!     | sudo tee /etc/udev/rules.d/99-uinput.rules
 //! sudo udevadm trigger /dev/uinput
 //! # log out and back in, then:
-//! cargo run --example print_events -p openlogi-hook
+//! cargo run --example print_events -p gearport-hook
 //! ```
 
 // Linux-only smoke test. A crate-level `#![cfg(target_os = "linux")]` would
@@ -23,7 +23,7 @@
 // provide a trivial fallback.
 #[cfg(target_os = "linux")]
 fn main() {
-    use openlogi_hook::{EventDisposition, Hook};
+    use gearport_hook::{EventDisposition, Hook};
 
     let hook = match Hook::start(|event| {
         println!("{event:?}");

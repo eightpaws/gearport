@@ -1,7 +1,7 @@
 //! Implements the `FeatureSet` feature (ID `0x0001`) that allows enumerating
 //! all the features supported by a device.
 
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{
     channel::AbandonedReply,

@@ -13,7 +13,7 @@ note: |
 files:
   - crates/**/*.rs
 ignores:
-  - crates/openlogi-hidpp/src/receiver.rs
+  - crates/gearport-hidpp/src/receiver.rs
 rule:
   any:
     # Channel register I/O addressed to the receiver itself.

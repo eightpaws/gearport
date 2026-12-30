@@ -10,7 +10,7 @@
 use std::sync::Arc;
 
 use num_enum::{FromPrimitive, IntoPrimitive, TryFromPrimitive};
-use openlogi_device_registry::receiver::{ReceiverProtocol, find_receiver};
+use gearport_device_registry::receiver::{ReceiverProtocol, find_receiver};
 
 use crate::{
     channel::{HidppChannel, MessageListenerGuard},

@@ -15,7 +15,7 @@
 //!   order of the HID keyboard LED usages (Num Lock `1`, Caps Lock `2`, Scroll
 //!   Lock `3`).
 
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{feature::FeatureEndpoint, protocol::v20::Hidpp20Error};
 

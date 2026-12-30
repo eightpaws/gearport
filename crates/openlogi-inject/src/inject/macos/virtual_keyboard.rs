@@ -1,4 +1,4 @@
-//! The virtual HID keyboard OpenLogi's key synthesis types through.
+//! The virtual HID keyboard Gearport's key synthesis types through.
 //!
 //! A `CGEventPost`ed key enters the window server as software input. A key
 //! reported by an `IOHIDUserDevice` enters the HID event system where a USB
@@ -78,15 +78,15 @@ const _: () = {
 static FAKE_VK_TEST_LOCK: Mutex<()> = Mutex::new(());
 
 /// The device's `Product` property. The hook reads it to recognise the
-/// device's keys as OpenLogi's own output.
-const PRODUCT: &str = "OpenLogi Virtual Keyboard";
+/// device's keys as Gearport's own output.
+const PRODUCT: &str = "Gearport Virtual Keyboard";
 
 /// The device's `VendorID` property: Apple's USB vendor ID, which
 /// Karabiner-Elements' virtual keyboard reports too. Built-in keyboards on
 /// the FIFO transport report vendor and product ID 0, and tools that tell
 /// keyboards apart by these IDs, Karabiner-Elements among them, take a
 /// device without IDs for the built-in keyboard. Not Logitech's ID, which
-/// `openlogi-hid` would open as a HID++ candidate.
+/// `gearport-hid` would open as a HID++ candidate.
 const VENDOR_ID: u16 = 0x05ac;
 
 /// The device's `ProductID` property, "OL" in ASCII. No Apple product in
@@ -148,7 +148,7 @@ const MODIFIER_FLAGS: [(CGEventFlags, u8); 4] = [
 ];
 
 /// Whether a keyboard whose HID `Product` property is `product` is
-/// OpenLogi's virtual keyboard. Its keys are OpenLogi's own output, which
+/// Gearport's virtual keyboard. Its keys are Gearport's own output, which
 /// the hook must not remap again, as with a `CGEvent` stamped with
 /// [`SYNTHETIC_EVENT_USER_DATA`](crate::SYNTHETIC_EVENT_USER_DATA).
 #[must_use]
@@ -156,7 +156,7 @@ pub fn is_virtual_keyboard_product(product: &str) -> bool {
     product == PRODUCT
 }
 
-/// Routes OpenLogi's key synthesis through a virtual HID keyboard for as
+/// Routes Gearport's key synthesis through a virtual HID keyboard for as
 /// long as it lives.
 ///
 /// The device is process-wide. Dropping the value reports every key it holds

@@ -126,10 +126,10 @@ type MessageListener = Arc<dyn Fn(HidppMessage, bool) + Send + Sync + 'static>;
 ///
 /// The message listener path filters by construction: a report is only
 /// delivered once it parses as HID++ and its correlation is settled. Raw
-/// listeners see the wire's framing instead, which is how OpenLogi captures a
+/// listeners see the wire's framing instead, which is how Gearport captures a
 /// device's vendor PDUs — the MX Creative Keypad's `0x13` grid-key reports —
 /// that share a node with the HID++ protocol and never parse as HID++
-/// messages. (OpenLogi local addition.)
+/// messages. (Gearport local addition.)
 type RawReportListener = Arc<dyn Fn(&[u8]) + Send + Sync + 'static>;
 
 /// Removes a HID++ message listener when dropped.
@@ -146,7 +146,7 @@ impl Drop for MessageListenerGuard {
     }
 }
 
-/// Removes a raw report listener when dropped (OpenLogi local addition — see
+/// Removes a raw report listener when dropped (Gearport local addition — see
 /// [`HidppChannel::add_raw_report_listener`]).
 pub struct RawReportListenerGuard {
     raw_listeners: Weak<Mutex<HashMap<u32, RawReportListener>>>,
@@ -202,7 +202,7 @@ pub enum SwIdPolicy {
     /// HID node never share a correlation id. The `lease` is whatever the
     /// allocator hands out to back it — an entry in a table, an OS file lock —
     /// and is dropped with the policy, which is when the id goes back.
-    /// (OpenLogi local addition.)
+    /// (Gearport local addition.)
     Leased {
         /// The leased id every request carries.
         id: RequestSwId,
@@ -238,7 +238,7 @@ impl Default for SwIdPolicy {
 ///
 /// A response echoes the software id of its request. A response with a
 /// nonzero id outside this set therefore answers a request that another
-/// client sent: another application, or another OpenLogi channel to the same
+/// client sent: another application, or another Gearport channel to the same
 /// HID node. [`crate::feature::EventSource`] uses this set to keep such a
 /// response, and to drop every response that this channel may have asked for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -298,7 +298,7 @@ pub struct HidppChannel {
     message_listeners: Arc<Mutex<HashMap<u32, MessageListener>>>,
 
     /// Registered listeners for every raw incoming report, independent of the
-    /// HID++ parse-and-match decision (OpenLogi local addition).
+    /// HID++ parse-and-match decision (Gearport local addition).
     raw_listeners: Arc<Mutex<HashMap<u32, RawReportListener>>>,
 
     /// The handle assigned to the next registered message listener.
@@ -483,7 +483,7 @@ impl HidppChannel {
     /// with a long report, which still matches the request by header. A no-op on
     /// channels that advertise short support.
     ///
-    /// (OpenLogi local addition — candidate for upstreaming.)
+    /// (Gearport local addition — candidate for upstreaming.)
     fn normalize_outgoing(&self, msg: HidppMessage) -> HidppMessage {
         match msg {
             HidppMessage::Short(_) if !self.supports_short && self.supports_long => msg.widened(),
@@ -557,7 +557,7 @@ impl HidppChannel {
             return Err(ChannelError::MessageTypeNotSupported);
         }
 
-        // Wire trace (off by default; `OPENLOGI_LOG=hidpp=trace`). Capture the
+        // Wire trace (off by default; `GEARPORT_LOG=hidpp=trace`). Capture the
         // header before `msg` is moved into the send future so the outcome line
         // below can name the same request.
         let (dev, feat, func) = msg.header();
@@ -764,7 +764,7 @@ impl HidppChannel {
     /// Registers a listener called with every raw report read from the
     /// transport, in the wire's framing, whatever protocol it belongs to
     /// — how a device's vendor PDUs sharing the node with HID++, such as the
-    /// MX Creative Keypad's grid-key reports, are captured (OpenLogi local
+    /// MX Creative Keypad's grid-key reports, are captured (Gearport local
     /// addition).
     ///
     /// Returns a handle that can be used to remove the listener using a call

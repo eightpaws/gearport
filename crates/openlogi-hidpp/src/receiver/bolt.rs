@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use futures::{FutureExt, pin_mut, select};
 use num_enum::{IntoPrimitive, TryFromPrimitive};
-use openlogi_device_registry::receiver::{ReceiverProtocol, find_receiver};
+use gearport_device_registry::receiver::{ReceiverProtocol, find_receiver};
 
 use super::{
     NotificationFlags, RECEIVER_DEVICE_INDEX, ReceiverError, read_notification_flags,

@@ -9,7 +9,7 @@ use core_graphics::geometry::CGPoint;
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex, PoisonError};
 
-use openlogi_core::binding::{
+use gearport_core::binding::{
     Action, Effect, KeyCombo, KeyboardUsage, MediaKey, MouseButton, NativeAction, Shortcut,
 };
 
@@ -296,7 +296,7 @@ fn nx_key(key: MediaKey) -> i32 {
 /// Post a mouse-down + mouse-up pair for `button` at the cursor's current
 /// location.
 ///
-/// Posted at the HID tap location, so OpenLogi's own event tap sees the
+/// Posted at the HID tap location, so Gearport's own event tap sees the
 /// synthetic click too: a `LeftClick`/`RightClick` flows straight through
 /// (the tap never owns the primary buttons), and a `MiddleClick` is left
 /// alone unless the user has *also* remapped the middle button.
@@ -330,7 +330,7 @@ fn post_click(button: CGMouseButton) {
 ///
 /// `CGMouseButton` only names Left/Right/Center, so we create an
 /// `OtherMouse` event and override `MOUSE_EVENT_BUTTON_NUMBER` to address
-/// buttons ≥ 3. Tagged via [`tag_synthetic`] so OpenLogi's own event tap
+/// buttons ≥ 3. Tagged via [`tag_synthetic`] so Gearport's own event tap
 /// ignores it instead of re-translating it into a Back/Forward press.
 fn post_other_button(button_number: i64) {
     let Ok(src) = CGEventSource::new(CGEventSourceStateID::HIDSystemState) else {
@@ -355,7 +355,7 @@ fn post_other_button(button_number: i64) {
 }
 
 /// Stamp [`SYNTHETIC_EVENT_USER_DATA`](super::SYNTHETIC_EVENT_USER_DATA)
-/// into the event's source user-data so OpenLogi's own event tap recognises
+/// into the event's source user-data so Gearport's own event tap recognises
 /// and skips its own injections instead of treating them as fresh input
 /// (e.g. re-translating a synthesized button 4/5 into a Back/Forward press,
 /// misreading a remapped click as a new gesture hold, or firing a remapped
@@ -441,7 +441,7 @@ fn record_posted_cg_event(event: &CGEvent) {
     });
 }
 
-/// One keyboard edge for `vk` with `flags` set, tagged as OpenLogi's own so
+/// One keyboard edge for `vk` with `flags` set, tagged as Gearport's own so
 /// the hook lets it through.
 fn key_event(vk: u16, mut flags: CGEventFlags, phase: KeyPhase) -> Option<CGEvent> {
     let Ok(src) = CGEventSource::new(CGEventSourceStateID::HIDSystemState) else {

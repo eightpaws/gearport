@@ -11,27 +11,27 @@
 
 use std::sync::Arc;
 
-use openlogi_core::device::{DeviceInventory, LightState, StandaloneDevice};
-use openlogi_core::hid::{FnLockState, LightCommand, OnboardState, PairingError, WriteError};
+use gearport_core::device::{DeviceInventory, LightState, StandaloneDevice};
+use gearport_core::hid::{FnLockState, LightCommand, OnboardState, PairingError, WriteError};
 
 use crate::probe_cache::FileProbeCacheStore;
 use crate::transport::native_backend;
-use openlogi_core::hid::smartshift::{
+use gearport_core::hid::smartshift::{
     SmartShiftAutoDisengage, SmartShiftMode, SmartShiftStatus, TunableTorque,
 };
-use openlogi_device::ChannelPool;
-use openlogi_device::backend::{HidBackend, HotplugStream};
-use openlogi_device::backlight::{BacklightChange, BacklightState};
-use openlogi_device::inventory::hid_only::HidOnlyProduct;
-use openlogi_device::inventory::{Enumerator, InventoryError};
-use openlogi_device::pairing::PairingReceiver;
-use openlogi_device::write::{
+use gearport_device::ChannelPool;
+use gearport_device::backend::{HidBackend, HotplugStream};
+use gearport_device::backlight::{BacklightChange, BacklightState};
+use gearport_device::inventory::hid_only::HidOnlyProduct;
+use gearport_device::inventory::{Enumerator, InventoryError};
+use gearport_device::pairing::PairingReceiver;
+use gearport_device::write::{
     self as device, Dpi, DpiInfo, FeatureEntry, FirmwareEntity, HapticWaveform, LightingMethod,
     LitraModel, PointerScaling, ReprogControlEntry, ReprogControlReporting, ScrollResolution,
     ScrollWheelMode, SidetoneLevel,
 };
-use openlogi_device::{ButtonSpyError, ButtonSpyWatch, LightWatch};
-use openlogi_device::{DeviceIoGate, DeviceIoSignal, DeviceRoute};
+use gearport_device::{ButtonSpyError, ButtonSpyWatch, LightWatch};
+use gearport_device::{DeviceIoGate, DeviceIoSignal, DeviceRoute};
 
 /// This host's HID stack.
 ///
@@ -218,7 +218,7 @@ pub async fn set_keyboard_color_with(
     crate::lighting::LightingJob::spawn(route, move |cancel| async move {
         device::LightingWrite {
             method,
-            color: openlogi_core::color::Rgb::new(r, g, b),
+            color: gearport_core::color::Rgb::new(r, g, b),
         }
         .apply(
             &*native_backend(),
@@ -237,7 +237,7 @@ pub async fn set_keyboard_color_with(
 /// can name the key each zone id drives. See [`device::walk_per_key_zones`].
 pub async fn walk_per_key_zones(
     route: &DeviceRoute,
-    lit: openlogi_core::color::Rgb,
+    lit: gearport_core::color::Rgb,
     observe: impl AsyncFnMut(device::LitZone) -> device::ZoneWalkStep,
 ) -> Result<(), WriteError> {
     device::walk_per_key_zones(&*native_backend(), route, lit, observe).await
@@ -357,25 +357,25 @@ pub fn channel_pool() -> ChannelPool {
 
 /// Enumerate this host's recognized standalone devices.
 pub async fn enumerate_standalone() -> Result<Vec<StandaloneDevice>, InventoryError> {
-    openlogi_device::inventory::standalone::enumerate_standalone(&*native_backend()).await
+    gearport_device::inventory::standalone::enumerate_standalone(&*native_backend()).await
 }
 
 /// List the Logitech products this host shows while it offers no HID++ node.
 pub async fn enumerate_hid_only() -> Result<Vec<HidOnlyProduct>, InventoryError> {
-    openlogi_device::inventory::hid_only::enumerate_hid_only(&*native_backend()).await
+    gearport_device::inventory::hid_only::enumerate_hid_only(&*native_backend()).await
 }
 
 /// Subscribe to this host's HID hotplug events.
 pub fn watch_hotplug() -> Result<HotplugStream, InventoryError> {
-    openlogi_device::inventory::hotplug::watch_hotplug(&*native_backend())
+    gearport_device::inventory::hotplug::watch_hotplug(&*native_backend())
 }
 
 /// Enumerate the HID++ receivers and paired devices on this host, once.
 pub async fn enumerate() -> Result<Vec<DeviceInventory>, InventoryError> {
-    openlogi_device::inventory::enumerate(native_backend()).await
+    gearport_device::inventory::enumerate(native_backend()).await
 }
 
 /// List the pairing-capable receivers connected to this host.
 pub async fn list_pairing_receivers() -> Result<Vec<PairingReceiver>, PairingError> {
-    openlogi_device::pairing::list_pairing_receivers(&*native_backend()).await
+    gearport_device::pairing::list_pairing_receivers(&*native_backend()).await
 }

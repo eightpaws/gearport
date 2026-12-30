@@ -8,7 +8,7 @@ import vm from 'node:vm';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const mainJs = path.join(
     here,
-  '../openlogi-frontmost/contents/code/main.js',
+  '../gearport-frontmost/contents/code/main.js',
 );
 
 function makeWindow(resourceClass) {

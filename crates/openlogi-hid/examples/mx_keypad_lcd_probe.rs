@@ -18,7 +18,7 @@
 //!
 //! The probe paints each key a distinct solid colour (key 1 red … key 9
 //! white-ish), reading every report the node emits for a few seconds after.
-//! Pass `--brightness-only` to skip the drawing. Quit any running OpenLogi
+//! Pass `--brightness-only` to skip the drawing. Quit any running Gearport
 //! agent first. Unplugging the keypad restores its own panel.
 //!
 //! ## Results (verified 2026-10-14, MX Keypad `046d:c354`, macOS)

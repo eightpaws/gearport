@@ -10,8 +10,8 @@ note: |
   stage is now ObserverLifecycle's, and settled_runtime is the one place that
   waits for it to leave Stopping. See "Single source of truth" in AGENTS.md.
 files:
-  - crates/openlogi-hook/src/linux/foreground.rs
-  - crates/openlogi-hook/src/linux/foreground/**/*.rs
+  - crates/gearport-hook/src/linux/foreground.rs
+  - crates/gearport-hook/src/linux/foreground/**/*.rs
 rule:
   all:
     - pattern: $CONTROLLER.worker_stopped.$WAIT($$$ARGS)

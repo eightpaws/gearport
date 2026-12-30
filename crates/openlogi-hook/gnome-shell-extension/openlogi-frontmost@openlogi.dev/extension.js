@@ -1,7 +1,7 @@
-// OpenLogi Frontmost Window — GNOME Shell extension.
+// Gearport Frontmost Window — GNOME Shell extension.
 //
 // Exports a tiny D-Bus service that returns the WM_CLASS of the currently
-// focused window and signals focus changes. OpenLogi's `gnome_shell` backend
+// focused window and signals focus changes. Gearport's `gnome_shell` backend
 // uses this to drive per-app mouse-profile switching on GNOME Wayland, where
 // the focused window is otherwise not visible to ordinary clients.
 //
@@ -19,11 +19,11 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {withoutRingAnimation} from './ringAnimation.js';
 import {ringFocusGuard} from './ringFocus.js';
 
-const DBUS_NAME = 'org.openlogi.Frontmost';
-const DBUS_PATH = '/org/openlogi/Frontmost';
+const DBUS_NAME = 'org.gearport.Frontmost';
+const DBUS_PATH = '/org/gearport/Frontmost';
 const DBUS_INTERFACE = `
 <node>
-  <interface name="org.openlogi.Frontmost">
+  <interface name="org.gearport.Frontmost">
     <method name="GetFocusedWmClass">
       <arg type="s" direction="out" name="wmClass"/>
     </method>
@@ -33,7 +33,7 @@ const DBUS_INTERFACE = `
   </interface>
 </node>`;
 
-export default class OpenLogiFrontmostExtension extends Extension {
+export default class GearportFrontmostExtension extends Extension {
     enable() {
         this._dbus = Gio.DBusExportedObject.wrapJSObject(DBUS_INTERFACE, this);
         this._dbus.export(Gio.DBus.session, DBUS_PATH);
@@ -76,7 +76,7 @@ export default class OpenLogiFrontmostExtension extends Extension {
         }
     }
 
-    // D-Bus method org.openlogi.Frontmost.GetFocusedWmClass.
+    // D-Bus method org.gearport.Frontmost.GetFocusedWmClass.
     GetFocusedWmClass() {
         const win = global.display.focus_window;
         if (!win)

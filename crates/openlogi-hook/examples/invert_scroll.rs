@@ -10,7 +10,7 @@
 //! inversion from a desktop that was already scrolling that way.
 //!
 //! ```sh
-//! cargo run --example invert_scroll -p openlogi-hook -- 20
+//! cargo run --example invert_scroll -p gearport-hook -- 20
 //! ```
 //!
 //! Linux permissions are the same as `print_events`: read access to
@@ -22,14 +22,14 @@
 fn main() {
     use std::time::Duration;
 
-    use openlogi_hook::{EventDisposition, Hook, HookEvent, MouseEvent};
+    use gearport_hook::{EventDisposition, Hook, HookEvent, MouseEvent};
 
     let seconds: u64 = std::env::args()
         .nth(1)
         .and_then(|a| a.parse().ok())
         .unwrap_or(20);
 
-    if !openlogi_hook::SOFTWARE_SCROLL_INVERSION {
+    if !gearport_hook::SOFTWARE_SCROLL_INVERSION {
         println!("software scroll inversion is not available on this platform");
         return;
     }
@@ -59,15 +59,15 @@ fn main() {
     // own scroll direction was to begin with: the same wheel is scrolled in
     // both, and only the second one is transformed. If the direction does not
     // change at the marker, the transform is not reaching the desktop.
-    openlogi_hook::set_scroll_inversion(false);
+    gearport_hook::set_scroll_inversion(false);
     println!("=== PHASE A ({seconds}s): inversion OFF — scroll and note the direction");
     std::thread::sleep(Duration::from_secs(seconds));
 
-    openlogi_hook::set_scroll_inversion(true);
+    gearport_hook::set_scroll_inversion(true);
     println!("=== PHASE B ({seconds}s): inversion ON — scroll again; it must be the opposite");
     std::thread::sleep(Duration::from_secs(seconds));
 
-    openlogi_hook::set_scroll_inversion(false);
+    gearport_hook::set_scroll_inversion(false);
     println!("=== done — releasing the grab");
     hook.stop();
 }

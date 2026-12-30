@@ -14,7 +14,7 @@
 //! - The state event (function `0`) carries the held keys as a
 //!   little-endian bit mask in its first four bytes, bit `n` being G`n+1`.
 
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{
     feature::{DecodeEvent, FeatureEndpoint},

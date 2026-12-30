@@ -1,4 +1,4 @@
-//! OS-level mouse-event hook for OpenLogi.
+//! OS-level mouse-event hook for Gearport.
 //!
 //! | Platform | Implementation |
 //! |----------|---------------|
@@ -9,7 +9,7 @@
 //! # Usage
 //!
 //! ```no_run
-//! use openlogi_hook::{Hook, MouseEvent, EventDisposition};
+//! use gearport_hook::{Hook, MouseEvent, EventDisposition};
 //!
 //! if !Hook::has_accessibility() {
 //!     eprintln!("grant Accessibility access first");
@@ -31,13 +31,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use thiserror::Error;
 
-pub use openlogi_core::app::ForegroundApp;
-pub use openlogi_core::binding::ButtonId;
+pub use gearport_core::app::ForegroundApp;
+pub use gearport_core::binding::ButtonId;
 /// Which modifier keys were held when a key event fired — the same type a
-/// [`KeyTrigger`](openlogi_core::config::KeyTrigger) is written with, so an
+/// [`KeyTrigger`](gearport_core::config::KeyTrigger) is written with, so an
 /// event's modifiers compare against a binding's without a conversion.
-pub use openlogi_core::config::KeyModifiers;
-pub use openlogi_core::scroll::ScrollDelta;
+pub use gearport_core::config::KeyModifiers;
+pub use gearport_core::scroll::ScrollDelta;
 
 mod pointer;
 pub use pointer::{
@@ -49,9 +49,9 @@ mod probe;
 pub use probe::{DesktopPoint, DisplayBounds, PointerProbe, PointerState, WarpError};
 
 /// Logitech's USB/Bluetooth vendor id (`0x046D`), widened from
-/// [`openlogi_core::hid::LOGITECH_VENDOR_ID`] because the hook's identity
+/// [`gearport_core::hid::LOGITECH_VENDOR_ID`] because the hook's identity
 /// sources (IOKit, evdev) hand it back as a `u32`.
-pub const LOGITECH_VENDOR_ID: u32 = openlogi_core::hid::LOGITECH_VENDOR_ID as u32;
+pub const LOGITECH_VENDOR_ID: u32 = gearport_core::hid::LOGITECH_VENDOR_ID as u32;
 
 /// Cursor position in the operating system's global screen coordinate space.
 /// The Windows backend divides physical `GetCursorPos` pixels by the cursor's
@@ -92,7 +92,7 @@ impl EventDevice {
         })
     }
 
-    /// Whether this is a Logitech product OpenLogi may remap buttons for.
+    /// Whether this is a Logitech product Gearport may remap buttons for.
     #[must_use]
     pub fn is_logitech(&self) -> bool {
         if self.vendor_id == Some(LOGITECH_VENDOR_ID) {
@@ -341,7 +341,7 @@ pub enum EventDisposition {
 pub enum TapLocation {
     /// `kCGHIDEventTap` — the lowest level, ahead of the window server. An
     /// *active* tap here gates raw device input for the whole system, so a slow
-    /// or wedged owner adds latency to every event. This is where OpenLogi (and
+    /// or wedged owner adds latency to every event. This is where Gearport (and
     /// Logi Options+) install.
     Hid,
     /// `kCGSessionEventTap` — scoped to the current login session.
@@ -392,7 +392,7 @@ impl EventTapInfo {
     }
 
     /// If this tap's owner is a known third-party input driver that competes
-    /// with OpenLogi for the mouse stream, return its product name — used to
+    /// with Gearport for the mouse stream, return its product name — used to
     /// warn the user about a likely pointer-lag cause.
     ///
     /// Matches on the owner executable name only; callers should combine it with
@@ -642,7 +642,7 @@ impl Hook {
     /// A read-only diagnostic snapshot for spotting input contention — e.g. a
     /// competing app holding an *active* [`TapLocation::Hid`] tap (the classic
     /// "another driver is also intercepting the mouse" cause of pointer lag),
-    /// or OpenLogi's own tap being unexpectedly disabled. Needs no Accessibility
+    /// or Gearport's own tap being unexpectedly disabled. Needs no Accessibility
     /// grant; the call sees every process's taps regardless of who asks.
     ///
     /// Returns an empty vector on non-macOS targets, which have no equivalent

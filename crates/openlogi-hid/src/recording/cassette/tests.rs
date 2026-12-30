@@ -8,9 +8,9 @@ use hidpp::channel::{
     HidppChannel, HidppMessage, RawHidChannel, RequestOutcome, RequestSwId, SwIdPolicy,
 };
 use hidpp::nibble::U4;
-use openlogi_device::backend::{NodeId, NodeInfo};
-use openlogi_device::replay::ReplayRawHidChannel;
-use openlogi_fixture::{HidCassette, ReportSupport, RequestMatch};
+use gearport_device::backend::{NodeId, NodeInfo};
+use gearport_device::replay::ReplayRawHidChannel;
+use gearport_fixture::{HidCassette, ReportSupport, RequestMatch};
 use tokio::sync::{Mutex as AsyncMutex, mpsc};
 
 use super::*;

@@ -20,7 +20,7 @@ use objc2_app_kit::{NSApplication, NSEventModifierFlags, NSMenu, NSMenuItem, NSW
 use objc2_application_services::{AXError, AXUIElement};
 use objc2_core_foundation::{CFRetained, CFString};
 use objc2_foundation::NSString;
-use openlogi_core::binding::KeyCombo;
+use gearport_core::binding::KeyCombo;
 
 use super::ax::{attr_bool, attr_i64, attr_string, children, copy_attr};
 use super::main_thread::on_main;

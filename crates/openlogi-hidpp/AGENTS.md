@@ -1,4 +1,4 @@
-# openlogi-hidpp — HID++ protocol, hard fork
+# gearport-hidpp — HID++ protocol, hard fork
 
 This crate started as a vendored copy of the 0BSD `hidpp` crate
 (<https://github.com/lus/logy>) but **is a hard fork, not a tracked vendor copy**.
@@ -46,8 +46,8 @@ protocol-correctness contract:
   (`UnsupportedResponse`-style) — never falls back to a silent default.
 - Feature `0x0005` (`device_type_and_name`) is one of four incompatible "device
   kind" vocabularies used across the workspace; the cross-crate rule about never
-  mixing them by raw value lives in `crates/openlogi-device/AGENTS.md` (the
-  `openlogi-hid` side), not duplicated here.
+  mixing them by raw value lives in `crates/gearport-device/AGENTS.md` (the
+  `gearport-hid` side), not duplicated here.
 
 ## Settled: this crate answers to the workspace like any other
 
@@ -66,6 +66,6 @@ suppression needs the same `reason = "…"` any other crate would need.
 The optional `serde` dependency gates widespread
 `#[cfg_attr(feature = "serde", derive(serde::Serialize))]` library surface. Before
 changing it, derive the current feature consumers from the manifests and source.
-Types crossing OpenLogi's IPC boundary are converted to `openlogi-core` structs first.
+Types crossing Gearport's IPC boundary are converted to `gearport-core` structs first.
 Decide deliberately whether this crate remains general-purpose or strictly internal;
 do not remove the feature as a drive-by.

@@ -602,7 +602,7 @@ mod tests {
         );
     }
 
-    /// The hook skips OpenLogi's own key edges only by their tag.
+    /// The hook skips Gearport's own key edges only by their tag.
     #[test]
     fn every_keystroke_edge_carries_the_synthetic_tag() {
         for edge in

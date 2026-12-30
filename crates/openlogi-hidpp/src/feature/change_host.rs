@@ -7,7 +7,7 @@
 //! and the host-change announcement (event 0) that
 //! [`decode_host_change_request`] decodes.
 
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{
     feature::FeatureEndpoint,
@@ -70,7 +70,7 @@ pub struct HostChangeRequest {
 /// REVERSE-ENGINEERED: Logi Options+ 2.8 decodes event 0 with at least two
 /// payload bytes as `ChangeHostRequestedEvent { from: payload[0], to:
 /// payload[1] }`. An MX Keys Mini on a Bolt receiver sent `[1, 0]` when the
-/// user pressed its key for host 1 while it was on host 2 (OpenLogi #1717).
+/// user pressed its key for host 1 while it was on host 2 (Gearport #1717).
 #[must_use]
 pub fn decode_host_change_request(
     message: &v20::Message,

@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::sync::mpsc::Receiver;
 
 use hidpp::channel::ChannelObservation;
-use openlogi_device::backend::NodeInfo;
+use gearport_device::backend::NodeInfo;
 
 use super::{
     NativeRecording, RecordedChannel, RecordedChannelEvidence, RecordedChannelId,

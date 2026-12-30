@@ -486,7 +486,7 @@ fn the_device_ids_match_no_keyboard_it_could_be_mistaken_for() {
     // and product ID 0, so a device without IDs looks like one of them.
     assert_ne!(VENDOR_ID, 0);
     assert_ne!(PRODUCT_ID, 0);
-    // `openlogi-hid` opens every Logitech device as a HID++ candidate.
+    // `gearport-hid` opens every Logitech device as a HID++ candidate.
     assert_ne!(VENDOR_ID, 0x046d);
     assert!(!APPLE_KEYBOARD_DRIVER_IDS.contains(&PRODUCT_ID));
 }

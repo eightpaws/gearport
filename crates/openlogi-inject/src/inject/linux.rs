@@ -19,10 +19,10 @@ use evdev::uinput::VirtualDevice;
 use evdev::{AttributeSet, EventType, InputEvent, KeyCode, RelativeAxisCode};
 use zbus::blocking::Connection as DbusConn;
 
-use openlogi_core::binding::{
+use gearport_core::binding::{
     Action, Effect, KeyCombo, MediaKey, MouseButton, NativeAction, Shortcut,
 };
-use openlogi_core::scroll::ScrollDelta;
+use gearport_core::scroll::ScrollDelta;
 
 use super::{HeldKey, HeldOutput, KeyPhase, QuantizedScroll, ScrollQuantizer};
 
@@ -787,7 +787,7 @@ pub(super) fn device_node() -> Option<std::path::PathBuf> {
 /// macOS Cmd (`MOD_CMD`) and Ctrl (`MOD_CTRL`) both map to `KEY_LEFTCTRL`;
 /// the bitwise-OR check deduplicates them so at most one Ctrl is pushed.
 /// Order is canonical: Ctrl → Shift → Alt.
-fn modifiers_to_keycodes(combo: &openlogi_core::binding::KeyCombo) -> Vec<KeyCode> {
+fn modifiers_to_keycodes(combo: &gearport_core::binding::KeyCombo) -> Vec<KeyCode> {
     let mut modifiers = Vec::new();
     if combo.has_command() || combo.has_control() {
         modifiers.push(KeyCode::KEY_LEFTCTRL);
@@ -1243,7 +1243,7 @@ impl MediaQueue {
     fn spawn(run: impl Fn(&'static str) + Send + 'static) -> Option<Self> {
         let (tx, rx) = mpsc::channel::<MediaJob>();
         std::thread::Builder::new()
-            .name("openlogi-mpris".into())
+            .name("gearport-mpris".into())
             .spawn(move || {
                 for job in rx {
                     match job {
@@ -1387,7 +1387,7 @@ fn playback_statuses<B: MprisBus>(
     for (index, name) in names.iter().enumerate() {
         let (bus, name, tx) = (bus.clone(), name.clone(), tx.clone());
         let spawned = std::thread::Builder::new()
-            .name("openlogi-mpris-status".into())
+            .name("gearport-mpris-status".into())
             .spawn(move || drop(tx.send((index, bus.playback_status(&name)))));
         if let Err(e) = spawned {
             tracing::debug!("MPRIS status query not started: {e}");
@@ -1713,7 +1713,7 @@ mod tests {
     use std::process::Command;
 
     use evdev::{KeyCode, RelativeAxisCode};
-    use openlogi_core::binding::{
+    use gearport_core::binding::{
         HeldKeys, KeyCombo, KeyboardUsage, MouseButton, NativeAction, Shortcut,
     };
 
@@ -2110,7 +2110,7 @@ mod tests {
     fn a_missing_interpreter_moves_on_to_the_next_candidate() {
         let dir = TempDir::new("interp");
         let broken = dir.0.join("true");
-        std::fs::write(&broken, b"#!/nonexistent/openlogi-interpreter\n").expect("write file");
+        std::fs::write(&broken, b"#!/nonexistent/gearport-interpreter\n").expect("write file");
         std::fs::set_permissions(&broken, std::fs::Permissions::from_mode(0o755))
             .expect("set mode");
         let runnable = on_path("true").expect("true is on PATH");
@@ -2158,7 +2158,7 @@ mod tests {
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |elapsed| elapsed.as_nanos());
             let dir = parent.join(format!(
-                "openlogi-{tag}-{}-{}-{nanos}",
+                "gearport-{tag}-{}-{}-{nanos}",
                 std::process::id(),
                 COUNTER.fetch_add(1, Ordering::Relaxed),
             ));
@@ -2512,7 +2512,7 @@ printf '%s %s %s' "${0##*/}" "$1" "$2" > "${0%/*}/ran"
     #[test]
     fn allowlisted_helpers_are_absolute_and_reject_path_escape() {
         let dir =
-            std::env::temp_dir().join(format!("openlogi-inject-allowlist-{}", std::process::id()));
+            std::env::temp_dir().join(format!("gearport-inject-allowlist-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("temp allowlist dir");
         let helper = dir.join("omarchy-menu");
         std::fs::write(&helper, []).expect("placeholder helper file");
@@ -2530,7 +2530,7 @@ printf '%s %s %s' "${0##*/}" "$1" "$2" > "${0%/*}/ran"
             None
         );
         assert_eq!(
-            resolve_allowlisted_under("omarchy-menu", &["/no/such/openlogi-prefix"]),
+            resolve_allowlisted_under("omarchy-menu", &["/no/such/gearport-prefix"]),
             None
         );
 
