@@ -1,5 +1,10 @@
 //! Camera controls and profiles.
 //!
+//! The panel never opens the camera on its own: a plain render touches no
+//! hardware. Check arms it — the click is what starts the background UVC
+//! read, so a camera is opened only when the user asks, and security
+//! software asks once, on that click.
+//!
 //! Each slider drives a UVC control straight on the device, so a change is
 //! seen by every app that opens the camera — Google Meet, Zoom, OBS — not just
 //! our preview. Values are persisted per-camera and re-applied over USB when
@@ -15,8 +20,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{
-    App, AppContext as _, Context, Entity, IntoElement, ParentElement, Render, SharedString,
-    Styled, Subscription, Task, Window, div, px,
+    App, AppContext as _, ClickEvent, Context, Entity, InteractiveElement, IntoElement,
+    ParentElement, Render, SharedString, Styled, Subscription, Task, Window, div, px,
 };
 use gpui_kit::component::{WindowExt as _, dialog::DialogButtonProps, input::InputState, v_flex};
 use gearport_camera::{AutoToggle, CameraControl, ControlRange, PanTilt};
@@ -25,7 +30,7 @@ use tracing::debug;
 
 use crate::state::{AppState, StateEvent};
 use crate::ui::commit_slider::{CommitSlider, SliderRange};
-use crate::ui::components::control_input;
+use crate::ui::components::{control_button, control_input};
 use crate::ui::theme::{self, Typography as _};
 
 mod hardware;
@@ -118,6 +123,11 @@ impl Render for CameraPanelPart {
 
 pub struct CameraControlsPanel {
     hw: Arc<Hardware>,
+    /// The config key of the camera the user's Check click armed, or `None`
+    /// until it does. Only an armed panel reads the camera: a plain render
+    /// never opens it, so hardware is touched only when the user asks, and
+    /// permission software asks once, on that click.
+    armed: Option<String>,
     /// Persistence key (`camera:vid:pid:serial:…` or legacy `camera-<uid>`)
     /// the rows were built for; `None` until a load lands.
     key: Option<String>,
@@ -182,13 +192,16 @@ impl CameraControlsPanel {
     }
 
     /// A panel whose first read returns `state`, so a layout test can render
-    /// the real rows without a camera attached.
+    /// the real rows without a camera attached. Armed, as if the user pressed
+    /// Check: the rows are the test's subject, not the gate.
     #[cfg(test)]
     pub(crate) fn reporting(state: gearport_camera::CameraState, cx: &mut Context<Self>) -> Self {
-        Self::with_uvc(
+        let mut panel = Self::with_uvc(
             Arc::new(ScriptedRead(std::sync::Mutex::new(Some(state)))),
             cx,
-        )
+        );
+        panel.armed = Self::active_camera(cx).map(|(key, _)| key);
+        panel
     }
 
     fn with_uvc(uvc: Arc<dyn Uvc>, cx: &mut Context<Self>) -> Self {
@@ -200,6 +213,7 @@ impl CameraControlsPanel {
         });
         Self {
             hw: Arc::new(Hardware::new(uvc)),
+            armed: None,
             key: None,
             uid: None,
             pending: None,
@@ -207,6 +221,17 @@ impl CameraControlsPanel {
             autos: Vec::new(),
             state_obs,
         }
+    }
+
+    /// The user asked to see this camera: arm the read. Only this click and
+    /// the preview's explicit play touch the hardware; a render never does.
+    pub fn check(&mut self, cx: &mut Context<Self>) {
+        let Some((key, uid)) = Self::active_camera(cx) else {
+            return;
+        };
+        self.armed = Some(key.clone());
+        self.ensure_built(&key, &uid, cx);
+        cx.notify();
     }
 
     /// The active camera's `(config_key, capture_id)`, if a webcam is selected.
@@ -845,6 +870,31 @@ impl Render for CameraControlsPanel {
             self.autos.clear();
             return div();
         };
+        let armed = self.armed.as_deref() == Some(key.as_str());
+        if !armed {
+            self.key = None;
+            self.uid = None;
+            self.pending = None;
+            self.sliders.clear();
+            self.autos.clear();
+            return v_flex()
+                .gap_3()
+                .w_full()
+                .child(
+                    div()
+                        .text_body()
+                        .text_color(pal.text_muted)
+                        .child(tr!("camera.access_note")),
+                )
+                .child(
+                    control_button("camera-controls-check")
+                        .outline()
+                        .label(tr!("common.refresh"))
+                        .on_click(cx.listener(|panel, _: &ClickEvent, _window, cx| {
+                            panel.check(cx);
+                        })),
+                );
+        }
         self.ensure_built(&key, &uid, cx);
 
         if self.pending.as_ref().is_some_and(|p| p.reading) {
