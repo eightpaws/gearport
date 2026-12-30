@@ -17,11 +17,11 @@
 //!
 //! Neither backend polls. With [`AppSettings::check_for_updates`] on, exactly
 //! one check runs per launch and it opens no window; the result shows in
-//! Settings → Updates. With [`AppSettings::auto_install_updates`] also on, a
-//! found update downloads and stages in the background and applies on the
-//! next restart. Sparkle's own schedule stays off: the bundle ships
-//! `SUEnableAutomaticChecks = NO`, and [`install`] switches it back off should
-//! the user defaults ever say otherwise.
+//! Settings → Updates. Updates are offer-only: a check never downloads,
+//! installs, or restarts on its own — the user drives every install from the
+//! offered status. Sparkle's own schedule stays off: the bundle ships
+//! `SUEnableAutomaticChecks = NO`, and [`install`] switches checks and
+//! automatic downloads back off should the user defaults ever say otherwise.
 //!
 //! A check the user asks for ("Check for Updates" in Settings → Updates or the
 //! app menu) works regardless of the settings. Under Sparkle it opens
@@ -34,15 +34,11 @@
 //! pre-releases too), and Sparkle also offers the appcast items tagged with
 //! it. A channel picked in Settings → Updates applies after a restart.
 //!
-//! [`AppSettings::auto_install_updates`] is owned by the config; Sparkle's
-//! `automaticallyDownloadsUpdates` mirrors it. Sparkle's update window has a
-//! checkbox for the same preference, so a change made there is adopted back
-//! into the config instead of being overwritten at the next launch.
+//! [`AppSettings::auto_install_updates`] is a legacy field with no effect:
+//! [`set_auto_install_updates`] keeps its name for existing callers but is a
+//! no-op, and Sparkle's `automaticallyDownloadsUpdates` is forced off.
 
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
-
-use gpui::{App, AppContext as _, Context, Entity, Global, Subscription};
+use gpui::{App, AppContext as _, Context, Entity, Global};
 use gpui_updater::{
     EngineConfig, GitHubSource, UpdateStatus, Updater, Verification, Version,
 };
@@ -123,21 +119,6 @@ const MINISIGN_PUBLIC_KEY: Option<&str> = option_env!("GEARPORT_UPDATE_MINISIGN_
 pub struct SharedUpdater(pub Entity<Updater>);
 
 impl Global for SharedUpdater {}
-
-/// One automatic restart per process: while the staged installer runs the app
-/// stays alive for a moment, and every status notification must not arm a
-/// second restart.
-static AUTO_RESTART_ARMED: AtomicBool = AtomicBool::new(false);
-
-/// Holds the shared updater's observer alive for the app's lifetime. Dropping
-/// the [`Subscription`] would stop both the engine's background download of a
-/// found update and the adoption of Sparkle's auto-install checkbox, so it
-/// lives in a global rather than a local.
-struct UpdaterObserver(
-    #[expect(dead_code, reason = "held to keep the observer alive")] Subscription,
-);
-
-impl Global for UpdaterObserver {}
 
 /// Build an updater entity on the built-in engine, for this app's static
 /// update manifest and running version. The shared entity [`install`]
@@ -251,51 +232,19 @@ pub fn install(cx: &mut App, settings: &AppSettings) {
         None => engine_updater(channel, cx),
     });
     with_sparkle(&updater, cx, |sparkle| {
-        // Gearport never polls — see the module docs.
+        // Gearport never polls and never installs on its own — see the module
+        // docs. User defaults left over from older builds must not silently
+        // re-arm either.
         if sparkle.automatically_checks_for_updates() == Some(true) {
             sparkle.set_automatically_checks_for_updates(false);
         }
-        mirror_auto_install(sparkle, settings.auto_install_updates);
-    });
-
-    // Reads the setting live, so toggling it at runtime — or a later manual
-    // check — is honoured. Inert until the app state is up.
-    let observer = cx.observe(&updater, |updater, cx| {
-        let Some(auto_install) =
-            AppState::try_read(cx).map(|state| state.app_settings().auto_install_updates)
-        else {
-            return;
-        };
-        if updater.read(cx).is_driver_backed() {
-            adopt_sparkle_auto_install(&updater, auto_install, cx);
-        } else if auto_install {
-            match updater.read(cx).status() {
-                UpdateStatus::Available(_) => {
-                    // The engine found a newer published release and automatic
-                    // install is on: download, verify, stage the MSI.
-                    updater.update(cx, Updater::download_and_install);
-                }
-                UpdateStatus::Staged(_) => {
-                    // The MSI is staged and the restart path runs the installer
-                    // after this process exits. Restart once, automatically, so
-                    // a published release installs without the user clicking.
-                    if !AUTO_RESTART_ARMED.swap(true, Ordering::SeqCst) {
-                        let updater = updater.clone();
-                        cx.spawn(async move |cx| {
-                            cx.background_executor().timer(Duration::from_millis(1500)).await;
-                            updater.update(cx, Updater::restart);
-                        })
-                        .detach();
-                    }
-                }
-                _ => {}
-            }
+        if sparkle.automatically_downloads_updates() == Some(true) {
+            sparkle.set_automatically_downloads_updates(false);
         }
     });
-    cx.set_global(UpdaterObserver(observer));
 
     if settings.check_for_updates {
-        start_background_check(&updater, settings.auto_install_updates, cx);
+        start_background_check(&updater, cx);
     }
     cx.set_global(SharedUpdater(updater));
 }
@@ -306,54 +255,30 @@ pub fn shared(cx: &App) -> Option<Entity<Updater>> {
 }
 
 /// Run the check Gearport starts on its own — at launch, or right after the
-/// user opts in — as opposed to one the user asks for. It opens no window, and
-/// a found update downloads only when the user opted into automatic install.
+/// user opts in — as opposed to one the user asks for. It opens no window and
+/// never downloads: a found update is only offered.
 pub(crate) fn check_in_background(cx: &mut App) {
     let Some(updater) = shared(cx) else {
         return;
     };
-    let auto_install =
-        AppState::try_read(cx).is_some_and(|state| state.app_settings().auto_install_updates);
-    start_background_check(&updater, auto_install, cx);
+    start_background_check(&updater, cx);
 }
 
-fn start_background_check(updater: &Entity<Updater>, auto_install: bool, cx: &mut App) {
-    let checked_by_sparkle = with_sparkle(updater, cx, |sparkle| {
-        if auto_install {
-            // Sparkle's unattended check: with automatic downloads mirrored
-            // on, a found update downloads and stages without any window.
-            sparkle.check_in_background();
-        } else {
-            // Ask the feed only; the answer lands in Settings → Updates.
-            sparkle.check_for_update_information();
-        }
-    });
+fn start_background_check(updater: &Entity<Updater>, cx: &mut App) {
+    let checked_by_sparkle =
+        with_sparkle(updater, cx, SparkleDriver::check_for_update_information);
     if checked_by_sparkle.is_none() {
-        // The engine's check is silent; the observer installed by `install`
-        // downloads what it finds when the user opted in.
+        // The engine's check is silent; a found update waits in Settings →
+        // Updates for the user to install it.
         updater.update(cx, Updater::check);
     }
 }
 
-/// Commit the user's automatic-install choice from Settings → Updates and
-/// mirror it into Sparkle.
-///
-/// Sparkle is written first: were it still holding the old value when an
-/// updater notification arrives, the observer would adopt that value back. The
-/// value the config retains is mirrored once more after the commit, so a
-/// refused save takes Sparkle back with it.
-pub(crate) fn set_auto_install_updates(enabled: bool, cx: &mut App) {
-    let updater = shared(cx);
-    if let Some(updater) = &updater {
-        with_sparkle(updater, cx, |sparkle| {
-            mirror_auto_install(sparkle, enabled);
-        });
-    }
-    AppState::apply(cx, |state| state.commit_auto_install_updates(enabled));
-    if let Some(updater) = &updater {
-        mirror_retained_auto_install(updater, cx);
-    }
-}
+/// The legacy Settings → Updates automatic-install switch. Updates are
+/// offer-only now: the flag is ignored, nothing is committed, and nothing is
+/// mirrored into Sparkle. Kept — with its signature — so existing callers
+/// compile until their toggles go away.
+pub(crate) fn set_auto_install_updates(_enabled: bool, _cx: &mut App) {}
 
 /// Run `f` on the Sparkle driver when Sparkle runs `updater`; `None` when the
 /// engine does.
@@ -367,44 +292,6 @@ fn with_sparkle<R>(
     })
 }
 
-/// Write `enabled` to Sparkle's automatic downloads unless it already holds
-/// it — Sparkle persists every write in the user defaults.
-fn mirror_auto_install(sparkle: &SparkleDriver, enabled: bool) {
-    if sparkle.automatically_downloads_updates() != Some(enabled) {
-        sparkle.set_automatically_downloads_updates(enabled);
-    }
-}
-
-/// Mirror the automatic-install value the config retained into Sparkle. A save
-/// the config refuses — `config.toml` changed on disk, or it cannot be
-/// written — restores the previous value, and Sparkle must not keep
-/// downloading on its own while the config says it does not.
-fn mirror_retained_auto_install(updater: &Entity<Updater>, cx: &mut App) {
-    let Some(retained) =
-        AppState::try_read(cx).map(|state| state.app_settings().auto_install_updates)
-    else {
-        return;
-    };
-    with_sparkle(updater, cx, |sparkle| {
-        mirror_auto_install(sparkle, retained);
-    });
-}
-
-/// Adopt a change made with the "Automatically download and install updates"
-/// checkbox in Sparkle's update window. Gearport writes Sparkle's value only
-/// alongside the config ([`install`], [`set_auto_install_updates`]), so a
-/// difference can only have come from that checkbox.
-fn adopt_sparkle_auto_install(updater: &Entity<Updater>, configured: bool, cx: &mut App) {
-    let chosen =
-        with_sparkle(updater, cx, SparkleDriver::automatically_downloads_updates).flatten();
-    if let Some(chosen) = chosen
-        && chosen != configured
-    {
-        AppState::apply(cx, |state| state.commit_auto_install_updates(chosen));
-        mirror_retained_auto_install(updater, cx);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
@@ -412,7 +299,7 @@ mod tests {
 
     use super::*;
     use crate::services::assets::AssetResolver;
-    use crate::state::{ConfigPersistence, Sources};
+    use crate::state::Sources;
 
     #[test]
     fn manifest_host_excludes_credentials_paths_and_queries() {
@@ -470,10 +357,10 @@ mod tests {
     }
 
     /// A test binary is no `.app` bundle, so it exercises the path every
-    /// non-release build takes: no Sparkle, the engine, and settings that
-    /// still reach the config.
+    /// non-release build takes: no Sparkle, the engine, and offers only —
+    /// nothing downloads, stages, or installs on its own.
     #[gpui::test]
-    fn without_an_embedded_sparkle_the_engine_runs_and_settings_still_commit(
+    fn without_an_embedded_sparkle_the_engine_runs_and_installs_nothing_on_its_own(
         cx: &mut TestAppContext,
     ) {
         cx.update(|cx| {
@@ -494,16 +381,21 @@ mod tests {
             let updater = shared(cx).unwrap();
             assert!(!updater.read(cx).is_driver_backed());
             assert!(with_sparkle(&updater, cx, |_| ()).is_none());
+            assert_eq!(updater.read(cx).status(), &UpdateStatus::Idle);
 
-            for enabled in [true, false] {
+            // The legacy toggle is inert: neither value is committed, and
+            // neither one arms a download or a restart.
+            let configured = settings.auto_install_updates;
+            for enabled in [!configured, configured] {
                 set_auto_install_updates(enabled, cx);
                 assert_eq!(
                     AppState::try_read(cx)
                         .unwrap()
                         .app_settings()
                         .auto_install_updates,
-                    enabled
+                    configured
                 );
+                assert_eq!(updater.read(cx).status(), &UpdateStatus::Idle);
             }
         });
     }
@@ -543,37 +435,6 @@ mod tests {
                 crate::services::diagnostics::collect(cx).app.update_channel,
                 Some(launched),
                 "the report names the channel the updater uses, not the pending pick"
-            );
-        });
-    }
-
-    /// A save the config refuses keeps the configured value; that retained
-    /// value is what `set_auto_install_updates` mirrors into Sparkle afterwards.
-    #[gpui::test]
-    fn a_refused_save_keeps_the_configured_auto_install(cx: &mut TestAppContext) {
-        cx.update(|cx| {
-            let (commands, _) = tokio::sync::mpsc::unbounded_channel();
-            let resolver = AssetResolver::new();
-            let state = cx.new(|_| {
-                AppState::new(Sources {
-                    persistence: ConfigPersistence::ReadOnly("read-only".into()),
-                    ..Sources::in_memory(Config::ephemeral(), &resolver, commands)
-                })
-            });
-            AppState::set_global(state, cx);
-            let mut settings = AppState::try_read(cx).unwrap().app_settings().clone();
-            settings.check_for_updates = false;
-            assert!(!settings.check_for_updates, "no check may run in this test");
-            install(cx, &settings);
-
-            let configured = settings.auto_install_updates;
-            set_auto_install_updates(!configured, cx);
-            assert_eq!(
-                AppState::try_read(cx)
-                    .unwrap()
-                    .app_settings()
-                    .auto_install_updates,
-                configured
             );
         });
     }
