@@ -670,6 +670,7 @@ mod tests {
     fn receivers_page_unpair_controls_fit_at_125_percent(cx: &mut TestAppContext) {
         use gpui::{AppContext as _, Bounds, Modifiers, point, px, size};
         use gpui_kit::component::setting::Settings;
+        use gpui_kit::component::WindowExt as _;
         use openlogi_core::config::UiScale;
 
         struct ReceiversHarness;
@@ -735,8 +736,12 @@ mod tests {
         );
         visual.simulate_click(button.center(), Modifiers::default());
         assert!(
-            ipc.try_recv().is_ok(),
-            "the page wires the button to the agent"
+            visual.update(gpui_kit::component::WindowExt::has_active_dialog),
+            "the page asks for confirmation before dropping the pairing"
+        );
+        assert!(
+            ipc.try_recv().is_err(),
+            "nothing reaches the agent before the dialog is confirmed"
         );
     }
 
