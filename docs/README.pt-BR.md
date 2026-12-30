@@ -9,11 +9,11 @@
 <p align="center"><strong>⚡️ Uma alternativa nativa e local-first ao Logitech Options+, escrita em Rust 🦀<br/>Libere todo o potencial de mouses, teclados e webcams Logitech via HID++ e UVC</strong></p>
 
 <div align="center">
-    <a href="https://github.com/AprilNEA/Gearport/releases/latest" target="_blank">
+    <a href="https://github.com/eightpaws/gearport/releases/latest" target="_blank">
     <img alt="GitHub release" src="https://img.shields.io/github/v/release/AprilNEA/Gearport?style=flat"></a>
-    <a href="https://github.com/AprilNEA/Gearport/releases" target="_blank">
+    <a href="https://github.com/eightpaws/gearport/releases" target="_blank">
     <img alt="GitHub downloads" src="https://img.shields.io/github/downloads/AprilNEA/Gearport/total.svg?style=flat"></a>
-    <a href="https://github.com/AprilNEA/Gearport/commits" target="_blank">
+    <a href="https://github.com/eightpaws/gearport/commits" target="_blank">
     <img alt="GitHub commit" src="https://img.shields.io/github/commit-activity/m/AprilNEA/Gearport?style=flat"></a>
     <a href="#licença">
     <img alt="License" src="https://img.shields.io/badge/license-MIT%2FApache--2.0-blue?style=flat"></a>
@@ -209,7 +209,7 @@ Abra o Gearport e conceda **Acessibilidade** e **Monitoramento de entrada** quan
 Ou instale o pacote certo para a sua distribuição com um único comando. Ele verifica a assinatura minisign e inicia o agente; instale o `minisign` antes:
 
 ```sh
-curl -fsSL https://github.com/AprilNEA/Gearport/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/eightpaws/gearport/releases/latest/download/install.sh | sh
 ```
 
 No Arch Linux, o pacote do AUR [`gearport`](https://aur.archlinux.org/packages/gearport) compila a versão a partir do código-fonte:
@@ -244,7 +244,7 @@ Veja [DEVELOPMENT.md](DEVELOPMENT.md), incluindo [segurança do hook de entrada 
 
 ### Contribuidores
 
-<a href="https://github.com/AprilNEA/Gearport/graphs/contributors">
+<a href="https://github.com/eightpaws/gearport/graphs/contributors">
     <img src="https://contrib.rocks/image?repo=AprilNEA/Gearport" alt="Contribuidores">
 </a>
 

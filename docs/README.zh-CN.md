@@ -10,11 +10,11 @@
 
 
 <div align="center">
-    <a href="https://github.com/AprilNEA/Gearport/releases/latest" target="_blank">
+    <a href="https://github.com/eightpaws/gearport/releases/latest" target="_blank">
     <img alt="GitHub release" src="https://img.shields.io/github/v/release/AprilNEA/Gearport?style=flat"></a>
-    <a href="https://github.com/AprilNEA/Gearport/releases" target="_blank">
+    <a href="https://github.com/eightpaws/gearport/releases" target="_blank">
     <img alt="GitHub downloads" src="https://img.shields.io/github/downloads/AprilNEA/Gearport/total.svg?style=flat"></a>
-    <a href="https://github.com/AprilNEA/Gearport/commits" target="_blank">
+    <a href="https://github.com/eightpaws/gearport/commits" target="_blank">
     <img alt="GitHub commit" src="https://img.shields.io/github/commit-activity/m/AprilNEA/Gearport?style=flat"></a>
     <a href="#许可证">
     <img alt="License" src="https://img.shields.io/badge/license-MIT%2FApache--2.0-blue?style=flat"></a>
@@ -210,7 +210,7 @@ brew install --cask gearport
 也可以用一条命令安装适合当前发行版的安装包。脚本会校验 minisign 签名并启动 agent；先装好 `minisign`：
 
 ```sh
-curl -fsSL https://github.com/AprilNEA/Gearport/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/eightpaws/gearport/releases/latest/download/install.sh | sh
 ```
 
 在 Arch Linux 上，AUR 软件包 [`gearport`](https://aur.archlinux.org/packages/gearport) 会从源码构建发布版本：
@@ -245,7 +245,7 @@ yay -S gearport
 
 ### 贡献者
 
-<a href="https://github.com/AprilNEA/Gearport/graphs/contributors">
+<a href="https://github.com/eightpaws/gearport/graphs/contributors">
     <img src="https://contrib.rocks/image?repo=AprilNEA/Gearport" alt="贡献者">
 </a>
 

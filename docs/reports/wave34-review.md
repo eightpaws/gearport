@@ -1,4 +1,4 @@
-# Review wave34 (0.2): guard review fixes, msi-winget, wp9, advice-base, battery-cli, review wave33
+# Review wave34 (0.1.0): guard review fixes, msi-winget, wp9, advice-base, battery-cli, review wave33
 
 Дата: 29.12.2026 (RTZ 2). Worktree `D:\work\gearport-wt\w10`, ветка `wave35/w10`.
 База диффа: `544379ee` (wave33/w8) → `b7c56543` (HEAD, merge wave34/w8).
@@ -24,7 +24,7 @@
 | Коммит | Тема |
 |---|---|
 | `ca5d85e1` | guard review fixes (WindowsRegistryBackend в CLI, валидация журнала, идемпотентный remove, докстринг `encode_game_mode`) |
-| `cb81b00b` | msi-winget (манифесты `EightPaws.Gearport.*`, `package-release-0.2.cmd`) |
+| `cb81b00b` | msi-winget (манифесты `EightPaws.Gearport.*`, `package-release-0.1.0.cmd`) |
 | `334ca3ab` | wp9 (mio-гатч #2863, фикс #2701 ring-гард, ИНСТРУКЦИЯ) |
 | `8b0984c7` | advice-base (крейт `gearport-advice`, `gearport help`) |
 | `214786e6` | battery-cli (`gearport battery health`) |
@@ -59,9 +59,9 @@ JSON-схема `StatusView` покрывает тестом (`json_status_view_
 - **M2. Манифест winget не готов к подаче.**
   `packaging/winget/EightPaws.Gearport.installer.yaml`:
   `InstallerSha256` - 64 нуля (плейсхолдер), `InstallerUrl` ведёт на
-  `gearport-<...>-windows-<arch>.msi` под тегом `v0.2.0` апстрим-воркфлоу;
+  `gearport-<...>-windows-<arch>.msi` под тегом `v0.1.0` апстрим-воркфлоу;
   `Silent`/`SilentWithProgress` - `/passive`, не `/quiet`. Отчёт
-  `docs/reports/0.2-package.md` сам помечает плейсхолдеры как «заполнить
+  `docs/reports/0.1.0-package.md` сам помечает плейсхолдеры как «заполнить
   при первой публичной выгрузке», т.е. это документированное состояние,
   а не скрытый дефект; до выгрузки силовое поле `InstallerSha256`
   и имя артефакта надо подтвердить.
@@ -75,7 +75,7 @@ JSON-схема `StatusView` покрывает тестом (`json_status_view_
   все варианты написания HWID; отказ до реестра. Корректно.
 - **L3.** `gearport help` печатает подсказку и завершается с кодом 1
   (`clap::error::ErrorKind::DisplayHelp` в тесте `lib.rs`) - поведение
-  стандартное, в отчётах `0.2-battery-cli.md`/`0.2-advice-base.md`
+  стандартное, в отчётах `0.1.0-battery-cli.md`/`0.1.0-advice-base.md`
   задокументировано.
 - **L4.** Везде в коде и отчётах имена пакетов были `gearport-*`, а
   в манифестах `EightPaws.Gearport.*`; это две разных оси (пакеты
@@ -86,15 +86,15 @@ JSON-схема `StatusView` покрывает тестом (`json_status_view_
 
 Существенных не найдено:
 
-- `0.2-guard-review-fixes.md`: утверждения (`WindowsRegistryBackend`
+- `0.1.0-guard-review-fixes.md`: утверждения (`WindowsRegistryBackend`
   в CLI, валидация журнала, `remove_result`, докстринг `encode_game_mode`
   7/8 байт) соответствуют коду; счётчик `gearport-cli (399)` устарел
   относительно текущего 411 - это рост тестов в более поздних
   коммитах волны, не расхождение.
-- `0.2-wp9.md`: Mio-патч (`rev aa2fb046`) и `allow-git` в
+- `0.1.0-wp9.md`: Mio-патч (`rev aa2fb046`) и `allow-git` в
   `.cargo/deny.toml` на месте; фикс #2701 (`pointer_is_over_the_ring`
   с `is_overlay` + 2 теста) соответствует описанию.
-- `0.2-battery-cli.md`: код `cmd/battery.rs` соответствует описанию
+- `0.1.0-battery-cli.md`: код `cmd/battery.rs` соответствует описанию
   (`AgentSnapshot` → `evaluate`, `Unknown`-вердикт, `--device`),
   тесты зелёные.
 

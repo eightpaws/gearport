@@ -9,11 +9,11 @@
 <p align="center"><strong>⚡️ Rust 🦀 ile yazılmış, Logitech Options+'a yerel ve tamamen çevrimdışı çalışan bir alternatif<br/>Logitech fare, klavye ve web kameralarının tüm gücünü HID++ ve UVC üzerinden açığa çıkarır</strong></p>
 
 <div align="center">
-    <a href="https://github.com/AprilNEA/Gearport/releases/latest" target="_blank">
+    <a href="https://github.com/eightpaws/gearport/releases/latest" target="_blank">
     <img alt="GitHub release" src="https://img.shields.io/github/v/release/AprilNEA/Gearport?style=flat"></a>
-    <a href="https://github.com/AprilNEA/Gearport/releases" target="_blank">
+    <a href="https://github.com/eightpaws/gearport/releases" target="_blank">
     <img alt="GitHub downloads" src="https://img.shields.io/github/downloads/AprilNEA/Gearport/total.svg?style=flat"></a>
-    <a href="https://github.com/AprilNEA/Gearport/commits" target="_blank">
+    <a href="https://github.com/eightpaws/gearport/commits" target="_blank">
     <img alt="GitHub commit" src="https://img.shields.io/github/commit-activity/m/AprilNEA/Gearport?style=flat"></a>
     <a href="#lisans">
     <img alt="License" src="https://img.shields.io/badge/license-MIT%2FApache--2.0-blue?style=flat"></a>
@@ -209,7 +209,7 @@ Gearport'yi açın ve macOS sorduğunda **Erişilebilirlik** ve **Girdi İzleme*
 Veya dağıtımınıza uygun paketi tek bir komutla kurun. Komut minisign imzasını doğrular ve ajanı başlatır; önce `minisign`'ı kurun:
 
 ```sh
-curl -fsSL https://github.com/AprilNEA/Gearport/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/eightpaws/gearport/releases/latest/download/install.sh | sh
 ```
 
 Arch Linux'ta [`gearport`](https://aur.archlinux.org/packages/gearport) AUR paketi sürümü kaynak koddan derler:
@@ -244,7 +244,7 @@ Ayarlar düz TOML kullanır; kaydetme işlemleri sembolik bağlı (symlink) ayar
 
 ### Katkıda bulunanlar
 
-<a href="https://github.com/AprilNEA/Gearport/graphs/contributors">
+<a href="https://github.com/eightpaws/gearport/graphs/contributors">
     <img src="https://contrib.rocks/image?repo=AprilNEA/Gearport" alt="Katkıda bulunanlar">
 </a>
 

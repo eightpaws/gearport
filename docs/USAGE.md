@@ -49,13 +49,13 @@ For the desktop app's Add Device flow, see [wireless pairing](PAIRING.md).
   только с явным `--push` (`8430e750`). Старый удалённый тег
   `v0.1.0` (апстримный `4df7e37e`) не трогается.
 
-## Gearport 0.2 (Windows)
+## Gearport 0.1.0 (Windows)
 
 The `gearport` binary (crate `gearport-cli`, `[[bin]] name = "gearport"`)
 carries the same command set as `gearport`; `gearport` is a thin wrapper
-over the same crate. 0.2 additions and changes, verified against
+over the same crate. 0.1.0 additions and changes, verified against
 `crates/gearport-cli/src/cmd.rs` (detailed docs: `README-GEARPORT.md`,
-`docs/reports/acceptance-0.2.md`):
+`docs/reports/acceptance-0.1.0.md`):
 
 - `gearport guard status|apply|rollback` - anti-autoinstall registry
   policies (WP14/WP20). `status` is read-only, with no `--dry-run`
@@ -63,7 +63,7 @@ over the same crate. 0.2 additions and changes, verified against
   only with `--confirm`; `rollback` restores from the JSON journal
   (default `%PROGRAMDATA%\Gearport\guard-journal.json`) and also needs
   `--confirm`. The journal is versioned (a `version` field, format
-  pinned in 0.2.1): a journal of another version is rejected, never
+  pinned in 0.1.0): a journal of another version is rejected, never
   applied silently. `--deny HWID` blocks vendor devices; `0x046d`
   (Logitech itself) is rejected.
 - `gearport battery health [--json] [--device NAME]` - battery health
@@ -100,7 +100,7 @@ over the same crate. 0.2 additions and changes, verified against
   `.gearport/manifest.json`. `migrate apply` stays sandbox-only.
   Overlap with real config directories is refused before any write.
 
-## Standalone lights (Litra) and MX Creative Keypad (0.3)
+## Standalone lights (Litra) and MX Creative Keypad (0.1.0)
 
 The `gearport` binary works with standalone lights and the keypad
 directly, without an agent: it opens the device itself and reads or
@@ -156,11 +156,11 @@ gearport light describe temperature --kelvin 4600 --device Glow
   `--lumens` against the range the light reports, or the model's
   static range when only the raw report reaches it. Both scales at
   once are refused.
-- Gate provenance: the released `dist\gearport-0.3.0-alpha.zip` was
+- Gate provenance: the released `dist\gearport-0.1.0.zip` was
   built from `14b500ac`, before `light plan`/`describe` and the
   `--confirm` gate existed: in that artifact the write commands send
   bytes without asking. The gate, the plan, and the corrected `--help`
-  wording (wave 43, `1210c1db`) are in the tree of tag `0.3-alpha`
+  wording (wave 43, `1210c1db`) are in the tree of tag `0.1.0`
   (`2e521ac5`); build from that tree, or later, for writes.
 
 ### MX Creative Keypad
@@ -181,7 +181,7 @@ was ever read back. The behaviour is verified against scripted lights
 only (`docs/DECISIONS.md`, 2026-10). Treat `light on/off/brightness/
 temperature` as unproven on real devices until a live run confirms it.
 
-## Legacy keyboards (0.3)
+## Legacy keyboards (0.1.0)
 
 Two surfaces, one library (`gearport-legacy`):
 
@@ -198,7 +198,7 @@ Two surfaces, one library (`gearport-legacy`):
   Feature 9 (`remap`) is not read-back verifiable; a USBPcap
   reference is required before production.
 
-Honest status of the `gearport-legacy` tables (`docs/specs/legacy-0.3.md`):
+Honest status of the `gearport-legacy` tables (`docs/specs/legacy-0.1.0.md`):
 the G600 identity and profile lengths are confirmed; G110 and G500
 are unconfirmed; G602 is receiver-only; G700 is a `[hypothesis]`.
 An unconfirmed frame is refused (`LegacyError::UnconfirmedDevice`).
@@ -465,7 +465,7 @@ hardware outcomes after a failed write/readback may still be uncertain.
 
 DPI must be in the device-reported supported list; values are never silently
 rounded. SmartShift preserves unspecified fields, including wheel torque.
-`auto_disengage` is 1–254 in firmware units of 0.25 turn/s; 255 means permanent
+`auto_disengage` is 1–254 in firmware units of 0.1.05 turn/s; 255 means permanent
 ratchet, and 0 is rejected. `--mode ratchet` alone does not disable automatic
 release: use `--auto-disengage 255` as well. Fn lock `on` means bare function keys
 send F1–F12; `off` means the printed media functions.

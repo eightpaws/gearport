@@ -1,21 +1,14 @@
 Gearport
 Copyright (c) 2026 AprilNEA and Gearport contributors
 
-This product includes software developed as part of OpenLogi
-(https://github.com/AprilNEA/OpenLogi), Copyright (c) 2026 AprilNEA,
+This product includes software developed by AprilNEA and Gearport contributors,
 licensed under the MIT License or the Apache License, Version 2.0
 (see LICENSE-MIT and LICENSE-APACHE in this repository).
 
-Gearport is a fork of OpenLogi. Principal changes in this fork:
+Gearport is a fork of an open-source project by AprilNEA. Principal changes in
+this fork: public URLs and repository references point at
+https://github.com/eightpaws/gearport; Windows resources (CompanyName,
+ProductName/FileDescription) are Gearport; the product version is 0.1.0.
 
-- branding: public URLs (REPO_URL, HELP_URL, RELEASES_URL) and repository
-  references now point at https://github.com/eightpaws/gearport
-- Windows resources: CompanyName and ProductName/FileDescription changed
-  from AprilNEA/OpenLogi to Gearport
-- package version reset to 0.1.0 (alpha, 2026-12-29) for the fresh release
-  line of the fork
-- device support, configuration format and IPC contracts otherwise follow
-  upstream OpenLogi
-
-The upstream license terms and attributions remain in force for all
+The upstream license terms and copyright attributions remain in force for all
 upstream code.

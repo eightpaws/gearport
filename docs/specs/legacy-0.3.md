@@ -1,6 +1,6 @@
-# 0.3: каркас поддержки LGS-устройств помимо G710+ (G110, G500, G600, G602, G700)
+# 0.1.0: каркас поддержки LGS-устройств помимо G710+ (G110, G500, G600, G602, G700)
 
-Статус: **спецификация 0.3 (расширена волной 37: парсеры; волна 38:
+Статус: **спецификация 0.1.0 (расширена волной 37: парсеры; волна 38:
 `LegacyDevice::from_id`/`documented_frame_rules`/`hypothesis` +
 `hypothesis`-строки в фикстуре, сверка фикстура-код в QA-стенде;
 волна 39: `detect()` - запрос к `LegacyDevice::ALL`/`identity()` вместо
@@ -13,9 +13,9 @@
 29.12.2026. Каркас создан в ветке `wave36/w7`, worktree
 `D:\work\gearport-wt\w7`; парсеры добавлены в ветке `wave37/w5`,
 worktree `D:\work\gearport-wt\w5` (отчёт:
-`docs/reports/0.3-legacy-parsers.md`). Код каркаса:
+`docs/reports/0.1.0-legacy-parsers.md`). Код каркаса:
 `crates/gearport-legacy/src/legacy/` (модуль + `g600.rs`); фикстура:
-`fixtures/raw-hid/legacy-0.3/records.json`; тесты:
+`fixtures/raw-hid/legacy-0.1.0/records.json`; тесты:
 `crates/gearport-qa/tests/legacy_skeleton.rs`,
 `crates/gearport-qa/tests/legacy_matrix.rs`,
 `crates/gearport-legacy/tests/fixture_parsers.rs`,
@@ -78,7 +78,7 @@ worktree `D:\work\gearport-wt\w5` (отчёт:
 (живого канала нет, как и для G710+), не хранит состояния, не выводит
 `kind`-вердикт в индекс/инспектор (правило `gearport-device/AGENTS.md`).
 
-## 3. Фикстура `fixtures/raw-hid/legacy-0.3/records.json`
+## 3. Фикстура `fixtures/raw-hid/legacy-0.1.0/records.json`
 
 Один specimen на пять записей. У каждой записи: `id`, `name`,
 `evidence` (`confirmed-registry` | `receiver-only` | `no-data`),

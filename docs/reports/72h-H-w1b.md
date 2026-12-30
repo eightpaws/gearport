@@ -54,7 +54,7 @@ Worktree: D:\work\gearport-wt\w1, ветка wave19/w1
 - Независимый пересчёт хешей (`Get-FileHash`, PowerShell) — совпал с
   значением в `MANIFEST.txt` по обоим артефактам.
 - `cmp` с `target\release\` — копия в `dist\` байт-в-байт идентична.
-- `gearport.exe --version` → `gearport 0.9.0`, код выхода 0.
+- `gearport.exe --version` → `gearport 0.1.0`, код выхода 0.
 - Обёртка `cargo-msvc.cmd --version` вернула `cargo 1.101.0` — тот же
   тулчейн, что записан в манифест.
 - Сборка ушла в этот ворктри: `D:\work\gearport\target\release\*.exe`

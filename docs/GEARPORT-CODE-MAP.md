@@ -184,10 +184,10 @@
   8 тест-атрибутов) - Rust-двойник `tools/migrate_plan.py::lgs_plan`
   (контракт `migrate-contract.md` §3, §4.2): `plan_lgs()` - read-only;
   `settings.json` только по белому списку §4.2; `profiles\*.xml`
-  (quick-xml 0.41): макросы, привязки (`contextid`/`shiftstate`/
+  (quick-xml 0.1.01): макросы, привязки (`contextid`/`shiftstate`/
   `macroguid`), pointers, backlight, скрипты (длина, не выполнить);
   `validate_plan` - 0 ошибок. Живой прогон на LGS 9.04.49: 122
-  элемента. Зависимость `quick-xml = "0.41"` (корневой `Cargo.toml` не
+  элемента. Зависимость `quick-xml = "0.1.01"` (корневой `Cargo.toml` не
   тронут).
 - `crates/gearport-qa/tests/fixture_manifests.rs` (`b5c49435`, 3
   теста) - загрузка и реплей обязательных фикстур

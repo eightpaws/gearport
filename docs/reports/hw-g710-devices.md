@@ -83,7 +83,7 @@
 ## Расхождения для Maintainer
 
 - В задании строка описана как «категория `keyboard`»; в контракте
-  (`devinfo-contract.md` §10.3, ожидаемый вид после распознавания G710+)
+  (`devinfo-contract.md` §10.1.0, ожидаемый вид после распознавания G710+)
   категория — `standalone`, класс — `kind: "keyboard"`. Проверил реализацию
   по контракту: строка `category: "standalone"`, `kind: "keyboard"`.
 - `game_mode: null` — ожидание USBPcap-захвата (8-байтный кадр у Windows

@@ -20,9 +20,9 @@ relative build paths (wave36 review)`). База сравнения: `fa1ee02d`
 | `mic list --json` | `cmd/mic.rs` | без замечаний |
 | `receiver slots`: проблемы и подсказка | `cmd/receiver.rs` | без замечаний |
 | Advice UI: поиск, фильтры, ссылки, анимация | `features/advice.rs`, `app.rs`, `features/inspector.rs`, `ui/components.rs` | без замечаний |
-| Legacy: G600 detect + каркас 0.3 | `gearport-legacy/*` | без замечаний |
-| Litra/Keypad: `DeviceKind::Light`, `DeviceRole::Numpad`, фикстура 0.3 | `registry/litra.rs`, `registry/keypad.rs`, `mappings.rs`, `standalone.rs`, `cmd/devices.rs`, `fixtures/raw-hid/litra-keypad-0.3/` | без замечаний |
-| Docs 0.2.1 + правки по ревью 0.2 | `docs/`, `packaging/winget/` | без замечаний |
+| Legacy: G600 detect + каркас 0.1.0 | `gearport-legacy/*` | без замечаний |
+| Litra/Keypad: `DeviceKind::Light`, `DeviceRole::Numpad`, фикстура 0.1.0 | `registry/litra.rs`, `registry/keypad.rs`, `mappings.rs`, `standalone.rs`, `cmd/devices.rs`, `fixtures/raw-hid/litra-keypad-0.1.0/` | без замечаний |
+| Docs 0.1.0 + правки по ревью 0.1.0 | `docs/`, `packaging/winget/` | без замечаний |
 
 ## Что проверено точечно
 
@@ -31,14 +31,14 @@ relative build paths (wave36 review)`). База сравнения: `fa1ee02d`
    (`Unknown`/`1` -> политика совместимости, `JournalCheck` честно хранит
    источник); апдейт печатает `Журнал: v1` при `v1`; `write_journal` -
    единственный писатель, в `rollback` журнал только читается. Совпадает
-   с `0.2-guard-journal-v.md`.
+   с `0.1.0-guard-journal-v.md`.
 
 2. **`mic --json`** (`mic.rs:25-175`): `MicCommand::List { json }`, схема
    `{"schema_version": 1, "actions": {...}, "controllers": [...]}`, ключи
    совместимы с макросом `devices.rs`, `capabilities`/`mic`/`speaker` -
    флаги `Vec<String>` из пробы 0xD6, `serde_json::to_string_pretty`
    без паник. `MicCommand::status` не существует и не добавлялся -
-   отчёт `0.2-mic-json.md` это фиксирует честно. Ожидаемо: `mic status`
+   отчёт `0.1.0-mic-json.md` это фиксирует честно. Ожидаемо: `mic status`
    даёт `unrecognized subcommand` (поверхностно похоже на баг, но
    поведение задокументировано в отчёте волны).
 
@@ -50,7 +50,7 @@ relative build paths (wave36 review)`). База сравнения: `fa1ee02d`
    `problems`; `slots_json` добавляет `problems: [...]` и `hint`,
    прежние поля `schema_version`/`count`/`private_suppressed`/`receivers`
    не изменены. JSON-схема аддитивна - старые потребители не падают.
-   Совпадает с `0.2-receiver-slots-hint.md`.
+   Совпадает с `0.1.0-receiver-slots-hint.md`.
 
 4. **Advice UI** (`advice.rs`): `#[non_exhaustive]` на публичной структуре
    результатов без паник; `set_focus_handle(S(s).into())` - валидный
@@ -72,7 +72,7 @@ relative build paths (wave36 review)`). База сравнения: `fa1ee02d`
    (`g600_node(0xff80, 0x0080)` -> `logitech-g600`; `1/2` и `1/6` ->
    `None`). Тесты 8+106 пройдены.
 
-6. **Litra/Keypad 0.3**: `LITRA_DEVICES` (4 устройства + `LitraModel::Unknown`,
+6. **Litra/Keypad 0.1.0**: `LITRA_DEVICES` (4 устройства + `LitraModel::Unknown`,
    `logitech_max = MaxName::try_new("Logitech").unwrap()`), `LITRA_GROUP =
    [VENDOR]; VENDOR = [0xff43]`; `KEYPADS`: `MetalKey = Keyboard` (1),
    `ThinkpadTrackPointKeyboard = Keyboard` (3), `Numpad = Keyboard` (2) -
@@ -81,17 +81,17 @@ relative build paths (wave36 review)`). База сравнения: `fa1ee02d`
    (`Keyboard` - нет), `ProgrammableController` -> `Unknown` намеренно -
    тест `an_illumination_light_is_the_light_kind` есть;
    `cmd/devices.rs`: строка `Litra ... | Light`. Фикстура
-   `fixtures/raw-hid/litra-keypad-0.3/records.json` (schema 0.1.0) -
+   `fixtures/raw-hid/litra-keypad-0.1.0/records.json` (schema 0.1.0) -
    3 устройства, `identity_unconfirmed: true`, `device_factory: true`,
    `completeness`, сходится со скаффолдом `category::detect`
    (`LitrasDescriptor`, `LITRA_GROUP = [0xff43]`). QA-тесты 35 пройдены.
 
 7. **Docs/winget**: `EightPaws.Gearport.yaml` - `https://github.com/Anton-VK/
-   gearport/releases/download/v0.2.0/…` (URL `latest` по редиректу),
+   gearport/releases/download/v0.1.0/…` (URL `latest` по редиректу),
    `installer`/`Silent`: `/quiet`, `SilentWithProgress`: `/quiet`,
-   `AutoUpdateProgress: false`, хеши `0.2.0` - для выпускного 0.2.1
-   ожидаемо: манифест 0.2.0-фейк, артефакты не пересобраны (показано
-   плейсхолдером в `0.2.1-release.md`). `PROTOCOL_VERSION = 5` не
+   `AutoUpdateProgress: false`, хеши `0.1.0` - для выпускного 0.1.0
+   ожидаемо: манифест 0.1.0-фейк, артефакты не пересобраны (показано
+   плейсхолдером в `0.1.0-release.md`). `PROTOCOL_VERSION = 5` не
    менялся (в `gearport-ipc` нет диффов).
 
 ## Прогон тестов (проверка ревьюера, 29.12.2026)
@@ -103,22 +103,22 @@ relative build paths (wave36 review)`). База сравнения: `fa1ee02d`
 - `cargo-msvc.cmd test -p gearport-desktop --bins` - EXIT 0,
   `1013 passed; 0 failed`.
 
-(Базовый прогон волны 37: `0.2-guard-journal-v.md` - все гейты пройдены
+(Базовый прогон волны 37: `0.1.0-guard-journal-v.md` - все гейты пройдены
 на `9e168ad9`/`65da99cd`.)
 
 ## Замечания (не блокируют)
 
-1. [Низкий] `0.2.1-release.md` фиксирует `mic --json` и `receiver slots`
-   как «задачи 0.2.1» на хед `fa1ee02d`; к хеду `65da99cd` они уже
-   реализованы (`0.2-mic-json.md`, `0.2-receiver-slots-hint.md`). Каждое
+1. [Низкий] `0.1.0-release.md` фиксирует `mic --json` и `receiver slots`
+   как «задачи 0.1.0» на хед `fa1ee02d`; к хеду `65da99cd` они уже
+   реализованы (`0.1.0-mic-json.md`, `0.1.0-receiver-slots-hint.md`). Каждое
    утверждение в своём хеке, но два отчёта на разных хеках конфликтуют
-   без оговорки - при обновлении 0.2.1 добавить ссылку на хеки.
+   без оговорки - при обновлении 0.1.0 добавить ссылку на хеки.
 2. [Низкий] `packaging/winget/EightPaws.Gearport.yaml`: `Silent` и
    `SilentWithProgress` одинаковые (`/quiet`), интерактивная установка
-   не выделена; артефакты 0.2.1 не собраны (плейсхолдер в
-   `0.2.1-release.md`) - ожидаемо до волны сборки.
-3. [Низкий] Для 0.2.1 не заведён гейт версии в CI (`cargo test -p
-   gearport-ipc` не проверяет `0.2.1`) - аналог замечания из
+   не выделена; артефакты 0.1.0 не собраны (плейсхолдер в
+   `0.1.0-release.md`) - ожидаемо до волны сборки.
+3. [Низкий] Для 0.1.0 не заведён гейт версии в CI (`cargo test -p
+   gearport-ipc` не проверяет `0.1.0`) - аналог замечания из
    `wave36-review.md#8`, остаётся нерешённым.
 
 ## Вердикт

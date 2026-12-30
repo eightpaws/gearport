@@ -8,8 +8,8 @@
 `g710-usbpcap-plan.md`, `g710-usbpcap-etalon.md`, `g710-hidpp10-ids.md`,
 `legacy-devices.md`, `receiver-slots.md`, `receiver-pairing-protocol.md`,
 `g502x-gshift-dpi.md`, `docs/reports/hw-g710-{live,write,verify,devices}.md`,
-`hw-g710-live-proof.md`, `hw-g502-live-check.md`, `0.2-g710-{ipc,game-mode,write}.md`,
-`0.2-live-read.md`, `0.4-release.md`, `wave50-triage.md`, код
+`hw-g710-live-proof.md`, `hw-g502-live-check.md`, `0.1.0-g710-{ipc,game-mode,write}.md`,
+`0.1.0-live-read.md`, `0.1.0-release.md`, `wave50-triage.md`, код
 `crates/gearport-legacy/**`, `crates/gearport-hidpp/**`,
 `crates/gearport-device-registry/**`, `crates/gearport-cli/src/cmd/devices.rs`.
 
@@ -169,7 +169,7 @@
 
 ## 2. Мышь HID++ и ресиверы
 
-### 2.1 Машина владельца (по `0.4-release.md` и `hw-g502-live-check.md`)
+### 2.1 Машина владельца (по `0.1.0-release.md` и `hw-g502-live-check.md`)
 
 - Ресивер: `Lightspeed Receiver` `046d:c547` - в `RECEIVERS`
   (реестр, `receiver.rs`): бренды `Bolt/Unifying/Nano/Lightspeed`,
@@ -213,7 +213,7 @@
 
 - **`receiver slots`**: живой `devices` видит ресивер c547 и слот 1,
   а `receiver slots --json` - `count: 0`, `slot read failed: no
-  pairing slot could be read` (`0.2-live-read.md`, `hw-g502-live-check.md`
+  pairing slot could be read` (`0.1.0-live-read.md`, `hw-g502-live-check.md`
   § 2.6). **Расхождение двух срезов - открытая проблема.**
 - **Батарея G502 X LS**: `null` в инвентаре, `battery health` -
   `unknown`, `level_pct: 0` - мышь спит, конкретного замера нет.
@@ -237,7 +237,7 @@
   блокировки (отдельный документированный риск).
 - **Протокольные факты не из спеки Logitech**: все смещения
   (`0xb2/0xc0/0xc1`, `0x41/0x4a/0x4d/0x4f/0x53/0x54`) -
-  реверс-инжиниринг по Solaar/hidpp 0.2; единственный арбитр -
+  реверс-инжиниринг по Solaar/hidpp 0.1.0; единственный арбитр -
   живое железо.
 - **На Windows G HUB в конфликте** (в живом прогоне `lghub_agent`
   был запущен) - мешает хост-режиму/`0x8110`, `mouse-buttons`

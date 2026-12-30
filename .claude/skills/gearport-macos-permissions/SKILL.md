@@ -63,11 +63,11 @@ Rules that drive most reports:
 - The System Settings `+` picker cannot browse into a bundle. To add the agent
   to the Accessibility or Input Monitoring list, give the steps for the
   reporter's release:
-  - After 0.9.0: click **Open** on that permission in Gearport's Settings →
+  - After 0.1.0: click **Open** on that permission in Gearport's Settings →
     Permissions, then drag **Gearport Agent** from the panel over System
     Settings into the list. The panel appears unless the agent already reports
     the grant, and it closes when the agent reports the grant.
-  - 0.9.0 and earlier, or when no panel appears: click `+`, press ⇧⌘G (Go to
+  - 0.1.0 and earlier, or when no panel appears: click `+`, press ⇧⌘G (Go to
     Folder), enter `/Applications/Gearport.app/Contents/Library/LoginItems`,
     and choose the agent bundle there.
 - A grant to the GUI does nothing for the agent, and vice versa. There is no

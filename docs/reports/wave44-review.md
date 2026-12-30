@@ -1,4 +1,4 @@
-# Ревью смерженного wave44 (optionsplus-synthetic, linux-cross-check, arm64-check, review wave43, advice-cli-polish, ui-light-keypad-inspector, docs-english-polish, gates-0.4)
+# Ревью смерженного wave44 (optionsplus-synthetic, linux-cross-check, arm64-check, review wave43, advice-cli-polish, ui-light-keypad-inspector, docs-english-polish, gates-0.1.0)
 
 Дата: 29.12.2026 (RTZ 2, зима). Worktree `D:\work\gearport-wt\w3`,
 ветка `wave45/w3`, хед `8f9c3e54` (merge wave44: wave44/w6).
@@ -27,11 +27,11 @@
 
 ## 2. Находки
 
-### H-1. README-GEARPORT.md §"0.4 - состояние команд": «волна 44:
+### H-1. README-GEARPORT.md §"0.1.0 - состояние команд": «волна 44:
 код не менялся» и «Отдельного флага `--topic` нет» - ложь на хеде
 этой же волны
 
-`README-GEARPORT.md:90`: «0.4 - документационная волна (волна 44):
+`README-GEARPORT.md:90`: «0.1.0 - документационная волна (волна 44):
 код не менялся». `README-GEARPORT.md:104`: «Отдельного флага
 `--topic` нет». При этом та же волна смержила:
 
@@ -45,12 +45,12 @@
   24 локали (+8 ключей).
 
 Утверждение «код не менялся» - правда только для одной ветки волны
-(w7, `0.4-progress.md:5-7`: «Зона волны: только документация»), но
+(w7, `0.1.0-progress.md:5-7`: «Зона волны: только документация»), но
 в README она возведена в ранг характеристики всей волны 44 и
 противоречит коду, который эта волна и смержила. Сопоставьте с
-`0.4-advice-cli.md:7-9`: «Затронуты только два файла зоны: ...
+`0.1.0-advice-cli.md:7-9`: «Затронуты только два файла зоны: ...
 advice.rs (переписан) и search.rs». Для читателя README это ложь
-о состоянии ветки; исправление - переписать §«0.4 - состояние
+о состоянии ветки; исправление - переписать §«0.1.0 - состояние
 команд» под хед волны (или явно пометить, что раздел описывает
 срез на `2e521ac5`, как уже сделано для сверки).
 
@@ -74,13 +74,13 @@ separate `--topic` flag. `--json` emits a stable document whose
 было. Потребитель, пишущий парсер по USAGE.md, сломается на
 первом же запуске.
 
-### H-3. CHANGELOG.md: утверждение тега `0.3-alpha` не исправлено
+### H-3. CHANGELOG.md: утверждение тега `0.1.0` не исправлено
 волной 44, хотя волна 43 его пометила ( H-1 `wave43-review.md`)
 
-`CHANGELOG.md:72-73`: «Тег `0.3-alpha` создан локально на финальном
-хеде `821c60fa`». Факт (`git cat-file -p 0.3-alpha`): объект
+`CHANGELOG.md:72-73`: «Тег `0.1.0` создан локально на финальном
+хеде `821c60fa`». Факт (`git cat-file -p 0.1.0`): объект
 `2e521ac5b0d4f5b95d63de8530788b0387a55713`, тэггер
-`Anton 2026-12-29 14:59:27 +0300`, сообщение «Gearport 0.3 alpha
+`Anton 2026-12-29 14:59:27 +0300`, сообщение «Gearport 0.1.0 alpha
 final: ...». `wave43-review.md:91-115` ( H-1) потребовал
 «исправить тексты под фактический (2e521ac5) или пересоздать тег»;
 волна 44 исправила только `README-GEARPORT.md` (теперь: «тег -
@@ -108,7 +108,7 @@ gearport advice --topic smartshift --json
 переоценивает охват выдачи. Починка: строить поле из `items`
 (уникальные `device`), а не из `selections`. Для `--topic battery`
 (есть во всех шести файлах) расхождение не проявляется - поэтому
-живой прогон в `0.4-advice-cli.md:117` («6 устройств с темой
+живой прогон в `0.1.0-advice-cli.md:117` («6 устройств с темой
 Battery») его и не заметил.
 
 ### M-2. CHANGELOG.md не содержит записи о контрактных изменениях
@@ -118,17 +118,17 @@ Battery») его и не заметил.
 строки семейства в инспекторе, новая зависимость
 `gearport-device-registry` в `gearport-desktop` - ни одного
 упоминания в `CHANGELOG.md` (см. H-3: файл не трогали). Следующий
-релиз-нотс будет неполным; для `0.3-alpha` это сделано
-(«Тег 0.3-alpha...»), для волны 44 - нет.
+релиз-нотс будет неполным; для `0.1.0` это сделано
+(«Тег 0.1.0...»), для волны 44 - нет.
 
 ### M-3. Гейты волны - на хеде волны не прогонялись целиком
 
-`300063f9` (gates-0.4, 15:05:51) зафиксировал fmt/clippy семи
+`300063f9` (gates-0.1.0, 15:05:51) зафиксировал fmt/clippy семи
 крейтов на старте волны; `d87331ab` (advice-cli-polish) вошёл в
 15:19:47, `7b421a8b` (w6) смержен последним. Итого: ни один
 отчёт волны не покрывает финальный хед целиком - clippy для
-`gearport-cli`/`gearport-advice` был в `0.4-advice-cli.md:103-104`,
-для `gearport-desktop` - `check` в `0.4-ui-light-keypad.md:60`,
+`gearport-cli`/`gearport-advice` был в `0.1.0-advice-cli.md:103-104`,
+для `gearport-desktop` - `check` в `0.1.0-ui-light-keypad.md:60`,
 но не `clippy`. В этом ревью хед прогнан заново ( см. §4):
 зелёный, но сама волна зелёный хед не оставила.
 
@@ -150,19 +150,19 @@ Keypad - в русском UI Logitech «клавиатура» читается
 keyboard; для numpad-семейства уместнее «Цифровая панель» /
 «Дополнительная клавиатура». Остальные 23 локали получили
 английские строки - это задокументировано в
-`0.4-ui-light-keypad.md:40-41` («остальные локали заполнены
+`0.1.0-ui-light-keypad.md:40-41` («остальные локали заполнены
 английским, Crowdin дополнит позже»), parity-тест зелёный,
 так что багом не является; maxLength-ключ `kind = "Клавиатура"`
 в той же таблице - предсуществующая практика файла.
 
 ## 3. Проверка утверждений волны (выборочно, всё воспроизведено)
 
-- Тег `0.3-alpha` -> `2e521ac5` (аннотированный, 1798545567,
-  «Gearport 0.3 alpha final: ...») - `git cat-file -p`: сходится
-  с `0.4-progress.md:13-22` и `README-GEARPORT.md:57-62`.
+- Тег `0.1.0` -> `2e521ac5` (аннотированный, 1798545567,
+  «Gearport 0.1.0 alpha final: ...») - `git cat-file -p`: сходится
+  с `0.1.0-progress.md:13-22` и `README-GEARPORT.md:57-62`.
 - Реестр тегов: 83 всего, 79 `v*` - `git tag -l | wc -l`:
   сходится.
--Live-утверждения `0.4-advice-cli.md:108-121` на
+-Live-утверждения `0.1.0-advice-cli.md:108-121` на
   `target/debug/gearport.exe` хеда волны: `advice g710 --json` ->
   `schema_version: 2`, `count: 20`, `matched_devices: ["g710"]`,
   `topic_filter: null`, ключи `question`/`answer` - сходится;
@@ -173,23 +173,23 @@ keyboard; для numpad-семейства уместнее «Цифровая �
   сходится; `advice g710 --topic pairing` -> count 1 -
   сходится; `advice mифтэкаст` -> rc 1 - сходится; `help g710`
   -> алиас работает - сходится.
-- `0.4-arm64-check.md`: `rustup target list --installed
+- `0.1.0-arm64-check.md`: `rustup target list --installed
   --toolchain stable-x86_64-pc-windows-msvc` содержит
   `aarch64-pc-windows-msvc` (установлен 29.12), gnu-тулчейн -
   `x86_64-pc-windows-gnu` + `x86_64-unknown-linux-gnu`:
   сходится с §2 отчёта. Границы честные: `ring`
   (`cc-rs` без ARM64-компилятора) и `v4l2-sys-mit` (без
   libclang) названы средовым лимитом, а не дефектом репозитория.
-- `0.4-linux-build.md`: те же C-блокеры названы явно
+- `0.1.0-linux-build.md`: те же C-блокеры названы явно
   (`x86_64-linux-gnu-gcc`, `libclang`), «Проверяемым остался
   только нативный C-слой» - согласуется с §4.
-- `0.4-optionsplus-synthetic.md`: отклонение от ТЗ
+- `0.1.0-optionsplus-synthetic.md`: отклонение от ТЗ
   (settings.db -> `cfg.json`) описано и обосновано
   (`options_plus.rs` не открывает SQLite); фикстура
   `tests/fixtures/optionsplus/cfg.json` + `profiles/prof-work.json`
   действительно в схеме адаптера; `plan_is_read_only_no_settings_db_created`
   снимает SHA-256 до/после - настоящая проверка read-only.
-- `0.4-ui-light-keypad.md`: ключи `inspector.*` - в 24/24
+- `0.1.0-ui-light-keypad.md`: ключи `inspector.*` - в 24/24
   каталогах (`grep -c` по всем `locales/*.toml` = 8 на файл),
   `cargo test -p gearport-ui locale` -> `locale_files_have_the_
   same_keys ... ok`.
@@ -200,7 +200,7 @@ keyboard; для numpad-семейства уместнее «Цифровая �
   угадывает» подтверждено тестом `an_unknown_identity_is_never_
   claimed`. Добавление `gearport-device-registry` в
   `gearport-desktop/Cargo.toml` аргументировано (комментарий в
-  Cargo.toml, `0.4-ui-light-keypad.md:13-19`), контракт
+  Cargo.toml, `0.1.0-ui-light-keypad.md:13-19`), контракт
   «desktop не трогает устройство» не нарушен: `inspector.rs`
   читает таблицы идентичности из снапшота, без HID-вызовов.
 
@@ -208,7 +208,7 @@ keyboard; для numpad-семейства уместнее «Цифровая �
 
 Все прогоны - `D:\work\gearport\cargo-msvc.cmd`, хед `8f9c3e54`:
 
-- `test -p gearport-cli` - 441 passed / 0 failed (в `0.4-advice-
+- `test -p gearport-cli` - 441 passed / 0 failed (в `0.1.0-advice-
   cli.md:99` заявлено 441 - сходится).
 - `test -p gearport-advice` - 19 passed / 0 failed (заявлено 19).
 - `test -p gearport-migrate` - 125 + 5 (интеграционные
@@ -216,7 +216,7 @@ keyboard; для numpad-семейства уместнее «Цифровая �
 - `test -p gearport-device-registry` - 38 passed / 0 failed.
 - `test -p gearport-desktop --bin gearport-desktop inspector` -
   27 passed / 0 failed, 997 filtered out (заявлено
-  `0.4-ui-light-keypad.md:58-59`: 27 / 997 - сходится).
+  `0.1.0-ui-light-keypad.md:58-59`: 27 / 997 - сходится).
 - `test -p gearport-ui locale` - `locale_files_have_the_same_keys`
   ok.
 - `fmt --all -- --check` - rc 0.
@@ -240,7 +240,7 @@ unwrap()` в новых файловых путях - пусто.
   `by_device` -> `by_words` -> `--topic`; для позиционных запросов
   вида `g502x`/`046d:c547` путь не изменился, для фраз - стал
   строже/мягче по словам. Это заявленный дизайн волны
-  (`0.4-advice-cli.md:29-41`), не регрессия; JSON-схема явно
+  (`0.1.0-advice-cli.md:29-41`), не регрессия; JSON-схема явно
   повышена до 2, UI читает базу через `gearport_advice::search`
   напрямую (`features/advice.rs:111`), а не через JSON команды -
   «схема не сквозная» подтверждено.
@@ -252,7 +252,7 @@ unwrap()` в новых файловых путях - пусто.
 1. H-2: синхронизировать `docs/USAGE.md:41-46` и
    `docs/CONFIGURATION.md:864-867` с контрактом `schema_version: 2`
    (флаг `--topic`, `question`/`answer`, верхний уровень).
-2. H-1: переписать `README-GEARPORT.md` §«0.4 - состояние команд»
+2. H-1: переписать `README-GEARPORT.md` §«0.1.0 - состояние команд»
    под хед волны (убрать «код не менялся» и «`--topic` нет»).
 3. H-3 + M-2: закрыть `CHANGELOG.md` - запись о волне 44
    (схема 2, `--topic`, инспектор, `device-registry`) и правку

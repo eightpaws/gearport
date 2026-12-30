@@ -452,7 +452,7 @@ pid:serial:...`). `enumerate_cameras()` - по UVC (все 046d; реестр -
 `details.firmware: null`, пока строка `firmware` обязательна `null`
 (контракт §7).)
 
-### 10.2 G735 (гарнитура, идентичность)
+### 10.1.0 G735 (гарнитура, идентичность)
 
 Реестр `headset.rs`: `(046d:0ad8, 0xff00:0x0001, "G735 Gaming
 Headset", "0ad8")`; `driver_id = "logitech-gaming-headset"`:
@@ -487,7 +487,7 @@ Headset", "0ad8")`; `driver_id = "logitech-gaming-headset"`:
 (<identity>)` (контракт §3; `<identity>` - серийник ОС или
 транзиентный ключ канала).
 
-### 10.3 G710+ (046d:c24d, сырой)
+### 10.1.0 G710+ (046d:c24d, сырой)
 
 `docs/specs/g710-protocol.md` (WP6): сырой HID (`0xff00`), не
 HID++; в текущем коде не распознаётся (реестр - `g600` -
@@ -515,7 +515,7 @@ enumerate_hid_only`), строка `category: "hid-only"` - **есть**
 }
 ```
 
-### 10.4 Камера (C310, UVC)
+### 10.1.0 Камера (C310, UVC)
 
 Живой C310 (`devinfo-live.md`): `046d:081b`, `uvc`, `serial: null`.
 `max_resolution`/`max_fps` - метаданные ОС; в примере значения

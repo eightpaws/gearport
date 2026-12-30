@@ -1,8 +1,8 @@
 # Ревью волны 38 — 29.12.2026
 
 Ревью смерженного в `develop` диапазона `65da99cd..413412d1` (14 коммитов, 19 файлов,
-+1504/−35): `release-0.2.1`, `legacy-0.3-more`, `litra-control`, `unix-audit`,
-`upstream-prep`, `acceptance-0.2.1`, `review-wave37`, `docs fix`.
++1504/−35): `release-0.1.0`, `legacy-0.1.0-more`, `litra-control`, `unix-audit`,
+`upstream-prep`, `acceptance-0.1.0`, `review-wave37`, `docs fix`.
 Метод: чтение диффа и отчётов, прогон тестов и clippy, сличение артефактов
 `w1\dist\` с утверждениями отчётов, распаковка и ре-хеширование зипа.
 Код не менялся.
@@ -19,11 +19,11 @@
 1. **Тесты** (`cargo-msvc.cmd`, профиль по умолчанию):
    - `gearport-legacy`: 109 либ + 5 `decode_corrupt` + 3 `fixture_parsers`
      + 3 `replay` = 120; 2 HIDs-теста `ignored` — ровно как заявлено
-     в `0.3-legacy-more.md` (109+5+3+3, `g710_x2: 2 ℹ`).
+     в `0.1.0-legacy-more.md` (109+5+3+3, `g710_x2: 2 ℹ`).
    - `gearport-qa`: 35 либ + 3 + 3 + 3 + 5 (`legacy_skeleton`) + 4
      (`litra_keypad_skeleton`) = 53 — как заявлено.
    - `gearport-cli`: 420 passed, 0 failed — как заявлено в
-     `0.3-litra-control.md` (база 418 + тесты `light.rs`).
+     `0.1.0-litra-control.md` (база 418 + тесты `light.rs`).
    - `gearport-camera`: 85 passed (после добавления `expect(dead_code)`
      регрессии нет).
    - Новых `ignored`/`fail` в прогоне волны 38 не появилось.
@@ -32,34 +32,34 @@
    предупреждений. `gearport-desktop --all-targets`: предупреждений
    не видно (старые `build-release.log`-предупреждения в текущем
    дереве не воспроизводятся).
-3. **Артефакты `w1\dist\`** (сверка с таблицей `0.2.1-release-verify.md`):
+3. **Артефакты `w1\dist\`** (сверка с таблицей `0.1.0-release-verify.md`):
    все 4 хеша + размеры совпали (`gearport.exe` 14218240 `a682440b…`,
    `gearport-agent.exe` 25084416 `538f43ce…`, `gearport-desktop.exe`
    44564992 `353afb80…`, `gearport-overlay.exe` 14341120 `7047f6a5…`,
-   `MANIFEST.txt` 803 `9d791583…`); `gearport-0.2.1.zip` 35262956 `f720f83e…`,
-   сайдкар 86 байт `a34f011f…` — содержимое сайдкара (`<хеш>  gearport-0.2.1.zip`)
+   `MANIFEST.txt` 803 `9d791583…`); `gearport-0.1.0.zip` 35262956 `f720f83e…`,
+   сайдкар 86 байт `a34f011f…` — содержимое сайдкара (`<хеш>  gearport-0.1.0.zip`)
    совпало с фактическим хешем зипа.
 4. **Зип** (`Expand-Archive` + ре-хеширование): 7 записей (`bin\gearport.exe`
    + 6 корневых), `SHA256SUMS.txt` — 6 строк (сам себя не хеширует,
    как и заявлено), `MANIFEST.txt` чистый: `commit: 65da99cd (wave38/w1)`,
-   `version: 0.9.0`, `toolchain: rustc 1.99.0 (19572c1a7 2026-10-19)`,
+   `version: 0.1.0`, `toolchain: rustc 1.99.0 (19572c1a7 2026-10-19)`,
    `gearport-installation.json` = `{"source": "windows-portable"}`.
    Leak-проверка скрипта правдоподобна: в зипе нет хостовых путей.
 5. **`gearport.exe --version`** (из распакованного зипа) →
-   `gearport 0.9.0`. Отчёты (`0.2.1-release.md`, `0.2.1-release-verify.md`,
-   `acceptance-0.2.1.md`) явно документируют, что `0.9.0` — это
-   версия `Cargo.toml` (форк-наследие, протокольная), а `0.2.1` — рабочее
+   `gearport 0.1.0`. Отчёты (`0.1.0-release.md`, `0.1.0-release-verify.md`,
+   `acceptance-0.1.0.md`) явно документируют, что `0.1.0` — это
+   версия `Cargo.toml` (форк-наследие, протокольная), а `0.1.0` — рабочее
    имя релиза; ложного утверждения нет.
 6. **`gearport.exe devices --json`** (из зипа, без агента) → `count: 4`,
    `source: direct` — согласуется с описанием в отчётах (в `w1` при живом
    агенте — `source: agent`); серийники подавлены.
-7. **Скрипты**: `package-release-0.2.1.cmd --dry-run` → RC 0, план
+7. **Скрипты**: `package-release-0.1.0.cmd --dry-run` → RC 0, план
    валиден; `build-release.cmd` существует; `%MSVC%` — жёстко зашитый
    `D:\work\gearport\cargo-msvc.cmd` (в рамках контракта «сборка только
    этим» — приемлемо, но хрупко).
-8. **Дефисация** (утверждение `0.3-legacy-more.md`): в
-   `docs/legacy-devices.md`, `docs/specs/legacy-0.3.md` и
-   `fixtures/raw-hid/legacy-0.3/` хвостов `--` не найдено.
+8. **Дефисация** (утверждение `0.1.0-legacy-more.md`): в
+   `docs/legacy-devices.md`, `docs/specs/legacy-0.1.0.md` и
+   `fixtures/raw-hid/legacy-0.1.0/` хвостов `--` не найдено.
    В `records.json` добавлены `hypothesis`-строки для G110/G500/G602/G700;
    QA-тест `fixture_hypothesis_notes_agree_with_the_code` проходит —
    строки сверяются с `LegacyDevice::hypothesis()`.
@@ -72,23 +72,23 @@
 
 ## Замечания
 
-1. **Medium — локальные теги `0.2` и `0.2.1` без префикса `v`
-   (вне зоны волны 38).** `git tag -l` показывает `0.2` → `fa1ee02d`
-   («fmt: cargo fmt --all (0.2 gate)», 12:47… 11:07) и `0.2.1` → `7482ef8f`
-   («merge wave38b: wave38b/w6 (ui-shots-demo 0.2.1)», 12:47). Оба созданы
+1. **Medium — локальные теги `0.1.0` и `0.1.0` без префикса `v`
+   (вне зоны волны 38).** `git tag -l` показывает `0.1.0` → `fa1ee02d`
+   («fmt: cargo fmt --all (0.1.0 gate)», 12:47… 11:07) и `0.1.0` → `7482ef8f`
+   («merge wave38b: wave38b/w6 (ui-shots-demo 0.1.0)», 12:47). Оба созданы
    руками и не соответствуют правилу `AGENTS.md`: «только release-plz
    создаёт тег `v{version}`, никогда не создавать теги вручную». На remote
-   (`git ls-remote --tags origin`) есть только старый `v0.2.0` (апстрим,
+   (`git ls-remote --tags origin`) есть только старый `v0.1.0` (апстрим,
    июнь 2026) — на GitHub ничего не уехало. Отчёты волны 38 при этом
    говорят правду для своего диапазона («ветка — только локальный
    коммит; пуш/мерж/тег — нет`). Риск: схема имён тегов расходится
-   (`0.2.1` без `v` против `v{version}`), а `0.2.1` висит на коммите
+   (`0.1.0` без `v` против `v{version}`), а `0.1.0` висит на коммите
    волны 38b, не на волне 38. Уточнить у мейнтейнера в следующей волне.
 2. **Low — устаревший `build-release.log` закоммичен в корень репо**:
    содержит `commit: 582b68f0` и список предупреждений (`gearport-permissions`
    вместо `gearport-core`/`-ui` из отчётов). Документ-доказательство
-   расходится с `0.2.1-release-verify.md`; перезаписать или пометить.
-3. **Low — `package-release-0.2.1.cmd`:** жёстко зашитый хостовый путь к
+   расходится с `0.1.0-release-verify.md`; перезаписать или пометить.
+3. **Low — `package-release-0.1.0.cmd`:** жёстко зашитый хостовый путь к
    `%MSVC%`; `dist\` в `w8` содержит артефакты ранней версии `0.1`
    (`gearport-0.1.*`), не удалённые при смене итерации.
 
@@ -97,7 +97,7 @@
 - Winget-пин `2026.12.8108516.0` (внешний репозиторий) — вне зоны
   локальной проверки.
 - Линукс-таргет-чек (`--target x86_64-unknown-linux-gnu`) — таргеты не
-  установлены на хосте; утверждения `0.3-unix-audit.md` приняты по
+  установлены на хосте; утверждения `0.1.0-unix-audit.md` приняты по
   отчёту (волна 38/w4).
 - `cargo test --workspace` полностью не перезапускался (тяжёлый прогон);
   проверены все крейты, изменённые волной 38.

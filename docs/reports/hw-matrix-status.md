@@ -7,7 +7,7 @@
 `crates/gearport-cli/src/cmd/devices.rs` + этот отчёт.
 
 Основание: `plan-0.1.md` §10 (`C:\Users\Greensneak\Documents\Gearport\`).
-Матрица 0.1 (все строки обязательны; макросы с редактором — 0.2).
+Матрица 0.1 (все строки обязательны; макросы с редактором — 0.1.0).
 
 ## 1. Окружение (только чтение)
 
@@ -53,7 +53,7 @@ paired-устройства» закрыта на уровне инвентар�
 | Строка матрицы §10 | Факт (живой прогон 28.12.2026) | Чем проверено | Статус |
 |---|---|---|---|
 | G502 X LS + C547: детект, слоты, категория mouse, `diag features/mouse-buttons/battery/dpi`, чтение DPI/кнопок, маскировка приватных полей | Детект есть (`paired`, `046d:409f`, `mouse`); слот 1 в `slots`; `battery/firmware/features_count` — `null`/`0` (мышь в спячке, честное состояние, подтверждено `hw-g502-fields.md`); приватные поля маскированы (`serial: null`, `private_suppressed: true`) | `gearport devices --json` (этот прогон); `docs/reports/hw-g502-fields.md` | ЧАСТИЧНО: детект и слоты — да; `diag *` и живой round-trip — ручной чек-лист `g502x-live-checklist.md` §8 (0/8, мышь спит) |
-| G710+ (046d:c24d): детект в `devices --json` и UI как keyboard/legacy; живое чтение (LED, game mode); запись — 0.2 | Строка есть: `standalone`, `kind: keyboard`, `pid: c24d`; живой зонд `gearport-legacy` прочитал `leds: 0x02`, `m_keys_lit: 1`, `backlight_report: 0`; `game_mode: null` (8-байтовый кадр не декодируется — `hw-g710-live.md`); запись в устройство — 0.2 по плану | `gearport devices --json` (этот прогон); `docs/reports/hw-g710-devices.md`; `docs/reports/hw-g710-live.md` | ЧАСТИЧНО: детект и живое чтение — да; запись с verify/rollback — 0.2 |
+| G710+ (046d:c24d): детект в `devices --json` и UI как keyboard/legacy; живое чтение (LED, game mode); запись — 0.1.0 | Строка есть: `standalone`, `kind: keyboard`, `pid: c24d`; живой зонд `gearport-legacy` прочитал `leds: 0x02`, `m_keys_lit: 1`, `backlight_report: 0`; `game_mode: null` (8-байтовый кадр не декодируется — `hw-g710-live.md`); запись в устройство — 0.1.0 по плану | `gearport devices --json` (этот прогон); `docs/reports/hw-g710-devices.md`; `docs/reports/hw-g710-live.md` | ЧАСТИЧНО: детект и живое чтение — да; запись с verify/rollback — 0.1.0 |
 | Logi C310 + микрофон: камера в `devices --json` с контролами; микрофонный эндпоинт в `microphones`; `list_microphones` не пуст | Камера `camera`, `046d:081b`, 10 UVC-контролов (exposure, brightness, contrast, saturation, sharpness, gain, white balance, …); `microphones` — 13 эндпоинтов, C310 (`USB\VID_046D&PID_081B&MI_02`) `active`, `is_default: true`, `volume_pct: 76`; живой тест контроли/громкости — ручной шаг | `gearport devices --json` [+`--include-private` для фильтра по `device_path`]; `docs/reports/hw-c310-mic.md` | ЗАКРЫТО (в объёме 0.1): энумерация и чтение есть; живой set контроля — ручной шаг |
 | C547 receiver: слоты и paired-устройства в CLI/UI; pair/unpair — dry-run; c231/c232 не путать с физическими | `devices --json`: `lightspeed`, слот 1 (G502 X LS) из инвентаря; `receiver slots --json` — живой 0xB5-чтение падает при запущенном G HUB (известное поведение этой машины, RC=0); `pair/unpair` — `--dry-run` по плану | `gearport devices --json`, `gearport receiver slots --json` (этот прогон); `72h-C-w3g.md`, `72h-final-demo.md` | ЧАСТИЧНО: слоты из инвентаря — да; живой 0xB5 — блокируется G HUB (ср. §4) |
 | Виртуальные G HUB/LGS (c231/c232): не показываются как физические | В `devices --json` нет `c231`/`c232` (только c547, 409f, 081b, c24d); PnP показывает `LGHUBDEVICE\VID_046D&PID_C231/C232` и `HID\...C231/C232` — виртуальные ноды G HUB, в инвентарь CLI не попадают | `gearport devices --json` (этот прогон); `Get-PnpDevice -PresentOnly` (фильтр `VID_046D`); `docs/reports/hw-live-audio-verify.md` §3.5 | ЗАКРЫТО: виртуальные не выказываются физическими |
@@ -92,7 +92,7 @@ HID++-сеанс. Теперь:
 Полностью по матрице на живом железе приняты две строки:
 **C310+микрофон** и **виртуальные c231/c232**. Прочие строки —
 частично: G502 X LS (детект/слоты — да, `diag`-чек-лист — ручной шаг,
-мышь спит), G710+ (детект/чтение — да, запись — 0.2), C547 (слоты из
+мышь спит), G710+ (детект/чтение — да, запись — 0.1.0), C547 (слоты из
 инвентаря — да, живой 0xB5-чтение блокируется G HUB). Согласно
 `0.1-release.md`, 0.1 не считается готовым, пока все строки не приняты.
 

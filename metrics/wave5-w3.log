@@ -1,2 +1,0 @@
-<invoke name="terminal"><parameter name="command">cd /d/work/gearport-wt/w3 && pwd && git branch --show-current && git status --short | head -30</parameter></invoke>
-<invoke name="list_dir"><parameter name="path">D:\work\gearport-wt\w3</parameter></invoke>

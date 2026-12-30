@@ -1,6 +1,6 @@
-# 0.3: каркас detect/категория для Litra и Keypad/Stream-Deck-класса
+# 0.1.0: каркас detect/категория для Litra и Keypad/Stream-Deck-класса
 
-Статус: **спецификация-каркас (skeleton)**, дата 29.12.2026; волна 0.3-2
+Статус: **спецификация-каркас (skeleton)**, дата 29.12.2026; волна 0.1.0-2
 (ветка `wave39/w3`, worktree `D:\work\gearport-wt\w3`) добавила вердикт
 чтения/управления - см. §6. Ветка
 `wave37/w6`, worktree `D:\work\gearport-wt\w6`. Код каркаса:
@@ -9,7 +9,7 @@
 потребители: `crates/gearport-device/src/inventory/hid_only.rs`
 (`HidOnlyProduct.kind`), `crates/gearport-device/src/inventory/mappings.rs`
 (`IlluminationLight`), `crates/gearport-cli/src/cmd/devices.rs`
-(`hid_only_row`). Фикстура: `fixtures/raw-hid/litra-keypad-0.3/records.json`;
+(`hid_only_row`). Фикстура: `fixtures/raw-hid/litra-keypad-0.1.0/records.json`;
 тесты: `crates/gearport-qa/tests/litra_keypad_skeleton.rs` + `#[cfg(test)]`
 в `category.rs`, `hid_only.rs`, `mappings.rs`.
 
@@ -70,7 +70,7 @@ IPC не затронут: `HidOnlyProduct` не едет по IPC-каналу,
 `DeviceKind::Light` - существующий вариант, новых полей инвентаря
 нет.
 
-## 4. Фикстура `fixtures/raw-hid/litra-keypad-0.3/records.json`
+## 4. Фикстура `fixtures/raw-hid/litra-keypad-0.1.0/records.json`
 
 Один specimen, три подтверждённые записи (`confirmed-registry`:
 `litra-glow`, `litra-beam`, `mx-creative-keypad` - категория, имя,
@@ -88,9 +88,9 @@ IPC не затронут: `HidOnlyProduct` не едет по IPC-каналу,
 3. `HidOnlyProduct` не расширяется дальше: категория и имя живут в
    таблицах, строка - только отображение.
 
-## 6. Волна 0.3-2: вердикт `Control` (чтение/управление)
+## 6. Волна 0.1.0-2: вердикт `Control` (чтение/управление)
 
-Волна 0.3-2 (`wave39/w3`) расширила `category::Detected` вердиктом
+Волна 0.1.0-2 (`wave39/w3`) расширила `category::Detected` вердиктом
 чтения/управления - единственным решением «можно ли этому семейству
 читать/писать, и чем подтверждено». Владелец вердикта - реестр
 (`gearport-device-registry::category`), владельцы путей записи - как

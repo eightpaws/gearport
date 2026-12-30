@@ -19,7 +19,7 @@
    `gearport-qa` 1 906/41 (`fixture_manifests`).
 3. **Новый раздел 1.3** - что нового после v4: волна 13 (session,
    slots, `migrate convert`, находки `wave13-review`) и волна 14
-   (`lgs_plan.rs` 1228 строк + `quick-xml 0.41`, `fixture_manifests.rs`
+   (`lgs_plan.rs` 1228 строк + `quick-xml 0.1.01`, `fixture_manifests.rs`
    3 теста, `DeviceSnapshot`/`StepVerdict::Failed`/`G710Snapshot`,
    поправки спеков G710 E1-E7, `vendor-autoinstall-block.md` (WP14),
    8 новых отчётов).
@@ -50,7 +50,7 @@
   волны 13 (`72h-B-w8d`, `wave13-review`); код крейтов в волнах
   13-14 не менялся, повторный прогон не делал.
 - Чтения сверены с деревом: `lgs_plan.rs` - `plan_lgs()`/`plan_lgs`
-  экспортируется из `lib.rs`, `quick-xml = "0.41"` в
+  экспортируется из `lib.rs`, `quick-xml = "0.1.01"` в
   `crates/gearport-migrate/Cargo.toml`; `session.rs` -
   `G710Snapshot`, `snapshot()`, `restore()`; `writer.rs` -
   `DeviceSnapshot`; `slots.rs` - `list_receiver_slots`.

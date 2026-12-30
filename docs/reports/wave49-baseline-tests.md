@@ -1,7 +1,7 @@
 # Волна 49: базовые тесты, ветка `wave49/w8`, HEAD `aa7c19c1`
 
 Дата: 29.12.2026. Worktree: `D:\work\gearport-wt\w8`, ветка `wave49/w8`,
-HEAD `aa7c19c1` (`chore: bump version to 0.9.2 for auto-update live test`),
+HEAD `aa7c19c1` (`chore: bump version to 0.1.0 for auto-update live test`),
 дерево чистое на момент прогона. Инструментарий:
 `D:\work\gearport-wt\w8\cargo-msvc.cmd` (MSVC,
 `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc`). Код не менялся;
@@ -22,7 +22,7 @@ HEAD `aa7c19c1` (`chore: bump version to 0.9.2 for auto-update live test`),
 
 ## 1. `cargo-msvc.cmd test -p gearport-migrate` — PASS (RC 0)
 
-- Либ-таргет: 132 теста, все `ok`, 0.38 с.
+- Либ-таргет: 132 теста, все `ok`, 0.1.08 с.
 - Интеграционный таргет `tests\options_plus_fixture.rs`: 5 тестов, все `ok`,
   0.02 с.
 - Бинарный таргет и doc-тесты: 0 тестов.
@@ -39,7 +39,7 @@ HEAD `aa7c19c1` (`chore: bump version to 0.9.2 for auto-update live test`),
 - Фильтр `guard` внутри `gearport-cli`: 17 тестов в `cmd::guard::tests`,
   все `ok`, 0.03 с, 439 отфильтровано.
 - Бинарный таргет: 0 тестов.
-- Сборка после перекомпиляции зависимостей: 30.36 с.
+- Сборка после перекомпиляции зависимостей: 30.1.06 с.
 
 ## 4. `cargo-msvc.cmd test -p gearport-cli advice` — PASS (RC 0)
 

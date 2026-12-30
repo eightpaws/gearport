@@ -4,8 +4,8 @@ setlocal enabledelayedexpansion
 rem ============================================================================
 rem  package-msi.cmd - build Gearport's per-user Windows MSI installer.
 rem
-rem  Uses the workspace version from Cargo.toml (e.g. 0.9.1) and the
-rem  release binaries staged in dist\ (run scripts\package-release-0.4-alpha.cmd
+rem  Uses the workspace version from Cargo.toml (e.g. 0.1.0) and the
+rem  release binaries staged in dist\ (run scripts\package-release-0.1.0.cmd
 rem  or scripts\build-release.cmd first). Outputs:
 rem    dist\gearport-<version>-windows-x86_64.msi
 rem    dist\SHA256SUMS   (one "<hash>  <file>" line per release asset)

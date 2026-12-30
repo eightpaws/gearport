@@ -1,5 +1,5 @@
 > [!WARNING]
-> **Gearport** is a fork of [Gearport](https://github.com/AprilNEA/Gearport) (c) 2026 AprilNEA, MIT/Apache-2.0; the upstream license and attributions still apply.
+> **Gearport** is a fork of [Gearport](https://github.com/eightpaws/gearport) (c) 2026 AprilNEA, MIT/Apache-2.0; the upstream license and attributions still apply.
 > **Gearport is under active development** and not yet stable — features and config may still change. Give the repo a **Star** ⭐ and **Watch** 👀 it to get notified when a new release lands.
 
 <p align="center">
@@ -10,11 +10,11 @@
 <p align="center"><strong>⚡️ A native, local-first alternative to Logitech Options+, written in Rust 🦀<br/>Unlock the full capabilities of Logitech mice, keyboards, and webcams over HID++ and UVC</strong></p>
 
 <div align="center">
-    <a href="https://github.com/AprilNEA/Gearport/releases/latest" target="_blank">
+    <a href="https://github.com/eightpaws/gearport/releases/latest" target="_blank">
     <img alt="GitHub release" src="https://img.shields.io/github/v/release/AprilNEA/Gearport?style=flat"></a>
-    <a href="https://github.com/AprilNEA/Gearport/releases" target="_blank">
+    <a href="https://github.com/eightpaws/gearport/releases" target="_blank">
     <img alt="GitHub downloads" src="https://img.shields.io/github/downloads/AprilNEA/Gearport/total.svg?style=flat"></a>
-    <a href="https://github.com/AprilNEA/Gearport/commits" target="_blank">
+    <a href="https://github.com/eightpaws/gearport/commits" target="_blank">
     <img alt="GitHub commit" src="https://img.shields.io/github/commit-activity/m/AprilNEA/Gearport?style=flat"></a>
     <a href="#license">
     <img alt="License" src="https://img.shields.io/badge/license-MIT%2FApache--2.0-blue?style=flat"></a>
@@ -217,7 +217,7 @@ Open Gearport and grant **Accessibility** and **Input Monitoring** when macOS as
 Or install the right package for your distribution with one command. It verifies the minisign signature and starts the agent; install `minisign` first:
 
 ```sh
-curl -fsSL https://github.com/AprilNEA/Gearport/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/eightpaws/gearport/releases/latest/download/install.sh | sh
 ```
 
 On Arch Linux, the [`gearport`](https://aur.archlinux.org/packages/gearport) AUR package builds the release from source:
@@ -253,7 +253,7 @@ See [DEVELOPMENT.md](docs/DEVELOPMENT.md), including [macOS input-hook safety](d
 
 ### Contributors
 
-<a href="https://github.com/AprilNEA/Gearport/graphs/contributors">
+<a href="https://github.com/eightpaws/gearport/graphs/contributors">
     <img src="https://contrib.rocks/image?repo=AprilNEA/Gearport" alt="Contributors">
 </a>
 

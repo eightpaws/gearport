@@ -1,9 +1,0 @@
-Готово.
-
-Что сделано:
-- `docs/specs/camera-audio-info.md` — спека read-only сбора инфы о вебкамерах, микрофонах и гарнитурах на Windows через SetupAPI/CM, WMI (`Win32_PnPEntity`/`Win32_SoundDevice`) и MMDevice (`IMMDeviceEnumerator`/`IAudioEndpointVolume`). Поля JSON описаны (`data.camera_audio`: `cameras[]`, `audio_endpoints[]`, `headsets[]`, `wmi_unavailable`/`mmdevice_unavailable`), опирается на существующие модули: `openlogi-camera` (`uvc_windows`, `usb_windows`, `mf_formats`, `controls`, `com_windows`), `openlogi-device-registry::headset` (G735, `GAMING_HEADSET_DRIVER_ID`), `openlogi-core::hid::sidetone`. Формы наследуют `devinfo-contract.md`/`devinfo-extension.md` (обложка, `SerialPolicy`, `ApiError`), 7 рисков зафиксированы (в т.ч. запрет `IAudioClient::Initialize`/`Set*` — только чтение).
-- `docs/reports/72h-C-w6i.md` — отчёт: что сделано, материальная основа, чем проверено, ограничения.
-
-Чем проверено: все пути/символы в спеке сверены с деревом (камера-крейт, реестр, контракты, `GEARPORT-CODE-MAP.md` §5); код не менялся, сборка/тесты не требовались (документ); опечатки после самопроверки исправлены и перепроверены grep'ом.
-
-Коммит: `3fa1cff0 wave11: camera-audio-spec` на `wave11/w6` (2 файла, +342), рабочий дерев чист. Не пушил, не мержил.

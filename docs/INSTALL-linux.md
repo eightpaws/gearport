@@ -22,7 +22,7 @@ Install `minisign` through your distribution, then run the installer as your
 normal user (not with `sudo`):
 
 ```sh
-curl -fsSL https://github.com/AprilNEA/Gearport/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/eightpaws/gearport/releases/latest/download/install.sh | sh
 ```
 
 The script resolves the latest GitHub release, detects `x86_64`/`aarch64` and
@@ -39,7 +39,7 @@ The one-line command trusts the `install.sh` attached to the release. To read
 and verify the script before it runs, download it with its signature instead:
 
 ```sh
-base=https://github.com/AprilNEA/Gearport/releases/latest/download
+base=https://github.com/eightpaws/gearport/releases/latest/download
 curl --proto '=https' --tlsv1.2 -fsSLO "$base/install.sh"
 curl --proto '=https' --tlsv1.2 -fsSLO "$base/install.sh.minisig"
 minisign -Vm install.sh -P RWRRkFtw+rqkvTlCTGKUszSE5dX9CK1teaQD45jO4P9rYlWLO4/nHVUF
@@ -56,7 +56,7 @@ Useful options:
 sh install.sh --version "$VERSION"
 
 # Pass options through the one-line command with `sh -s --`:
-curl -fsSL https://github.com/AprilNEA/Gearport/releases/latest/download/install.sh | sh -s -- --dry-run
+curl -fsSL https://github.com/eightpaws/gearport/releases/latest/download/install.sh | sh -s -- --dry-run
 
 # Override detection, verify without installing, or leave the agent stopped:
 sh install.sh --package-manager zypper
@@ -150,7 +150,7 @@ release. Add `?dir=packaging` to the input URL to move off it.
 ## Flatpak
 
 Each release carries a `.flatpak` bundle for `amd64` and `arm64`, on the
-[releases page](https://github.com/AprilNEA/Gearport/releases/latest):
+[releases page](https://github.com/eightpaws/gearport/releases/latest):
 
 ```sh
 flatpak install --user ./gearport-*.flatpak
@@ -196,12 +196,12 @@ the application launches its own agent.
 ## Build from source
 
 Pre-built `.deb` and `.rpm` packages are available on the
-[releases page](https://github.com/AprilNEA/Gearport/releases/latest) — see
+[releases page](https://github.com/eightpaws/gearport/releases/latest) — see
 the main [README](../README.md#linux) for the package-based install. To build
 from source instead, use the stable Rust toolchain:
 
 ```sh
-git clone https://github.com/AprilNEA/Gearport
+git clone https://github.com/eightpaws/gearport
 cd Gearport
 cargo build --release \
   -p gearport -p gearport-desktop -p gearport-overlay -p gearport-agent

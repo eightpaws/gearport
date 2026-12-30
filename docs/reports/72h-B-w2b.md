@@ -56,7 +56,7 @@
 | Команда | Результат |
 |---|---|
 | `build -p gearport-cli --bin gearport` | EXIT 0, `Finished dev profile ... in 4.96s` |
-| `target/debug/gearport.exe --version` | `gearport 0.9.0` |
+| `target/debug/gearport.exe --version` | `gearport 0.1.0` |
 | `gearport.exe --help` | 12 команд + `help`: api, list, devices, backlight, snapshot, camera, assets, diag, fixture, light, migrate, receiver |
 | `gearport.exe diag --help` | `legacy` присутствует в списке подкоманд |
 | `gearport.exe devices --json` | RC=0; `camera_audio`-секция на месте (Logi C310, контролы UVC) |

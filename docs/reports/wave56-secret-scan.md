@@ -8,7 +8,7 @@
 `7d2af359`),
 то есть всю ветку wave55/56 до самого текущего пика develop, а не только
 `8e0da322`, на котором стоит эта ветка. Два последних коммита (`8fb69da7`
-bump 0.1.1, `0158a96e` тесты guard) просканированы отдельно.
+bump 0.1.0, `0158a96e` тесты guard) просканированы отдельно.
 
 ## 1. Credentials - чисто
 
@@ -38,7 +38,7 @@ URL вида `scheme://user:pass@`, `Server=...;Password=*** 0 совпаден�
 ## 4. Тире в документации - чисто
 
 Новые/изменённые документы в диапазоне: `CHANGELOG.md`, `docs/USAGE.md`,
-`docs/help/user-guide-0.1.md`, `docs/reports/acceptance-0.1.1.md`,
+`docs/help/user-guide-0.1.md`, `docs/reports/acceptance-0.1.0.md`,
 `docs/reports/wave55-review.md`. В добавленных строках - 0 совпадений с
 символом U+2014 (em dash) и U+2013 (en dash).
 

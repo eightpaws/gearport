@@ -1,8 +1,0 @@
-<sub>28.12 01:40</sub>
-
-Сделано:
-- `tools/migrate_plan.py` — read-only MigrationPlan из реального G HUB `settings.db` (`mode=ro` + `PRAGMA query_only`, белый список таблиц/колонок/ключей блоба): устройства из `devices/known` с маскировкой секретов (чёрный список `probe_common`, только sha256-префикс), профили и маппинг слотов на `ButtonId` — `g6..g9` -> `ButtonId::G6..G9` (verified по `openlogi-core bindings/button.rs`), `g1..g5/g10/g11` -> UNMAPPED (нет 1:1), `scroll*` -> кандидат (inferred), `mouse_settings` -> NOT-A-BINDING. Ничего не пишется, вывод markdown или `--json`.
-- Запущено на этом ПК: 1 устройство (g502x_lightspeed), 1 профиль, 27 assignments (8 verified, 2 inferred, 13 UNMAPPED, 1 не кнопка).
-- Проверено: `settings.db` и `-wal` по sha256 до/после — идентичны; реальные `serialNumber`/`signature`/`hostId` в обоих выводах — 0 вхождений; краевые случаи (пустая БД, не-JSON, отсутствие, лишние таблицы) — rc=0 без трейсбеков, `--json` валиден; Rust-код не трогался, `cargo-msvc.cmd` не требовался.
-- Отчёт: `D:\work\gearport-wt\w4\docs\reports\72h-D-w4b.md`.
-- Коммит: `817da490` `wave5: wp7-migrate-plan` (2 файла, +380), ветка не менялась, не пушилось.

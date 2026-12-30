@@ -15,7 +15,7 @@
      `profiler.defaultProfile`, `profiler.lastProfile`, `mainapp.autostart`,
      `mainwindow.lastUsedDevice`, `gameApplets[*].launch.type`;
      `mobile.service_guid`, `analytics`, прочее не читается;
-   - `profiles\*.xml` (quick-xml 0.41, только локальные имена тегов, как
+   - `profiles\*.xml` (quick-xml 0.1.01, только локальные имена тегов, как
      `_local()` в Python-двойнике): макросы (`name`, `guid`, `repeatmode`,
      тип keystroke/mousefunction/multikey), привязки (группировка по
      `contextid`, `shiftstate`, `macroguid`), pointers (`reportrate`,
@@ -39,7 +39,7 @@
 
 2. `crates/gearport-migrate/src/lib.rs`: подключён `pub mod lgs_plan;`.
 3. `crates/gearport-migrate/Cargo.toml`: добавлена зависимость
-   `quick-xml = "0.41"` (уже в `Cargo.lock` через другие краеты;
+   `quick-xml = "0.1.01"` (уже в `Cargo.lock` через другие краеты;
    `Cargo.lock` обновлён - связь `gearport-migrate -> quick-xml`).
 
 Зона: `crates/gearport-migrate/**` (+ неизбежный `Cargo.lock`).

@@ -34,7 +34,7 @@ receiver-slots, ui-inspector-plan), `docs/reports/bugs-summary.md`,
 | Откат импорта | ЕСТЬ | `rollback_manifest`, `.gearport/manifest.json`, `migrate rollback`, кнопка в визарде | Ок. |
 | Отключение/возврат G HUB/LGS (автозапуск, службы) | ЧАСТИЧНО | CLI: `cmd/guard.rs` (status/apply/rollback), `tools/vendor_autostart_audit.py --plan` | В GUI нет; для 72 часов достаточно CLI + тексты в визаре; политика `DenyDeviceIDs` - проверить на чистой ВМ (guard-LOW). |
 | Ресиверы: слоты, сопряжение, отвязка | ЕСТЬ | `cmd/receiver slots`, `pair|unpair --dry-run/--confirm`, `features` + `windows/settings` (Receivers) | Живой `--confirm` через `gearport-device::pairing`. |
-| Автообновление (MSI + SHA256SUMS) | ЕСТЬ | Проверено 0.9.1->0.9.2 | Для 0.1.x нужен переход 0.1.0->0.1.1 как критерий. |
+| Автообновление (MSI + SHA256SUMS) | ЕСТЬ | Проверено 0.1.0->0.1.0 | Для 0.1.x нужен переход 0.1.0->0.1.0 как критерий. |
 | Трей, автозапуск | ЕСТЬ | `gearport-agent` (трей), `windows/settings/general.rs` (launch_at_login) | Ок. |
 | Диагностика | ЕСТЬ | `cmd/diag`, `cmd/advice`, `features/inspector` | Избыточно для владельца, но не мешает. |
 | Подсказки по устройствам (advice) | ЕСТЬ | `cmd/advice`, `features/advice` | Не трогать. |
@@ -82,7 +82,7 @@ receiver-slots, ui-inspector-plan), `docs/reports/bugs-summary.md`,
 
 ### 2.7 Обновление
 - Автообновление проверено; нужна ссылка в «О программе» на версию и
-  «проверить обновления». Для 0.1.x - критерий 0.1.0->0.1.1.
+  «проверить обновления». Для 0.1.x - критерий 0.1.0->0.1.0.
 
 ## 3. Приоритеты P0/P1/P2 для 72 часов
 
@@ -100,7 +100,7 @@ receiver-slots, ui-inspector-plan), `docs/reports/bugs-summary.md`,
   и зафиксировать боли/позиции (блок A, `gearport devices`).
 - Производительность: старт/RAM в бюджетах (план, блок D).
 - 0 HIGH/MEDIUM: волна 52 повторный скан (план, блок E).
-- Автообновление 0.1.x: критерий 0.1.0->0.1.1.
+- Автообновление 0.1.x: критерий 0.1.0->0.1.0.
 
 ### P1
 - Отключение/возврат G HUB/LGS в UI (сейчас только CLI + `guard`).

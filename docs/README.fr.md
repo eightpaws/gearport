@@ -10,11 +10,11 @@
 
 
 <div align="center">
-    <a href="https://github.com/AprilNEA/Gearport/releases/latest" target="_blank">
+    <a href="https://github.com/eightpaws/gearport/releases/latest" target="_blank">
     <img alt="GitHub release" src="https://img.shields.io/github/v/release/AprilNEA/Gearport?style=flat"></a>
-    <a href="https://github.com/AprilNEA/Gearport/releases" target="_blank">
+    <a href="https://github.com/eightpaws/gearport/releases" target="_blank">
     <img alt="GitHub downloads" src="https://img.shields.io/github/downloads/AprilNEA/Gearport/total.svg?style=flat"></a>
-    <a href="https://github.com/AprilNEA/Gearport/commits" target="_blank">
+    <a href="https://github.com/eightpaws/gearport/commits" target="_blank">
     <img alt="GitHub commit" src="https://img.shields.io/github/commit-activity/m/AprilNEA/Gearport?style=flat"></a>
     <a href="#licence">
     <img alt="License" src="https://img.shields.io/badge/license-MIT%2FApache--2.0-blue?style=flat"></a>
@@ -210,7 +210,7 @@ Ouvrez Gearport et accordez **Accessibilité** et **Surveillance de la saisie** 
 Ou installez le paquet adapté à votre distribution en une seule commande. Le script vérifie la signature minisign et démarre l'agent ; installez d'abord `minisign` :
 
 ```sh
-curl -fsSL https://github.com/AprilNEA/Gearport/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/eightpaws/gearport/releases/latest/download/install.sh | sh
 ```
 
 Sous Arch Linux, le paquet AUR [`gearport`](https://aur.archlinux.org/packages/gearport) compile la version depuis les sources :
@@ -245,7 +245,7 @@ Voir [DEVELOPMENT.md](DEVELOPMENT.md), notamment la [sécurité du hook d'entré
 
 ### Contributeurs
 
-<a href="https://github.com/AprilNEA/Gearport/graphs/contributors">
+<a href="https://github.com/eightpaws/gearport/graphs/contributors">
     <img src="https://contrib.rocks/image?repo=AprilNEA/Gearport" alt="Contributeurs">
 </a>
 

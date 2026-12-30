@@ -52,7 +52,7 @@
 | desktop-M2 | Medium | desktop | `gearport-desktop/src/state/inventory.rs:138` | **fixed** | сброс выбора на индекс 0 после переключения ключа при route-adoption |
 | desktop-L3..9 | Low | desktop | `state/bindings.rs`, `state/light.rs`, `state/flow.rs`, `app.rs`, `app/detail/easy_switch.rs`, `features/inspector.rs`, `state/named_profiles.rs` | **fixed** | проекция биндингов до `persistent_config_key`; `light_capabilities == None` — «успешное» сохранение без записи; отклонённая правка `[flow]` = молчаливый no-op; устаревший `active_tab` блокирует реперент; модалка переименования закрывается при отказе; захардкоженные `battery_label` строки; `persist_and_reload` игнорируется в `commit_*` |
 | desktop-I10 | Info | desktop | `state/macros.rs` | open | библиотека макросов только in-memory, replay не реализован (задокументированная заглушка) |
-| ipc-N1 | LOW | docs | `docs/reports/0.2-g710-ipc.md:87` | open | устаревшее утверждение о падающих `tray_model` тестах (на HEAD не воспроизводится) |
+| ipc-N1 | LOW | docs | `docs/reports/0.1.0-g710-ipc.md:87` | open | устаревшее утверждение о падающих `tray_model` тестах (на HEAD не воспроизводится) |
 | ipc-N2 | LOW | agent | `gearport-agent/src/pairing.rs:64` | open | `PairingManager::cancel` ждётcompletion без дедлайна (дизайн-сигнал, без детерминированного воспроизведения) |
 | ipc-N3 | INFO | ipc/cli | LED-представления | open | `G710Request::Leds{bits}` (ниббл ≤ 0x0f) против CLI-байта провода — информационно |
 | core-* | — | core | `gearport-core`, `gearport-device-registry`, `gearport-device` | — | 0 подтверждённых находок (`bugs-wave46-8-core.md`) |
@@ -87,7 +87,7 @@
 - `guard-LOW-1..6` — `DenyDeviceIDs` (`REG_DWORD` vs `REG_MULTI_SZ`, проверить на ВМ §10 спеки), `Retroactive=1` без `--deny`, `HDAUDIO\...VEN_046D` в `--deny`, нет лока между процессами, `rollback` врёт про `target`, пустой `name` в ошибке.
 - `migrate-LOW-6` — переполнение i64 в `check_plan_age` на абсурдном годе.
 - `migrate-LOW-7` — `write_state`/`write_manifest`/`write_report` не атомарны.
-- `ipc-N1` — устаревшая строка в `0.2-g710-ipc.md`; `ipc-N2` — `PairingManager::cancel` без дедлайна.
+- `ipc-N1` — устаревшая строка в `0.1.0-g710-ipc.md`; `ipc-N2` — `PairingManager::cancel` без дедлайна.
 - `desktop-L3..9` — 6 Low из `bugs-wave46-5-desktop.md`.
 - `advise-M5..M10` — 6 Low из `bugs-wave46-7-advice.md`.
 

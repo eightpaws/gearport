@@ -154,8 +154,8 @@ RC 0 (единственные предупреждения - манифест-�
 - `test -p gearport-agent` - 91 passed, 4 FAILED (HIGH-1).
 - README-ссылки существуют: `docs/specs/migrate-contract.md`,
   `scripts/build-release.cmd`, `docs/reports/ui-acceptance-checklist.md`;
-  «внутренняя версия 0.9.0, рабочее имя 0.1» соответствует
-  `Cargo.toml` (`version = "0.9.0"`).
+  «внутренняя версия 0.1.0, рабочее имя 0.1» соответствует
+  `Cargo.toml` (`version = "0.1.0"`).
 - `git ls-files docs/reports/ | grep -i priv` - `hw-live-devices-priv.json`
   в индексе (см. HIGH-4); на любой remote-ветки не состоит.
 

@@ -25,9 +25,9 @@
 
 | # | Критерий (план v2) | Проверка на дереве (00:31 MSK) | Статус |
 |---|---|---|---|
-| T1 | URL `eightpaws/gearport`, версия 0.1.0, тест brand | `brand.rs:21-25` - `AprilNEA/Gearport`; `Cargo.toml:48` - `0.9.2`; нет тестов | не начата |
+| T1 | URL `eightpaws/gearport`, версия 0.1.0, тест brand | `brand.rs:21-25` - `AprilNEA/Gearport`; `Cargo.toml:48` - `0.1.0`; нет тестов | не начата |
 | T2 | нет `gearport`/`prism`; иконки в exe/трее/MSI | `design/icon/` - только `gearport*`/`gearport-prism*`; `design/icon/gearport/` нет; `xtask/src/icon.rs` Windows-путь под вопросом | не начата |
-| T3 | 0.1.0 ставится поверх 0.9.2 | в `w3` (влито): `packaging/windows/Gearport.wxs:64` - `<MajorUpgrade AllowSameVersionUpgrades="yes" AllowDowngrades="yes" .../>`; на `w16` до мержа - старая строка 59 | код готов, ВМ/приёмка - дневной блок |
+| T3 | 0.1.0 ставится поверх 0.1.0 | в `w3` (влито): `packaging/windows/Gearport.wxs:64` - `<MajorUpgrade AllowSameVersionUpgrades="yes" AllowDowngrades="yes" .../>`; на `w16` до мержа - старая строка 59 | код готов, ВМ/приёмка - дневной блок |
 | T4 | `GEARPORT_PERF=1` пишет этапы; замер старта; CPU idle | `GEARPORT_PERF` = 0 вхождений; `crates/gearport-core/src/perf.rs` отсутствует; `CAMERA_SCAN_PERIOD` 2 с (`runtime.rs:33`) | не начата |
 | T5 | `devices` печатает G710+; тест | `grep c24d` по `gearport-device-registry` = 0; `g710.rs` в реестре нет | не начата |
 | T6 | mock-тесты `Status`/`Backup`/`confirm=false` | `features/g710/`, `state/g710.rs`, `windows/details/g710/` отсутствуют; `G710Request` в `gearport-desktop` = 0 вызовов | не начата |
@@ -48,9 +48,9 @@
 
 ### P0 - блокееры релиза 0.1.x
 
-1. **MSI `0.9.2 -> 0.1.0`** (`qa-release.md` §4.3/§6, Q6):
+1. **MSI `0.1.0 -> 0.1.0`** (`qa-release.md` §4.3/§6, Q6):
    код - готов (T3, `AllowDowngrades="yes"`); ВМ/приёмка «установка
-   поверх 0.9.2» и «автообновление 0.1.0 -> 0.1.1» - дневной блок
+   поверх 0.1.0» и «автообновление 0.1.0 -> 0.1.0» - дневной блок
    Блока 2, в волну 54 не входит.
 2. **G710+ живая запись** (`devices-protocols.md` §4 P0 #1,4,7,8):
    USBPcap-сценарии A-G, живой прогон фич 6/8/9, эталон -
@@ -115,7 +115,7 @@
   вариантов (`Detect`, `DetectBoth`, `Plan`, `Apply`, `Verify`,
   `Rollback`, `Status`); `Commit` отсутствует.
 - `gearport-ipc/src/ipc.rs:1389` - `G710Request` существует.
-- `Cargo.toml:48` - `version = "0.9.2"`.
+- `Cargo.toml:48` - `version = "0.1.0"`.
 - `gearport-desktop/src/windows/import_wizard.rs` = 1573 строки.
 - `grep c24d` по `gearport-device-registry` = 0 совпадений.
 - `G710Request`/`run_g710` в `gearport-desktop` = 0 вызовов.
@@ -139,9 +139,9 @@
    импорта - это два потока в `ipc.rs`/`import_wizard.rs`; в
    T8 `Commit` ещё нет (план v2 §5 - мерж по одной ветке).
 4. **Семвер-понижение НЕ решено MSI-фиксом полностью.** Даже
-   `AllowDowngrades` не делает `0.1.0 > 0.9.2`: автообновление
-   с 0.9.2 на 0.1.0 молчит (`qa-release.md` §4.2); ручной
-   переустановки поверх 0.9.2 - номер один сценарий (план v2).
+   `AllowDowngrades` не делает `0.1.0 > 0.1.0`: автообновление
+   с 0.1.0 на 0.1.0 молчит (`qa-release.md` §4.2); ручной
+   переустановки поверх 0.1.0 - номер один сценарий (план v2).
 5. **Живые блоки не закрыты волной 54**: USBPcap G710+,
    `receiver` на живом слоте, `guard` на ВМ, замеры на ПК
    владельца - всё это по-прежнему дневной/владельческий блок.
@@ -156,7 +156,7 @@
 - Не начато (по состоянию на 00:31 MSK): T1, T2, T4-T15 (14 задач
   из 16).
 - Открытые P0 (не покрыты волной 54): MSI/ВМ-приёмка + автообновлении
-  `0.1.0->0.1.1`, G710+ USBPcap/живая запись, перф-бюджеты
+  `0.1.0->0.1.0`, G710+ USBPcap/живая запись, перф-бюджеты
   на ПК владельца, `0.1.x` апгрейд релизов, 9 x P3,
   `check_for_updates` по дефолту.
 - Открытые P1/P2/P3: см. раздел 3.

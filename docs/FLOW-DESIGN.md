@@ -1,7 +1,7 @@
 # Flow — cross-machine device handoff (design)
 
 Status: **partly implemented**. Pairing, the peer link, handoff at a screen edge
-on macOS, Windows and Linux X11, and the Flow window shipped in 0.9.0. Clipboard
+on macOS, Windows and Linux X11, and the Flow window shipped in 0.1.0. Clipboard
 sync and outgoing handoffs on Wayland are not implemented; see
 [Milestones](#milestones-demo-first). This document records the architecture,
 the protocol decisions and their rationale, and the prior-art research they rest

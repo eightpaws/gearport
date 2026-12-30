@@ -28,7 +28,7 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 # macOS: full Xcode 26+ with the Metal Toolchain (not only Command Line Tools)
 # Linux: see system libraries under Toolchain above
 # optional helpers: brew install cmake create-dmg sccache
-git clone https://github.com/AprilNEA/Gearport
+git clone https://github.com/eightpaws/gearport
 cd Gearport
 cargo run -p gearport --release -- list
 cargo run -p gearport-desktop --release
@@ -220,7 +220,7 @@ compositor with one 1280×720 output (`HEADLESS-1`) and Xwayland on `:0`. The
 mock agent and the GUI can run there, and screenshots and input work through
 Wayland tools. `.agents/setup` installs them: `grim` captures the output, `wtype`
 types, and `wlrctl` moves, clicks, and scrolls the pointer and lists windows.
-Debian 12 has no `wlrctl` package, so setup builds v0.2.2 from source into
+Debian 12 has no `wlrctl` package, so setup builds v0.1.0.2 from source into
 `/usr/local/bin` and keeps its build dependencies installed. `ydotool` needs
 `/dev/uinput`, which only root can open in an orb, and `xdotool` cannot drive
 Wayland windows.
@@ -717,7 +717,7 @@ R2. First the manifest:
 ```sh
 cargo run -p xtask -- release latest-json \
   --dist dist \
-  --tag v0.2.0 \
+  --tag v0.1.0 \
   --base-url https://updates.gearport.org \
   --stage .release/stage
 ```
@@ -728,8 +728,8 @@ private key is read only from the environment:
 ```sh
 GEARPORT_SPARKLE_PRIVATE_ED_KEY=… cargo run -p xtask -- release appcast \
   --dist dist \
-  --tag v0.2.0 \
-  --build-version 0.2.0 \
+  --tag v0.1.0 \
+  --build-version 0.1.0 \
   --base-url https://updates.gearport.org \
   --public-key "$GEARPORT_SPARKLE_PUBLIC_ED_KEY" \
   --release-notes .release/RELEASE_NOTES.md \
@@ -746,7 +746,7 @@ this release's record in it:
 
 ```sh
 cargo run -p xtask -- release channels \
-  --tag v0.2.0 \
+  --tag v0.1.0 \
   --mirror .release/bucket \
   --output-dir .release/channels \
   --base-url https://updates.gearport.org
@@ -760,8 +760,8 @@ makes the deltas right after it staples the DMG, because Sparkle's
 
 ```sh
 GH_TOKEN=… cargo run -p xtask -- release sparkle-deltas \
-  --dmg dist/Gearport-v0.2.0-macos-arm64.dmg \
-  --tag v0.2.0
+  --dmg dist/Gearport-v0.1.0-macos-arm64.dmg \
+  --tag v0.1.0
 ```
 
 It downloads each earlier DMG from the GitHub Release, applies the new delta

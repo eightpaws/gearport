@@ -13,6 +13,7 @@ members = [
     "crates/gearport-camera",
     "crates/gearport-permissions",
     "crates/gearport-assets",
+    "crates/gearport-async-hid",
     "crates/gearport-cli",
     "crates/gearport-ipc",
     "crates/gearport-flow",
@@ -61,7 +62,7 @@ authors = ["AprilNEA <dev@aprilnea.me>"]
 hidpp = { package = "gearport-hidpp", path = "crates/gearport-hidpp", version = "0.1.0" }
 gearport-device-registry = { path = "crates/gearport-device-registry", version = "0.1.0" }
 gearport-fixture = { path = "crates/gearport-fixture", version = "0.1.0" }
-async-hid = { package = "openlogi-async-hid", version = "=0.5.3-openlogi.1" }
+async-hid = { package = "gearport-async-hid", path = "crates/gearport-async-hid", version = "0.1.0" }
 interprocess = { version = "2", features = ["tokio"] }
 # The agent <-> GUI RPC layer itself, over the `interprocess` transport above.
 # 0.38 is a hard floor: earlier releases hard-depend on opentelemetry 0.30 (not

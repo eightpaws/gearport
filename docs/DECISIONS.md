@@ -292,8 +292,8 @@ records (`cargo xtask release channels`).
   The built-in update engine compares release versions, and never offers a
   lower one. The two orders disagree whenever a beta is numbered past a
   release cut after it, which happens when the release PR's version goes
-  down in between. The later release can be stable (`0.9.0-beta.5`, then
-  `0.8.19`) or another beta (`0.9.0-beta.3`, then `0.8.19-beta.10`). The
+  down in between. The later release can be stable (`0.1.0-beta.5`, then
+  `0.8.19`) or another beta (`0.1.0-beta.3`, then `0.8.19-beta.10`). The
   channels offer the release cut last, which has the earlier one's changes.
   Sparkle moves a Mac to it; the built-in engine keeps the higher-numbered
   beta until a release numbered past it. We accept this: `release channels`
@@ -403,7 +403,7 @@ its three-finger swipe, and keeps the two-frame switch as an option.
   desktop width pending. It posts 19 moving frames, 16.6 ms apart, until less
   than 5% remains (progress 0.954). An Ended frame with an exit velocity then
   lets the Dock finish. The progress is past the Options+ completion threshold
-  (0.3), so the Dock completes the switch. These values come from static
+  (0.1.0), so the Dock completes the switch. These values come from static
   analysis of the Options+ binary, not from a trace of its events.
 - **Not the shortcut.** Options+ also has a Ctrl+Arrow keystroke for a
   one-shot move (`+[injector InjectMoveToLeftSpace]`), which is close to
@@ -559,7 +559,7 @@ window that heard the pointer drew a ring of its own.
   ring also drops its hovered slot.
 - **GNOME needs the companion extension for ring shortcuts.** On GNOME the
   fallback ring is an ordinary window, so Mutter gives it keyboard focus when
-  it maps ([#1826](https://github.com/AprilNEA/Gearport/issues/1826)). The
+  it maps ([#1826](https://github.com/eightpaws/gearport/issues/1826)). The
   ring itself needs only the pointer, but a slot shortcut (Copy, Paste, Back,
   ...) goes to the focused window. Without help those shortcuts reach the ring
   instead of the application. The
@@ -568,7 +568,7 @@ window that heard the pointer drew a ring of its own.
   the ring. `MetaWindow.focus()` does not raise, so the ring stays on top and
   keeps pointer input. The same extension publishes focused-window WM_CLASS for
   per-app profiles and skips GNOME's opening animation for ring windows
-  ([#1210](https://github.com/AprilNEA/Gearport/issues/1210)). Install it from
+  ([#1210](https://github.com/eightpaws/gearport/issues/1210)). Install it from
   the extension README; with the extension disabled, GNOME ring shortcuts and
   per-app switching on native Wayland apps do not work.
 
@@ -1134,7 +1134,7 @@ mature crates (`tempfile`, `which`, `plist`, `walkdir`, `xshell`, `sysinfo`,
 
 An instrumented `CGEventTap` probe during the function-key remapper design
 (the spec lived in `docs/superpowers/` until 2026-08; full text at
-[91fe5d80](https://github.com/AprilNEA/Gearport/blob/91fe5d80f3a2c16cf16061b3abb5a01d47fc8637/docs/superpowers/specs/2026-06-30-function-key-remapper-design.md))
+[91fe5d80](https://github.com/eightpaws/gearport/blob/91fe5d80f3a2c16cf16061b3abb5a01d47fc8637/docs/superpowers/specs/2026-06-30-function-key-remapper-design.md))
 settled why the Fn modifier cannot join the keyboard-remap trigger vocabulary:
 
 - F1 arrives as keycode 122 **with** the `SecondaryFn` flag, but plain `Q` and

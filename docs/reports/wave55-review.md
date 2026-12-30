@@ -5,7 +5,7 @@
 запускалась. Метод: `git`/`grep` по `develop` и всем веткам
 `wave55/*`, отчётам `docs/reports/team-72h/`, `docs/help/`,
 `docs/reports/wave54-review.md` и плану
-`C:\Users\Greensneak\Documents\Gearport\plan-0.1.1.md`.
+`C:\Users\Greensneak\Documents\Gearport\plan-0.1.0.md`.
 
 ## 1. Базовое состояние волны
 
@@ -38,7 +38,7 @@
 `w3/crates/gearport-agent-core/src/`, не трогать). Логи сессий
 `scratch/wave55/w*.log` пишутся до ~06:58 MSK: потоки в работе.
 
-## 2. P0 по плану 0.1.1: статус
+## 2. P0 по плану 0.1.0: статус
 
 1. **Имена Gearport** - ГОТОВ, влит (`4e96e0c0`): MSI
    (`packaging/windows/Gearport.wxs`), `build.rs` трёх бинарников,
@@ -102,7 +102,7 @@
 9. **Живые проверки и багфиксы** - дневной блок владельца, не
    начат (по плану: утро-день 30.12).
 
-## 3. P1 по плану 0.1.1: статус
+## 3. P1 по плану 0.1.0: статус
 
 10. **Экран кнопок мыши как в G HUB** (W8) - не начат; `features/
     mouse/` (11 модулей) и `features/binding_editor/` существуют,
@@ -121,11 +121,11 @@
     уже содержит `gearport.ico` и `-tray*` png (волна 54,
     `f580815c`).
 
-13. **`publish-release.cmd --no-push` и релиз 0.1.1** (W6, W12, W13)
+13. **`publish-release.cmd --no-push` и релиз 0.1.0** (W6, W12, W13)
     - не начаты: `scripts/publish-release.cmd:28` парсит только
     `%1` (`if "%~1"=="--no-push"`), без `GEARPORT_NO_PUSH`, дефолт
-    - пуш (`:57-59`); `scripts/acceptance-0.1.1.ps1` отсутствует;
-    в `CHANGELOG.md` нет секции `0.1.1` (есть `0.1.0 alpha` и
+    - пуш (`:57-59`); `scripts/acceptance-0.1.0.ps1` отсутствует;
+    в `CHANGELOG.md` нет секции `0.1.0` (есть `0.1.0 alpha` и
     `[Unreleased]`); `docs/help/user-guide-0.1.md` покрывает 0.1.0.
 
 ## 4. Проверка тире в новых документах
@@ -141,7 +141,7 @@
 
 ## 5. Открытые пункты (свод)
 
-Для 0.1.1 осталось закрыть:
+Для 0.1.0 осталось закрыть:
 - P0-2: версия внизу справа (`wave55/ui-version`,
   `gearport-desktop` - строка статуса).
 - P0-4: `MigrateRequest::Commit` в `import_wizard.rs` (W3).
@@ -154,9 +154,9 @@
   (`docs/reports/perf-0.1.x.md` - отсутствует).
 - P1: W7 (тесты LGS/конфликт), W8 (экран кнопок), W14 (иконка),
   W6 (`publish-release.cmd`), W12 (acceptance-скрипт), W13
-  (CHANGELOG 0.1.1, user guide), W16 (этот отчёт).
+  (CHANGELOG 0.1.0, user guide), W16 (этот отчёт).
 - Живые проверки владельца: G710+, мышь, импорт/откат, ресиверы,
-  автообновление 0.1.0 -> 0.1.1.
+  автообновление 0.1.0 -> 0.1.0.
 
 ## 6. Риски
 
@@ -178,8 +178,8 @@
 5. **`publish-release.cmd` опасен**: без `GEARPORT_NO_PUSH` и с
    дефолтным пушем запуск из git-bash может у уйти в `git push
    origin HEAD:develop` до готовности (известный инцидент W6).
-6. **Нет приёмочных артефактов**: `acceptance-0.1.1.ps1` и
-   `perf-0.1.x.md` не созданы - без них критерий готовности 0.1.1
+6. **Нет приёмочных артефактов**: `acceptance-0.1.0.ps1` и
+   `perf-0.1.x.md` не созданы - без них критерий готовности 0.1.0
    нечем проверить.
 
 ## 7. Итог

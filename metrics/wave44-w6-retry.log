@@ -1,5 +1,0 @@
-Отчёт: docs/reports/0.4-ui-light-keypad.md. Cargo.toml-зависимость openlogi-device-registry оставлена как рабочая (не dev): инспектор через category::detect показывает категорию, имя семейства и статус (Light: подтверждено 0x1990 Illumination; Keypad: план dry-run; вне таблиц: «Нет вердикта»), VID:PID остаётся, записи в HID нет. Добавлены ключи i18n во все 24 локали.
-
-Тесты: inspector-фильтр 27 passed, 0 failed (5 новых тестов + расширены Litra/Keypad/direct), check -p openlogi-desktop без ошибок, locale parity ok, fmt применён.
-
-Коммит: 7b421a8b wave44: ui-light-keypad-inspector.

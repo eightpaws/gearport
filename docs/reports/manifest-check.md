@@ -36,9 +36,9 @@ directory, no version to check).
 ## Not covered (honest scope)
 
 - MSI internal layout (component names, folder tree, UpgradeCode): that is
-  `scripts\check-wxs-0.1.1.ps1` (w9) territory.
+  `scripts\check-wxs-0.1.0.ps1` (w9) territory.
 - Installed-version checks on a live machine: that is
-  `scripts\acceptance-0.1.1.ps1` territory.
+  `scripts\acceptance-0.1.0.ps1` territory.
 - The overlay binary is staged by `publish-release.cmd` after
   `build-release.cmd` and is not in `MANIFEST.txt` records; it is only
   existence-checked, not hash-verified against the manifest.
@@ -69,15 +69,15 @@ Success path - current dist (main tree, version 0.1.0):
 
     RESULT: 12 PASS, 0 FAIL   (exit 0)
 
-Failure path - same dist, requested 0.1.1 (expected-not-built reporting and
+Failure path - same dist, requested 0.1.0 (expected-not-built reporting and
 exit code):
 
     RESULT: 10 PASS, 3 FAIL   (exit 1)
 
-    FAIL  manifest:version   manifest says 0.1.0, requested 0.1.1
-    FAIL  msi                expected-not-built: gearport-0.1.1-windows-x86_64.msi missing;
-                             dist\ contains: gearport-0.1.0-... .msi, gearport-0.9.0-... .msi, ...
-    FAIL  sha256sums         gearport-0.1.1-windows-x86_64.msi is not listed
+    FAIL  manifest:version   manifest says 0.1.0, requested 0.1.0
+    FAIL  msi                expected-not-built: gearport-0.1.0-windows-x86_64.msi missing;
+                             dist\ contains: gearport-0.1.0-... .msi, gearport-0.1.0-... .msi, ...
+    FAIL  sha256sums         gearport-0.1.0-windows-x86_64.msi is not listed
 
 Precondition path - missing dist directory:
 

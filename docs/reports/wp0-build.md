@@ -89,7 +89,7 @@ x86_64-pc-windows-msvc. Тяжёлых установок не выполнял 
 
 ## Дополнение 27.12.2026 23:06
 
-MSVC Build Tools установлены (MSVC 14.44.35207, Windows SDK 10.0.26100.0), тулчейн stable-x86_64-pc-windows-msvc установлен.
+MSVC Build Tools установлены (MSVC 14.44.35207, Windows SDK 10.0.1.06100.0), тулчейн stable-x86_64-pc-windows-msvc установлен.
 Причина прошлой ошибки link: в git-bash /usr/bin/link перебивал MSVC link.exe. Решение: запускать cargo через `D:\work\gearport\cargo-msvc.cmd` (вызывает VsDevCmd.bat, выставляет LIB/INCLUDE, RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc) и с CRLF.
 Проверка: `cargo-msvc.cmd check -p gearport-core` -> EXIT 0, 16,77 с. Установщик VS Build Tools ещё завершает работу.
 

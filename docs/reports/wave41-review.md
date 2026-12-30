@@ -19,8 +19,8 @@ wave40/w8). Зона ревью: `git diff b9da9769..HEAD` - 17 файлов, и
 `clippy --all-targets -D warnings`: три `clippy::assertions_on_result_states`
 в тестах `light.rs` (H-1).
 
-**Medium/Low** - ложные утверждения в `0.3-verification.md` (M-1),
-битый текст в `0.3-pr-draft.md` (M-2), прочее - L-1..L-4.
+**Medium/Low** - ложные утверждения в `0.1.0-verification.md` (M-1),
+битый текст в `0.1.0-pr-draft.md` (M-2), прочее - L-1..L-4.
 
 ## H-1. Фикс H-1 волны 40 сам сломал клippy-гейт (HIGH)
 
@@ -57,9 +57,9 @@ asserта - единственный дефект: разорвать `assert!(.
 `unwrap_err()` и перезапустить `clippy -p gearport-cli --all-targets
 -- -D warnings` (и `fmt --check` - он чист).
 
-## M-1. `0.3-verification.md`: ложные утверждения о поверхности CLI (MEDIUM)
+## M-1. `0.1.0-verification.md`: ложные утверждения о поверхности CLI (MEDIUM)
 
-`docs/reports/0.3-verification.md` (коммит `259ba93f`, `wave41/w7`)
+`docs/reports/0.1.0-verification.md` (коммит `259ba93f`, `wave41/w7`)
 в «Примечаниях» утверждает:
 
 - «`light list` - команды `light detect` нет; `list` и есть discovery»
@@ -79,7 +79,7 @@ asserта - единственный дефект: разорвать `assert!(.
   На хеде волны `gearport advice` - основная команда, `help` -
   видимый алиас (`gearport --help`: «advice ... [aliases: help]»).
   Тот же текст «команды нет» уже был отмечен в wave40-review как M-1
-  (про `0.3-demo.md`) - волна 41 воспроизвела ту же ошибку в своём
+  (про `0.1.0-demo.md`) - волна 41 воспроизвела ту же ошибку в своём
   итоговом отчёте.
 
 Формально отчёт написан на ветке w7 без advice-изменений, но подан
@@ -87,9 +87,9 @@ asserта - единственный дефект: разорвать `assert!(.
 волны, получает неверную карту CLI. Исправление - правка примечаний
 (отдельный отчёт/коммит), не кода.
 
-## M-2. `0.3-pr-draft.md`: битый текст (MEDIUM)
+## M-2. `0.1.0-pr-draft.md`: битый текст (MEDIUM)
 
-`docs/reports/0.3-pr-draft.md` (коммит `5d76aae2`) содержит явные
+`docs/reports/0.1.0-pr-draft.md` (коммит `5d76aae2`) содержит явные
 артефакты автодополнения/обрывки, которые нельзя отдавать ни
 ревьюеру, ни апстриму:
 
@@ -111,24 +111,24 @@ asserта - единственный дефект: разорвать `assert!(.
 - **L-1.** `advice --redact-serial` - мёртвый флаг с пустым
   обещанием: хелп-текст «Replace private values with `<redacted>`
   instead of hiding them» не реализуем - в базе `gearport-advice`
-  приватных значений нет (сам `0.3-advice-cli.md` §1.1 это честно
+  приватных значений нет (сам `0.1.0-advice-cli.md` §1.1 это честно
   говорит), флаг лишь конфликтует с `--include-private` и ни на что
   не влияет (единственный выход - поле `private_suppressed`, которое
   зависит только от `--include-private`). Либо убрать `--redact-serial`
   из `advice`, либо переформулировать хелп («нет приватных значений
   для маскировки»).
 - **L-2.** Расхождение счётчика бинарников между отчётами:
-  `acceptance-0.3.md` §2 - «67 бинарников», `0.3-verification.md`
+  `acceptance-0.1.0.md` §2 - «67 бинарников», `0.1.0-verification.md`
   «68 бинарников (48 + 20 doctest)». Прямых противоречий в
   прогонах не видно (разные типы таргетов в учёте), но цифры
   стоит свести.
 - **L-3.** Пользовательская документация не отражает переименование:
   `docs/USAGE.md` (строка 36) и `README-GEARPORT.md` § «`gearport
-  help` (0.2)» (строка 420) всё ещё подают `gearport help QUERY`
+  help` (0.1.0)» (строка 420) всё ещё подают `gearport help QUERY`
   как основную команду; `advice` не упомянут как имя. Это не ложь
   (алиас работает, живой прогон: `help g502x` -> RC=0), но
   основная команда пути в docs отсутствует.
-- **L-4.** Артефакты `0.3-release.md`/`0.3-release-verify.md` уже
+- **L-4.** Артефакты `0.1.0-release.md`/`0.1.0-release-verify.md` уже
   не воспроизводимы: `D:\work\gearport-wt\w1\dist\` перезаписан
   более поздней сборкой (MANIFEST: `commit: 14b500ac (wave42/w1)`,
   `generated: 2026-12-29 14:20:22`). Таблица хешей волны 41
@@ -137,7 +137,7 @@ asserта - единственный дефект: разорвать `assert!(.
   (agent/desktop/overlay) совпали, `gearport.exe`, `MANIFEST.txt`,
   зип и сайдкар - новые. Это не ошибка отчёта (он честен про свой
   прогон), но повторная верификация по текущему `dist\` теперь
-  невозможна; если хеши 0.3-alpha ещё нужны - пересобрать по
+  невозможна; если хеши 0.1.0 ещё нужны - пересобрать по
   `b9da9769`, а не по хеду.
 
 ## Что проверено и чем
@@ -146,12 +146,12 @@ asserта - единственный дефект: разорвать `assert!(.
    код только в `gearport-cli` (4 файла, +301/-91), остальное -
    `docs/reports/*` (9 отчётов), `README-GEARPORT.md`,
    `docs/USAGE.md`, `docs/CONFIGURATION.md`,
-   `scripts/package-release-0.3-alpha.cmd`; вне зоны - только
+   `scripts/package-release-0.1.0.cmd`; вне зоны - только
    удаление `scratch_widgets.txt` (`5dbd7062`).
 
 2. **Тесты (все через `cargo-msvc.cmd`)**:
    - `test -p gearport-cli`: **431 passed, 0 failed** (430 -
-     отчётность `0.3-advice-cli.md` + 1 тест `usb_ids_accept_...`
+     отчётность `0.1.0-advice-cli.md` + 1 тест `usb_ids_accept_...`
      из `14b500ac`; старая база - 423);
    - `test -p gearport-advice`: **17 passed, 0 failed**;
    - `clippy -p gearport-cli` (без `--all-targets`): чисто;
@@ -167,7 +167,7 @@ asserта - единственный дефект: разорвать `assert!(.
    - `advice --help` - все шесть устройств базы перечислены;
    - `advice c310 --json` - `schema_version: 1`, `count: 21`,
      `private_suppressed: true`, 21 пункт (сходится с
-     `0.3-advice-cli.md`);
+     `0.1.0-advice-cli.md`);
    - `advice 046d:c547 --json` - `device: c547`, `count: 20`;
    - `advice common --json` - `count: 20`, `private_suppressed: true`;
    - `help g502x` - алиас работает, RC=0 (текст с `[DPI]`);
@@ -190,30 +190,30 @@ asserта - единственный дефект: разорвать `assert!(.
    - `light list` - `No supported standalone lights found.`, RC=0;
    - `devices` - RC=0, 4 устройства (receiver 046d/c547, G502 X LS
      409f, C310 081b/uvc, G710 c24d/raw) - совпадает с
-     `0.3-verification.md` строка 6.
+     `0.1.0-verification.md` строка 6.
 
 4. **Данные базы советов**: независимый подсчёт по
    `crates/gearport-advice/data/*.json` - common 20, g502x 21, g710
    20, c547 20, c310 21, mic-c310 20 - ровно как в
-   `0.3-advice-20.md`/`0.3-release.md`.
+   `0.1.0-advice-20.md`/`0.1.0-release.md`.
 
 5. **Инварианты, на которые ссылаются отчёты**:
    `PROTOCOL_VERSION = 49` (ipc.rs:209) - подтверждено;
    `LITRA_BEAM_PRODUCT_ID = 0xc901` (litra.rs:10) - подтверждено;
    `keypad_vendor.rs` существует (`gearport-device/src/lib.rs:21`);
    `packaging/winget/EightPaws.Gearport.yaml` - плейсхолдеры
-   (64 нуля, `PackageVersion: 0.2.0`, URL v0.2.0) - как заявлено в
-   `acceptance-0.3.md` §3.1.
+   (64 нуля, `PackageVersion: 0.1.0`, URL v0.1.0) - как заявлено в
+   `acceptance-0.1.0.md` §3.1.
 
-6. **`0.3-verification.md`** - матрица прочитана целиком; утвер
+6. **`0.1.0-verification.md`** - матрица прочитана целиком; утвер
 жения строк 8/11/12 (help g710, light list, diag legacy)
 соответствуют хеду; примечания - ложь (M-1). Строка 3
 (`test --workspace --no-fail-fast` - 5592/7) не перезапускалась
 (полный гейт вне зоны времени ревью), но 7 падений (overlay-брендинг
-4, xtask 3) совпадают с `0.3-workspace-tests.md` и волна 40 их
+4, xtask 3) совпадают с `0.1.0-workspace-tests.md` и волна 40 их
 не трогала.
 
-7. **`0.3-release-verify.md`** - порядок выполнения правдоподобен
+7. **`0.1.0-release-verify.md`** - порядок выполнения правдоподобен
    (скрипт прочитан: `[1/7]`..`[7/7]`, контроль 6 стейдж-файлов,
    пересчёт хешей, распаковка + сверка); хеши таблицы - см. L-4
    (артефакты на диске перезаписаны).
@@ -230,4 +230,4 @@ asserта - единственный дефект: разорвать `assert!(.
 отдельный коммит: три `unwrap_err()` вместо `assert!(..is_err())`,
 перезапуск гейта. Отчёты волны - с ложными утверждениями
 (M-1: «команды `advice`/`light detect` нет») и битым текстом
-(M-2: `0.3-pr-draft.md`) - правки документные, код не трогать.
+(M-2: `0.1.0-pr-draft.md`) - правки документные, код не трогать.

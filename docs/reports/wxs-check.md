@@ -1,12 +1,12 @@
-# WXS 0.1.1 validation
+# WXS 0.1.0 validation
 
 - Date: 2026-12-30
-- Script: scripts/check-wxs-0.1.1.ps1 (Windows PowerShell 5.1, UTF-8 BOM)
+- Script: scripts/check-wxs-0.1.0.ps1 (Windows PowerShell 5.1, UTF-8 BOM)
 - Target: packaging/windows/Gearport.wxs (branch wave56/wxs-check, base 8e0da322)
 
 ## How to run
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-wxs-0.1.1.ps1 [-WxsPath <path-to-wxs>]
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-wxs-0.1.0.ps1 [-WxsPath <path-to-wxs>]
 
 Default target is packaging/windows/Gearport.wxs resolved relative to the script.
 Prints one PASS/FAIL line per check plus RESULT, exits 1 on any FAIL.

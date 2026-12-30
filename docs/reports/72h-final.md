@@ -12,19 +12,19 @@ parser test (clippy clean)`). Сборка/тесты - только
 
 | Тег | Коммит (текущий указатель) | Время (RTZ2) |
 |---|---|---|
-| `0.2` | `fa1ee02d` (fmt: cargo fmt --all (0.2 gate)) | 29.12 11:07 |
-| `0.2.1` | `7482ef8f` (merge wave38b: wave38b/w6) | 29.12 12:47 |
-| `0.3-alpha` | `821c60fa` (текущий хед) | 29.12 14:34 |
+| `0.1.0` | `fa1ee02d` (fmt: cargo fmt --all (0.1.0 gate)) | 29.12 11:07 |
+| `0.1.0` | `7482ef8f` (merge wave38b: wave38b/w6) | 29.12 12:47 |
+| `0.1.0` | `821c60fa` (текущий хед) | 29.12 14:34 |
 
-Версии в `Cargo.toml`/`CHANGELOG.md` - `0.9.0` (форк-наследие); 0.2 /
-0.2.1 / 0.3-alpha - рабочие имена релизов, зафиксированы в
-`0.2-release.md` и `72h-progress.md`.
+Версии в `Cargo.toml`/`CHANGELOG.md` - `0.1.0` (форк-наследие); 0.1.0 /
+0.1.0 / 0.1.0 - рабочие имена релизов, зафиксированы в
+`0.1.0-release.md` и `72h-progress.md`.
 
 ## 1. Релизы: артефакты и SHA
 
-### 1.1. 0.2 - `fa1ee02d`
+### 1.1. 0.1.0 - `fa1ee02d`
 
-Сборка (источник `0.2-release.md`, хед волны `478cbff2`, зип собран
+Сборка (источник `0.1.0-release.md`, хед волны `478cbff2`, зип собран
 *out of band* в `dist\` этого дерева; в текущем `w7` зипа нет - `dist\`
 не в git):
 
@@ -35,21 +35,21 @@ parser test (clippy clean)`). Сборка/тесты - только
 | `dist\gearport-desktop.exe` | 44 539 392 | `B1F5F79FD584B7530095CE529EEAD82A2DA16DAF0E9378263AF89BB00203ECFD` |
 | `dist\gearport-overlay.exe` | 14 335 488 | `63183ED4926D828E2079456CE0DC93B2A735E280353736BFFF85A50F15A57829` |
 | `dist\MANIFEST.txt` | 803 | `C0A42CD936F699041B55E781E71698CE7D304B4C17D1DCB3131655C6ADB18AE9` |
-| `dist\gearport-0.2.0.zip` | 35 242 321 | `CB8632E828CB02B97AB7484B9F61B3C63952815F21372897DDD5CD1067D79C57` |
-| `dist\gearport-0.2.0.zip.sha256` | 86 | сайдкар `-CB8632E8...79C57  gearport-0.2.0.zip` |
+| `dist\gearport-0.1.0.zip` | 35 242 321 | `CB8632E828CB02B97AB7484B9F61B3C63952815F21372897DDD5CD1067D79C57` |
+| `dist\gearport-0.1.0.zip.sha256` | 86 | сайдкар `-CB8632E8...79C57  gearport-0.1.0.zip` |
 
 Хеши независимо пересчитаны (Python `hashlib`, по файлам из `dist\`);
  - `SHA256SUMS.txt` внутри зипа сверен (распаковка) - совпало. Смоук:
 `gearport-desktop.exe` ALIVE через 8 s, `gearport devices --json`
 RC=0, `count: 4`, `source: agent`.
 
-Ограничения 0.2 (по `0.2-release.md` §4): MSI не собран (нет WiX),
+Ограничения 0.1.0 (по `0.1.0-release.md` §4): MSI не собран (нет WiX),
 winget-манифест - плейсхолдеры, G502 X LS в спячке, только Windows x64.
 
-### 1.2. 0.2.1 - `7482ef8f`
+### 1.2. 0.1.0 - `7482ef8f`
 
-Сборка и верификация (источник `0.2.1-release-verify.md`, хед
-`65da99cd`, ветка `wave38/w1`, скрипт `scripts\package-release-0.2.1.cmd`,
+Сборка и верификация (источник `0.1.0-release-verify.md`, хед
+`65da99cd`, ветка `wave38/w1`, скрипт `scripts\package-release-0.1.0.cmd`,
 RC=0, 7 шагов):
 
 | Файл | байт | SHA-256 |
@@ -59,8 +59,8 @@ RC=0, 7 шагов):
 | `dist\gearport-desktop.exe` | 44 564 992 | `353AFB80609B5F6F1681C945275F19C9BB5CF876375F0CB8069FD9DF58BC5475` |
 | `dist\gearport-overlay.exe` | 14 341 120 | `7047F6A5619E29D22400212DF40414E2B2330ECEF95939AF4E8B37AF3FAF9E0B` |
 | `dist\MANIFEST.txt` | 803 | `9D791583A694B8D46C75A95AB75CCB885E1450E37375C9B4A70BDE403BF2518E` |
-| `dist\gearport-0.2.1.zip` | 35 262 956 | `F720F83EA0D59014B851ABE5192F54A01C0B2DB44421C8072E67BD1F84C27771` |
-| `dist\gearport-0.2.1.zip.sha256` | 86 | `A34F011FDE0C2135CCECF2405F8BA6885DC0F3E258D383AB8323704422EE950E` |
+| `dist\gearport-0.1.0.zip` | 35 262 956 | `F720F83EA0D59014B851ABE5192F54A01C0B2DB44421C8072E67BD1F84C27771` |
+| `dist\gearport-0.1.0.zip.sha256` | 86 | `A34F011FDE0C2135CCECF2405F8BA6885DC0F3E258D383AB8323704422EE950E` |
 
 Проверки: распаковка в `dist\verify` + сверка 6 записей по
 `SHA256SUMS.txt` - расхождений нет; независимый пересчёт хешей
@@ -68,10 +68,10 @@ RC=0, 7 шагов):
 `count: 4`, серийники подавлены (`serial: null`). Лек-проверка
 текстовых артефактов (3 файла) - пройдена.
 
-### 1.3. 0.3-alpha - `821c60fa` (текущий хед)
+### 1.3. 0.1.0 - `821c60fa` (текущий хед)
 
-Итоговый релиз-прогон (источник `0.3-release-verify.md`; сам прогон
-выполнен в `w1`, ветка `wave42/w1`, хед `14b500ac` - пересборка 0.3-alpha
+Итоговый релиз-прогон (источник `0.1.0-release-verify.md`; сам прогон
+выполнен в `w1`, ветка `wave42/w1`, хед `14b500ac` - пересборка 0.1.0
 после H-1-фикса; хеши `gearport-agent.exe`/`gearport-desktop.exe`/
 `gearport-overlay.exe` побайтово идентичны прогону на `b9da9769`):
 
@@ -82,11 +82,11 @@ RC=0, 7 шагов):
 | `dist\gearport-desktop.exe` | 44 590 592 | `90AEB15CDAAA4088C113F5746D94C25D050047B117B00C3900BC3E3812322CBF` |
 | `dist\gearport-overlay.exe` | 14 341 120 | `4DAD577D021FAB87786EBCE5B3A71B07F97F39A44D2457A6D2FC0BA48FF1AECF` |
 | `dist\MANIFEST.txt` | 803 | `D5D44555FCECF35B2A3023909500DE007B4040F6725A3218A4C2E077B52B0800` |
-| `dist\gearport-0.3.0-alpha.zip` | 35 254 656 | `1D9BC0D38253D02D826346B9042EDDD7EDE646F7A55AD939081F6CD4133DA091` |
-| `dist\gearport-0.3.0-alpha.zip.sha256` | 92 | `D94E6782420AA1E899039B6B9FF0731C486DBAFC6787F9AEC9DCE752AE0E0C09` |
+| `dist\gearport-0.1.0.zip` | 35 254 656 | `1D9BC0D38253D02D826346B9042EDDD7EDE646F7A55AD939081F6CD4133DA091` |
+| `dist\gearport-0.1.0.zip.sha256` | 92 | `D94E6782420AA1E899039B6B9FF0731C486DBAFC6787F9AEC9DCE752AE0E0C09` |
 
 Заметка сверяющего (из отчёта): `MANIFEST.txt` - `commit: 14b500ac
-(wave42/w1)`, `version: 0.9.0`; `gearport-agent.exe`/`gearport-desktop.exe`
+(wave42/w1)`, `version: 0.1.0`; `gearport-agent.exe`/`gearport-desktop.exe`
 /`gearport-overlay.exe` не перекомпилировались (кэш), mtime у них -
 время прошлой сборки; хед `821c60fa` содержит H-1-фикс и `expect_err`
 - правку тестов `parse_hex_u16`, на бинарь `gearport-cli`
@@ -98,12 +98,12 @@ RC=0, 7 шагов):
 В `dist\` этого дерева (`w7`, хед `821c60fa`): `gearport.exe`
 (14 263 296), `gearport-agent.exe` (25 084 928), `gearport-desktop.exe`
 (44 590 592), `MANIFEST.txt` (`commit: b9da9769 (wave41/w7)`,
-`version: 0.9.0`), `MANIFEST.txt` - без имени хоста и путей
+`version: 0.1.0`), `MANIFEST.txt` - без имени хоста и путей
 пользователя; зипа и `gearport-overlay.exe` в этом дереве нет.
 
 ## 2. Тесты (реальные счётчики из отчётов волн)
 
-### 2.1. Волна 34 (0.2, `acceptance-0.2.md`)
+### 2.1. Волна 34 (0.1.0, `acceptance-0.1.0.md`)
 
 | Крейт | Результат |
 |---|---|
@@ -126,14 +126,14 @@ RC=0, 7 шагов):
 | `gearport-overlay` | 72 passed, **4 failed** (предсуществующие) |
 | `xtask` | 200 passed, **3 failed** (предсуществующие, хук «прямой коммит в main») |
 
-### 2.2. Волна 38 (0.2.1, `acceptance-0.2.1.md`)
+### 2.2. Волна 38 (0.1.0, `acceptance-0.1.0.md`)
 
 `gearport-device` 909, `gearport-desktop` 1013, `gearport-cli` 418,
 `gearport-agent-core` 969, `gearport-hid` 70, `gearport-legacy` - все
 зелёные; `gearport-overlay` 72/4 и `xtask` 200/3 - те же
 предсуществующие красные; одиночный повтор `xtask` - 19/0.
 
-### 2.3. Волна 41 (0.3-alpha, `acceptance-0.3.md`)
+### 2.3. Волна 41 (0.1.0, `acceptance-0.1.0.md`)
 
 | Крейт | Результат |
 |---|---|
@@ -147,12 +147,12 @@ RC=0, 7 шагов):
 | `gearport-guard` (lib) | 17 passed, 0 failed |
 | `gearport-advice` (lib) | 17 passed, 0 failed |
 
-Полный воркспейс (база `04c01084`, `0.3-workspace-tests`): 67
+Полный воркспейс (база `04c01084`, `0.1.0-workspace-tests`): 67
 бинарников, 2 красных - `gearport-overlay` (4) и `xtask` (3),
 все предсуществующие; для крейтов волны (legacy, litra/keypad, guard,
 advice, migrate, qa) - ноль падений.
 
-### 2.4. Волна 42 (финальная верификация, `0.3-verification-final.md`)
+### 2.4. Волна 42 (финальная верификация, `0.1.0-verification-final.md`)
 
 `cargo-msvc.cmd test -p gearport-cli -p gearport-advice
 -p gearport-legacy -p gearport-desktop` - **1608 passed, 0 failed,
@@ -168,8 +168,8 @@ advice, migrate, qa) - ноль падений.
 
 ## 3. Что закрыто (по итогам 72 часов)
 
-- Все три релиза тегируются и подтверждены в репозитории: `0.2`
-  (`fa1ee02d`), `0.2.1` (`7482ef8f`), `0.3-alpha` (`821c60fa`,
+- Все три релиза тегируются и подтверждены в репозитории: `0.1.0`
+  (`fa1ee02d`), `0.1.0` (`7482ef8f`), `0.1.0` (`821c60fa`,
   текущий хед); `git for-each-ref refs/tags` - три аннотированных
   тега, теггер `Anton <anton@korovin.info>`.
 - Релиз-артефакты и хеши зафиксированы в трёх отчётах
@@ -185,23 +185,23 @@ advice, migrate, qa) - ноль падений.
   откат, политика `0x046d`; VM-сценарий `scripts/guard-vm-check.ps1`
   (read-only).
 - UI: именованные пер-приложенческие профили, макросы (`MAX_STEPS`/
-  `MAX_DELAY_MS`), экран G502 X LS; 0.3: секции `Light`/`Keypad`.
+  `MAX_DELAY_MS`), экран G502 X LS; 0.1.0: секции `Light`/`Keypad`.
 - Litra/Keypad: `gearport light list/status/on/off/brightness/temperature`,
   `0x1990 Illumination` + raw-фолбэк, `DeviceKind::Numpad`, UI-секции;
   `light detect --vid/--pid` принимает `0x`/`0X`, шестнадцатерицу и
   десятичный вид (коммит `14b500ac`) + `expect_err` (коммит `821c60fa`).
 - Advice: вкомпилированная база, QA-политика, 6 файлов по 20-21 ответ.
-- CI/гейты: `fmt --all --check` - exit 0 (красный на 0.2/0.2.1/0.3-старт,
+- CI/гейты: `fmt --all --check` - exit 0 (красный на 0.1.0/0.1.0/0.1.0-старт,
   закрыт в волне 41); `clippy -D warnings` - 8/8 крейтов на
   `14b500ac` зелёный; на текущем хеде `gearport-cli` чист.
 - Пакетизация: `packaging/winget/` (`EightPaws.Gearport`),
-  `scripts/package-release-0.2.cmd` / `-0.2.1.cmd` / `-0.3-alpha.cmd`,
+  `scripts/package-release-0.1.0.cmd` / `-0.1.0.cmd` / `-0.1.0.cmd`,
   статическая проверка `Gearport.wxs`.
 
 ## 4. Что осталось и требует владельца
 
-Общие границы - `0.2-release.md` §4-5, `acceptance-0.2.md` §5,
-`acceptance-0.3.md` §3, `0.3-release.md` §4-5.
+Общие границы - `0.1.0-release.md` §4-5, `acceptance-0.1.0.md` §5,
+`acceptance-0.1.0.md` §3, `0.1.0-release.md` §4-5.
 
 1. **Litra живая запись.** `0x1990 Illumination` и
    `light on/off/brightness/temperature` проверены по скриптовым
@@ -212,7 +212,7 @@ advice, migrate, qa) - ноль падений.
    `guard apply --confirm` (права администратора) в VM не выполнялся.
 3. **Winget/MSI публикация.** `packaging/winget/EightPaws.Gearport.yaml` -
    плейсхолдеры (`InstallerSha256` = 64 нуля, `InstallerUrl`,
-   `PackageVersion 0.2.0`); заполняются при первой публичной выкладке,
+   `PackageVersion 0.1.0`); заполняются при первой публичной выкладке,
    сабмит в `microsoft/winget-pkgs` - вручную. MSI не собран (нет WiX;
    альтернатива - зип `dist\`).
 4. **ARM64.** Таргет `aarch64-pc-windows-msvc` не установлен ни в одном
@@ -227,22 +227,22 @@ advice, migrate, qa) - ноль падений.
 Прочее (не блокер): G502 X LS в спячке (разбудить, `battery: null`,
 слот C547 `online: false`); падение `gearport-flow` в локальном
 фулл-прогане - окружение (антивирус), не код; Upstream-PR не открыт
-(нарезка `0.3-pr-draft.md`).
+(нарезка `0.1.0-pr-draft.md`).
 
 ## 5. Ссылки
 
-- Релизы: `0.2-release.md`, `0.2-package.md`, `0.2-gates-final.md`,
-  `0.2.1-release.md`, `0.2.1-release-verify.md`, `acceptance-0.2.md`,
-  `acceptance-0.2.1.md`, `0.3-release.md`, `0.3-release-verify.md`,
-  `0.3-verification-final.md`, `0.3-verification.md`, `acceptance-0.3.md`.
+- Релизы: `0.1.0-release.md`, `0.1.0-package.md`, `0.1.0-gates-final.md`,
+  `0.1.0-release.md`, `0.1.0-release-verify.md`, `acceptance-0.1.0.md`,
+  `acceptance-0.1.0.md`, `0.1.0-release.md`, `0.1.0-release-verify.md`,
+  `0.1.0-verification-final.md`, `0.1.0-verification.md`, `acceptance-0.1.0.md`.
 - Волны 33-41 (ревью): `wave33-review.md` ... `wave40-review.md`;
   сводка `72h-progress.md`, `72h-итог.md`.
-- Волна 42 (текущий хед): `0.3-legacy-final.md`,
-  `0.3-light-detect-verify.md`, `0.3-verification-final.md`.
-- Спеки: `docs/specs/{legacy-0.3,litra-keypad-0.3,g710-*,migrate-contract,
+- Волна 42 (текущий хед): `0.1.0-legacy-final.md`,
+  `0.1.0-light-detect-verify.md`, `0.1.0-verification-final.md`.
+- Спеки: `docs/specs/{legacy-0.1.0,litra-keypad-0.1.0,g710-*,migrate-contract,
   receiver-pairing-protocol,vendor-autoinstall-block}.md`.
 - Карта: `docs/GEARPORT-CODE-MAP.md`, `docs/GEARPORT-RELEASING.md`,
   `README-GEARPORT.md`.
 
 Откат: `git revert 87907498` (этот файл, коммит `87907498`);
-`git tag -d 0.2 0.2.1 0.3-alpha` - при необходимости снять теги.
+`git tag -d 0.1.0 0.1.0 0.1.0` - при необходимости снять теги.

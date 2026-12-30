@@ -124,8 +124,8 @@ X (слот 1; см. ниже и `docs/reports/72h-C-w6e.md`).
 
 `crates/gearport-device/src/pairing.rs`, `pairing/registers.rs`,
 `pairing/notification.rs`. HID++ 1.0; `RECEIVER_INDEX = 0xff` -
-адрес самого ресивера. Реверс-инжиниринг по Solaar + `hidpp 0.2`
-`0x41`-парсер; `hidpp 0.2` умеет только читать существующие
+адрес самого ресивера. Реверс-инжиниринг по Solaar + `hidpp 0.1.0`
+`0x41`-парсер; `hidpp 0.1.0` умеет только читать существующие
 пары, `BoltReceiver` закрыт для расширения - поэтому регистры
 пишутся напрямую.
 

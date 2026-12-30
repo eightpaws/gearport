@@ -573,7 +573,7 @@ peer that `[[flow.peers]]` does not define, two device entries share a key, a
 device has no `self` slot, or two machines share one slot.
 
 Update Gearport on every computer that shares devices through Flow. A computer
-on 0.9.0 still connects, but it refuses a handoff while its own device list
+on 0.1.0 still connects, but it refuses a handoff while its own device list
 wrongly shows the device as connected, so updating only the other one does not
 help.
 
@@ -810,9 +810,9 @@ at a slot and click the primary button to run that action, or click the centre
 cancel mark to close it without an action. A right click anywhere on the ring
 also closes it without running the slot it is aimed at.
 
-## Gearport 0.2: profiles, macros, advice, health
+## Gearport 0.1.0: profiles, macros, advice, health
 
-### Named device profiles (0.2)
+### Named device profiles (0.1.0)
 
 A device carries named profiles under
 `[devices."<physical-key>".profiles."<name>"]`. Each profile is a set of
@@ -845,19 +845,19 @@ uses the same order as `per_app_bindings` (exact identifier, then
 not replace the per-application overlays, which remain the source of
 truth for the effective bindings. The mutating API (`set_named_profile`,
 `remove_named_profile`, `assign_app_profile`, ...) and tests:
-`docs/reports/0.2-profiles.md`; the GUI is not wired to these tables yet.
+`docs/reports/0.1.0-profiles.md`; the GUI is not wired to these tables yet.
 
-### Macros (0.2)
+### Macros (0.1.0)
 
 `gearport-core::macros` is a pure data model - `Macro`, `MacroStep`,
-`MacroLibrary` - without a TOML section and without a GUI screen in 0.2:
+`MacroLibrary` - without a TOML section and without a GUI screen in 0.1.0:
 macros live in the library API, where `MacroLibrary::add` validates and
 guards against duplicate ids. Validation bounds: at most 1024 steps, no
 zero-delay step, delay of at most 10 minutes per step and per pass, text
 of at most 1024 characters, and `repeat` in `1..=99` (macros are finite;
-there are no infinite loops). Details: `docs/reports/0.2-macros.md`.
+there are no infinite loops). Details: `docs/reports/0.1.0-macros.md`.
 
-### Advice (0.2)
+### Advice (0.1.0)
 
 The `gearport-advice` base is embedded in the binary (its data lives in
 the repository) and validated on every answer; the `gearport advice`
@@ -866,7 +866,7 @@ TOML section: advice is repository data, not configuration. The query
 also matches each item's `topic`, `q`, and `a`, so a topic keyword
 finds the matching advice; there is no separate `--topic` flag.
 
-### Battery health (0.2)
+### Battery health (0.1.0)
 
 `gearport-core::battery_health` evaluates one rechargeable cell from the
 level, the voltage normalized against a caller-provided band
@@ -877,17 +877,17 @@ verdict. `gearport battery health` reads it from the agent's inventory;
 there is no TOML section. This is distinct from
 `[app_settings] low_battery_notifications` (documented above), which only
 controls the agent's low-battery notice. Details:
-`docs/reports/0.2-battery-health.md`, `docs/reports/0.2-battery-cli.md`.
+`docs/reports/0.1.0-battery-health.md`, `docs/reports/0.1.0-battery-cli.md`.
 
-### Litra и MX Creative Keypad (0.3)
+### Litra и MX Creative Keypad (0.1.0)
 
-У этой техники нет отдельной TOML-секции, и ни одна команда 0.3 не
+У этой техники нет отдельной TOML-секции, и ни одна команда 0.1.0 не
 пишет в `config.toml`:
 
 - Litra (046d:c900, 046d:c901): агент достигает свет по HID++
   `0x1990` с raw-фолбэком (см. `## Shape`: устройство и его ключ
   в `config.toml` - существующий механизм; сохранение настройки
-  света описано там же). `gearport light` из `0.3` пишет в тот же
+  света описано там же). `gearport light` из `0.1.0` пишет в тот же
   драйвер напрямую, но путь записи на живом железе не подтверждён
   (нет USB-захвата; `docs/DECISIONS.md`, 2026-10).
 - MX Creative Keypad (046d:c354): `dry-run` - идентичность
@@ -897,25 +897,25 @@ controls the agent's low-battery notice. Details:
 - Граница: единственный владелец вердикта (категория, имя,
   `illumination`/`dry-run`) - таблицы `gearport-device-registry`
   (`category::detect`); в `config.toml` и UI вердикт не дублируется -
-  это данные реестра, не настройка (`docs/specs/litra-keypad-0.3.md`).
+  это данные реестра, не настройка (`docs/specs/litra-keypad-0.1.0.md`).
 
-### Gearport 0.3-0.4: команды и `config.toml`
+### Gearport 0.1.0-0.1.0: команды и `config.toml`
 
-Ни одна команда рабочего контура 0.3-0.4 не пишет и не читает
+Ни одна команда рабочего контура 0.1.0-0.1.0 не пишет и не читает
 `config.toml`; состояние, которое они меняют, живёт в других местах:
 
-- `gearport light` (0.3) пишет свет напрямую в устройство и только с
+- `gearport light` (0.1.0) пишет свет напрямую в устройство и только с
   `--confirm`; без флага - dry-run план (`light plan`/`describe`),
   байты не уходят. Ключ света в `config.toml` - существующий механизм
   (см. `standalone light` выше, им владеет агент); CLI его не трогает.
-- `gearport guard` (0.2) пишет политики реестра (`HKLM\...`) и
+- `gearport guard` (0.1.0) пишет политики реестра (`HKLM\...`) и
   версионированный JSON-журнал (`%PROGRAMDATA%\Gearport\guard-journal.json`,
   поле `version`; журнал иной версии отклоняется). Журнал - не
   конфигурация и в `config.toml` не попадает.
-- `gearport g710` / `gearport diag legacy` (0.3) работают с устройством
+- `gearport g710` / `gearport diag legacy` (0.1.0) работают с устройством
   или читают fixture-файл; конфигурации не касаются.
-- `gearport advice` (0.2, база расширена в 0.3) читает вкомпилированные
+- `gearport advice` (0.1.0, база расширена в 0.1.0) читает вкомпилированные
   данные репозитория; TOML-секции нет.
 
 Состав и откат волн, подтвердивших эти границы:
-[`docs/reports/0.4-progress.md`](reports/0.4-progress.md).
+[`docs/reports/0.1.0-progress.md`](reports/0.1.0-progress.md).

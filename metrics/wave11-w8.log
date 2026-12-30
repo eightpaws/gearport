@@ -1,9 +1,0 @@
-<sub>28.12 05.52</sub> WP4 готов.
-
-Что сделано:
-- `docs/specs/g502x-gshift-dpi.md` (новый): что уже есть по G-Shift (Action::GShift, `gshift_bindings`, `shift_bindings_for`, `HookMaps::shift_held`, хост-режим, слой в UI) и по многоступенчатому DPI (`DpiCycleState`/`DpiCycles`, `HeldDpiShifts`, `0x2202`, `DpiPanel`/`PresetChip`) со ссылками `файл:строка`; пять гэпов (нет описания G-Shift-слоя в `GamingLayout`, нет `default_dpi_index` - старт цикла с `nearest.unwrap_or(0)` в `orchestrator.rs:1494`, `gshift_layer_bar` только при дамп-раскладке, `DpiToggle` требует `dpi_gestures` (`0x1b04`, у G502 X нет), `DpiShift` жёстко `lowest()`, кассета без `set_dpi`/спай-сессий); план (6 шагов: `default_dpi_index` в `GamingLayout`, целевой уровень удержания, UI-бар/пресеты, без новых IPC-методов) и тесты на фикстуре `g502-x-lightspeed-001` (новые кейсы `dpi-write` и `mouse-buttons-spy`, `CassetteReplay`, регресс `capture_plan`).
-- `docs/reports/72h-C-w8e.md` (новый): отчёт.
-
-Чем проверено: код читался в текущем дереве (`gaming.rs`, `action.rs`, `value.rs`, `capture_plan.rs`, `dispatch.rs`, `dpi.rs`, `runtime.rs`, `hook.rs`, `orchestrator.rs`, `features/mouse/*`, `features/pointer/dpi.rs`, `ipc.rs`, `fixtures/README.md`, кассета G502 X). Код не менялся, `cargo-msvc.cmd` не вызывался - сборка/тесты не требовались.
-
-Коммит: `48bacd45 wave11: gshift-dpi-spec` на `wave11/w8`, 2 файла, +340 строк. Дерево чистое, ветку не пушил и не мержил.

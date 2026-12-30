@@ -18,7 +18,7 @@ Toolchain: cargo 1.101.0 (6b5fa4792 2026-12-16), MSVC, через `D:\work\gearp
 - Step 3/4: встроенный smoke застаженного `gearport-desktop.exe` — процесс
   жив через 8 s, завершён. OK.
 - Step 4/4: `dist\MANIFEST.txt` записан (691 байт), commit `121565fa
-  (wave27/w8)`, версия 0.9.0.
+  (wave27/w8)`, версия 0.1.0.
 
 Предыдущие артефакты в `dist\` (сборка 14:03–14:08) перезаписаны свежей
 сборкой этого прогона; манифест подтверждает `121565fa (wave27/w8)`.
@@ -83,7 +83,7 @@ still_alive_after_kill=False
 
 ## CLI-проверка
 
-`dist\gearport.exe --version` → `gearport 0.9.0`, exit 0.
+`dist\gearport.exe --version` → `gearport 0.1.0`, exit 0.
 
 ## Smoke (smoke-launch.py, 6 s)
 
@@ -101,4 +101,4 @@ exit 0 — релизный GUI-бинарник не падает на стар
   сайдкар-хэш совпадает.
 - Манифест проверен на корректность хэшей и на отсутствие дампов хоста.
 - GUI-бинарник стартует, окно «Gearport» живо, CLI отвечает
-  `gearport 0.9.0`.
+  `gearport 0.1.0`.

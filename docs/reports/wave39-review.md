@@ -5,12 +5,12 @@
 Проверка: только `D:\work\gearport\cargo-msvc.cmd` (rust 1.101.0,
 `stable-x86_64-pc-windows-msvc`, подтверждено `cargo --version`).
 
-Зона ревью: `2994e3e9` (0.3-arm64-ci, `windows-x64.yml` + отчёт), `6505b0f4`
-(0.3-wp9-remain, `platform/os.rs` +113), `bd1c3056` (0.3-litra-keypad-2, отчёт),
-`26d8e6ae` (0.3-guard-vm-scenario, `scripts/guard-vm-check.ps1` +256 + отчёт),
-`5449b750` (0.3-gates, форматирование + отчёт), `de6286fd` (0.3-wave38-review),
-`f38ba172` (0.3-legacy-more-2, G600/litras + тесты), `e3f6d0a8`/`976e9e2a`/
-`413412d1` (0.3-progress-72h, отчёт).
+Зона ревью: `2994e3e9` (0.1.0-arm64-ci, `windows-x64.yml` + отчёт), `6505b0f4`
+(0.1.0-wp9-remain, `platform/os.rs` +113), `bd1c3056` (0.1.0-litra-keypad-2, отчёт),
+`26d8e6ae` (0.1.0-guard-vm-scenario, `scripts/guard-vm-check.ps1` +256 + отчёт),
+`5449b750` (0.1.0-gates, форматирование + отчёт), `de6286fd` (0.1.0-wave38-review),
+`f38ba172` (0.1.0-legacy-more-2, G600/litras + тесты), `e3f6d0a8`/`976e9e2a`/
+`413412d1` (0.1.0-progress-72h, отчёт).
 
 ## Итог
 
@@ -23,7 +23,7 @@ Critical/high-регрессий в коде волны 39 не найдено. 
 1. **`scripts/guard-vm-check.ps1`** - рабочий. `Mode dump` (RC=0) и `Mode
    compare -Before/-After` с одинаковым дампом (RC=0) на живой машине;
    только чтение реестра, состояние не меняется. Диффы в отчёте
-   `0.3-guard-vm-scenario.md` честные: VM не запускалась, VM-доказательств нет.
+   `0.1.0-guard-vm-scenario.md` честные: VM не запускалась, VM-доказательств нет.
 
 2. **`crates/gearport-desktop/src/platform/updater.rs`** (+7): `std::env::consts::ARCH`
    заменён на `host_arch()` (`platform/os.rs`, +113 + тесты). Реализация
@@ -34,7 +34,7 @@ Critical/high-регрессий в коде волны 39 не найдено. 
 3. **`windows-x64.yml`** (новый workflow, `2994e3e9`): шаги зеркалят `ci.yml`
    (`fmt --all -- --check`, `clippy --all-targets -D warnings`, `test
    --workspace --exclude gearport-desktop`), триггеры `push: [master, main]`,
-   без Namespace-меток - как заявлено в `0.3-arm64-ci.md`. Версии воркфлоу-акшенов
+   без Namespace-меток - как заявлено в `0.1.0-arm64-ci.md`. Версии воркфлоу-акшенов
    (`actions/checkout@v7`, `dtolnay/rust-toolchain@stable`) совпадают с
    `ci.yml`. Замечание не критичное: у workflow нет `concurrency:` (в `ci.yml`
    есть) и нет ухудшений безопасности.
@@ -63,14 +63,14 @@ Critical/high-регрессий в коде волны 39 не найдено. 
    исключение каталога `D:\work` в Kaspersky, либо доверять только
    изолированным `-p`-прогонам + CI.
 
-6. **Отчёты волны 39** (`0.3-gates.md`, `72h-progress.md`, `0.3-arm64-ci.md`,
-   `0.3-guard-vm-scenario.md`, `0.3-litra-keypad-2.md`, `0.3-wp9-remain.md`,
+6. **Отчёты волны 39** (`0.1.0-gates.md`, `72h-progress.md`, `0.1.0-arm64-ci.md`,
+   `0.1.0-guard-vm-scenario.md`, `0.1.0-litra-keypad-2.md`, `0.1.0-wp9-remain.md`,
    `wave38-review.md`) прочитаны, противоречий с файлами репозитория не
    найдено: пути существующие, команды зеркалят CI, утверждения о VM и о
    тестовых прогонах соответствуют тому, что перепроверяемо локально.
    Мелкое: в `windows-x64.yml` отсутствует перевод строки в конце файла
    ( `\ No newline at end of file`) - косметика, не блокер. Ссылки отчётов на
-   `docs/specs/litra-keypad-0.3.md` проверены - файл существует.
+   `docs/specs/litra-keypad-0.1.0.md` проверены - файл существует.
 
 ## Вывод
 

@@ -11,7 +11,7 @@
 |---|---|
 | Файлов кода в зоне | 22 (`gearport-guard`: 6, `cmd/guard.rs`: 1, `gearport-legacy`: 15) |
 | Строк кода | 7775 (942 + 1201 + 5632) |
-| Документов сверено | 6 (`bugs-summary.md`, `wave46-guard-bug-audit.md`, спека `vendor-autoinstall-block.md`, `0.3-guard-vm-scenario.md`, `wave47-fix-guard-journal.md`, `wave47-fix-legacy-overflow.md`) |
+| Документов сверено | 6 (`bugs-summary.md`, `wave46-guard-bug-audit.md`, спека `vendor-autoinstall-block.md`, `0.1.0-guard-vm-scenario.md`, `wave47-fix-guard-journal.md`, `wave47-fix-legacy-overflow.md`) |
 | Кандидатов оценено | 26 |
 | Новых находок | 3 (w6-1..w6-3) |
 | Отклонённых ложных | 8 (см. раздел «Ложные») |
@@ -21,7 +21,7 @@
 
 | id | Вердикт | Обоснование |
 |---|---|---|
-| LOW-1 | **нужна ВМ** | `DenyDeviceIDs` пишется как `REG_DWORD=1` + подраздел на HWID (`policy.rs:53-67`, `windows.rs:126`); спека §5 сама требует проверки на чистой ВМ (§10), сценарий `0.3-guard-vm-scenario.md` не выполнялся («VM нет, прогон не выполнялся»). Реакцию ОС на наш формат (DWORD+подраздел против `REG_MULTI_SZ`) код и тестами не подтвердить - это поведение ОС, а не наша логика. |
+| LOW-1 | **нужна ВМ** | `DenyDeviceIDs` пишется как `REG_DWORD=1` + подраздел на HWID (`policy.rs:53-67`, `windows.rs:126`); спека §5 сама требует проверки на чистой ВМ (§10), сценарий `0.1.0-guard-vm-scenario.md` не выполнялся («VM нет, прогон не выполнялся»). Реакцию ОС на наш формат (DWORD+подраздел против `REG_MULTI_SZ`) код и тестами не подтвердить - это поведение ОС, а не наша логика. |
 | LOW-2 | **можно без ВМ** | `DenyDeviceIDsRetroactive=1` пишется безусловно (`policy.rs:44-49`), даже при пустом `--deny`. Фикс - гейт за `!deny_device_ids.is_empty()` (по образцу уже существующего гейта `DenyDeviceIDs`, `policy.rs:53`). Тест: `default_policy(&[])` не содержит `DenyDeviceIDsRetroactive`. **Осторожно:** `JournalFile::validate` (`cmd/guard.rs:525`) пересобираёт политику из `deny_ids` журнала - старые журналы (пустой deny + запись `DenyDeviceIDsRetroactive`) перестанут загружаться; фикс должен это предусмотреть (версионировать запись в журнал). |
 | LOW-3 | **можно без ВМ** | `blocked_ids` (`policy.rs:82-91`) ищет только `VID_046D`; `HDAUDIO\FUNC_01&VEN_046D&DEV_...` (Logitech-аудиоинтерфейсы) проходит валидацию и попадёт в `DenyDeviceIDs` - риск сломать железо, что спека §5 п.1 запрещает («и его интерфейсы»). Фикс - отклонять любую форму с токеном вендора `046D` (`VID_046D` и `VEN_046D`). Тест: `blocked_ids(&["HDAUDIO\\FUNC_01&VEN_046D&DEV_10ED"])` => `Err`. |
 | LOW-4 | **частично без ВМ** | Механизм лока (файл-лок вокруг `apply`/`rollback`) и тест контенции (два потока на один лок-файл, второй отказ) - без ВМ. Полноценное доказательство гонки `apply`-в-одном-терминале/`rollback`-в-другом на живом реестре - только ВМ. Фикс (добавить лок) не требует ВМ, но полный тест гонки остаётся частью ВМ-шага. |
@@ -172,7 +172,7 @@
   (строки 1-440), остальное - тестовая обвязка.
 - Документация: `bugs-summary.md`, `wave46-guard-bug-audit.md`,
   `specs/vendor-autoinstall-block.md` (§5, §10),
-  `0.3-guard-vm-scenario.md`, `wave47-fix-guard-journal.md`,
+  `0.1.0-guard-vm-scenario.md`, `wave47-fix-guard-journal.md`,
   `wave47-fix-legacy-overflow.md`.
 
 ## Вывод

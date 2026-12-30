@@ -1,7 +1,0 @@
-Готово.
-
-Отчёт: `docs/reports/0.3-ui-tour.md` — описание всех 6 кадров `ui-0.3-*.png` (1282x821): main, advice-mouse-empty, advice-search, devices-list, devices-list-bottom, inspector-battery; секции Мыши/Клавиатуры/Подсветка/Ресиверы/Камера/Микрофоны, пустой совет MX Master 3S, поиск `snapshot` по C310, инспектор с батареей 69% и здоровьем «Неизвестно». Честные границы: мок-агент, свет показан только в секции «Подсветка», Keypad отсутствует (нет Numpad в мок-инвентаре). Содержимое проверено OCR, т.к. `vision_analyze` недоступен.
-
-Процессы: `openlogi`/`gearport` не запущены.
-
-Коммит: `2fd8d1a1 wave43: ui-shots-0.3` (ветка wave44/w2; PNG уже в parent-merge, диффом обновлён отчёт).

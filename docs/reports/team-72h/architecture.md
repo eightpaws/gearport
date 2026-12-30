@@ -22,7 +22,7 @@
    (коммит из песочницы в реальную конфигурацию), которого намеренно нет.
 3. Отключение вендоров - ядро (`gearport-guard`) и CLI есть, нет IPC и GUI,
    и нужно решение по правам администратора.
-4. Версия 0.1.0 - конфликтует с MSI 0.9.2 по MajorUpgrade; нужно решение
+4. Версия 0.1.0 - конфликтует с MSI 0.1.0 по MajorUpgrade; нужно решение
    по упаковке до релиза.
 5. Инструментария производительности (`GEARPORT_PERF`) в коде нет.
 
@@ -175,13 +175,13 @@
 
 | Задача 0.1.x | Что уже есть (файлы) | Чего нет | Куда добавлять |
 |---|---|---|---|
-| Своя версия 0.1.0 и бренд | `brand.rs` (`APP_ID = org.gearport.gearport`), `updater.rs` (дефолт `eightpaws/gearport`), `packaging/windows/Gearport.wxs` (`Package Name="Gearport"`), бинарь `gearport` в `gearport-cli` | `REPO_URL`/`HELP_URL`/`RELEASES_URL` в `brand.rs` = AprilNEA; `AGENT_ID = org.gearport.agent`; корневой `Cargo.toml` `repository`/`authors`/`version = 0.9.2`; иконки `design/icon/gearport.*`, `gearport.ico`, `AppIcon.icns`, `tray-icon*.png` | `brand.rs`, `Cargo.toml`, `xtask/src/icon.rs`, `packaging/*`, `design/icon/gearport/` |
+| Своя версия 0.1.0 и бренд | `brand.rs` (`APP_ID = org.gearport.gearport`), `updater.rs` (дефолт `eightpaws/gearport`), `packaging/windows/Gearport.wxs` (`Package Name="Gearport"`), бинарь `gearport` в `gearport-cli` | `REPO_URL`/`HELP_URL`/`RELEASES_URL` в `brand.rs` = AprilNEA; `AGENT_ID = org.gearport.agent`; корневой `Cargo.toml` `repository`/`authors`/`version = 0.1.0`; иконки `design/icon/gearport.*`, `gearport.ico`, `AppIcon.icns`, `tray-icon*.png` | `brand.rs`, `Cargo.toml`, `xtask/src/icon.rs`, `packaging/*`, `design/icon/gearport/` |
 | G710+ живая запись | `gearport-legacy` (decode/encode/writer dry-run, `G710Session`, `control.rs` - Windows `imp` поверх `async-hid`, `apply_live` с пред-снимком/верификацией/откатом), IPC v49 `run_g710` + `G710Request {Status, Backup, Leds, Backlight, GameMode, Profile, Remap}` + `write_gate(confirm)`, `agent-core/src/g710.rs` (JSON-отчеты, схема v1), CLI `cmd/g710` с `--yes`-гейтом | GUI-панель G710+ (в `features/` нет); USBPcap-подтверждение страниц `[hypothesis]`; `driver_id: "g710-legacy"` в реестре | `crates/gearport-desktop/src/features/g710/` + `state/g710.rs` через `run_g710`; фикстуры `fixtures/raw-hid/g710-*`; спека `g710-protocol.md` §7 |
 | Живой импорт G HUB/LGS | `gearport-migrate` (detect/plan/backup/convert/lgs_plan/sandbox/rollback_manifest), IPC v48 `run_migrate`, `windows/import_wizard.rs` (1573 строк, редактируемый план, все шаги в агенте), `convert` -> TOML `schema_version = 11` | Путь из песочницы в рабочую конфигурацию: `apply` намеренно только песочница; нет шага "записать проверенный план в `~/.config/gearport` + `reload_saved_config`" | Новый вариант `MigrateRequest::Commit { sandbox, force }` (в конец enum) + `agent-core::migrate::commit` (копия в `APP_DIR`/`pick_config_path`, атомарная запись, бэкап старого, `reload_saved_config`); шаг в `import_wizard.rs` |
 | Отключение/возврат G HUB/LGS | `gearport-guard` (политика, `WindowsRegistryBackend`, `Journal`, `rollback`), `cli/src/cmd/guard.rs` (`deny/apply/rollback/status`, `require_live_registry`), `tools/vendor_autostart_audit.py` (read-only аудит, `--plan`), спека `vendor-autoinstall-block.md` | IPC-метод и GUI (сегодня только CLI с прямым реестром); остановка процессов/служб `LGHUBUpdaterService` и т.п. (в guard - только реестровые политики); решение по правам админа (UAC) | IPC `GuardRequest` (в конец сервиса) + `agent-core`-обертка `gearport-guard` + `windows/guard.rs` (диалог, журнал, откат); остановка процессов - отдельный модуль, `--dry-run` по умолчанию |
 | Ресиверы (слоты, сопряжение, отвязка) | `pairing/requests.rs` (единый владелец байтов `ReceiverRequest` Bolt/Unifying, `slot_read`), `slots.rs`, `receiver_access.rs` (аренды), IPC `start_pairing`/`pair_device`/`cancel_pairing`/`unpair_device` (живые, в агенте), `windows/settings/receivers.rs` + `windows/add_device.rs`, CLI `receiver slots` + `pair|unpair --dry-run` | "Освобождение зависшего слота" (залипший слот, снятие блокировки) как выделенный сценарий; живые `pair`/`unpair` в CLI не реализованы намеренно (волна 18) | `gearport-device/src/pairing/` + CLI-сценарий `receiver heal`; в GUI - состояние `state/receivers.rs` + кнопка "очистить слот" |
 | Производительность/RAM | `observe` (20 s hold, полное состояние), `OBSERVE_HOLD`, перенос блокирующих задач в `spawn_blocking`, скан камер на `background_executor`, `RingHapticPlayer` (максимум одна волна в полете, побеждает последняя) | Инструментарий (`GEARPORT_PERF`), замеры на ПК владельца, профилирование холодного/теплого старта, аудит RAM (`state/*` ~14 тыс. строк, дубли инвентаря) | Новый модуль `gearport-core::perf` (env-gated `tracing`-сены: этапы старта, IPC-раунд, первый кадр), хуки в `desktop/main.rs`, `desktop/runtime.rs`, `agent/main.rs`; замеры - `scripts/perf-smoke.ps1` |
-| Автообновление | `platform/updater.rs` (GitHub-фид, `eightpaws/gearport` по дефолту), `release-plz.toml` (единый `version_group`), `release.yml` (владельцем релизов), MSI `MajorUpgrade AllowSameVersionUpgrades="yes"` | Версия `0.9.2 -> 0.1.0`: MSI-версия ниже установленной - риск `DowngradeErrorMessage` (см. риск R1) | Решение по упаковке (R1); коды не менять |
+| Автообновление | `platform/updater.rs` (GitHub-фид, `eightpaws/gearport` по дефолту), `release-plz.toml` (единый `version_group`), `release.yml` (владельцем релизов), MSI `MajorUpgrade AllowSameVersionUpgrades="yes"` | Версия `0.1.0 -> 0.1.0`: MSI-версия ниже установленной - риск `DowngradeErrorMessage` (см. риск R1) | Решение по упаковке (R1); коды не менять |
 
 Вывод по достаточности: переиспользовать - весь стенд `pairing/requests`,
 `receiver_access`, `gearport-legacy` (включая `control`/`live`),
@@ -193,15 +193,15 @@
 
 ## 3. Архитектурные риски 72 часов
 
-R1. Версия 0.1.0 против MSI 0.9.2. Windows Installer сравнивает
-`ProductVersion`: установка "0.1.0" поверх "0.9.2" выглядит даунгрейдом,
+R1. Версия 0.1.0 против MSI 0.1.0. Windows Installer сравнивает
+`ProductVersion`: установка "0.1.0" поверх "0.1.0" выглядит даунгрейдом,
 а `Gearport.wxs` объявлен `MajorUpgrade AllowSameVersionUpgrades="yes"` с
-`DowngradeErrorMessage`. Варианты: (a) внутренний MSI-номер `0.9.3` при
+`DowngradeErrorMessage`. Варианты: (a) внутренний MSI-номер `0.1.0` при
 видимой версии 0.1.0 - быстро, но две правды в метаданных; (b) новый
 `ProductCode` + `RemoveExistingProducts` - честно, но требует теста на
-чистой ВМ; (c) явное предложение удалить 0.9.2 перед установкой - самый
+чистой ВМ; (c) явное предложение удалить 0.1.0 перед установкой - самый
 простой, но чувствителен к UX. Решение нужно до блока A (релиз 0.1.0),
-иначе автообновление 0.9.2 -> 0.1.0 встанет.
+иначе автообновление 0.1.0 -> 0.1.0 встанет.
 
 R2. G710+ и конкурентные хендлы. `ReceiverAccess` есть только для
 ресивера; хендл G710+ (`gearport-legacy`) открывает каждый вызов
@@ -263,7 +263,7 @@ R8. Окружение без живого железа. На ПК владел�
 
 | # | Задача | Файлы | Потоки | Ч | Критерий готовности |
 |---|---|---|---|---|---|
-| A0 | Решение по упаковке 0.1.0 (R1): вариант + тест на чистой ВМ | `packaging/windows/Gearport.wxs`, `release-plz.toml` (версия) | Architect + владелец | 1-2 | 0.1.0 MSI ставится поверх 0.9.2 без даунгрейд-ошибки; "О программе" = 0.1.0 |
+| A0 | Решение по упаковке 0.1.0 (R1): вариант + тест на чистой ВМ | `packaging/windows/Gearport.wxs`, `release-plz.toml` (версия) | Architect + владелец | 1-2 | 0.1.0 MSI ставится поверх 0.1.0 без даунгрейд-ошибки; "О программе" = 0.1.0 |
 | A1 | Версия 0.1.0 + ссылки + `AGENT_ID` | `Cargo.toml`, `crates/gearport-core/src/brand.rs` (`REPO_URL`, `HELP_URL`, `RELEASES_URL`, `AGENT_ID`), `.desktop`-файл, `design/icon/*` | P: `code-local` | 2 | `grep -ri aprilnea crates/gearport-core` пусто; `gearport --version` = 0.1.0; ссылки - `eightpaws/gearport` |
 | A2 | `GEARPORT_PERF`-инструментарий (R6) | новый `crates/gearport-core/src/perf.rs` (env-gated `tracing`-сены), хуки `gearport-desktop/src/main.rs`, `runtime.rs` (установка, IPC-коннект, первый `observe`, первый кадр), `gearport-agent/src/main.rs` (старт, сокет) | P: `code-cloud2` | 2-3 | `GEARPORT_PERF=1` пишет файл с этапами; по умолчанию - ноль издержек; замеры в `docs/reports/perf-0.1.x.md` (базлайн) |
 | A3 | Иконки (план, раздел 4): мастер-SVG -> ICO/PNG/ICNS | `design/icon/gearport/`, `xtask/src/icon.rs`, пути сборки, `tray-icon*` | P: `code-local2` | 3 | `grep -ri gearport.ico` в сборке пусто; иконка в трее/exe/MSI/About |
@@ -354,7 +354,7 @@ R8. Окружение без живого железа. На ПК владел�
 - `AGENTS.md` (корень), `crates/gearport-ipc/AGENTS.md`,
   `crates/gearport-desktop/AGENTS.md`, `crates/gearport-device/AGENTS.md`,
   `xtask/AGENTS.md`.
-- `Cargo.toml` (workspace: версия 0.9.2, `unsafe_code = deny`, lints,
+- `Cargo.toml` (workspace: версия 0.1.0, `unsafe_code = deny`, lints,
   `mio`-патч, `default-members`).
 - `release-plz.toml` (единый `version_group`, релиз-модель).
 - `packaging/windows/Gearport.wxs` (`Package Name="Gearport"`,
