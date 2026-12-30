@@ -512,7 +512,11 @@ pub(super) fn load_manifest(dir: &Path) -> Option<DepotManifest> {
         .ok()
 }
 
-const MAX_SCALED_CACHE_ENTRIES: usize = 128;
+/// Byte budget for all live render textures kept in slots. Replaces the old
+/// `MAX_SCALED_CACHE_ENTRIES` slot-count cap: slots are charged their
+/// approximate RGBA size (`width * height * 4`) and evicted LRU until a new
+/// slot fits, regardless of per-slot pixel dimensions.
+const MAX_TOTAL_BYTES: usize = 64 * 1024 * 1024;
 const MAX_DECODED_SOURCES: usize = 64;
 pub(crate) const MAX_FALLBACK_ENTRIES: usize = 32;
 
@@ -612,8 +616,12 @@ enum TransitionOutcome {
     Cleared,
 }
 
-#[derive(Default)]
 struct ScaledCacheState {
+    /// Byte budget that slot insertion must fit within; the test-only cache
+    /// constructor overrides it to drive eviction with small fixtures.
+    budget: usize,
+    /// Sum of `state_bytes` over live slots; kept in sync on every mutation.
+    bytes: usize,
     epoch: u64,
     next_ticket_id: u64,
     sources: HashMap<PathBuf, Arc<DecodedSource>>,
@@ -622,6 +630,49 @@ struct ScaledCacheState {
     slot_order: VecDeque<ScaledKey>,
     fallbacks: VecDeque<(PathBuf, ScaledImageEntry)>,
     decode_counts: HashMap<PathBuf, usize>,
+}
+
+impl Default for ScaledCacheState {
+    fn default() -> Self {
+        Self {
+            budget: MAX_TOTAL_BYTES,
+            bytes: 0,
+            epoch: 0,
+            next_ticket_id: 0,
+            sources: HashMap::new(),
+            source_order: VecDeque::new(),
+            slots: HashMap::new(),
+            slot_order: VecDeque::new(),
+            fallbacks: VecDeque::new(),
+            decode_counts: HashMap::new(),
+        }
+    }
+}
+
+/// Approximate retained bytes of one render texture: RGBA is 4 bytes/px.
+#[must_use]
+fn entry_bytes((_, width, height): &ScaledImageEntry) -> usize {
+    let pixels = u64::from(*width).saturating_mul(u64::from(*height)).saturating_mul(4);
+    usize::try_from(pixels).unwrap_or(usize::MAX)
+}
+
+/// Retained bytes charged to one slot. A rebuilding slot clones the same
+/// `RenderImage` into `fallback` and `prev_ready`; charge it once.
+#[must_use]
+fn state_bytes(state: &SlotState) -> usize {
+    match state {
+        SlotState::Ready { image, .. } => entry_bytes(image),
+        SlotState::Building {
+            fallback,
+            prev_ready,
+            ..
+        } => {
+            let fallback = fallback.as_ref().map_or(0, entry_bytes);
+            let previous =
+                prev_ready.as_ref().map_or(0, |(_, image)| entry_bytes(image));
+            fallback.max(previous)
+        }
+    }
 }
 
 impl ScaledCacheState {
@@ -657,18 +708,25 @@ impl ScaledCacheState {
         self.source_order.push_back(path.to_path_buf());
     }
 
-    fn insert_slot(&mut self, key: ScaledKey, state: SlotState) {
-        if self.slots.contains_key(&key) {
-            self.touch_slot(&key);
+    fn insert_slot(&mut self, key: &ScaledKey, state: SlotState) {
+        let incoming = state_bytes(&state);
+        if let Some(old) = self.slots.insert(key.clone(), state) {
+            self.bytes = self.bytes.saturating_sub(state_bytes(&old)) + incoming;
+            self.touch_slot(key);
         } else {
-            if self.slots.len() >= MAX_SCALED_CACHE_ENTRIES
-                && let Some(oldest) = self.slot_order.pop_front()
-            {
-                self.slots.remove(&oldest);
-            }
+            self.bytes += incoming;
             self.slot_order.push_back(key.clone());
         }
-        self.slots.insert(key, state);
+        // Byte-budget eviction: drop least-recently-used slots until the new
+        // state fits. A single slot larger than the whole budget can never
+        // fit; keep it rather than emptying the cache of its one texture.
+        while self.bytes > self.budget && self.slot_order.len() > 1 {
+            if let Some(oldest) = self.slot_order.pop_front()
+                && let Some(evicted) = self.slots.remove(&oldest)
+            {
+                self.bytes -= state_bytes(&evicted);
+            }
+        }
     }
 
     /// Single transition owner for all state mutations in [`ScaledCacheState`].
@@ -681,23 +739,36 @@ impl ScaledCacheState {
                 self.slots.clear();
                 self.slot_order.clear();
                 self.fallbacks.clear();
+                self.bytes = 0;
                 TransitionOutcome::Cleared
             }
             CacheTransition::MarkForRefresh => {
                 self.epoch = self.epoch.wrapping_add(1);
-                self.slots.retain(|_, state| {
+                for state in self.slots.values_mut() {
                     if let SlotState::Ready { needs_recheck, .. } = state {
                         *needs_recheck = true;
-                        true
-                    } else {
-                        false
                     }
-                });
+                }
+                // Being rebuilt-only slots hold no Ready texture; drop them and
+                // release their charged bytes.
+                let dropped: Vec<ScaledKey> = self
+                    .slots
+                    .iter()
+                    .filter(|(_, state)| !matches!(state, SlotState::Ready { .. }))
+                    .map(|(key, _)| key.clone())
+                    .collect();
+                let mut freed = 0;
+                for key in &dropped {
+                    if let Some(state) = self.slots.remove(key) {
+                        freed += state_bytes(&state);
+                    }
+                }
+                self.bytes = self.bytes.saturating_sub(freed);
                 self.slot_order.retain(|k| self.slots.contains_key(k));
                 TransitionOutcome::Refreshed
             }
             CacheTransition::BeginRequest { key } => {
-                TransitionOutcome::Step(self.begin_request_slot(key))
+                TransitionOutcome::Step(self.begin_request_slot(&key))
             }
             CacheTransition::StoreDecodedSource {
                 epoch,
@@ -723,13 +794,13 @@ impl ScaledCacheState {
                 TransitionOutcome::Published(true)
             }
             CacheTransition::FinishBuild { key, ticket, built } => {
-                TransitionOutcome::Published(self.finish_slot_build(key, ticket, built))
+                TransitionOutcome::Published(self.finish_slot_build(&key, ticket, built))
             }
         }
     }
 
-    fn begin_request_slot(&mut self, key: ScaledKey) -> RequestStep {
-        if let Some(existing) = self.slots.get(&key).cloned() {
+    fn begin_request_slot(&mut self, key: &ScaledKey) -> RequestStep {
+        if let Some(existing) = self.slots.get(key).cloned() {
             return match existing {
                 SlotState::Ready {
                     stamp,
@@ -737,11 +808,11 @@ impl ScaledCacheState {
                     needs_recheck,
                 } => {
                     if !needs_recheck {
-                        self.touch_slot(&key);
+                        self.touch_slot(key);
                         return RequestStep::Ready(image);
                     }
                     let ticket = self.issue_ticket();
-                    self.slots.insert(
+                    self.insert_slot(
                         key,
                         SlotState::Building {
                             ticket,
@@ -775,7 +846,7 @@ impl ScaledCacheState {
 
     fn finish_slot_build(
         &mut self,
-        key: ScaledKey,
+        key: &ScaledKey,
         ticket: WorkTicket,
         built: Option<(FileStamp, ScaledImageEntry)>,
     ) -> bool {
@@ -783,7 +854,7 @@ impl ScaledCacheState {
             return false;
         }
         let owns_slot = matches!(
-            self.slots.get(&key),
+            self.slots.get(key),
             Some(SlotState::Building {
                 ticket: active,
                 ..
@@ -794,7 +865,7 @@ impl ScaledCacheState {
         }
         if let Some((stamp, image)) = built {
             self.record_fallback(key.0.clone(), image.clone());
-            self.slots.insert(
+            self.insert_slot(
                 key,
                 SlotState::Ready {
                     stamp,
@@ -804,8 +875,10 @@ impl ScaledCacheState {
             );
             true
         } else {
-            self.slots.remove(&key);
-            self.slot_order.retain(|k| k != &key);
+            if let Some(state) = self.slots.remove(key) {
+                self.bytes = self.bytes.saturating_sub(state_bytes(&state));
+            }
+            self.slot_order.retain(|k| k != key);
             false
         }
     }
@@ -832,6 +905,20 @@ impl ScaledImageCache {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Test-only cache whose slots must fit `bytes`: drives byte-budget
+    /// eviction without depending on the production [`MAX_TOTAL_BYTES`].
+    #[cfg(test)]
+    #[must_use]
+    pub fn with_budget(bytes: usize) -> Self {
+        Self {
+            inner: Mutex::new(ScaledCacheState {
+                budget: bytes,
+                ..ScaledCacheState::default()
+            }),
+            stamp_reads: AtomicUsize::new(0),
+        }
     }
 
     pub fn clear(&self) {
@@ -1613,5 +1700,89 @@ mod rendering_tests {
             2,
             "the least-recently-used source should have been evicted"
         );
+    }
+
+    #[test]
+    fn byte_budget_evicts_the_least_recently_used_slot() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut paths = Vec::new();
+        for idx in 0..3 {
+            let p = dir.path().join(format!("budget_{idx}.png"));
+            let c = u8::try_from(idx * 60).unwrap_or(0);
+            image::RgbaImage::from_pixel(128, 128, image::Rgba([c, 80, 160, 255]))
+                .save(&p)
+                .unwrap();
+            paths.push(p);
+        }
+
+        // One 16x16 render costs 16 * 16 * 4 = 1024 bytes; the budget fits
+        // exactly two slots.
+        let cache = super::ScaledImageCache::with_budget(2 * 16 * 16 * 4);
+        for p in &paths[..2] {
+            cache.get_or_build(p, 16, 16).unwrap();
+        }
+        {
+            let state = cache.inner.lock().unwrap();
+            assert_eq!(state.bytes, 2 * 16 * 16 * 4);
+            assert!(state.slots.contains_key(&(paths[0].clone(), 16, 16)));
+            assert!(state.slots.contains_key(&(paths[1].clone(), 16, 16)));
+        }
+
+        // The third build must evict the oldest slot to stay under budget.
+        cache.get_or_build(&paths[2], 16, 16).unwrap();
+        {
+            let state = cache.inner.lock().unwrap();
+            assert_eq!(state.bytes, 2 * 16 * 16 * 4);
+            assert!(!state.slots.contains_key(&(paths[0].clone(), 16, 16)));
+            assert!(state.slots.contains_key(&(paths[1].clone(), 16, 16)));
+            assert!(state.slots.contains_key(&(paths[2].clone(), 16, 16)));
+        }
+    }
+
+    #[test]
+    fn byte_budget_keeps_an_oversized_slot_as_the_only_survivor() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("oversized.png");
+        image::RgbaImage::from_pixel(128, 128, image::Rgba([20, 40, 60, 255]))
+            .save(&path)
+            .unwrap();
+
+        // A 64x64 render (16384 bytes) exceeds the whole 1024-byte budget;
+        // a lone slot must not be evicted, so the cache stays usable.
+        let cache = super::ScaledImageCache::with_budget(16 * 16 * 4);
+        cache.get_or_build(&path, 64, 64).unwrap();
+        let state = cache.inner.lock().unwrap();
+        assert_eq!(state.bytes, 64 * 64 * 4);
+        assert!(state.slots.contains_key(&(path.clone(), 64, 64)));
+    }
+
+    #[test]
+    fn byte_budget_touching_a_slot_protects_it_from_eviction() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut paths = Vec::new();
+        for idx in 0..2 {
+            let p = dir.path().join(format!("touch_{idx}.png"));
+            let c = u8::try_from(idx * 70).unwrap_or(0);
+            image::RgbaImage::from_pixel(128, 128, image::Rgba([c, 90, 150, 255]))
+                .save(&p)
+                .unwrap();
+            paths.push(p);
+        }
+
+        let cache = super::ScaledImageCache::with_budget(2 * 16 * 16 * 4);
+        cache.get_or_build(&paths[0], 16, 16).unwrap();
+        cache.get_or_build(&paths[1], 16, 16).unwrap();
+
+        // Re-reading the older slot touches it, reordering the LRU queue.
+        assert!(
+            matches!(cache.begin_request(&paths[0], 16, 16), super::RequestStep::Ready(_)),
+            "the touched slot must still be cached"
+        );
+
+        // The next build now evicts the untouched path[1] instead.
+        cache.get_or_build(&paths[1], 8, 8).unwrap();
+        let state = cache.inner.lock().unwrap();
+        assert!(state.slots.contains_key(&(paths[0].clone(), 16, 16)));
+        assert!(!state.slots.contains_key(&(paths[1].clone(), 16, 16)));
     }
 }
