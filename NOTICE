@@ -8,7 +8,7 @@ licensed under the MIT License or the Apache License, Version 2.0
 Gearport is a fork of an open-source project by AprilNEA. Principal changes in
 this fork: public URLs and repository references point at
 https://github.com/eightpaws/gearport; Windows resources (CompanyName,
-ProductName/FileDescription) are Gearport; the product version is 0.1.0.
+ProductName/FileDescription) are Gearport; the product version is 0.1.2.
 
 The upstream license terms and copyright attributions remain in force for all
 upstream code.

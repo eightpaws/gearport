@@ -1,296 +1,104 @@
-> [!WARNING]
-> **Gearport** is a fork of [Gearport](https://github.com/eightpaws/gearport) (c) 2026 AprilNEA, MIT/Apache-2.0; the upstream license and attributions still apply.
-> **Gearport is under active development** and not yet stable — features and config may still change. Give the repo a **Star** ⭐ and **Watch** 👀 it to get notified when a new release lands.
+# Gearport
 
-<p align="center">
-    <img src="https://assets.gearport.org/brand/gearport-icon.png" width="138" alt="Gearport"/>
-</p>
+**A local-first, native alternative to Logitech Options+, G HUB, and LGS for Logitech devices, written in Rust.**
 
-<h1 align="center">Gearport</h1>
-<p align="center"><strong>⚡️ A native, local-first alternative to Logitech Options+, written in Rust 🦀<br/>Unlock the full capabilities of Logitech mice, keyboards, and webcams over HID++ and UVC</strong></p>
+Gearport talks directly to Logitech hardware over HID++ and UVC, keeps your settings in a plain TOML file, and works without an account, cloud service, or telemetry.
 
-<div align="center">
-    <a href="https://github.com/eightpaws/gearport/releases/latest" target="_blank">
-    <img alt="GitHub release" src="https://img.shields.io/github/v/release/AprilNEA/Gearport?style=flat"></a>
-    <a href="https://github.com/eightpaws/gearport/releases" target="_blank">
-    <img alt="GitHub downloads" src="https://img.shields.io/github/downloads/AprilNEA/Gearport/total.svg?style=flat"></a>
-    <a href="https://github.com/eightpaws/gearport/commits" target="_blank">
-    <img alt="GitHub commit" src="https://img.shields.io/github/commit-activity/m/AprilNEA/Gearport?style=flat"></a>
-    <a href="#license">
-    <img alt="License" src="https://img.shields.io/badge/license-MIT%2FApache--2.0-blue?style=flat"></a>
-    <img alt="Hits" src="https://hits.aprilnea.com/hits?url=https://github.com/aprilnea/gearport">
-</div>
-
-<div align="center">
-    <a href="https://x.com/AprilNEA" target="_blank">
-    <img alt="X" src="https://img.shields.io/badge/follow-AprilNEA-black?style=flat&logo=x"></a>
-    <a href="https://t.me/+VDtkR5OSAT04NzVh" target="_blank">
-    <img alt="telegram" src="https://img.shields.io/badge/chat-telegram-blueviolet?style=flat&logo=Telegram"></a>
-</div>
-
-<div align="center">
-    <a href="README.md">
-    <img alt="English" src="https://img.shields.io/badge/English-blue?style=flat"></a>
-    <a href="docs/README.zh-CN.md">
-    <img alt="简体中文" src="https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-lightgrey?style=flat"></a>
-    <a href="docs/README.ja.md">
-    <img alt="日本語" src="https://img.shields.io/badge/%E6%97%A5%E6%9C%AC%E8%AA%9E-lightgrey?style=flat"></a>
-    <a href="docs/README.de.md">
-    <img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lightgrey?style=flat"></a>
-    <a href="docs/README.fr.md">
-    <img alt="Français" src="https://img.shields.io/badge/Fran%C3%A7ais-lightgrey?style=flat"></a>
-    <a href="docs/README.ko.md">
-    <img alt="한국어" src="docs/assets/badge-lang-ko.svg"></a>
-    <a href="docs/README.ru.md">
-    <img alt="Русский" src="https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-lightgrey?style=flat"></a>
-    <a href="docs/README.es.md">
-    <img alt="Español" src="https://img.shields.io/badge/Espa%C3%B1ol-lightgrey?style=flat"></a>
-    <a href="docs/README.pt-BR.md">
-    <img alt="Português" src="https://img.shields.io/badge/Portugu%C3%AAs-lightgrey?style=flat"></a>
-    <a href="docs/README.tr.md">
-    <img alt="Türkçe" src="https://img.shields.io/badge/T%C3%BCrk%C3%A7e-lightgrey?style=flat"></a>
-</div>
-
-<p align="center">
-    <a href="https://trendshift.io/repositories/42303" target="_blank">
-    <img src="https://trendshift.io/api/badge/repositories/42303" alt="AprilNEA%2FGearport | Trendshift" width="250" height="55"/></a>
-    <a href="https://www.producthunt.com/products/gearport?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-gearport" target="_blank" rel="noopener noreferrer">
-    <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=gearport&amp;theme=dark&amp;period=daily">
-        <source media="(prefers-color-scheme: light)" srcset="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=gearport&amp;theme=light&amp;period=daily">
-        <img alt="Gearport - A local-first alternative to Logitech Options+ | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=gearport&amp;theme=light&amp;period=daily">
-    </picture></a>
-</p>
-
-> **Fed up with Options+? Try Gearport.**
-
-Runs on macOS, Linux, and Windows.
+[Download the latest release](https://github.com/eightpaws/gearport/releases/latest) · [Changelog](CHANGELOG.md) · [Usage](docs/USAGE.md) · [User guide](docs/help/user-guide-0.1.md)
 
 ---
 
-## Beyond Options+
+## Why Gearport
 
-Things Gearport does that Options+ won't:
+Vendor software for Logitech hardware is large, account-driven, and tied to the vendor's cloud and update pipeline. Gearport is a small native app that does the same everyday jobs locally:
 
-- **Stay light.** Native Rust + GPUI.
-- **Run on Linux.** Linux is a first-class platform in Gearport.
-- **Gestures on supported buttons.** Assign gesture actions to supported controls — or turn gestures off entirely.
-- **Plain-text config.** Everything is one TOML file you can sync between machines however you like.
-- **Script it.** A real CLI alongside the GUI: a JSON [automation API](docs/USAGE.md#automation-api) for DPI, SmartShift, Fn-lock, and report rate, plus hardware diagnostics.
+- **No account, no cloud, no telemetry.** All settings stay on your machine.
+- **Direct device control.** HID++ for mice, keyboards, receivers, and lighting; UVC for supported Logitech cameras.
+- **Plain-text configuration.** One `config.toml` you can read, back up, and sync yourself.
+- **Scriptable.** A real CLI next to the GUI, with a JSON automation API and hardware diagnostics.
+- **Light and native.** Rust and GPUI instead of an Electron shell.
 
-## Features
+## What Gearport does today
 
-<p align="center">
-    <img src="https://assets.gearport.org/screenshots/macos/light/devices-grid.png" width="860" alt="Gearport device list with six Logitech devices: mice, a keyboard, and a Litra light">
-</p>
+- **Mice and keyboards:** button and gesture remapping, DPI, SmartShift, report rate, scroll settings, battery status and notifications, profiles.
+- **Logitech G710+:** dedicated panel with LED status, brightness 0..15, M1-M3 / M-R keys, Game mode, and snapshot / rollback controls.
+- **Receivers:** Bolt and Unifying receiver inventory and pairing actions with confirmation.
+- **Import and rollback:** import profiles from G HUB and LGS with conflict detection, dry-run plans, and rollback.
+- **Vendor software guard:** inspect Logitech services, processes, and autostart entries, then disable or restore them explicitly with a journal.
+- **Cameras and lighting:** UVC camera controls and preview, plus lighting settings for supported devices. Camera access starts only when you explicitly check or open a camera.
+- **Overlay:** optional actions ring and input indicators as a separate lightweight process.
+- **Updates:** Gearport checks GitHub Releases and offers a new version. It does not download or install updates without your consent.
 
-### Devices
+## Current status
 
-- Logi Bolt and Unifying receivers, Bluetooth, and wired connections, with battery level and charge state
-- **Settings → Receivers** lists every pairing slot on each connected receiver, shows which are empty or old pairings of a device, and lets you remove one leftover slot at a time
-- Low-battery notices at the bottom of the screen, once per discharge, with no OS notification permission
-- An on-screen indicator when a keyboard turns Caps Lock on or off, plus Num Lock and Scroll Lock on Windows and Linux
-- On macOS, a menu-bar menu that lists each device with its battery or light state, flags a missing permission, and changes the settings you reach for most without opening the app: DPI preset, wheel mode, Fn lock, backlight, disabled keys, headset sidetone, and a light's power, brightness, and color temperature. Hold ⌥ to see how each device connects
+**Version 0.1.2 - active development, early 0.1.x.**
 
-<table>
-    <tr>
-        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/easy-switch.png" width="400" alt="Easy-Switch card listing three paired computers"></td>
-        <td width="50%"><b>Easy-Switch</b><ul><li>See which computer is paired on each channel, with its OS and connection</li><li>Rename a channel on devices that allow it</li><li>Bind a button or Actions Ring slot to move the device to another channel</li></ul></td>
-    </tr>
-</table>
+- **Windows 11 x64 is the tested target.** The release ships a per-user MSI with `Gearport.exe`, `gearport-agent.exe`, `gearport-overlay.exe`, and `gearport.exe` (CLI).
+- **The codebase builds for macOS and Linux**, but this fork does not publish or validate those installers yet.
+- **Feature set is still changing.** This is a young fork; expect rough edges, missing device models, and occasional breaking config changes. Please report bugs with your exact device model, Windows version, and the relevant log lines.
+- **Auto-update policy from 0.1.2:** checks are automatic if enabled, installation is always manual. 0.1.2 was installed manually because 0.1.1 did not have the offer-only update flow; later releases will appear as an update offer.
+- **No affiliation with Logitech.** Logitech, Options+, G HUB, and LGS are trademarks of their respective owner.
 
-### Buttons and actions
+## Roadmap
 
-<table>
-    <tr>
-        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/buttons.png" width="400" alt="Button mapping for an MX Master 4, with the gesture button inspector open"></td>
-        <td width="50%"><b>Remap any button</b><ul><li>A built-in action catalog, custom shortcuts, typed text, or multi-step workflows</li><li>Separate tap and hold actions, and hold-to-talk chords that release with the button</li><li>Gestures on Middle Click, Back/Forward, DPI/ModeShift, the gesture button, and the haptic panel</li></ul></td>
-    </tr>
-    <tr>
-        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/actions-ring.png" width="400" alt="Actions Ring editor with eight slots around the cursor"></td>
-        <td width="50%"><b>Actions Ring</b><ul><li>Eight actions in a ring around the cursor, including custom shortcuts, applications, text, scripts, and workflows</li><li>Its own layout per application</li></ul></td>
-    </tr>
-    <tr>
-        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/keys.png" width="400" alt="MX Keys S with three keys bound to Launchpad, Lock Screen, and Screenshot"></td>
-        <td width="50%"><b>Keyboard keys</b><ul><li>Bind media, emoji, screenshot, and other dedicated keys like mouse buttons, including custom shortcuts from the Power User list</li><li>Restore one key to its device default, or reset the whole row</li></ul></td>
-    </tr>
-</table>
+Near term (0.1.x):
 
-Per-application profiles switch with the focused app. An `[apps]` alias lets one profile follow an application across platforms.
+- Finish live validation of full G710+ support on real hardware: all keys, lighting, Game mode, profiles, reconnect and sleep.
+- Verify the offer-only update flow end to end on the next release, including `SHA256SUMS`, cancellation, and network errors.
+- Keep camera access strictly user-initiated and document the Kaspersky / antivirus trust prompt.
+- Close remaining compatibility and cleanup items: legacy config migration, locale parity, release notes, and known warnings.
+- Fix bugs reported by real users instead of growing the feature list.
 
-### Pointer and scrolling
+Later:
 
-<table>
-    <tr>
-        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/dpi.png" width="400" alt="Pointer tuning card with a DPI slider"></td>
-        <td width="50%"><b>Pointer</b><ul><li>DPI presets with cycle and set-preset actions</li><li>Pointer speed and report rate</li><li>Precision Mode: one button switches the mouse to its slowest speed and back</li></ul></td>
-    </tr>
-    <tr>
-        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/smartshift.png" width="400" alt="SmartShift card with wheel mode, sensitivity, and scrolling force"></td>
-        <td width="50%"><b>SmartShift</b><ul><li>Wheel mode and sensitivity</li><li>Scrolling force on SmartShift Enhanced mice</li><li>A permanent-ratchet switch</li></ul></td>
-    </tr>
-    <tr>
-        <td colspan="2"><img src="https://assets.gearport.org/screenshots/macos/light/cards/scrolling.png" width="820" alt="Scrolling card with inversion, wheel resolution, and smooth wheel"><br><b>Scrolling</b><ul><li>Scroll inversion per device, natively or in software</li><li>Wheel resolution and smooth wheel scrolling</li><li>Hold Back or Forward and roll the wheel to scroll sideways on mice without a thumb wheel</li><li>Any action on each thumb-wheel direction, per app</li></ul></td>
-    </tr>
-</table>
+- Broader tested Logitech device coverage, especially newer mice and keyboards.
+- Code-signed Windows binaries to reduce antivirus prompts.
+- Linux and macOS packages if there is demand and someone can test them on real hardware.
 
-### Keyboard and lighting
+## Install (Windows)
 
-<table>
-    <tr>
-        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/keys-backlight.png" width="400" alt="Keys and Backlight cards for an MX Keys S"></td>
-        <td width="50%"><b>Keyboard</b><ul><li>Fn Lock, and multi-platform keyboards that stay on the host OS layout</li><li>Backlight level, automatic brightness, battery saving, and how long the keys stay lit</li><li>The backlight level shown on screen as it changes</li><li>Static RGB on supported keyboards, in a preset or any color you pick</li></ul></td>
-    </tr>
-    <tr>
-        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/litra.png" width="400" alt="Litra Glow lighting panel with brightness and color temperature"></td>
-        <td width="50%"><b>Litra lights</b><ul><li>Power, brightness, and color temperature</li><li>Turns on with the camera if you want</li><li>Keeps a change made on the light itself</li></ul></td>
-    </tr>
-</table>
+1. Open the [latest release](https://github.com/eightpaws/gearport/releases/latest) and download `gearport-0.1.2-windows-x86_64.msi`.
+2. Run the MSI. Installation is per-user in `%LOCALAPPDATA%\Programs\Gearport`; administrator rights are not required.
+3. Start Gearport from the Start menu. The background agent and overlay start with it.
+4. Verify the CLI if needed: `"%LOCALAPPDATA%\Programs\Gearport\bin\gearport.exe" --version`.
 
-### Webcams
+Configuration lives in `%USERPROFILE%\.config\gearport\config.toml`.
 
-- Any Logitech UVC webcam (Brio, StreamCam, the C920 series, …), plug and play
-- Live preview that holds the camera only while you watch; leave it and the LED goes off
-- Pick the preview's resolution and frame rate from the modes your camera reports (this shapes Gearport's own preview, not what other apps get)
-- On macOS and Windows, a camera on a slower USB link than it supports (a USB 2 port, hub, or cable) is flagged, since it lists fewer resolutions and frame rates than it can deliver on USB 3
-- Zoom, pan, tilt, focus, exposure, white balance, and every other UVC control, written to the hardware so Meet, Zoom, and OBS see the change
-- Built-in Default / Streaming / Video call profiles plus your own snapshots, kept per camera
+## How it is built
 
-Feature coverage depends on what each device reports; the app shows only the controls a device supports.
+Gearport is a small set of processes:
 
-### Platform support
+- **`gearport-desktop` / `Gearport.exe`** - the GPUI desktop app.
+- **`gearport-agent` / `gearport-agent.exe`** - device I/O, HID++ sessions, profiles, and the background service.
+- **`gearport-overlay` / `gearport-overlay.exe`** - the optional actions ring and input indicators.
+- **`gearport` / `gearport.exe`** - the CLI: devices, diagnostics, migration, and a JSON automation API.
 
-| Feature | macOS | Windows | Linux |
-| --- | --- | --- | --- |
-| Mouse button remapping and gestures | ✓ | ✓ | ✓ |
-| Dedicated keyboard keys (media, emoji, screenshot, …) | ✓ | ✓ | ✓ |
-| Keyboard F-key (F1–F12) remapping | ✓ | ✓ | — |
-| Per-application profiles | ✓ | ✓ | X11, wlroots (sway, Hyprland), GNOME with the [companion extension](crates/gearport-hook/gnome-shell-extension/README.md), KDE Plasma with the [companion KWin script](crates/gearport-hook/kwin-script/README.md) |
-| Mouse profile follows the window under the pointer | ✓ | ✓ | X11 only |
-| Actions Ring at the cursor | ✓ | ✓ | ✓; GNOME Wayland needs the [companion extension](crates/gearport-hook/gnome-shell-extension/README.md) |
-| Media keys | Native | Native | D-Bus MPRIS |
-| Window-manager actions (desktops, Mission Control, …) | Native | Native equivalents | GNOME, KDE (KWin), Hyprland; some macOS-only actions do nothing |
-| Menu-bar / tray icon | ✓ | ✓ | — |
-| Device controls in the menu-bar / tray menu | ✓ | — | — |
-| In-app updates | Sparkle | Built-in | Built-in |
+The desktop and agent talk over a versioned IPC protocol. Hardware access stays in the agent; the GUI and overlay are clients.
 
-## Install
+## Build from source
 
-> [!IMPORTANT]
-> Quit **Logi Options+** (and Solaar on Linux) first. Only one application can own a receiver at a time.
-> On macOS, **Karabiner-Elements** also locks a Bluetooth keyboard that it modifies. Turn off **Modify events** for that keyboard in Karabiner-Elements → Settings → Devices.
+Requirements: Rust stable and the platform toolchain (on Windows, the MSVC toolchain and WiX for the MSI). See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) and the scripts in [`scripts/`](scripts/).
 
-| Platform | System | Architecture |
-| --- | --- | --- |
-| macOS | macOS 13 or later | Apple silicon, Intel |
-| Linux | GLIBC 2.35 or newer | x86_64, arm64 |
-| Windows | Tested on Windows 11 | x86_64, arm64 |
+Typical local checks:
 
-Every download carries a minisign signature and an entry in `SHA256SUMS`. To build from source, see [DEVELOPMENT.md](docs/DEVELOPMENT.md).
-
-### macOS
-
-<p>
-    <a href="https://gearport.org/download/mac-arm64"><img src="https://assets.gearport.org/brand/buttons/download-macos-arm64.png" width="260" alt="Download for Mac: Apple silicon (.dmg)"></a>
-    &nbsp;
-    <a href="https://gearport.org/download/mac-x64"><img src="https://assets.gearport.org/brand/buttons/download-macos-x64.png" width="260" alt="Download for Mac: Intel (.dmg)"></a>
-</p>
-
-Or with Homebrew:
-
-```sh
-brew install --cask gearport
+```text
+cargo check --workspace
+cargo test --workspace --no-fail-fast
+cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-Open Gearport and grant **Accessibility** and **Input Monitoring** when macOS asks. Gearport then updates itself through Sparkle.
+On Windows the repository uses `cargo-msvc.cmd`; release builds use `scripts/build-release.cmd` and `scripts/package-msi.cmd`.
 
-### Linux
+## Documentation
 
-<p>
-    <a href="https://gearport.org/download/linux"><img src="https://assets.gearport.org/brand/buttons/download-linux-deb.png" width="260" alt="Download for Linux: Debian, Ubuntu (.deb)"></a>
-    &nbsp;
-    <a href="https://gearport.org/download/linux-rpm"><img src="https://assets.gearport.org/brand/buttons/download-linux-rpm.png" width="260" alt="Download for Linux: Fedora, SUSE (.rpm)"></a>
-    &nbsp;
-    <a href="https://gearport.org/download/linux-arch"><img src="https://assets.gearport.org/brand/buttons/download-linux-arch.png" width="260" alt="Download for Linux: Arch (.pkg.tar.zst)"></a>
-</p>
+- [Usage and CLI](docs/USAGE.md)
+- [User guide](docs/help/user-guide-0.1.md)
+- [Development](docs/DEVELOPMENT.md)
+- [Changelog](CHANGELOG.md)
+- [Release notes](https://github.com/eightpaws/gearport/releases)
 
-Or install the right package for your distribution with one command. It verifies the minisign signature and starts the agent; install `minisign` first:
+## License and attribution
 
-```sh
-curl -fsSL https://github.com/eightpaws/gearport/releases/latest/download/install.sh | sh
-```
+Licensed under MIT or Apache-2.0, at your option. See `LICENSE-MIT` and `LICENSE-APACHE`.
 
-On Arch Linux, the [`gearport`](https://aur.archlinux.org/packages/gearport) AUR package builds the release from source:
-
-```sh
-yay -S gearport
-```
-
-To read the script before running it, and for the AUR package, Flatpak, NixOS, and distributions without systemd, see [INSTALL-linux.md](docs/INSTALL-linux.md).
-
-### Windows
-
-<p>
-    <a href="https://gearport.org/download/windows"><img src="https://assets.gearport.org/brand/buttons/download-windows-msi.png" width="260" alt="Download for Windows: installer (.msi)"></a>
-    &nbsp;
-    <a href="https://gearport.org/download/windows-zip"><img src="https://assets.gearport.org/brand/buttons/download-windows-zip.png" width="260" alt="Download for Windows: portable (.zip)"></a>
-</p>
-
-## Usage (CLI)
-
-See [USAGE.md](docs/USAGE.md)
-
-## Configuration
-
-Settings use plain TOML; saves preserve symlinked config files. See
-[CONFIGURATION.md](docs/CONFIGURATION.md).
-
-## Developing
-
-See [DEVELOPMENT.md](docs/DEVELOPMENT.md), including [macOS input-hook safety](docs/DEVELOPMENT.md#macos-input-hook-safety).
-
-## Acknowledgments
-
-### Contributors
-
-<a href="https://github.com/eightpaws/gearport/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=AprilNEA/Gearport" alt="Contributors">
-</a>
-
-Logo and app icon by [@kubai087](https://github.com/kubai087).
-
-### Credits
-
-- [Solaar](https://github.com/pwr-Solaar/Solaar) for documenting Logitech's HID++ protocol and device behavior in the open.
-- [Mouser](https://github.com/TomBadash/Mouser) by [@TomBadash](https://github.com/TomBadash) for inspiring a local, account-free take on Options+.
-
-### Infrastructure
-
-<a href="https://namespace.so/github-actions?utm_source=oss&utm_campaign=gearport" target="_blank" rel="noopener noreferrer">
-    <img src="https://namespace.so/oss/badge.svg" alt="CI powered by Namespace" height="32">
-</a>
-
-## License
-
-The code in this repository is dual-licensed under either of
-
-- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
-- MIT license ([LICENSE-MIT](LICENSE-MIT))
-
-at your option.
-
-### Logo & brand assets
-
-The Gearport logo and app icon (the brand assets under [`design/`](design/))
-are © 2026 AprilNEA, all rights reserved, and are not covered by the MIT/Apache
-licenses above; see [`design/LICENSE`](design/LICENSE). Forking the code grants
-no right to the Gearport name, logo, or icon; please don't use them to represent
-your own projects, forks, or distributions without prior written permission.
-
----
-
-**Not affiliated with Logitech.** "Logitech", "MX Master", and "Options+" are trademarks of Logitech International S.A.
-
-## Repo activity
-
-![Repobeats analytics image](https://repobeats.com/AprilNEA/Gearport "Repobeats analytics image")
+Gearport is a fork of an open-source project by AprilNEA. The original copyright and license notices remain in force; see [NOTICE](NOTICE) for attribution details.
