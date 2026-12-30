@@ -896,6 +896,89 @@ mod tests {
         );
     }
 
+    /// Сбой бэкенда в середине отката не глотается: ошибка несёт
+    /// имя действия и причину, записи до сбоя (в обратном порядке)
+    /// уже возвращены, сбойная - нет.
+    #[test]
+    fn rollback_failure_reports_action_and_stops() {
+        /// `MemoryBackend`, чей `set_run_value` отказывает на `LGHUB`.
+        struct FailOneRun(MemoryBackend);
+        impl VendorBackend for FailOneRun {
+            fn get_service_start(&mut self, name: &str) -> Result<Option<u32>, SetValueError> {
+                self.0.get_service_start(name)
+            }
+            fn set_service_start(&mut self, name: &str, start: u32) -> Result<(), SetValueError> {
+                self.0.set_service_start(name, start)
+            }
+            fn remove_service_start(&mut self, name: &str) -> Result<(), SetValueError> {
+                self.0.remove_service_start(name)
+            }
+            fn kill_process(&mut self, image: &str) -> Result<(), SetValueError> {
+                self.0.kill_process(image)
+            }
+            fn get_run_value(
+                &mut self,
+                key: &str,
+                name: &str,
+            ) -> Result<Option<String>, SetValueError> {
+                self.0.get_run_value(key, name)
+            }
+            fn remove_run_value(&mut self, key: &str, name: &str) -> Result<(), SetValueError> {
+                self.0.remove_run_value(key, name)
+            }
+            fn set_run_value(
+                &mut self,
+                key: &str,
+                name: &str,
+                value: &str,
+            ) -> Result<(), SetValueError> {
+                if name == "LGHUB" {
+                    return Err(SetValueError {
+                        key: key.into(),
+                        name: name.into(),
+                        reason: "отказ теста".into(),
+                    });
+                }
+                self.0.set_run_value(key, name, value)
+            }
+        }
+
+        let journal = VendorJournal {
+            entries: vec![
+                VendorJournalEntry {
+                    kind: "run".into(),
+                    key: HKCU_RUN.into(),
+                    name: "LGHUB".into(),
+                    previous: Some(RollbackValue::Text("C:\\Logi\\lghub.exe".into())),
+                },
+                VendorJournalEntry {
+                    kind: "run".into(),
+                    key: HKCU_RUN.into(),
+                    name: "logioptions".into(),
+                    previous: Some(RollbackValue::Text("C:\\Logi\\lp.exe".into())),
+                },
+            ],
+        };
+        let mut backend = FailOneRun(MemoryBackend::empty());
+        let error = rollback(&journal, &mut backend).expect_err("сбой отката");
+        assert!(
+            error.action.contains("LGHUB"),
+            "имя действия в ошибке: {}",
+            error.action
+        );
+        assert_eq!(error.reason, "отказ теста");
+        assert_eq!(
+            backend.0.peek_run_value(HKCU_RUN, "logioptions").as_deref(),
+            Some("C:\\Logi\\lp.exe"),
+            "запись до сбоя возвращена"
+        );
+        assert_eq!(
+            backend.0.peek_run_value(HKCU_RUN, "LGHUB"),
+            None,
+            "сбойная запись не возвращена"
+        );
+    }
+
     /// Сбой бэкенда на середине плана: ошибка несёт имя действия
     /// и журнал уже сделанных шагов (частичный откат возможен).
     #[test]
