@@ -4,7 +4,9 @@
 //! poller" promise). This small window — shown once, gated by
 //! [`AppSettings::update_prompt_seen`](gearport_core::config::AppSettings) —
 //! is how a user opts in on first launch. Either choice marks the prompt seen
-//! so it never reappears; "Enable" also runs one check immediately.
+//! so it never reappears; "Enable" also runs one check immediately. Below the
+//! description the dialog states the offer-only promise: checks only offer a
+//! new version, nothing installs without an explicit click.
 
 use crate::ui::theme::Typography as _;
 use gpui::{
@@ -120,6 +122,17 @@ impl Render for UpdateConsentView {
                                     .text_color(pal.text_muted)
                                     .debug_selector(|| "update-consent-description".into())
                                     .child(description),
+                            )
+                            // The offer-only promise belongs next to the choice
+                            // it explains: no telemetry, no auto-install.
+                            .child(
+                                div()
+                                    .max_w(px(320.))
+                                    .text_body()
+                                    .text_center()
+                                    .text_color(pal.text_muted)
+                                    .debug_selector(|| "update-consent-no-auto-install".into())
+                                    .child(tr!("updates.update_consent_no_auto_install")),
                             ),
                     ),
             )
@@ -195,6 +208,13 @@ mod tests {
             let mut visual = VisualTestContext::from_window(handle.into(), cx);
             visual.simulate_resize(size(px(380.), px(height)));
             visual.update(|window, cx| window.draw(cx).clear(cx));
+
+            assert!(
+                visual
+                    .debug_bounds("update-consent-no-auto-install")
+                    .is_some(),
+                "{locale} {scale:?} at {height}px: the offer-only note must render"
+            );
 
             let viewport = Bounds::new(point(px(0.), px(0.)), size(px(380.), px(height)));
             let decline = visual.debug_bounds("update-consent-decline").unwrap();
