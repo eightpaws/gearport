@@ -195,7 +195,7 @@ fn minisign_public_key() -> Option<&'static str> {
 }
 
 /// Asset-name substrings the GitHub release asset must contain: the MSI built
-/// by `scripts/package-msi.cmd`, e.g. `gearport-0.9.1-windows-x86_64.msi`.
+/// by `scripts/package-msi.cmd`, e.g. `gearport-0.1.0-windows-x86_64.msi`.
 fn update_asset_patterns() -> Vec<String> {
     vec![
         "gearport".to_string(),
@@ -462,7 +462,7 @@ mod tests {
         let (owner, repo) = update_repo();
         assert_eq!((owner, repo), ("eightpaws", "gearport"));
         let patterns = update_asset_patterns();
-        let asset = "gearport-0.9.1-windows-x86_64.msi".to_ascii_lowercase();
+        let asset = "gearport-0.1.0-windows-x86_64.msi".to_ascii_lowercase();
         for pattern in &patterns {
             assert!(asset.contains(pattern.as_str()), "missing {pattern} in {asset}");
         }
