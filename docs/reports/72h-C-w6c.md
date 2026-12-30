@@ -22,7 +22,7 @@
 Логика зеркалит владельцев решения (документировано в шапке файла):
 
 - ключи запросов - `RequestMatch::request_key`
-  (`crates/openlogi-fixture/src/schema.rs:862`); `hidpp20` -
+  (`crates/gearport-fixture/src/schema.rs:862`); `hidpp20` -
   `normalize_hidpp20` (`schema.rs:1001`): `len >= 4`, `id in 0x10/0x11`,
   `byte[3] &= 0xF0`;
 - ширины кадров - `ReportSupport::validate_report` (`schema.rs:798`):
@@ -88,7 +88,7 @@
 - A/B идёт на уровне байт и ключей фикстур, без живого
   `ReplaySession`/`ReplayChannelHandle::written_reports()` из двух
   реализаций (5.3.1); следующий шаг - сессии через tarpc-IPC к
-  `openlogi-agent` (`.agents/rules/` про мост).
+  `gearport-agent` (`.agents/rules/` про мост).
 - Реальный `sw_id`-nibble в живых фикстурах не разошёлся (у g502
   все `0xX0`, у g512 все `0x00`): ловушка 5.2.2 (0x1b04 через
   `& 0xF0`) на текущих фикстурах проверена только на уровне ключа

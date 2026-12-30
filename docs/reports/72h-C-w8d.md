@@ -33,7 +33,7 @@
   onboard-памяти, продукт `hid_only`, `gearport-legacy` только
   декодирует);
 - раздел воспроизведения: `tools/migrate_plan.py`, `tools/migrate_plan.py
-  --lgs`, `openlogi migrate detect`.
+  --lgs`, `gearport migrate detect`.
 
 ## Чем проверено
 

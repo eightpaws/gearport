@@ -15,7 +15,7 @@
 Состав спеки:
 
 - § 0: факты окружения, проверенные на этом ПК;
-- § 1: инвентаризация (`openlogi list` / `devices` /
+- § 1: инвентаризация (`gearport list` / `devices` /
   `devices --json`);
 - § 2: слот-спай кнопок (`diag mouse-buttons`), таблица
   из 11 слотов и их G-номера, HUB-конфликт, восстановление
@@ -37,20 +37,20 @@
 ## Чем проверено
 
 1. Сборка: `D:\work\gearport\cargo-msvc.cmd build -p
-   openlogi` — `Finished dev profile ... in 33.70s`,
-   `target\debug\openlogi.exe`.
+   gearport` — `Finished dev profile ... in 33.70s`,
+   `target\debug\gearport.exe`.
 2. Железо на месте (только чтение, `Get-PnpDevice`):
    `USB\VID_046D&PID_C547` (`LIGHTSPEED Receiver`,
    `Status OK`), камера `046d:081b`; G HUB запущен
    (`lghub_agent`, `lghub_system_tray`, `lghub_updater`),
    что и зафиксировано в спеке как конфликт.
-3. `openlogi list` (агент не запущен):
+3. `gearport list` (агент не запущен):
    `(no agent reachable — reading hardware directly)`;
    приёмник виден, `slot 1 ○ G502 X LS (mouse, wpid=409f,
    battery=—)` — мышь в спячке, поэтому живые записи
    `diag *` дают `no online HID++ device found`; этот
    путь тоже занесён в чек-лист (шаг «разбудить мышь»).
-   `openlogi devices` / `devices --json`: `count: 3`,
+   `gearport devices` / `devices --json`: `count: 3`,
    `source: "direct"`, `private_suppressed: true`.
 4. Ожидаемые форматы вывода взяты из первоисточников:
    ..

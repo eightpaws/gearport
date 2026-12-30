@@ -16,12 +16,12 @@
 - §1.1: удалены поля `inventory[]`/`crystal-1`/`region_lock`/
   `privacy_domain` — их нет в `FixtureManifest` (только
   `schema_version`, `id`, `profile_id`, `cases`, `identity_ledger`,
-  `deny_unknown_fields`; `openlogi-fixture/src/manifest.rs:18-31`).
+  `deny_unknown_fields`; `gearport-fixture/src/manifest.rs:18-31`).
 - §1.1: `representations` описаны по факту — `bolt_receiver_uid`,
   `unifying_receiver_serial`, `device_unit_id`, `device_serial_number`,
   `raw_hid_profile_identity` (меджур `host_hidpp` не существует).
 - §1.2: `route` — `settings[].route` (`Bolt`/`Unifying`/`Direct`/`RawHid`,
-  `openlogi-core/src/hid/route.rs:42-81`); убраны выдуманные
+  `gearport-core/src/hid/route.rs:42-81`); убраны выдуманные
   `Receiver`/`Bluetooth*Dongle`.
 - §2: `required` — обязательное поле без дефолта; `response` —
   опциональный (`Option<Vec<u8>>`, `schema.rs:881-883`);
@@ -70,7 +70,7 @@
 (`cmd/diag/*.rs`, `cmd/list.rs`, `cmd/devices.rs`); `G502_X_LIGHTSPEED`:
 `model_keys ["0409f","1409f"]`, 11 слотов,
 `stock_dpi_presets [800, 1200, 1600, 2400, 3200]`
-(`openlogi-core/src/binding/gaming.rs`); `gshift_bindings` —
+(`gearport-core/src/binding/gaming.rs`); `gshift_bindings` —
 `config/device.rs:397`. Противоречий не найдено; добавлена пометка
 «перепроверено», чтобы не повторять аудит.
 
@@ -86,11 +86,11 @@
 
 ## Чем проверено
 
-- Код (только чтение): `openlogi-fixture/src/manifest.rs`,
-  `schema.rs`, `openlogi-device/src/replay/{channel,backend}.rs`,
-  `openlogi-core/src/hid/route.rs`, `binding/gaming.rs`,
-  `config/device.rs`, `openlogi-device-registry/src/g600.rs`,
-  `openlogi-device/src/inventory/hid_only.rs`,
+- Код (только чтение): `gearport-fixture/src/manifest.rs`,
+  `schema.rs`, `gearport-device/src/replay/{channel,backend}.rs`,
+  `gearport-core/src/hid/route.rs`, `binding/gaming.rs`,
+  `config/device.rs`, `gearport-device-registry/src/g600.rs`,
+  `gearport-device/src/inventory/hid_only.rs`,
   `gearport-qa/src/differential.rs`, `cmd/diag/*`, `cmd/list.rs`,
   `cmd/devices.rs`.
 - Живая система (только чтение): `reg query HKCU\Software\Logitech`,

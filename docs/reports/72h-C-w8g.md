@@ -5,7 +5,7 @@
 
 ## Что сделано
 
-Новый модуль `crates/openlogi-device/src/pairing/plan.rs`, подключён через
+Новый модуль `crates/gearport-device/src/pairing/plan.rs`, подключён через
 `pub mod plan` в `pairing.rs` и реэкспорт в `lib.rs`. Реального HID нет -
 всё поверх сущностей, которые уже живут в крейте.
 
@@ -32,21 +32,21 @@
 
 ## Чем проверено
 
-- `D:\work\gearport\cargo-msvc.cmd test -p openlogi-device` - 907 passed,
+- `D:\work\gearport\cargo-msvc.cmd test -p gearport-device` - 907 passed,
   0 failed, 0 ignored; doc-tests 0. Из них `pairing::plan::tests` - 16:
   кодирование через общие энкодеры (Bolt/Unifying), реплей планов на
   симуляторе, отказ чужой семьи, отказ пары до открытия окна, несоответствие
   окна по длине, отмена окна, слоты вне ёмкости, энтропия > 20 бит,
   однократность лок-оупен, стоп на первом шаге, который симулятор отверг.
-- `cargo-msvc.cmd clippy -p openlogi-device --all-targets -- -D warnings` -
+- `cargo-msvc.cmd clippy -p gearport-device --all-targets -- -D warnings` -
   чисто (осталось только штатное предупреждение манифеста воркспейса).
-- `cargo-msvc.cmd fmt -p openlogi-device -- --check` - чисто.
+- `cargo-msvc.cmd fmt -p gearport-device -- --check` - чисто.
 
 ## Файлы
 
-- `crates/openlogi-device/src/pairing/plan.rs` (новый, ~640 строк с тестами)
-- `crates/openlogi-device/src/pairing.rs` (модуль + реэкспорт)
-- `crates/openlogi-device/src/lib.rs` (реэкспорт типов)
-- `crates/openlogi-device/src/pairing/requests.rs` (derive на `ReceiverRequest`)
+- `crates/gearport-device/src/pairing/plan.rs` (новый, ~640 строк с тестами)
+- `crates/gearport-device/src/pairing.rs` (модуль + реэкспорт)
+- `crates/gearport-device/src/lib.rs` (реэкспорт типов)
+- `crates/gearport-device/src/pairing/requests.rs` (derive на `ReceiverRequest`)
 
 Коммит: `wave21: receiver-pair-plan`.

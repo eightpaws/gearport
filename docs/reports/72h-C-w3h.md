@@ -1,22 +1,22 @@
-# Отчёт WP3 (wave18/w3): `openlogi receiver pair|unpair --dry-run` - печать пакетов без отправки
+# Отчёт WP3 (wave18/w3): `gearport receiver pair|unpair --dry-run` - печать пакетов без отправки
 
 Дата: 28.12.2026. Worktree: `D:\work\gearport-wt\w3`, ветка `wave18/w3`
 (базовый коммит `7a859b05`).
 
 ## Что сделано
 
-### 1. `openlogi-device`: видимость `pairing::requests` (отклонение от зоны, 1 строка)
+### 1. `gearport-device`: видимость `pairing::requests` (отклонение от зоны, 1 строка)
 
-`crates/openlogi-device/src/pairing.rs`: `pub(crate) mod requests;` ->
+`crates/gearport-device/src/pairing.rs`: `pub(crate) mod requests;` ->
 `pub mod requests;` (+ 3 строки комментария о владельце байтов). Причина:
 энкадеры `ReceiverRequest`/`EncodedRequest`/`RequestPayload` - единый
 владелец байтов регистров ресивера (волна 16, `c92e80d2`), а задача
 требует печатать пакеты **через них**; без публичного экспорта CLI не
 может их достичь. Изменение чисто аддитивное (видимость модуля),
-поведение не меняется; `openlogi-hid` реэкспортирует `openlogi_device::*`,
-так что путь `openlogi_hid::pairing::requests::ReceiverRequest` доступен.
+поведение не меняется; `gearport-hid` реэкспортирует `gearport_device::*`,
+так что путь `gearport_hid::pairing::requests::ReceiverRequest` доступен.
 
-### 2. `openlogi-cli/src/cmd/receiver.rs`: Подкоманды `pair` и `unpair`
+### 2. `gearport-cli/src/cmd/receiver.rs`: Подкоманды `pair` и `unpair`
 
 - `ReceiverCmd` дополнен вариантами `Pair(PairArgs)` и `Unpair(UnpairArgs)`;
   `ReceiverCmd::run` больше не требует `input_monitoring::request()` для
@@ -33,11 +33,11 @@
   `UnifyingLockOpen` + `UnifyingLockClose` (0xB2).
 - `receiver unpair bolt --dry-run --slot N`: один пакет - `BoltUnpair`
   (0xC1) или `UnifyingUnpair` (0xB2); слот проверяется `1..=MAX_SLOTS`
-  (из `openlogi_device::slots`, 6 для Bolt).
+  (из `gearport_device::slots`, 6 для Bolt).
 - `--dry-run` обязателен: без флага команды отказывают с сообщением
   («живой» путь - задача агента); это контракт «пакеты - только печать».
 - Байты берутся **только** из `ReceiverRequest::encode()`
-  (`openlogi-device`), адрес разбирается из 12 hex-цифр (допустимы `:`/
+  (`gearport-device`), адрес разбирается из 12 hex-цифр (допустимы `:`/
   пробелы как разделители). Вывод: таблица (`0xc1 long: 03 03 ...  - note`)
   или `--json` (`{"schema_version":1,"action":"pair","family":"bolt",
   "dry_run":true,"packets":[...]}`).
@@ -53,14 +53,14 @@
 
 - `devices.rs` не тронут.
 - Не реализован живой `pair`/`unpair` (отправка в устройство): сессия
-  живёт в `openlogi-agent-core`/`openlogi-hid::pairing::run_pairing`/
+  живёт в `gearport-agent-core`/`gearport-hid::pairing::run_pairing`/
   `unpair`; CLI в этой волне - только предпросмотр пакетов.
-- Отклонение от зоны - одна строка (`pairing.rs` в `openlogi-device`),
+- Отклонение от зоны - одна строка (`pairing.rs` в `gearport-device`),
   обоснована выше; без неё задача нерешаема (энкадеры `pub(crate)`).
 
 ## Проверка (`D:\work\gearport\cargo-msvc.cmd`, MSVC stable)
 
-1. `cargo-msvc.cmd test -p openlogi-cli` - 299 passed, 0 failed (+11 новых
+1. `cargo-msvc.cmd test -p gearport-cli` - 299 passed, 0 failed (+11 новых
    тестов: парсинг `pair`/`unpair` с ценностью семьи/`--dry-run`/`--json`/
    `--address`; обязательность семьи - ошибка парсинга; отказ без
    `--dry-run`; `FamilyArg` -> `ReceiverFamily`; последовательность
@@ -79,7 +79,7 @@
      "width":"short","payload":"03 02 00"}]}`;
    - `receiver pair` без семьи -> `error: the following required arguments
      were not provided: <FAMILY>`, код 2.
-3. `cargo-msvc.cmd clippy -p openlogi-cli -p openlogi-device --all-targets`
+3. `cargo-msvc.cmd clippy -p gearport-cli -p gearport-device --all-targets`
    - в зоне задачи (receiver.rs, pairing.rs) замечаний нет;
    предшествующий клиппи-борг воркспейса (`expect()` в `devices.rs` и
    проч.) - вне зоны, не тронут.
@@ -88,6 +88,6 @@
 
 `wave18: receiver-pair-dry`.
 
-Зона: `crates/openlogi-cli/src/cmd/receiver.rs` (+`cmd.rs`, 2 строки),
-`crates/openlogi-device/src/pairing.rs` (1 строка видимости + комментарии).
+Зона: `crates/gearport-cli/src/cmd/receiver.rs` (+`cmd.rs`, 2 строки),
+`crates/gearport-device/src/pairing.rs` (1 строка видимости + комментарии).
 Прочие крейты не тронуты.

@@ -21,15 +21,15 @@ stable-x86_64-pc-windows-msvc`); обёртка не пинится к ката�
 |---|-----|---------|------------|
 | 1 | fmt | `cargo fmt --all -- --check` | `rustfmt` |
 | 2 | check | `cargo check --workspace` | `msrv` (check) |
-| 3 | test | `cargo test -p openlogi-core -p gearport-qa -p gearport-migrate -p gearport-legacy -p openlogi-cli` | `tests` (окружение) |
+| 3 | test | `cargo test -p gearport-core -p gearport-qa -p gearport-migrate -p gearport-legacy -p gearport-cli` | `tests` (окружение) |
 | 4 | clippy | `cargo clippy -p <затронутые> --all-targets -- -D warnings` | `clippy (windows)` (точечно) |
 
 Среда как в CI: `RUSTFLAGS=-D warnings`, `CARGO_INCREMENTAL=0`.
 
 Затронутые крейты (шаг 4) — все workspace-пакеты, изменённые веткой
-`git diff --name-only master...HEAD`: `openlogi-core`, `gearport-qa`,
-`gearport-migrate`, `gearport-legacy`, `openlogi-cli`, `openlogi-agent-core`,
-`openlogi-desktop`, `openlogi-ui`. Это affected-тир; полный воркспейс
+`git diff --name-only master...HEAD`: `gearport-core`, `gearport-qa`,
+`gearport-migrate`, `gearport-legacy`, `gearport-cli`, `gearport-agent-core`,
+`gearport-desktop`, `gearport-ui`. Это affected-тир; полный воркспейс
 покрывает шаг 2, точечный clippy — шаги 3–4 как компромисс скорость/полнота
 (`.agents/rules/ci.md`).
 
@@ -49,7 +49,7 @@ stable-x86_64-pc-windows-msvc`); обёртка не пинится к ката�
 | Шаг | Итог |
 |-----|------|
 | 1. fmt | 🔴 **66 диффов** в 14 файлах |
-| 2. check --workspace | 🟢 OK (только манифест-предупреждения cargo: `description`, `openlogi-permissions`) |
+| 2. check --workspace | 🟢 OK (только манифест-предупреждения cargo: `description`, `gearport-permissions`) |
 | 3. test (5 крейтов) | 🟢 **925 passed, 0 failed** (включая док-тесты) |
 | 4. clippy (8 крейтов) | 🔴 **`gearport-migrate`: 10 ошибок (lib), 16 (lib test)**; остальные 7 крейтов чисты |
 
@@ -63,9 +63,9 @@ stable-x86_64-pc-windows-msvc`); обёртка не пинится к ката�
   `led.rs`, `mapping.rs`, `record.rs`;
 - `gearport-migrate` (45): `plan.rs`×2, `sandbox.rs`×30,
   `sqlite_ro.rs`×6, `wal.rs`×7;
-- `openlogi-cli` (13): `cmd/devices.rs`×8, `cmd/diag/mouse_buttons.rs`×3,
+- `gearport-cli` (13): `cmd/devices.rs`×8, `cmd/diag/mouse_buttons.rs`×3,
   `lib.rs`×2;
-- `openlogi-core` (1): `binding/gaming.rs`.
+- `gearport-core` (1): `binding/gaming.rs`.
 
 **clippy: падает только `gearport-migrate`** (остальные 7 крейтов -
 чисто). Lib - 10 ошибок:

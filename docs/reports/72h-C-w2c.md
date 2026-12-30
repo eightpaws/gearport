@@ -6,7 +6,7 @@
 ## Задача
 
 Прочитать `docs/reports/72h-F-live.md` и `docs/reports/72h-C-w9.md`,
-исправить реальные проблемы в `crates/openlogi-cli/src/cmd/devices.rs`
+исправить реальные проблемы в `crates/gearport-cli/src/cmd/devices.rs`
 и `diag*.rs`, добавить тесты.
 
 ## Проверка претензий отчётов
@@ -59,14 +59,14 @@ offline». Среди парных устройств с кэшированны�
 
 ## Что сделано (файлы)
 
-- `crates/openlogi-cli/src/cmd/devices.rs`
+- `crates/gearport-cli/src/cmd/devices.rs`
   - `paired_row`: батарея только у `online`-устройства (дефект 1);
   - `print_rows` + `battery_note()`: нижний регистр в таблице (дефект 3);
   - 3 новых теста:
     `an_offline_paired_row_carries_no_battery_reading`,
     `an_online_paired_row_keeps_its_battery_reading`,
     `the_table_battery_suffix_is_lowercase_like_the_json`.
-- `crates/openlogi-cli/src/cmd/diag/features.rs`
+- `crates/gearport-cli/src/cmd/diag/features.rs`
   - `sections()`: пропуск нерезолвящегося маршрута вместо фантомного
     `Direct` на приёмник (дефект 2);
   - 2 новых теста: `an_unresolvable_route_is_skipped_not_fabricated`,
@@ -74,14 +74,14 @@ offline». Среди парных устройств с кэшированны�
 
 ## Чем проверено
 
-- `... cargo-msvc.cmd test -p openlogi-cli` — 246 passed, 0 failed
+- `... cargo-msvc.cmd test -p gearport-cli` — 246 passed, 0 failed
   (241 до правок, +5 новых); doc-tests 0/0.
-- `... cargo-msvc.cmd test -p openlogi-cli devices` — 31 passed.
-- `... cargo-msvc.cmd clippy -p openlogi-cli --all-targets` — предупреждений
-  в `openlogi-cli` нет. Прямой прогон `-D warnings` падает на
+- `... cargo-msvc.cmd test -p gearport-cli devices` — 31 passed.
+- `... cargo-msvc.cmd clippy -p gearport-cli --all-targets` — предупреждений
+  в `gearport-cli` нет. Прямой прогон `-D warnings` падает на
   предсуществующих 10 предупреждениях `gearport-migrate` (проверено
   `git stash`: краснеет и на чистом дереве) — вне зоны задачи.
-- `cargo-msvc.cmd run -p openlogi -- devices` / `devices --json` /
+- `cargo-msvc.cmd run -p gearport -- devices` / `devices --json` /
   `diag mouse-buttons --slots` — exit 0, вывод соответствует
   контракту (3 устройства: C547, офлайн G502 X LS — `battery: null`,
   камера C310; `private_suppressed: true`).

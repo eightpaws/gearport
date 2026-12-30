@@ -4,12 +4,12 @@
 
 Задача: собрать и запустить `gearport devices --json` на этом ПК, проверить секции
 `camera_audio` (cameras/microphones/headsets) и ресивер C547, зафиксировать вывод,
-исправить ошибки в `crates/openlogi-cli/src/cmd/devices.rs` и добавить тесты.
+исправить ошибки в `crates/gearport-cli/src/cmd/devices.rs` и добавить тесты.
 
 ## Сборка
 
-- Бинарь: `target/debug/gearport.exe` (имя бинаря `gearport`, крейт `openlogi-cli`; переименований не было).
-- Команда: `D:\work\gearport\cargo-msvc.cmd build -p openlogi-cli` → `Finished dev profile … in 3.83s`, exit 0
+- Бинарь: `target/debug/gearport.exe` (имя бинаря `gearport`, крейт `gearport-cli`; переименований не было).
+- Команда: `D:\work\gearport\cargo-msvc.cmd build -p gearport-cli` → `Finished dev profile … in 3.83s`, exit 0
   (повторная сборка после правки; контрольный размер 25 584 640 байт, 09:02).
 
 ## Запуск
@@ -51,7 +51,7 @@
 - `headsets`: `[]` — Logitech-гарнитур из реестра `GAMING_HEADSETS` на USB нет.
 - Пустые секции сериализуются как `[]`, не `null` (контракт).
 
-## Найденная ошибка и фикс (`crates/openlogi-cli/src/cmd/devices.rs`)
+## Найденная ошибка и фикс (`crates/gearport-cli/src/cmd/devices.rs`)
 
 `project_private_fields` в режиме `SerialPolicy::Redact` ставил маркер
 `"<redacted>"` в каждое приватное поле JSON, **даже если значение было `null`**.
@@ -66,7 +66,7 @@
 `redaction_keeps_absent_private_fields_null_not_marked` (плюс существующий
 `redaction_marks_private_camera_audio_fields` остался зелёным).
 
-Прогон: `cargo test -p openlogi-cli devices` → **40 passed, 0 failed**.
+Прогон: `cargo test -p gearport-cli devices` → **40 passed, 0 failed**.
 
 Перезапуск после фикса (оба exit 0):
 
@@ -78,30 +78,30 @@
 
 ## Известная краснота (пред-существующая, вне зоны)
 
-`cargo clippy -p openlogi-cli --all-targets -- -D warnings` падает и на чистом
+`cargo clippy -p gearport-cli --all-targets -- -D warnings` падает и на чистом
 дереве (`git stash` → тот же прогон ≈ 19 `error:`): все ошибки в зависимом
 `gearport-migrate` (`too_many_lines` 177/100, `unnecessary use of to_string`,
-`collapsible_if`, `let...else` и др.), не в `openlogi-cli`. Это красный HEAD
-`179ea8c0`, мой диф `crates/openlogi-cli/src/cmd/devices.rs` на него не влияет
+`collapsible_if`, `let...else` и др.), не в `gearport-cli`. Это красный HEAD
+`179ea8c0`, мой диф `crates/gearport-cli/src/cmd/devices.rs` на него не влияет
 (проверено на stash). Не чинил — крейт вне зоны этой задачи; кандидат на
 отдельную волну.
 
 ## Наблюдение (вне зоны, для отдельной волны)
 
-`openlogi_camera::list_microphones` вызывает `CoCreateInstance(CLSID_MMDeviceEnumerator)`
+`gearport_camera::list_microphones` вызывает `CoCreateInstance(CLSID_MMDeviceEnumerator)`
 без входа в COM-апартамент: `win::enumerator()` в комментариях ссылается на
 «текущий апартамент держит вызывающий», но в `devices --json` вызывающий
 (CLI-процесс) апартамент не держит — `list_cameras`/`enumerate_cameras` входят
 в `ComApartment` (`uvc_windows.rs`), а микрофонный путь — нет. На этом ПК результат
 совпадает с реальностью (capture-эндпоинтов нет), поэтому вывод не пострадал,
 но на машине с микрофоном секция может молча пуститься. Требует проверки
-отдельной волной в `openlogi-camera` (зона вне этой задачи).
+отдельной волной в `gearport-camera` (зона вне этой задачи).
 
 ## Итог
 
-- Коммичено: `wave17: devices-camera-live` (только `crates/openlogi-cli/src/cmd/devices.rs`
+- Коммичено: `wave17: devices-camera-live` (только `crates/gearport-cli/src/cmd/devices.rs`
   + этот отчёт).
-- Проверено: сборка, `test -p openlogi-cli devices` (40 passed), живой запуск
+- Проверено: сборка, `test -p gearport-cli devices` (40 passed), живой запуск
   `devices --json` и `--json --redact-serial` (оба exit 0), хостовая сверка
   capture-эндпоинтов.
 - Не выполнялось: `clippy --workspace` (пред-существующий красный, см. выше).

@@ -14,10 +14,10 @@ HEAD `da0ba1fd` (merge wave12: wave12/w8).
    9-12 - по ветке на каждый крейт/файл (см. карту):
    - волна 9: `qa-g710-replay` (2 интеграционных теста реплея G710+),
      живые прогоны (72h-D-w1, 72h-F-live), `receiver-slots`-спека;
-   - волна 10: `openlogi migrate apply` (песочница, коды 0/2/4/5/6),
+   - волна 10: `gearport migrate apply` (песочница, коды 0/2/4/5/6),
      `g710-write-plan`, `devinfo-extension`, `devices` + `battery`,
      `scripts/ci-check.cmd`;
-   - волна 11: бинарь `gearport` в `openlogi-cli` (`[[bin]]`),
+   - волна 11: бинарь `gearport` в `gearport-cli` (`[[bin]]`),
      `usbpcap_g710_parse.py` (474 строки, 34 теста), спеки
      `camera-audio-info`/`legacy-devices`/`g502x-gshift-dpi`,
      `demo-dry-run.cmd`;
@@ -46,11 +46,11 @@ HEAD `da0ba1fd` (merge wave12: wave12/w8).
 | `test -p gearport-legacy` | 57/57 (54 либ + 3 реплей) |
 | `test -p gearport-migrate` | 80/80 |
 | `test -p gearport-qa` | 37/37 (35 либ + 2 `g710_replay`) |
-| `test -p openlogi-core` | 529/529 |
-| `test -p openlogi-cli` | 262/262 |
-| `test -p openlogi-device` | 873/873 |
-| `test -p openlogi-device-registry` | 30/30 |
-| `test -p openlogi-desktop` | 945/946; 1 падение - `app::tests::corpus::contributed_corpus_projects_identity_...` (утверждает «все устройства оффлайн»); файл теста не менялся с апстрима `fe60c43f`, падение воспроизводится на чистом `HEAD`, зафиксировано в `72h-B-w8c`; **не волновое, чинится отдельно** |
+| `test -p gearport-core` | 529/529 |
+| `test -p gearport-cli` | 262/262 |
+| `test -p gearport-device` | 873/873 |
+| `test -p gearport-device-registry` | 30/30 |
+| `test -p gearport-desktop` | 945/946; 1 падение - `app::tests::corpus::contributed_corpus_projects_identity_...` (утверждает «все устройства оффлайн»); файл теста не менялся с апстрима `fe60c43f`, падение воспроизводится на чистом `HEAD`, зафиксировано в `72h-B-w8c`; **не волновое, чинится отдельно** |
 | `python -m unittest discover -s tools/tests` | 100/100 (27+17+22+34) |
 | `find crates xtask -name '*.rs' \| xargs cat \| wc -l` | 404 242 |
 | тест-атрибуты (`#[test]`/`#[tokio::test]`/`#[gpui::test]` по `*.rs`) | 5 588 |

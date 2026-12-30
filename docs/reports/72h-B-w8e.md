@@ -12,8 +12,8 @@
 1. **Объём**: 24 крейта + xtask, 406 910 строк Rust (было 404 242),
    5 635 тест-атрибутов (было 5 588).
 2. **Таблица крейтов** - свежие строки/атрибуты/прогоны для
-   изменений волн 13-14: `openlogi-device` 59 792/884 (`slots.rs` -
-   `list_receiver_slots`, API-заготовка), `openlogi-cli` 15 399/275
+   изменений волн 13-14: `gearport-device` 59 792/884 (`slots.rs` -
+   `list_receiver_slots`, API-заготовка), `gearport-cli` 15 399/275
    (`migrate convert` в CLI), `gearport-migrate` 6 673/88 (`lgs_plan`),
    `gearport-legacy` 2 939/72 (`G710Session` + откат по снимку),
    `gearport-qa` 1 906/41 (`fixture_manifests`).
@@ -41,12 +41,12 @@
 - `test -p gearport-legacy --no-fail-fast` - 68 (либ) + 3 (`replay`) =
   71/71 (72 атрибута: 1 не исполняется - `#[ignore]`/`cfg`).
 - `test -p gearport-migrate --no-fail-fast` - 88/88.
-- `test -p openlogi-cli --no-fail-fast` - 273/273.
+- `test -p gearport-cli --no-fail-fast` - 273/273.
 - `python -m unittest discover -s tools/tests` - 100/100.
 - Статика: `find crates xtask -name '*.rs' | xargs cat | wc -l` =
   406 910; тест-атрибуты по крейтам - `grep -rE
   '#\[(test|tokio::test|gpui::test)'`.
-- `openlogi-device` 884/884 и `openlogi-core` 529/529 - по прогону
+- `gearport-device` 884/884 и `gearport-core` 529/529 - по прогону
   волны 13 (`72h-B-w8d`, `wave13-review`); код крейтов в волнах
   13-14 не менялся, повторный прогон не делал.
 - Чтения сверены с деревом: `lgs_plan.rs` - `plan_lgs()`/`plan_lgs`

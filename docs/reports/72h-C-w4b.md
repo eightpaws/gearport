@@ -1,10 +1,10 @@
 # 72h-C-w4b — WP2: API списка слотов ресивера
 
-Дата: 2026-12-28 · Ветка: wave13/w4 · Зона: crates/openlogi-device/**
+Дата: 2026-12-28 · Ветка: wave13/w4 · Зона: crates/gearport-device/**
 
 ## Что сделано
 
-Новый модуль `crates/openlogi-device/src/slots.rs` (+ реэкспорт в `lib.rs`):
+Новый модуль `crates/gearport-device/src/slots.rs` (+ реэкспорт в `lib.rs`):
 
 - `ReceiverSlot { index, paired, device_id: Option<u32>, name: Option<String> }` —
   описание одного слота ресивера (1-based индекс; `paired` по ненулевому
@@ -19,7 +19,7 @@
   - `parse_unifying_codename(reply)` — формат `[sub, len, data..]`,
     clamp вместо overread, не-UTF8 → `None`.
 - `list_receiver_slots(&HidppChannel)` — обход слотов `1..=MAX_SLOTS`
-  (`openlogi_device_registry::receiver::BOLT_PAIRING_SLOTS`), чтение
+  (`gearport_device_registry::receiver::BOLT_PAIRING_SLOTS`), чтение
   `0xB5/0x50|slot`, best-effort чтение имени (Bolt `0x60+`, таймаут 250 мс,
   затем fallback на Unifying `0x40+n-1`). Если ни один слот не прочитан —
   `SlotsError::Register`.
@@ -27,12 +27,12 @@
 
 ## Чем проверено
 
-- `cargo test -p openlogi-device` — 884 passed, 0 failed (11 новых тестов
+- `cargo test -p gearport-device` — 884 passed, 0 failed (11 новых тестов
   `slots::tests::*` на синтетических байтах: пустой/паренный слот,
   обрезанный ответ, длинный/неэхо/переполненный codename, Unifying clamp,
   не-UTF8, согласованность `MAX_SLOTS` с реестром).
-- `cargo clippy -p openlogi-device --all-targets -- -D warnings` — чисто.
-- `cargo fmt -p openlogi-device` — применён.
+- `cargo clippy -p gearport-device --all-targets -- -D warnings` — чисто.
+- `cargo fmt -p gearport-device` — применён.
 - Сборка/тесты запускались с `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc`
   и `~/.cargo/bin` в PATH — то же окружение, что задаёт
   `D:\work\gearport\cargo-msvc.cmd` (скрипт в текущей оболочке не стартовал,

@@ -1,12 +1,12 @@
 # 72h-C-w1e: read-only перечисление вебкамер, микрофонов и гарнитур
 
 Дата: 2026-12-28. Worktree: `D:\work\gearport-wt\w1`, ветка `wave15/w1`
-(HEAD `ad9b0ff2`, merge wave14). Зона: `crates/openlogi-camera/**`,
+(HEAD `ad9b0ff2`, merge wave14). Зона: `crates/gearport-camera/**`,
 `docs/reports/72h-C-w1e.md`.
 
 ## Что сделано
 
-Добавлен модуль `crates/openlogi-camera/src/inventory.rs` (экспортирован из
+Добавлен модуль `crates/gearport-camera/src/inventory.rs` (экспортирован из
 `lib.rs`) с read-only публичным API и структурами по
 `docs/specs/camera-audio-info.md`:
 
@@ -27,7 +27,7 @@
 - `list_headsets() -> Vec<HeadsetInfo>` - присутствующие USB-интерфейсы
   (`CM_Get_Device_Interface_ListW`, `GUID_DEVINTERFACE_USB_DEVICE`), разбор
   `vid_xxxx`/`pid_xxxx` из пути и сопоставление с
-  `openlogi_device_registry::headset::GAMING_HEADSETS`
+  `gearport_device_registry::headset::GAMING_HEADSETS`
   (`GAMING_HEADSET_DRIVER_ID`, `managed: false`).
 
 Публичные типы: `CameraInfo`, `ControlInfo`, `UsbLinkInfo`,
@@ -44,7 +44,7 @@
 
 ## Зависимости
 
-Новый крейт не добавлялся. В `crates/openlogi-camera/Cargo.toml`:
+Новый крейт не добавлялся. В `crates/gearport-camera/Cargo.toml`:
 - включены фичи уже используемого `windows 0.61`:
   `Win32_Media_Audio`, `Win32_Media_Audio_Endpoints`,
   `Win32_Devices_FunctionDiscovery`, `Win32_UI_Shell_PropertiesSystem`;
@@ -66,9 +66,9 @@
 
 | Команда | Результат |
 |---|---|
-| `cargo test -p openlogi-camera` | 80 passed, 0 failed (0 ignored), doc-tests 0 |
-| `cargo clippy -p openlogi-camera --all-targets -- -D warnings` | зелёный |
-| `cargo fmt -p openlogi-camera` | применён |
+| `cargo test -p gearport-camera` | 80 passed, 0 failed (0 ignored), doc-tests 0 |
+| `cargo clippy -p gearport-camera --all-targets -- -D warnings` | зелёный |
+| `cargo fmt -p gearport-camera` | применён |
 
 Новые unit-тесты (8): `parses_vid_pid_from_directshow_and_pnp_paths`,
 `headset_path_matches_registry_and_ignores_other_usb_devices`,
@@ -84,13 +84,13 @@
 
 - WMI (`Win32_PnPEntity`, `Win32_SoundDevice`, `Win32_PnPSignedDriver`) не
   используется; флаг `wmi_unavailable` появится вместе с точкой сборки
-  `camera_audio` в агенте/CLI (`openlogi-agent-core`, `openlogi-cli::devices`).
+  `camera_audio` в агенте/CLI (`gearport-agent-core`, `gearport-cli::devices`).
 - `kind` гарнитуры у аудио-эндпоинта определяется по имени
   (`headset`/`headphones`/`гарнитур`/`наушник`), а не по паре
   `render`+`capture` одного `device_path`; дедупликация по `ContainerId` не
   реализована.
 - Wrapper-тип `CameraAudio` с `wmi_unavailable`/`mmdevice_unavailable` и
   JSON-обложка `data.camera_audio` в CLI не добавлялись - задача ограничена
-  функциями перечисления и структурами в `openlogi-camera`.
+  функциями перечисления и структурами в `gearport-camera`.
 - Живое перечисление на этом ПК проверено только вызовом `list_*` в тесте
   (без утверждений о непустоте: на машине может не быть устройств).

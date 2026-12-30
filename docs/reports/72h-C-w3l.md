@@ -8,7 +8,7 @@
 
 Обновлена `docs/specs/receiver-pairing-protocol.md` — добавлен раздел 5
 «Чистый план и симулятор (`pairing/plan.rs`)», описывающий код
-`ReceiverPairingPlan` из `openlogi-device`:
+`ReceiverPairingPlan` из `gearport-device`:
 
 1. **Шаги (5.1-5.2):** модель `ReceiverPairingPlan { family, steps }` и
    `PlanStep { label, request }` — один шаг на запись в регистр; байты
@@ -37,21 +37,21 @@
 в «Источники» добавлен `pairing/plan.rs`. Разделы 1-4, 6-8 не
 трогались: с момента написания спеки (`7f3e0ce2`) в крейте
 единственное изменение — `plan.rs` и реэкспорты (`git log
-7f3e0ce2..HEAD -- crates/openlogi-device`). CLI-раздел перепроверен:
+7f3e0ce2..HEAD -- crates/gearport-device`). CLI-раздел перепроверен:
 `bbedf57b` (`wave22`) в `cmd/receiver.rs` только переформатировал код,
 вывод `--dry-run` не изменился.
 
 ## Чем проверено
 
-- `D:\work\gearport\cargo-msvc.cmd test -p openlogi-device
+- `D:\work\gearport\cargo-msvc.cmd test -p gearport-device
   pairing::plan` — `test result: ok. 16 passed; 0 failed` (все тесты
   плана, перечисленные в 5.7).
-- `D:\work\gearport\cargo-msvc.cmd test -p openlogi-device` —
+- `D:\work\gearport\cargo-msvc.cmd test -p gearport-device` —
   907 passed, 0 failed, 0 ignored (полный прогон крейта).
 - Константы спеки сверены с кодом: `RECEIVER_INDEX = 0xff`,
   `SESSION_TIMEOUT = 90 с`, `DISCOVERY_TIMEOUT = 30 с`,
   `LOCK_CONFIRMATION_TIMEOUT = 2 с`, `RECEIVER_REGISTER_TIMEOUT = 10 с`,
-  `MAX_SLOTS = 6` (`openlogi-device-registry::receiver::BOLT_PAIRING_SLOTS`).
+  `MAX_SLOTS = 6` (`gearport-device-registry::receiver::BOLT_PAIRING_SLOTS`).
 - Ветка не переключалась, не пушилась, не мержилась в develop;
   файлы вне зоны не тронуты, код не менялся.
 

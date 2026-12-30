@@ -27,7 +27,7 @@
   `verdict: CONVERGED | DIVERGENCE` с итогами по записям.
 
 Значения `key` и ширины кадров не дублируются: Rust-прототип вызывает
-владельцев решения `openlogi-fixture` (`request_key`, `validate_report`),
+владельцев решения `gearport-fixture` (`request_key`, `validate_report`),
 в отличие от Python-зеркала.
 
 ## Чем проверено

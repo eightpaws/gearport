@@ -1,15 +1,15 @@
 # Отчёт WP2 (72h): слоты ресивера в `devices --json`
 
-Дата: 2026-12-28. Ветка: `wave12/w2`. Зона: `crates/openlogi-cli/src/cmd/devices.rs`.
+Дата: 2026-12-28. Ветка: `wave12/w2`. Зона: `crates/gearport-cli/src/cmd/devices.rs`.
 
 ## Что сделано
 
-`gearport devices --json` (в коде — `openlogi`) теперь выводит слоты
+`gearport devices --json` (в коде — `gearport`) теперь выводит слоты
 ресивера в строке `category: "receiver"`:
 
 - Новое поле `slots` у `DeviceRow`:
   - `capacity: Option<u8>` — число парных слотов из реестра
-    `openlogi_device::ReceiverDescriptor::pairing_slots()`
+    `gearport_device::ReceiverDescriptor::pairing_slots()`
     (`find_receiver(046d, pid).pairing_slots()`). Bolt (0xC548) и Unifying
     (0xC52B) — 6; Nano/Lightspeed (в т.ч. 0xC547) — `null` (реестр не
     фиксирует счёт, `receiver.rs::pairing_slots`).
@@ -19,13 +19,13 @@
 - Нересиверные строки (paired, standalone, camera, hid-only) несут
   `slots: null` — поле всегда присутствует в JSON.
 
-Источники в зоне `openlogi-device`: `pub use openlogi_device::*` в
-`openlogi-hid` реэкспортит `find_receiver`/`ReceiverDescriptor`
-(`crates/openlogi-device/src/lib.rs:41-45`), `pairing_slots()` —
-`crates/openlogi-device-registry/src/receiver.rs:52`. Тот же API уже
-используется `openlogi-desktop/src/state/receivers.rs` — правило
+Источники в зоне `gearport-device`: `pub use gearport_device::*` в
+`gearport-hid` реэкспортит `find_receiver`/`ReceiverDescriptor`
+(`crates/gearport-device/src/lib.rs:41-45`), `pairing_slots()` —
+`crates/gearport-device-registry/src/receiver.rs:52`. Тот же API уже
+используется `gearport-desktop/src/state/receivers.rs` — правило
 single-source соблюдено: счётчик берётся из реестра, а не из
-`openlogi-hidpp::ReceiverInfo`, и не дублируется.
+`gearport-hidpp::ReceiverInfo`, и не дублируется.
 
 Табличный вывод (`print_rows`) не менялся — задача ограничена `--json`.
 
@@ -41,9 +41,9 @@ single-source соблюдено: счётчик берётся из реест�
 
 ## Проверка
 
-- `cargo-msvc.cmd test -p openlogi-cli` — 262/262 passed, 0 failed.
-- `cargo-msvc.cmd test -p openlogi-cli devices` — 34/34.
-- `cargo-msvc.cmd fmt -p openlogi-cli -- --check` — для `devices.rs`
+- `cargo-msvc.cmd test -p gearport-cli` — 262/262 passed, 0 failed.
+- `cargo-msvc.cmd test -p gearport-cli devices` — 34/34.
+- `cargo-msvc.cmd fmt -p gearport-cli -- --check` — для `devices.rs`
   дифф пуст (остался чужой дифф в `cmd/diag/mouse_buttons.rs`, не моя
   зона, не трогал).
 
@@ -57,5 +57,5 @@ single-source соблюдено: счётчик берётся из реест�
 ## Как откатить
 
 `git revert` коммита `wave12: devices-receiver-slots` (или `git checkout
--- crates/openlogi-cli/src/cmd/devices.rs` до коммита — файлы не
+-- crates/gearport-cli/src/cmd/devices.rs` до коммита — файлы не
 коммитятся без явного действия).

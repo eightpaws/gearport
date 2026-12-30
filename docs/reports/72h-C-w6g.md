@@ -11,11 +11,11 @@
 
 Основное (содержание спеки):
 
-- Замечание к постановке: крейта `openlogi-receiver` в репозитории
+- Замечание к постановке: крейта `gearport-receiver` в репозитории
   нет (проверено по `Cargo.toml`). Логика распределена по
-  `openlogi-device-registry` (идентичности), `openlogi-core/hid`
-  (адресация `DeviceRoute`), `openlogi-device` (сессии, фазы),
-  `openlogi-hidpp` (протокол).
+  `gearport-device-registry` (идентичности), `gearport-core/hid`
+  (адресация `DeviceRoute`), `gearport-device` (сессии, фазы),
+  `gearport-hidpp` (протокол).
 - Реестр `RECEIVERS` - 14 записей, таблица бренд/протокол/
   подтверждение; `pairing_slots()`: Bolt/Unifying = `Some(6)`,
   Nano/Lightspeed = `None` (намеренно, зафиксировано тестом).
@@ -31,7 +31,7 @@
 - Слои поверх: агент (`AlreadyActive`, `ReceiverBusy`), IPC
   (`PairingPhase`, `PairingUpdate`, `PairingFailure`),
   `Settings -> Receivers` (`SlotOccupant`, `OldPairing`),
-  `openlogi list` (печатает только спаренные).
+  `gearport list` (печатает только спаренные).
 - C547: реестр + `72h-C-w6e.md` (слот 1, G502 X, wpid 409f);
   `pairing_slots() = None` - слот-ёмкость не записана.
 - Кандидаты: пер-пID-ёмкость слотов; `--all-slots` в CLI;
@@ -45,49 +45,49 @@
 ## Чем проверено
 
 1. Чтение кода (факты спеки - из первоисточников):
-   - `crates/openlogi-device-registry/src/receiver.rs` -
+   - `crates/gearport-device-registry/src/receiver.rs` -
      `RECEIVERS` (14 записей, таблица), `pairing_slots()`,
      `find_receiver`, 30 тестов крейта;
-   - `crates/openlogi-core/src/hid/route.rs` - `DeviceRoute`,
+   - `crates/gearport-core/src/hid/route.rs` - `DeviceRoute`,
      `device_index`, `for_slot`, `receiver_display_name`;
-   - `crates/openlogi-core/src/hid/pairing.rs` - `ReceiverSelector`,
+   - `crates/gearport-core/src/hid/pairing.rs` - `ReceiverSelector`,
      `PasskeyMethod`, `PairingError`;
-   - `crates/openlogi-core/src/device.rs` - `ReceiverInfo`,
+   - `crates/gearport-core/src/device.rs` - `ReceiverInfo`,
      `PairedDevice` (`slot` 1..=6, `wpid`, `online`,
      `settings_revision`, `hidpp10`);
-   - `crates/openlogi-device/src/pairing.rs` - `run_pairing`,
+   - `crates/gearport-device/src/pairing.rs` - `run_pairing`,
      `pair_bolt_device`, `unpair`, `RECEIVER_INDEX = 0xff`,
      таймауты `SESSION_TIMEOUT = 90`, `DISCOVERY_TIMEOUT = 30`,
      `LOCK_CONFIRMATION_TIMEOUT = 2`;
-   - `crates/openlogi-device/src/pairing/registers.rs` - `0xb2`,
+   - `crates/gearport-device/src/pairing/registers.rs` - `0xb2`,
      `0xc0`, `0xc1`, `PAIRING_NOTIFICATIONS`,
      `TooManyDevices -> ReceiverFull`;
-   - `crates/openlogi-device/src/pairing/notification.rs` -
+   - `crates/gearport-device/src/pairing/notification.rs` -
      `0x41/0x4a/0x4d/0x4f/0x53/0x54`, формат `payload[0]` = адрес,
      `slot = p[8]` для `0x54`;
-   - `crates/openlogi-hidpp/src/receiver/` - `Bolt`, `Unifying`,
+   - `crates/gearport-hidpp/src/receiver/` - `Bolt`, `Unifying`,
      `get_device_pairing_information` (`0x50 + (device & 0x0f)`);
-   - `crates/openlogi-device/src/channel/route.rs` -
+   - `crates/gearport-device/src/channel/route.rs` -
      `open_route_channel`, «чужая фаза - мимо»;
-   - `crates/openlogi-device/src/host_lock.rs` -
+   - `crates/gearport-device/src/host_lock.rs` -
      `RECEIVER_REGISTER_TIMEOUT = 10 s`, `ReceiverRegisterPhase`,
      описание гонки;
-   - `crates/openlogi-agent/src/pairing.rs` - агент-сторона;
-   - `crates/openlogi-ipc/src/ipc.rs` - `PairingPhase`,
+   - `crates/gearport-agent/src/pairing.rs` - агент-сторона;
+   - `crates/gearport-ipc/src/ipc.rs` - `PairingPhase`,
      `PairingUpdate`, `PairingFailure` (12 + `ReceiverFull`);
-   - `crates/openlogi-desktop/src/state/receivers.rs` +
+   - `crates/gearport-desktop/src/state/receivers.rs` +
      `windows/settings/receivers.rs` - `ReceiverSlots`,
      `SlotOccupant::{Empty, Device, OldPairing}`;
-   - `crates/openlogi-hid/src/transport/tests.rs` -
+   - `crates/gearport-hid/src/transport/tests.rs` -
      `LIGHTSPEED_CHILD` (`C547 -> 407C`);
-   - `Cargo.toml` - отсутствие крейта `openlogi-receiver`;
+   - `Cargo.toml` - отсутствие крейта `gearport-receiver`;
    - `docs/PAIRING.md`, `docs/specs/g502x-live-checklist.md`,
      `docs/reports/72h-C-w6e.md` - реальное поведение C547.
 2. Коммит `56d986f8` («feat(gui): list every receiver slot in
    Settings (#1804)») - источник для раздела про `Settings ->
    Receivers`.
 3. `D:\work\gearport\cargo-msvc.cmd test -p
-   openlogi-device-registry` - 30/30 зелёные (включая
+   gearport-device-registry` - 30/30 зелёные (включая
    `pairing_slots_are_recorded_only_where_the_family_fixes_them`).
 
 ## Ограничения
@@ -99,7 +99,7 @@
   комментариев `receiver.rs` как есть; спека не претендует на
   перепроверку протокольных фактов на железе.
 - Код не менялся - компиляция не требовалась; единственный прогон
-  - тесты `openlogi-device-registry`.
+  - тесты `gearport-device-registry`.
 
 ## Итог
 

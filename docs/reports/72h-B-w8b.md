@@ -15,12 +15,12 @@
    волна 8), `gearport-qa` (1 457 / 35, `differential.rs` + `fuzz.rs`)
    получены из `find`/`grep` по дереву и сверены прогоном.
 2. **Прогон тестов** (`cargo-msvc.cmd`, только эта обёртка, 28.12.2026):
-   `openlogi-core` 527/527, `openlogi-cli` 241/241, `gearport-migrate`
-   73/73, `gearport-legacy` 43+3/46, `gearport-qa` 35/35, `openlogi-flow`
+   `gearport-core` 527/527, `gearport-cli` 241/241, `gearport-migrate`
+   73/73, `gearport-legacy` 43+3/46, `gearport-qa` 35/35, `gearport-flow`
    86 (61+19+6). Сноска * в таблице объясняет разницу атрибутов и
    прогонов.
 3. **Раздел 1.1**: новые крейты/утилиты после v2 - `gearport-migrate`
-   (волна 5, WP7), `openlogi migrate detect/plan` (CLI, волна 6/8),
+   (волна 5, WP7), `gearport migrate detect/plan` (CLI, волна 6/8),
    `gearport-legacy/src/encode.rs` (волна 8), `gearport-qa` `fuzz.rs`
    (волна 8), расширение `tools/` (6 Python-модулей + 3 тест-файла:
    `migrate_plan.py` 706/17, `sandbox_apply.py` 630/22,
@@ -30,7 +30,7 @@
    72h-B-w2/w2b), WP1 (есть: QA + дифраннер + фазз), WP2 (есть: 241),
    WP4 (есть: 11 слотов, PR не влит), WP5 (частично: `[hypothesis]`
    ждут USBPcap), WP6 (нет данных в дереве), WP7 (есть частично:
-   `gearport-migrate` 73 + `openlogi migrate` 241 + песочница),
+   `gearport-migrate` 73 + `gearport migrate` 241 + песочница),
    WP8+ (нет; `vendor-modularity.md`).
 5. **Зоны** (раздел 5) обновлены: импорт G HUB/LGS - есть (73 + 241),
    USB-путь G710+ - нет (ждёт USBPcap), `apply` вне песочницы - нет
@@ -43,11 +43,11 @@
 
 ## Чем проверено
 
-- `D:\work\gearport\cargo-msvc.cmd test -p openlogi-core` - 527/527;
-  `test -p openlogi-cli` - 241/241 (включая `cmd::migrate::tests`);
+- `D:\work\gearport\cargo-msvc.cmd test -p gearport-core` - 527/527;
+  `test -p gearport-cli` - 241/241 (включая `cmd::migrate::tests`);
   `test -p gearport-migrate` - 73/73; `test -p gearport-legacy` -
   43+3/46 (реплей); `test -p gearport-qa` - 35/35; `test -p
-  openlogi-flow` - 86 (61+19+6).
+  gearport-flow` - 86 (61+19+6).
 - LOC/тест-атрибуты: `find crates xtask -name '*.rs' -exec cat {} + | wc -l`
   (402 023) и `grep -rEc '#\[(tokio::|gpui::)?test\('`-счёт по крейтам
   (сумма 5 540); `#[gpui::test]` учтён обнаружением

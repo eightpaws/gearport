@@ -33,12 +33,12 @@
   PID `c24d` (49741), usage page `0xff00` (65280), `usage_id: 0`
   (неизвестен до захвата, строка 8 § 1 спеки), `kind: "keyboard"`,
   `driver_id: "g710-legacy"`, синтетическая идентичность
-  `OPENLOGI-FIXTURE-RAWHID-001`; все настройки `unsupported` (у standalone
+  `GEARPORT-FIXTURE-RAWHID-001`; все настройки `unsupported` (у standalone
   raw-HID нет HID++-фич);
 - `manifest.json` - `profile_id: "g710-001-profile"`, `cases: []`, ledger с
   принципалом `device-1` на `raw_hid`-роуте и `raw_hid_profile_identity`
   с двумя вхождениями (`raw_hid_address_identity`, `raw_hid_route_identity`);
-- фикстура **строго проходит** `openlogi_fixture::fs::Fixture::load`
+- фикстура **строго проходит** `gearport_fixture::fs::Fixture::load`
   (`fixture::verify::contributed_fixture_corpus_is_complete_and_valid` - ok):
   по `docs/specs/g710-protocol.md` § 8 профиль `RawHid` в corpus replay пока
   отвергается, поэтому specimen profile-only, без `cases/`.
@@ -76,7 +76,7 @@
 - `D:/work/gearport/cargo-msvc.cmd test -p gearport-legacy --manifest-path
   D:/work/gearport-wt/w3/Cargo.toml`: 34 unit + 3 integration = **37 passed,
   0 failed**.
-- `cargo-msvc.cmd test -p openlogi-cli fixture::verify::tests::
+- `cargo-msvc.cmd test -p gearport-cli fixture::verify::tests::
   contributed_fixture_corpus_is_complete_and_valid`: **ok** (строгая загрузка
   `g710-001` вместе со всем корпусом).
 - Примечание: `cargo-msvc.cmd` делает `cd /d D:\work\gearport`, поэтому для
@@ -85,10 +85,10 @@
 
 ## Что осталось вне зоны (важно)
 
-- `cargo test -p openlogi-cli contributed_corpus_replays_every_declared_operation`
+- `cargo test -p gearport-cli contributed_corpus_replays_every_declared_operation`
   теперь падает на `g710-001: missing reviewed operation expectations`:
   тест требует запись для каждого specimen из `fixtures/devices` в
-  `crates/openlogi-cli/src/cmd/fixture/record_case/corpus_diagnostics.json`, а
+  `crates/gearport-cli/src/cmd/fixture/record_case/corpus_diagnostics.json`, а
   этот файл вне разрешённой зоны. Нужна запись вида
   `"g710-001": { "cases": [], "features": [], "controls": null, "raw_battery": null }`
   (cases пустые - фикстура profile-only) либо исключение raw-HID specimen в

@@ -1,7 +1,7 @@
 # Wave 21 / W3: camera inventory — отчёт
 
 Дата: 2026-12-28. Ветка: `wave21/w3` (worktree `D:\work\gearport-wt\w3`).
-Зона: `crates/openlogi-camera/**`. Источник: `docs/reports/camera-inventory-review.md`.
+Зона: `crates/gearport-camera/**`. Источник: `docs/reports/camera-inventory-review.md`.
 
 ## Что обнаружено
 
@@ -21,7 +21,7 @@
    все `unwrap` на валидированных коллекциях, `unsafe` с SAFETY-документацией.
 
 Дополнительная проверка по приглашению («паники, фильтры, утечки») в этом
-прогоне: `search_files` по `crates/openlogi-camera/src` на `unwrap`/`expect`/
+прогоне: `search_files` по `crates/gearport-camera/src` на `unwrap`/`expect`/
 `panic`/индексацию — все совпадения в тестах; `usb_link.rs`, `com_windows.rs`,
 `uvc_windows.rs`, `capture_windows.rs` — апартаменты и освобождения сбалансированы,
 новых дефектов не найдено.
@@ -42,13 +42,13 @@
 
 ## Проверка
 
-- `D:\work\gearport\cargo-msvc.cmd test -p openlogi-camera` —
+- `D:\work\gearport\cargo-msvc.cmd test -p gearport-camera` —
   `test result: ok. 82 passed; 0 failed` (81 существующий + 1 новый).
-- `D:\work\gearport\cargo-msvc.cmd clippy -p openlogi-camera --all-targets -- -D warnings`
+- `D:\work\gearport\cargo-msvc.cmd clippy -p gearport-camera --all-targets -- -D warnings`
   — чисто.
 - Ветка не переключалась, не пушилась, не мержилась в develop.
 
 ## Коммит
 
-`wave21: camera-review-fixes` — только `crates/openlogi-camera/src/inventory.rs`
+`wave21: camera-review-fixes` — только `crates/gearport-camera/src/inventory.rs`
 и этот отчёт.
