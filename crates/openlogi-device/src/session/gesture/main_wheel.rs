@@ -16,7 +16,7 @@ use hidpp::feature::hires_wheel::{
     HiResWheelEvent, HiResWheelFeature, WheelEventTarget, WheelMode, WheelResolution,
 };
 use hidpp::protocol::v20::Hidpp20Error;
-use openlogi_core::config::ScrollResolution;
+use gearport_core::config::ScrollResolution;
 
 use super::CapturedInput;
 
@@ -167,7 +167,7 @@ fn hidpp_resolution(resolution: ScrollResolution) -> WheelResolution {
 }
 
 /// A mode write took effect only if the echo matches the request in the
-/// fields OpenLogi writes. The firmware owns the rest, as the agent's own
+/// fields Gearport writes. The firmware owns the rest, as the agent's own
 /// wheel-mode write also treats them.
 fn applied(echo: WheelMode, request: WheelMode) -> Result<(), Hidpp20Error> {
     if documented(echo) == documented(request) {
@@ -186,7 +186,7 @@ fn documented(mode: WheelMode) -> (WheelEventTarget, WheelResolution, bool) {
 /// a report that turned the wheel by nothing, which Options+ does not
 /// dispatch either.
 ///
-/// Only the vertical delta is kept. No wheel OpenLogi knows reports
+/// Only the vertical delta is kept. No wheel Gearport knows reports
 /// horizontal movement over `0x2121` — tilt arrives as `0x1b04` controls —
 /// and nothing documents which way its sign points, so scrolling it could
 /// only guess.

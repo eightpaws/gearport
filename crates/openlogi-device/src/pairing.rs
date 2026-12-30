@@ -1,7 +1,7 @@
 //! Wireless device pairing for Logi Bolt and Unifying receivers.
 //!
 //! The published `hidpp 0.2` can only *read* existing pairings, and its
-//! `BoltReceiver` is closed to extension. So OpenLogi drives the receiver's
+//! `BoltReceiver` is closed to extension. So Gearport drives the receiver's
 //! HID++ 1.0 registers directly over the public [`HidppChannel`] primitives,
 //! the same way [`crate::write`] and [`crate::session::gesture`] bypass the crate's
 //! higher-level abstractions.
@@ -34,11 +34,11 @@ use tracing::{debug, trace, warn};
 
 pub use hidpp::receiver::bolt::DeviceKind as BoltDeviceKind;
 // Click / PasskeyMethod / ReceiverSelector / PairingError are pure data with
-// no HID++/backend I/O, so they live in `openlogi_core::hid::pairing`; the
+// no HID++/backend I/O, so they live in `gearport_core::hid::pairing`; the
 // pairing API names them through here.
-pub use openlogi_core::hid::pairing::{Click, PairingError, PasskeyMethod, ReceiverSelector};
+pub use gearport_core::hid::pairing::{Click, PairingError, PasskeyMethod, ReceiverSelector};
 
-use openlogi_core::hid::DeviceRoute;
+use gearport_core::hid::DeviceRoute;
 
 use crate::backend::{HidBackend, NodeId};
 use crate::host_lock::{RECEIVER_REGISTER_TIMEOUT, ReceiverRegisterPhase, lock_receiver_registers};
@@ -176,7 +176,7 @@ fn family_for(product_id: u16) -> Option<ReceiverFamily> {
 pub struct PairingReceiver {
     /// The receiver's unique ID — the Bolt unique ID or the Unifying serial
     /// number — in the form [`ReceiverSelector::ReceiverUid`] matches. `None`
-    /// when the read fails or another OpenLogi process holds the receiver's
+    /// when the read fails or another Gearport process holds the receiver's
     /// register phase.
     pub uid: Option<String>,
     /// Receiver protocol family.
@@ -280,7 +280,7 @@ pub async fn list_pairing_receivers(
 
 /// Reads a receiver's unique ID through its protocol implementation, under
 /// the receiver's register phase. None when the read fails or when
-/// another OpenLogi process still holds the phase, which is not read into.
+/// another Gearport process still holds the phase, which is not read into.
 async fn read_receiver_uid(channel: &Arc<HidppChannel>, node: &NodeId) -> Option<String> {
     let receiver = receiver::detect(Arc::clone(channel))?;
     let _registers = lock_receiver_registers(node, RECEIVER_REGISTER_TIMEOUT).await?;
@@ -306,7 +306,7 @@ struct OpenReceiver {
     /// notification flags, discovery, pairing — is receiver register I/O,
     /// and the flow waits on the user between them, so the phase is taken
     /// once up front rather than around each write. Inventory probes in
-    /// every OpenLogi process defer to it meanwhile, replaying their last
+    /// every Gearport process defer to it meanwhile, replaying their last
     /// snapshot, and pick the new pairing up once it is released.
     _registers: ReceiverRegisterPhase,
 }
@@ -418,7 +418,7 @@ async fn open_receiver_with_inventory(
         let Some(registers) = lock_receiver_registers(&node.id, RECEIVER_REGISTER_TIMEOUT).await
         else {
             return Err(PairingError::Register(
-                "the receiver's registers are held by another OpenLogi process".to_string(),
+                "the receiver's registers are held by another Gearport process".to_string(),
             ));
         };
         return Ok(OpenReceiver {

@@ -18,7 +18,7 @@ use hidpp::{
         Receiver as UnifyingReceiver,
     },
 };
-use openlogi_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
+use gearport_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
 use tokio::time::timeout;
 use tracing::debug;
 

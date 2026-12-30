@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use hidpp::channel::SEND_RESPONSE_TIMEOUT;
 use hidpp::receiver::unifying::DeviceConnection;
-use openlogi_core::device::{BatteryLevel, BatteryStatus};
+use gearport_core::device::{BatteryLevel, BatteryStatus};
 
 use super::*;
 use crate::channel::scripted::register_error;

@@ -1,5 +1,5 @@
-use openlogi_core::binding::GridKey;
-use openlogi_device_registry::keypad::{KeyGrid, find_keypad};
+use gearport_core::binding::GridKey;
+use gearport_device_registry::keypad::{KeyGrid, find_keypad};
 
 use super::*;
 use crate::channel::scripted::{ScriptedRawHidChannel, scripted_channel};

@@ -24,7 +24,7 @@ pub enum ReceiverProtocol {
     Unifying,
 }
 
-/// A known receiver's USB identity and the behavior OpenLogi assigns to it.
+/// A known receiver's USB identity and the behavior Gearport assigns to it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ReceiverDescriptor {
     /// USB vendor ID.
@@ -67,7 +67,7 @@ impl ReceiverDescriptor {
     }
 }
 
-/// All receiver identities supported by OpenLogi.
+/// All receiver identities supported by Gearport.
 ///
 /// Each entry is a protocol claim and must be backed by hardware verification
 /// or an established reference implementation. Marketing families and protocol

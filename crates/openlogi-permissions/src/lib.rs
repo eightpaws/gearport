@@ -13,18 +13,18 @@
 //!
 //! Two permissions matter: **Accessibility** (the hook's event tap) and **Input
 //! Monitoring** (opening HID devices via `IOHIDManager`). **Bluetooth** is
-//! surfaced for completeness — OpenLogi reaches BLE mice through `IOHIDManager`,
+//! surfaced for completeness — Gearport reaches BLE mice through `IOHIDManager`,
 //! so it usually reads `PermissionStatus::Unknown`.
 //!
 //! Accessibility status is not read here: the agent owns the tap, so
-//! `openlogi_hook::has_accessibility` is the source of truth.
+//! `gearport_hook::has_accessibility` is the source of truth.
 //!
 //! ## Linux
 //!
 //! Access is device-file permissions rather than consent dialogs: write to
 //! `/dev/uinput` (the evdev/uinput hook's virtual devices) and read/write to
 //! `/dev/hidraw*` (HID++ to the Bolt receiver or a direct connection). Both
-//! come from the OpenLogi udev rules, which the `udev` module installs on
+//! come from the Gearport udev rules, which the `udev` module installs on
 //! request — the one remedy here that changes the system, and only when the
 //! user asks.
 

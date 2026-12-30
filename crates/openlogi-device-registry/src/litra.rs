@@ -48,7 +48,7 @@ pub struct LitraDescriptor {
     pub model: LitraModel,
     /// Stable standalone-driver family identifier.
     pub driver_id: &'static str,
-    /// Exact model identifier used by the OpenLogi asset registry.
+    /// Exact model identifier used by the Gearport asset registry.
     pub registry_model_id: &'static str,
 }
 
@@ -66,7 +66,7 @@ impl LitraDescriptor {
     }
 }
 
-/// All standalone Litra raw-HID identities supported by OpenLogi.
+/// All standalone Litra raw-HID identities supported by Gearport.
 pub const LITRA_DEVICES: &[LitraDescriptor] = &[
     LitraDescriptor::logitech(LITRA_GLOW_PRODUCT_ID, LitraModel::Glow, "8c900"),
     LitraDescriptor::logitech(LITRA_BEAM_PRODUCT_ID, LitraModel::Beam, "8c901"),

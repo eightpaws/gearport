@@ -11,7 +11,7 @@ use hidpp::feature::rgb_effects::{
     RgbPersistence, SwControlFlags,
 };
 use hidpp::protocol::v20::Hidpp20Error;
-use openlogi_core::color::Rgb;
+use gearport_core::color::Rgb;
 use tracing::{debug, warn};
 
 use super::{

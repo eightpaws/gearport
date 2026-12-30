@@ -92,11 +92,11 @@ pub use litra::{
     read_state as read_litra_state, watch as watch_litra,
 };
 pub use onboard::{get_onboard, get_onboard_on};
-pub use openlogi_core::hid::{DisableKeysMask, DisableKeysState};
-pub use openlogi_core::hid::{
+pub use gearport_core::hid::{DisableKeysMask, DisableKeysState};
+pub use gearport_core::hid::{
     EasySwitchHosts, EasySwitchSlot, HostConnection, HostOsInfo, HostOsKind,
 };
-pub use openlogi_core::hid::{
+pub use gearport_core::hid::{
     ForceSensingInfo, PointerSpeed, ReportRate, ReportRateInfo, SidetoneLevel,
 };
 pub use os_layout::{HostOs, OsLayoutOutcome, OsVersion, keep_os_layout_on};
@@ -115,10 +115,10 @@ pub use smartshift::{
 };
 pub use unit_id::get_unit_id_on;
 
-// commands_for_light_settings operates purely on openlogi_core config/device
-// types with no HID++ I/O, so it lives in `openlogi_core::hid::light`; this
+// commands_for_light_settings operates purely on gearport_core config/device
+// types with no HID++ I/O, so it lives in `gearport_core::hid::light`; this
 // module's callers name it through here, next to the writes it feeds.
-pub use openlogi_core::hid::light::commands_for_light_settings;
+pub use gearport_core::hid::light::commands_for_light_settings;
 
 pub(crate) use error::classify_hidpp_error;
 pub(crate) use force_sensing::{force_button_is_changeable, panel_button};

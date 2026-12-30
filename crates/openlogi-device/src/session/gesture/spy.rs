@@ -13,8 +13,8 @@ use hidpp::{
     },
     protocol::v20::{self, Hidpp20Error},
 };
-use openlogi_core::binding::ButtonId;
-use openlogi_core::hid::{ProfileIndex, ReportRate, WriteError};
+use gearport_core::binding::ButtonId;
+use gearport_core::hid::{ProfileIndex, ReportRate, WriteError};
 use tokio::sync::mpsc;
 use tracing::{debug, info, warn};
 
@@ -518,7 +518,7 @@ mod tests {
 
     /// The G502 X LIGHTSPEED puts the sniper on slot 4 and Forward on slot 5;
     /// the mapping follows the button, not the slot index. Built by hand
-    /// because the layout lives in `openlogi-core`'s gaming table.
+    /// because the layout lives in `gearport-core`'s gaming table.
     #[test]
     fn mapping_sends_forward_from_slot_five_and_nothing_for_a_captured_slot_four() {
         let host = HostMode {

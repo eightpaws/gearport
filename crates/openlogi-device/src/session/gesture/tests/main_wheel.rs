@@ -4,7 +4,7 @@
 
 use hidpp::channel::HidppChannel;
 use hidpp::nibble::U4;
-use openlogi_core::config::ScrollResolution;
+use gearport_core::config::ScrollResolution;
 
 use super::*;
 use crate::replay::ReplayChannelHandle;

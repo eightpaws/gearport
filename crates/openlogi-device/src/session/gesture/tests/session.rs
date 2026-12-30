@@ -4,7 +4,7 @@ use super::*;
 use crate::channel::registry::PublicationState;
 use crate::channel::scripted::feature_error;
 use hidpp::channel::HidppChannel;
-use openlogi_core::hid::ProfileIndex;
+use gearport_core::hid::ProfileIndex;
 use std::sync::Mutex;
 
 #[tokio::test]

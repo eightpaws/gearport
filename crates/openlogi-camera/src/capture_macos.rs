@@ -588,7 +588,7 @@ fn bgra_output(delegate: &FrameDelegate) -> Retained<AVCaptureVideoDataOutput> {
     unsafe { output.setVideoSettings(Some(&settings)) };
     // SAFETY: a property write on a live output.
     unsafe { output.setAlwaysDiscardsLateVideoFrames(true) };
-    let queue = DispatchQueue::new("org.openlogi.camera", DispatchQueueAttr::SERIAL);
+    let queue = DispatchQueue::new("org.gearport.camera", DispatchQueueAttr::SERIAL);
     // SAFETY: the queue is serial, as the call requires, and the delegate may
     // be driven from any thread.
     unsafe {

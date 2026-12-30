@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use openlogi_core::device::{BatteryInfo, BatteryLevel, BatteryStatus, LockKey};
-use openlogi_fixture::RequestMatch;
+use gearport_core::device::{BatteryInfo, BatteryLevel, BatteryStatus, LockKey};
+use gearport_fixture::RequestMatch;
 use tokio::sync::mpsc;
 
 use super::Enumerator;

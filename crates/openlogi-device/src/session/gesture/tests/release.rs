@@ -69,7 +69,7 @@ fn release_clears_whatever_diversion_it_finds() {
 }
 
 /// `forceRawXY` is the bit that takes the *pointer* with it, and nothing in
-/// OpenLogi ever sets it — so a set bit is released on its own, with no other
+/// Gearport ever sets it — so a set bit is released on its own, with no other
 /// diversion present. But only where the control advertises the capability:
 /// firmware without it must never see the valid bit, so there the bit is
 /// ignored and an otherwise-native control stays unwritten.
@@ -199,7 +199,7 @@ fn gesture_spec() -> CaptureSpec {
 
 /// Arming releases every divertable control it finds diverted and the spec
 /// does not want — including the stale force-raw-XY diversion on a virtual
-/// control nothing in OpenLogi models — then diverts the spec's control, and
+/// control nothing in Gearport models — then diverts the spec's control, and
 /// leaves a host key to the host-switch session. Already-native controls cost
 /// no write, and only the spec's control is the session's to restore.
 #[tokio::test]

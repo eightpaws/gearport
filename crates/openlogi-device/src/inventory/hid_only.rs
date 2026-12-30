@@ -14,8 +14,8 @@ use super::mappings::direct_identity_kind;
 use super::standalone::standalone_device;
 use crate::LOGITECH_VENDOR_ID;
 use crate::backend::{HidBackend, NodeInfo};
-use openlogi_core::device::DeviceKind;
-use openlogi_device_registry::category;
+use gearport_core::device::DeviceKind;
+use gearport_device_registry::category;
 
 /// A Logitech HID product the host lists while it offers no HID++ node.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -89,7 +89,7 @@ fn hid_only_products(all: &[NodeInfo], hidpp: &[NodeInfo]) -> Vec<HidOnlyProduct
 /// never reaches this walk, but the arm keeps the two claims identical
 /// instead of forking the decision.
 fn hid_only_kind(vendor_id: u16, product_id: u16) -> Option<DeviceKind> {
-    use openlogi_device_registry::category::Category;
+    use gearport_device_registry::category::Category;
     match category::detect(vendor_id, product_id) {
         Some(detected) if detected.category == Category::Light => Some(DeviceKind::Light),
         Some(_) => Some(direct_identity_kind(vendor_id, product_id)),
@@ -99,7 +99,7 @@ fn hid_only_kind(vendor_id: u16, product_id: u16) -> Option<DeviceKind> {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::device::DeviceKind;
+    use gearport_core::device::DeviceKind;
 
     use super::{HidOnlyProduct, hid_only_products};
     use crate::backend::{NodeId, NodeInfo};

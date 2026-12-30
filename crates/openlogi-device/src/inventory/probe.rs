@@ -9,7 +9,7 @@ use hidpp::{
     channel::HidppChannel,
     receiver::{self, Receiver},
 };
-use openlogi_core::device::DeviceInventory;
+use gearport_core::device::DeviceInventory;
 use tokio::time::timeout;
 use tracing::warn;
 
@@ -87,7 +87,7 @@ const RECEIVER_UID_TIMEOUT: Duration = Duration::from_millis(500);
 
 /// Maximum number of pairing slots a Bolt receiver supports. We iterate this
 /// range to surface paired-but-offline devices that won't fire arrival events.
-const MAX_BOLT_SLOTS: u8 = openlogi_device_registry::receiver::BOLT_PAIRING_SLOTS;
+const MAX_BOLT_SLOTS: u8 = gearport_device_registry::receiver::BOLT_PAIRING_SLOTS;
 
 /// Upper bound on probing one HID node's I/O. `hidpp`'s request/response has
 /// no timeout of its own, so without this a single unresponsive (e.g. asleep)
@@ -224,7 +224,7 @@ const BOLT_SLOT_PROBE_TIMEOUT: Duration = Duration::from_secs(10);
 /// probe timeout. A direct device runs under `direct` alone.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ProbeTimeouts {
-    /// How long a receiver probe waits for another OpenLogi process to
+    /// How long a receiver probe waits for another Gearport process to
     /// release the node's register phase before settling as deferred
     /// ([`probe::ProbeVerdict::Deferred`]). Outside the I/O budget.
     ///
@@ -297,7 +297,7 @@ pub(super) enum ProbeVerdict {
     /// replays the last-good snapshot as for [`Self::Failed`] — but the link
     /// is alive, which the ledger's channel-eviction backoff must see.
     Partial,
-    /// The node was not checked at all: another OpenLogi process held its
+    /// The node was not checked at all: another Gearport process held its
     /// receiver register phase, so this probe skipped the node's I/O and has
     /// no evidence either way. The ledger replays the last-good snapshot
     /// without counting a failure — a channel that was never asked cannot
@@ -377,7 +377,7 @@ impl NodeProbe {
 ///
 /// A receiver's probe first takes the node's register phase
 /// ([`host_lock::lock_receiver_registers`]) — or settles as
-/// [`ProbeVerdict::Deferred`] when another OpenLogi process still holds it
+/// [`ProbeVerdict::Deferred`] when another Gearport process still holds it
 /// after [`ProbeTimeouts::register_lock`] — and only then starts its
 /// I/O budget. The wait is time spent not talking to the receiver, so it
 /// must not count against the budget the receiver's real worst case was

@@ -1,14 +1,14 @@
 //! Generic discovery of Logitech USB Video Class (UVC) webcams.
 //!
 //! Mice and keyboards speak Logitech's proprietary HID++ (over a Bolt/Unifying
-//! receiver or directly) — see the `openlogi-hid` crate. Webcams don't: every
+//! receiver or directly) — see the `gearport-hid` crate. Webcams don't: every
 //! Logitech camera (StreamCam, Brio, C920, C922, C270, C930e, …) is a standard
 //! UVC device and enumerates the same way. So detection keys off the USB vendor
 //! id (`0x046d`) rather than any per-model quirk — plug in *any* Logitech
 //! camera and it's recognised, with no model table to maintain.
 //!
 //! Two per-model facts are the exception, both kept in
-//! [`openlogi_device_registry::camera`]. A camera's name is its USB product
+//! [`gearport_device_registry::camera`]. A camera's name is its USB product
 //! string, and a few older models ship without one, so the OS reports a
 //! placeholder built from the raw ids; those models are named from the
 //! registry. And UVC reports pan and tilt the same way whether a motor or a
@@ -31,12 +31,12 @@
 
 use std::time::Duration;
 
-use openlogi_device_registry::camera::{camera_pan_tilt, find_unnamed_camera};
+use gearport_device_registry::camera::{camera_pan_tilt, find_unnamed_camera};
 use serde::Serialize;
 
 mod controls;
 pub use controls::{AutoState, AutoToggle, CameraControl, CameraState, ControlError, ControlRange};
-pub use openlogi_device_registry::camera::PanTilt;
+pub use gearport_device_registry::camera::PanTilt;
 
 mod capture_types;
 pub use capture_types::{CaptureError, Frame};
@@ -263,7 +263,7 @@ pub const RELEASE_DELAY: Duration = Duration::ZERO;
 
 /// Logitech's USB vendor id. Reported in decimal (`1133`) inside an
 /// `AVCaptureDevice` modelID, and in hex (`046d`) most everywhere else.
-pub use openlogi_device_registry::LOGITECH_VENDOR_ID as LOGITECH_VID;
+pub use gearport_device_registry::LOGITECH_VENDOR_ID as LOGITECH_VID;
 
 /// Tri-state Camera permission, mirroring macOS `AVAuthorizationStatus`.
 ///

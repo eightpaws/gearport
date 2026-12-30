@@ -558,7 +558,7 @@ pub(crate) async fn drop_listener_after<T, R>(listener: T, teardown: impl Future
 /// This is how arming heals what a previous process left in device RAM
 /// instead of trusting it: a diversion from a killed agent, an older version,
 /// or another Logitech client. Only `diverted`, `raw_xy`, and `force_raw_xy`
-/// are compared and cleared. Nothing in OpenLogi turns `force_raw_xy` on, so
+/// are compared and cleared. Nothing in Gearport turns `force_raw_xy` on, so
 /// a set bit is always someone else's leak, but it is cleared only where the
 /// control advertises the capability: firmware without it never sees the
 /// valid bit. A diversion the host kernel made on `route` is not a leak and

@@ -1,27 +1,27 @@
 [package]
-name = "openlogi-permissions"
+name = "gearport-permissions"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "Privacy-permission status and remediation deep links for OpenLogi (macOS TCC, Linux device-file access)."
-# Not publishable to crates.io: depends on the unpublished openlogi-camera path.
+description = "Privacy-permission status and remediation deep links for Gearport (macOS TCC, Linux device-file access)."
+# Not publishable to crates.io: depends on the unpublished gearport-camera path.
 publish = false
 
 # Reading status never prompts, so this crate stays free of any UI toolkit —
 # whoever owns the resource raises its prompt (see the crate docs).
 [target.'cfg(target_os = "macos")'.dependencies]
-openlogi-camera = { path = "../openlogi-camera" }
+gearport-camera = { path = "../gearport-camera" }
 objc2 = { workspace = true }
 objc2-io-kit = { workspace = true, features = ["std", "hidsystem"] }
 opener = { workspace = true }
 tracing = { workspace = true }
 
-# `openlogi-core` only for the Logitech vendor ID — it is pure types, no I/O.
+# `gearport-core` only for the Logitech vendor ID — it is pure types, no I/O.
 [target.'cfg(target_os = "linux")'.dependencies]
-openlogi-core = { version = "0.1.0", path = "../openlogi-core" }
+gearport-core = { version = "0.1.0", path = "../gearport-core" }
 thiserror = { workspace = true }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]

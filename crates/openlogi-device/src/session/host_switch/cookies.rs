@@ -14,9 +14,9 @@
 //!   are not, Options+ copies the non-zero byte into the zero slots. The
 //!   firmware clears the cookie of a slot that is paired to a new host.
 //!
-//! OpenLogi moves linked devices for its own config, not for cookies. It
+//! Gearport moves linked devices for its own config, not for cookies. It
 //! writes the same bytes so that Options+ on the keyboard's other hosts moves
-//! the same devices. Unlike Options+, OpenLogi never replaces the byte of
+//! the same devices. Unlike Options+, Gearport never replaces the byte of
 //! another keyboard, and on unlink it clears only the byte of the keyboard
 //! that the config no longer links.
 
@@ -73,19 +73,19 @@ impl LeadCookie {
 pub enum FollowerLink {
     /// Every cookie already held the keyboard's byte.
     AlreadyLinked,
-    /// OpenLogi wrote the keyboard's byte into this many slots that held 0.
+    /// Gearport wrote the keyboard's byte into this many slots that held 0.
     Linked {
         /// The number of cookies written.
         slots: usize,
     },
-    /// A cookie holds the byte of another keyboard, so OpenLogi wrote
+    /// A cookie holds the byte of another keyboard, so Gearport wrote
     /// nothing.
     LinkedToAnotherKeyboard {
         /// The byte that the device holds.
         cookie: u8,
     },
     /// The device's `ChangeHost` is older than version 2. Options+ asks for a
-    /// firmware update before it links such a device, so OpenLogi writes
+    /// firmware update before it links such a device, so Gearport writes
     /// nothing.
     Unsupported,
 }
@@ -95,7 +95,7 @@ pub enum FollowerLink {
 pub enum FollowerRelease {
     /// No cookie held the keyboard's byte.
     NotLinked,
-    /// OpenLogi wrote 0 into this many slots that held the keyboard's byte.
+    /// Gearport wrote 0 into this many slots that held the keyboard's byte.
     Released {
         /// The number of cookies written.
         slots: usize,

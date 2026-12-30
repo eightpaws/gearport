@@ -1,4 +1,4 @@
-use openlogi_fixture::{
+use gearport_fixture::{
     CassetteExchange, FIXTURE_SCHEMA_VERSION, HidCassette, ReportSupport, RequestMatch,
 };
 use tokio::sync::mpsc;
@@ -164,7 +164,7 @@ fn known_bolt(tag: &str, name: &str, uid: &str) -> ReceiverIdentityCache {
     let identities = ReceiverIdentityCache::default();
     identities.observe(
         &node_id(tag, name),
-        &openlogi_core::device::ReceiverInfo {
+        &gearport_core::device::ReceiverInfo {
             name: name.into(),
             vendor_id: 0x046d,
             product_id: 0xc548,

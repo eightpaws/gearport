@@ -2,12 +2,12 @@ use std::sync::Arc;
 
 use futures_lite::StreamExt as _;
 use hidpp::channel::RawHidChannel;
-use openlogi_core::device::{
+use gearport_core::device::{
     BatteryInfo, BatteryLevel, BatteryStatus, Capabilities, DeviceInventory, DeviceKind,
     PairedDevice, ReceiverInfo,
 };
-use openlogi_core::hid::{ReportRate, ReportRateInfo};
-use openlogi_fixture::{
+use gearport_core::hid::{ReportRate, ReportRateInfo};
+use gearport_fixture::{
     CANONICAL_DEVICE_PROFILE_JSON, CassetteExchange, DeviceProfile, FIXTURE_SCHEMA_VERSION,
     FixtureError, HidCassette, ProfileDeviceSettings, ProfileSetting, ProfileSupport,
     ReportSupport, RequestMatch,
@@ -43,7 +43,7 @@ fn canonical_device_profile_is_valid_synthetic_and_privacy_safe() {
         serde_json::from_str(CANONICAL_DEVICE_PROFILE_JSON).expect("canonical profile parses");
     profile.validate().expect("canonical profile validates");
 
-    assert_eq!(profile.id, "openlogi-canonical-synthetic-profile");
+    assert_eq!(profile.id, "gearport-canonical-synthetic-profile");
     assert_eq!(profile.inventories.len(), 2);
     assert_eq!(profile.inventories[0].paired.len(), 3);
     assert_eq!(profile.standalone.len(), 1);

@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use hidpp::channel::HidppChannel;
-use openlogi_core::device::{DeviceInventory, DeviceModelInfo, PairedDevice, ReceiverInfo};
+use gearport_core::device::{DeviceInventory, DeviceModelInfo, PairedDevice, ReceiverInfo};
 use tracing::debug;
 
 use super::{NodeProbe, PassContext, ProbeVerdict};
@@ -244,7 +244,7 @@ fn failed_probe(info: &NodeInfo) -> NodeProbe {
 mod tests {
     use std::time::Instant;
 
-    use openlogi_core::device::{DeviceModelInfo, DeviceTransports};
+    use gearport_core::device::{DeviceModelInfo, DeviceTransports};
 
     use super::*;
     use crate::backend::NodeId;
@@ -403,9 +403,9 @@ mod tests {
     // `invert_scroll` is false even though `unit:fc000000` is set.
     #[test]
     fn direct_transport_serial_backfill_preserves_unit_keyed_settings() {
-        use openlogi_core::config::Config;
-        use openlogi_core::device_order::{DeviceIdentity, DeviceStableId};
-        use openlogi_core::hid::DeviceRoute;
+        use gearport_core::config::Config;
+        use gearport_core::device_order::{DeviceIdentity, DeviceStableId};
+        use gearport_core::hid::DeviceRoute;
 
         let unit_id = [0xfc, 0, 0, 0];
         let mut model = Some(sample_model(None, unit_id));

@@ -2,10 +2,10 @@
 
 use std::collections::{HashMap, HashSet};
 
-use openlogi_core::device::{Capabilities, DeviceKind, RawDeviceAddress, StandaloneDevice};
-use openlogi_device_registry::g600::{G600_DRIVER_ID, G600_NAME, matches_g600};
-use openlogi_device_registry::headset::{GAMING_HEADSET_DRIVER_ID, find_gaming_headset};
-use openlogi_device_registry::litra::find_litra;
+use gearport_core::device::{Capabilities, DeviceKind, RawDeviceAddress, StandaloneDevice};
+use gearport_device_registry::g600::{G600_DRIVER_ID, G600_NAME, matches_g600};
+use gearport_device_registry::headset::{GAMING_HEADSET_DRIVER_ID, find_gaming_headset};
+use gearport_device_registry::litra::find_litra;
 
 use super::InventoryError;
 use crate::backend::HidBackend;
@@ -29,7 +29,7 @@ pub async fn enumerate_standalone(
 }
 
 /// Classifies one enumerated HID node against every standalone driver family
-/// OpenLogi recognizes, in precedence order. `None` when no family claims it.
+/// Gearport recognizes, in precedence order. `None` when no family claims it.
 pub(super) fn standalone_device(device: &crate::backend::NodeInfo) -> Option<StandaloneDevice> {
     if let Some(descriptor) = find_litra(
         device.vendor_id,
@@ -158,7 +158,7 @@ fn validate_no_ambiguous_nodes(devices: &[StandaloneDevice]) -> Result<(), Inven
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::device::{Capabilities, DeviceKind, RawDeviceAddress, StandaloneDevice};
+    use gearport_core::device::{Capabilities, DeviceKind, RawDeviceAddress, StandaloneDevice};
 
     use crate::backend::{NodeId, NodeInfo};
     use crate::write::matches_litra;

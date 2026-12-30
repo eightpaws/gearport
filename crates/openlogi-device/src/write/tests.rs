@@ -30,7 +30,7 @@ use crate::{
     SmartShiftAutoDisengage, SmartShiftMode, SmartShiftStatus, SmartShiftThreshold, TunableTorque,
 };
 use hidpp::feature::device_information::DeviceEntityType;
-use openlogi_core::hid::DisableKeysMask;
+use gearport_core::hid::DisableKeysMask;
 
 const TEST_THRESHOLD: SmartShiftThreshold = match SmartShiftThreshold::try_new(10) {
     Ok(value) => value,
@@ -769,7 +769,7 @@ async fn a_zone_walk_lights_each_zone_alone_and_can_go_back() -> Result<(), Writ
             product_id: 0xc355,
         },
     );
-    let lit = openlogi_core::color::Rgb::new(0xff, 0x80, 0x01);
+    let lit = gearport_core::color::Rgb::new(0xff, 0x80, 0x01);
     // Forward, back once, then forward to the end.
     let mut steps = vec![ZoneWalkStep::Next, ZoneWalkStep::Back].into_iter();
     let mut shown = Vec::new();
@@ -2280,7 +2280,7 @@ async fn scripted_mouse_channel(
 
 /// The reporting dump reads back every control's volatile reporting alongside its
 /// identity, so a diversion a dead process left in device RAM is visible in
-/// `openlogi diag controls` rather than inferred from a dead pointer.
+/// `gearport diag controls` rather than inferred from a dead pointer.
 #[tokio::test]
 async fn the_control_dump_reports_each_controls_current_reporting() {
     let (channel, handle) =

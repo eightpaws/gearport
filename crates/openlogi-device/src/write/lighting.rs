@@ -92,7 +92,7 @@ pub enum LightingMethod {
 /// automatically: `0x8070` → `0x8071` → `0x8081` → `0x8080`.
 ///
 /// Drive this future to completion; native callers should use the owned
-/// lighting job in `openlogi-hid` so cancellation cannot discard RGB rollback.
+/// lighting job in `gearport-hid` so cancellation cannot discard RGB rollback.
 pub async fn set_keyboard_color(
     backend: &dyn HidBackend,
     route: &DeviceRoute,
@@ -116,7 +116,7 @@ pub async fn set_keyboard_color_with(
 ) -> Result<(), WriteError> {
     LightingWrite {
         method,
-        color: openlogi_core::color::Rgb::new(r, g, b),
+        color: gearport_core::color::Rgb::new(r, g, b),
     }
     .apply(backend, route, || false, || true)
     .await
@@ -129,7 +129,7 @@ pub struct LightingWrite {
     /// Preferred protocol path.
     pub method: LightingMethod,
     /// The colour after applying the configured brightness.
-    pub color: openlogi_core::color::Rgb,
+    pub color: gearport_core::color::Rgb,
 }
 
 impl LightingWrite {
@@ -323,7 +323,7 @@ const ZONE_WALK_BUDGET: Duration = Duration::from_hours(1);
 pub async fn walk_per_key_zones(
     backend: &dyn HidBackend,
     route: &DeviceRoute,
-    lit: openlogi_core::color::Rgb,
+    lit: gearport_core::color::Rgb,
     observe: impl AsyncFnMut(LitZone) -> ZoneWalkStep,
 ) -> Result<(), WriteError> {
     with_route(backend, route, |channel| async move {
@@ -336,7 +336,7 @@ pub async fn walk_per_key_zones(
 /// [`walk_per_key_zones`] on an existing channel.
 pub async fn walk_per_key_zones_on(
     shared: &SharedChannel,
-    lit: openlogi_core::color::Rgb,
+    lit: gearport_core::color::Rgb,
     mut observe: impl AsyncFnMut(LitZone) -> ZoneWalkStep,
 ) -> Result<(), WriteError> {
     let channel = shared.channel();
@@ -354,7 +354,7 @@ pub async fn walk_per_key_zones_on(
     match engine {
         None => walk().await,
         Some(engine) => {
-            let black = openlogi_core::color::Rgb::new(0, 0, 0);
+            let black = gearport_core::color::Rgb::new(0, 0, 0);
             let lease = engine
                 .under_per_key_control(index, black, &scope, walk)
                 .await?;
@@ -905,7 +905,7 @@ pub async fn set_keyboard_color_with_on(
 ) -> Result<(), WriteError> {
     LightingWrite {
         method,
-        color: openlogi_core::color::Rgb::new(r, g, b),
+        color: gearport_core::color::Rgb::new(r, g, b),
     }
     .apply_on(shared, || false, || shared.channel().is_connected())
     .await

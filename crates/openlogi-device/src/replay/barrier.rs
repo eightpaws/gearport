@@ -1,7 +1,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use openlogi_fixture::RequestMatch;
+use gearport_fixture::RequestMatch;
 use tokio::sync::{Notify, mpsc};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]

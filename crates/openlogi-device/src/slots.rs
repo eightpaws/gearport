@@ -16,7 +16,7 @@ use hidpp::{
 use thiserror::Error;
 
 /// How many pairing slots a receiver of either family exposes.
-pub const MAX_SLOTS: u8 = openlogi_device_registry::receiver::BOLT_PAIRING_SLOTS;
+pub const MAX_SLOTS: u8 = gearport_device_registry::receiver::BOLT_PAIRING_SLOTS;
 
 /// One pairing slot reported by the receiver.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -327,7 +327,7 @@ mod tests {
         // walk; the lint surface is the assertion, not the constant.
         assert_eq!(
             MAX_SLOTS,
-            openlogi_device_registry::receiver::BOLT_PAIRING_SLOTS
+            gearport_device_registry::receiver::BOLT_PAIRING_SLOTS
         );
     }
 }

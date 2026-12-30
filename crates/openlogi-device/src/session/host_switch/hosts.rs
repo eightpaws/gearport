@@ -198,7 +198,7 @@ async fn read_slots(feature: &HostsInfoFeature) -> Result<HostTable, Hidpp20Erro
 /// Logi Options+ 2.8 moves a linked device to its paired slot whose
 /// `HostsInfo` name equals the name that the keyboard stores for `host`, and
 /// does not move it when no slot matches (reverse-engineered,
-/// `feature_1815_hosts_infos::on_device_host_changed`). OpenLogi uses the
+/// `feature_1815_hosts_infos::on_device_host_changed`). Gearport uses the
 /// name only when the name is unambiguous, and keeps the slot number
 /// otherwise, as it did before it read names:
 ///

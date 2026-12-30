@@ -18,7 +18,7 @@ use hidpp::{
         },
     },
 };
-use openlogi_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
+use gearport_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
 use tokio::time::timeout;
 use tracing::{debug, warn};
 
@@ -127,7 +127,7 @@ pub(in crate::inventory) fn assemble_bolt_probe(
     slot_results: Vec<(PairedDevice, CacheOutcome)>,
 ) -> NodeProbe {
     // The pairing table can retain the same physical unit in more than one
-    // slot after a re-pair. Publish every readable slot so `openlogi list` and
+    // slot after a re-pair. Publish every readable slot so `gearport list` and
     // Settings → Receivers see the leftovers the receiver still counts. The
     // desktop folds duplicate identities into one card (#1801); only one route
     // stays live on that card.

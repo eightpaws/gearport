@@ -142,7 +142,7 @@ mod capability_bits {
 mod event_node_selection {
     use std::io::ErrorKind;
 
-    use openlogi_core::uinput::Device;
+    use gearport_core::uinput::Device;
 
     use crate::linux::{EventNodes, EventProbe, UdevMouse, classify_event_nodes};
 
@@ -224,7 +224,7 @@ mod event_node_selection {
     };
 
     // Earlier releases' device names are covered where they are recognized,
-    // in `openlogi_core::uinput`'s own tests.
+    // in `gearport_core::uinput`'s own tests.
     #[test]
     fn our_own_pass_through_mouse_is_ignored() {
         assert_eq!(classify(&[PHYSICAL, PASS_THROUGH]), EventProbe::Readable);
@@ -342,7 +342,7 @@ mod uinput_node {
     impl Node {
         fn path(name: &str) -> PathBuf {
             std::env::temp_dir().join(format!(
-                "openlogi-uinput-probe-{}-{name}",
+                "gearport-uinput-probe-{}-{name}",
                 std::process::id()
             ))
         }

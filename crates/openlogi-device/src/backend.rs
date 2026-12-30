@@ -1,8 +1,8 @@
-//! The contract between OpenLogi's HID++ layer and the HID stack beneath it.
+//! The contract between Gearport's HID++ layer and the HID stack beneath it.
 //!
 //! [`HidBackend`] is the seam. Above it sits everything that knows HID++ and
 //! nothing about a host; below it sits one implementation per host HID API —
-//! `openlogi-hid` over `async-hid` today, a scripted device tree in tests, and
+//! `gearport-hid` over `async-hid` today, a scripted device tree in tests, and
 //! WebHID under wasm if that is ever built.
 //!
 //! Its own dependencies stay host-free for the same reason, which CI's
@@ -139,7 +139,7 @@ pub trait RawWriter: Send + Sync {
     async fn write_output_report(&mut self, report: &[u8]) -> Result<(), BackendError>;
 }
 
-/// The HID stack beneath OpenLogi's HID++ layer.
+/// The HID stack beneath Gearport's HID++ layer.
 ///
 /// One implementation per host HID API. Everything above it — enumeration
 /// policy, the probe, the write layer, capture sessions — is expressed against
@@ -181,14 +181,14 @@ pub trait HidBackend: Send + Sync {
 
 /// Carries a backend failure across the IPC boundary as text.
 ///
-/// [`WriteError`](openlogi_core::hid::WriteError) is `Serialize` and
+/// [`WriteError`](gearport_core::hid::WriteError) is `Serialize` and
 /// [`BackendError`] is not, so the message is the payload; the typed error is
 /// never matched on downstream.
 ///
 /// The impl lives here rather than beside `WriteError` because [`BackendError`]
 /// is the local half — the orphan rule allows exactly one of the two homes, and
-/// `openlogi-core` must never depend on a backend.
-impl From<BackendError> for openlogi_core::hid::WriteError {
+/// `gearport-core` must never depend on a backend.
+impl From<BackendError> for gearport_core::hid::WriteError {
     fn from(error: BackendError) -> Self {
         Self::Hid(error.to_string())
     }
@@ -196,7 +196,7 @@ impl From<BackendError> for openlogi_core::hid::WriteError {
 
 /// Carries a backend failure across the IPC boundary as text, as
 /// [`From<BackendError> for WriteError`](BackendError) does for writes.
-impl From<BackendError> for openlogi_core::hid::PairingError {
+impl From<BackendError> for gearport_core::hid::PairingError {
     fn from(error: BackendError) -> Self {
         Self::Hid(error.to_string())
     }

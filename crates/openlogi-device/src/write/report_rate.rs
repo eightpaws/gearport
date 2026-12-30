@@ -38,7 +38,7 @@ use tracing::debug;
 use crate::SharedChannel;
 use crate::backend::HidBackend;
 use crate::channel::route::{DIRECT_DEVICE_INDEX, DeviceRoute};
-use openlogi_core::hid::{ReportRate, ReportRateInfo};
+use gearport_core::hid::{ReportRate, ReportRateInfo};
 
 use super::{HidppOperation, WriteError, classify_hidpp_error, open_feature, with_route};
 

@@ -24,11 +24,11 @@ use crate::channel::route::{DIRECT_DEVICE_INDEX, DeviceRoute};
 use super::{HidppFeatureErrorKind, HidppOperation, WriteError, classify_hidpp_error, with_route};
 
 // DpiCapabilities and DpiInfo are pure IPC wire data with no HID++ I/O, so
-// they live in `openlogi_core::hid::dpi`; the DPI writes name them through
+// they live in `gearport_core::hid::dpi`; the DPI writes name them through
 // here.
-pub use openlogi_core::hid::dpi::{Dpi, DpiCapabilities, DpiInfo};
+pub use gearport_core::hid::dpi::{Dpi, DpiCapabilities, DpiInfo};
 
-/// Sensor 0 is the only sensor OpenLogi drives: the UI exposes one DPI value
+/// Sensor 0 is the only sensor Gearport drives: the UI exposes one DPI value
 /// per device, and every Logitech pointing device reports its pointer sensor
 /// first.
 const SENSOR: u8 = 0;
@@ -41,7 +41,7 @@ const MAX_CACHED_DPI_CHANNELS: usize = 8;
 /// verifies a receiver-slot DPI cache entry.
 ///
 /// The check runs alongside a DPI read or write whose caller gives the whole
-/// operation 5 s (`openlogi-agent-core`'s `WRITE_TIMEOUT`), the same duration
+/// operation 5 s (`gearport-agent-core`'s `WRITE_TIMEOUT`), the same duration
 /// as [`hidpp::channel::SEND_RESPONSE_TIMEOUT`]. A live receiver slot answers
 /// well inside 250 ms; bounding the optional check ensures a slot that answers
 /// DPI but ignores or drops `0x0003` falls back to uncached I/O instead of
@@ -170,7 +170,7 @@ fn evict_cached_dpi(channel: &Arc<HidppChannel>, device_index: u8) {
 /// Whichever DPI feature a device actually exposes.
 ///
 /// `0x2201 AdjustableDpi` is the original; `0x2202 ExtendedAdjustableDpi` is
-/// its successor, and some mice expose only the latter (`openlogi diag
+/// its successor, and some mice expose only the latter (`gearport diag
 /// features` shows which). `Capabilities::from_feature_ids` turns the DPI panel
 /// on for *either* ID, so both have to be drivable from here — otherwise a
 /// `0x2202`-only mouse gets a panel that cannot read or write anything.
@@ -425,7 +425,7 @@ pub(super) fn expand_dpi_ranges(ranges: &[DpiRange]) -> Vec<u16> {
 }
 
 /// Read the device's current DPI on sensor 0 — companion to [`set_dpi`].
-/// Used by `openlogi diag dpi` and any future Settings → Diagnostics
+/// Used by `gearport diag dpi` and any future Settings → Diagnostics
 /// surface that wants to display the current value without writing.
 pub async fn get_dpi(backend: &dyn HidBackend, route: &DeviceRoute) -> Result<Dpi, WriteError> {
     let index = route.device_index();

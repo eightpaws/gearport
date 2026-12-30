@@ -801,7 +801,7 @@ fn host_outside_device_range_is_rejected() {
 
 #[test]
 fn host_switch_errors_cross_ipc_as_the_easy_switch_vocabulary() {
-    use openlogi_core::hid::{HidppOperation, WriteError};
+    use gearport_core::hid::{HidppOperation, WriteError};
 
     let cases = [
         (

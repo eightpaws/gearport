@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
-use openlogi_core::binding::ButtonId;
-use openlogi_core::hid::PairingError;
-use openlogi_fixture::{
+use gearport_core::binding::ButtonId;
+use gearport_core::hid::PairingError;
+use gearport_fixture::{
     CassetteExchange, FIXTURE_SCHEMA_VERSION, HidCassette, ReportSupport, RequestMatch,
 };
 use tokio::sync::{mpsc, oneshot, watch};

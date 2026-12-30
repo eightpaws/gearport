@@ -89,14 +89,14 @@ fn pkexec_exit_status_maps_to_the_grant_outcome() {
 #[test]
 fn only_the_bare_install_argument_is_an_install_request() {
     let cases: [(&[&str], bool); 5] = [
-        (&["openlogi-desktop", "--install-udev-rules"], true),
-        (&["openlogi-desktop"], false),
-        (&["openlogi-desktop", "openlogi://open-settings"], false),
+        (&["gearport-desktop", "--install-udev-rules"], true),
+        (&["gearport-desktop"], false),
+        (&["gearport-desktop", "gearport://open-settings"], false),
         (
-            &["openlogi-desktop", "--install-udev-rules", "--force"],
+            &["gearport-desktop", "--install-udev-rules", "--force"],
             false,
         ),
-        (&["openlogi-desktop", "--", "--install-udev-rules"], false),
+        (&["gearport-desktop", "--", "--install-udev-rules"], false),
     ];
     for (args, expected) in cases {
         assert_eq!(

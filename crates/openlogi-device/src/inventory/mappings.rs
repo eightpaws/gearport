@@ -15,8 +15,8 @@ use hidpp::register::battery::{
     ChargeReading, ChargingState as HidppRegisterChargingState, StatusLevel as HidppStatusLevel,
     StatusReading,
 };
-use openlogi_core::device::{BatteryInfo, BatteryLevel, BatteryStatus, DeviceKind};
-use openlogi_device_registry::keypad::find_keypad;
+use gearport_core::device::{BatteryInfo, BatteryLevel, BatteryStatus, DeviceKind};
+use gearport_device_registry::keypad::find_keypad;
 
 /// Trim NUL padding and whitespace from a `DeviceInformation` serial; an
 /// all-padding serial collapses to `None`.
@@ -97,7 +97,7 @@ pub(crate) fn map_device_type(ty: HidppDeviceType) -> DeviceKind {
 /// where *register* is the Bolt pairing register on the receiver path and the
 /// curated identity registry (`direct_identity_kind`) on the direct path. This
 /// folds the two HID++ sources; the GUI applies the final asset-registry
-/// override in `effective_kind` (`crates/openlogi-desktop/src/state/devices.rs`).
+/// override in `effective_kind` (`crates/gearport-desktop/src/state/devices.rs`).
 /// Adding a kind source means slotting it into this one chain — and updating
 /// both docs.
 ///

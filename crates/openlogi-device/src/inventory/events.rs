@@ -20,7 +20,7 @@
 //! compared with the device's last lock state, and each key that changed goes
 //! to the on-screen indicator ([`EventReceiver::take_lock_keys`]).
 //!
-//! [`PairedDevice::settings_revision`]: openlogi_core::device::PairedDevice::settings_revision
+//! [`PairedDevice::settings_revision`]: gearport_core::device::PairedDevice::settings_revision
 
 mod lock_keys;
 
@@ -48,7 +48,7 @@ use hidpp::feature::unified_battery::BatteryEvent;
 use hidpp::feature::wireless_device_status::WirelessDeviceStatusEvent;
 use hidpp::protocol::{v10, v20};
 use hidpp::receiver::{bolt, unifying};
-use openlogi_core::device::LockKey;
+use gearport_core::device::LockKey;
 use serde::{Deserialize, Serialize};
 #[cfg(test)]
 use tokio::sync::Notify;

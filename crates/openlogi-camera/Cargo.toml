@@ -1,17 +1,17 @@
 [package]
-name = "openlogi-camera"
+name = "gearport-camera"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "Generic Logitech UVC webcam discovery for OpenLogi (AVFoundation on macOS, DirectShow on Windows, V4L2 on Linux)."
+description = "Generic Logitech UVC webcam discovery for Gearport (AVFoundation on macOS, DirectShow on Windows, V4L2 on Linux)."
 keywords = ["logitech", "uvc", "webcam", "camera", "v4l2"]
 categories = ["hardware-support"]
 
 [dependencies]
-openlogi-device-registry = { workspace = true }
+gearport-device-registry = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }

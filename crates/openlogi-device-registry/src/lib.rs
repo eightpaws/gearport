@@ -1,4 +1,4 @@
-//! Hardware identities shared across OpenLogi's protocol, device, and host
+//! Hardware identities shared across Gearport's protocol, device, and host
 //! layers.
 //!
 //! This crate records facts needed on both sides of dependency boundaries:

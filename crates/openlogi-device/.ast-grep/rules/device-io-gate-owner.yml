@@ -1,4 +1,4 @@
-# Owner: openlogi_device::DeviceIoGate::ensure_allowed — whether host device
+# Owner: gearport_device::DeviceIoGate::ensure_allowed — whether host device
 # I/O may proceed right now, and the IoSuspended refusal that says it may not.
 id: device-io-gate-owner
 language: rust
@@ -13,7 +13,7 @@ files:
   - crates/**/*.rs
   - xtask/**/*.rs
 ignores:
-  - crates/openlogi-device/src/device_io.rs
+  - crates/gearport-device/src/device_io.rs
 rule:
   kind: string_literal
   regex: '^"host device I/O is suspended"$'

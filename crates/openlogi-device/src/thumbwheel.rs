@@ -10,7 +10,7 @@
 //! scrolling working.
 //!
 //! `hidpp 0.2` ships no typed wrapper, so we re-implement the functions
-//! OpenLogi needs: `getThumbwheelInfo` (capabilities — notably whether the wheel
+//! Gearport needs: `getThumbwheelInfo` (capabilities — notably whether the wheel
 //! reports a single tap), `getThumbwheelStatus` (the reporting state to hand
 //! back), `setThumbwheelReporting` (enter/leave diverted mode), and decode the
 //! unsolicited `thumbwheelEvent`. Wire format from `x2150_thumbwheel_v0.pdf`.
@@ -173,7 +173,7 @@ pub struct ThumbwheelInfo {
 impl ThumbwheelInfo {
     /// Whether an un-inverted positive rotation is toward the front of the
     /// device — the physical direction represented by
-    /// [`ButtonId::ThumbwheelScrollUp`](openlogi_core::binding::ButtonId::ThumbwheelScrollUp).
+    /// [`ButtonId::ThumbwheelScrollUp`](gearport_core::binding::ButtonId::ThumbwheelScrollUp).
     ///
     /// HID++ `0x2150` defines `default_dir = 0` as positive toward left/back
     /// and `1` as positive toward right/front. The value varies by model, so

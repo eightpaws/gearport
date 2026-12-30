@@ -8,9 +8,9 @@ note: |
   Converting Unavailable to an empty, linked state during a full probe once
   dropped offline headsets, while cache hits retained their last-known state.
 files:
-  - crates/openlogi-device/src/inventory/**/*.rs
+  - crates/gearport-device/src/inventory/**/*.rs
 ignores:
-  - crates/openlogi-device/src/inventory/cache.rs
+  - crates/gearport-device/src/inventory/cache.rs
 rule:
   any:
     - all:

@@ -1,4 +1,4 @@
-//! Installing the OpenLogi udev rules — the Linux remedy for a `Denied`
+//! Installing the Gearport udev rules — the Linux remedy for a `Denied`
 //! [`input_device_access`](crate::input_device_access).
 //!
 //! The remedy has two halves in one executable. The desktop app calls
@@ -42,14 +42,14 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 /// The rules every package installs, byte for byte.
-const RULES: &str = include_str!("../../../packaging/linux/udev/70-openlogi.rules");
+const RULES: &str = include_str!("../../../packaging/linux/udev/70-gearport.rules");
 
 /// Where the packages and `install.sh` put [`RULES`].
 const RULES_DIR: &str = "/etc/udev/rules.d";
-const RULES_FILE: &str = "70-openlogi.rules";
+const RULES_FILE: &str = "70-gearport.rules";
 
 /// Not a `.rules` name, so udev never reads a partly written file.
-const STAGING_FILE: &str = ".70-openlogi.rules.tmp";
+const STAGING_FILE: &str = ".70-gearport.rules.tmp";
 
 /// The only argument of the root half's command line.
 const INSTALL_ARG: &str = "--install-udev-rules";
@@ -113,7 +113,7 @@ pub fn rules_manager() -> Option<RulesManager> {
 pub fn flatpak_host_command() -> Option<String> {
     let app_id = std::env::var("FLATPAK_ID").ok()?;
     Some(format!(
-        "flatpak run --command=cat {app_id} /app/share/openlogi/udev/{RULES_FILE} \
+        "flatpak run --command=cat {app_id} /app/share/gearport/udev/{RULES_FILE} \
          | sudo tee {RULES_DIR}/{RULES_FILE} >/dev/null \
          && sudo udevadm control --reload-rules && sudo udevadm trigger"
     ))
@@ -140,7 +140,7 @@ pub enum GrantError {
 /// [`input_device_access`]: crate::input_device_access
 pub fn grant_input_device_access() -> Result<(), GrantError> {
     let executable = std::env::current_exe().map_err(|error| {
-        GrantError::Failed(format!("could not locate the OpenLogi executable: {error}"))
+        GrantError::Failed(format!("could not locate the Gearport executable: {error}"))
     })?;
     let output = Command::new("pkexec")
         // Without a graphical polkit agent, fail instead of prompting on
@@ -220,7 +220,7 @@ pub enum InstallError {
     },
 }
 
-/// The root half: install the bundled `70-openlogi.rules` into
+/// The root half: install the bundled `70-gearport.rules` into
 /// `/etc/udev/rules.d`, reload udev, and re-run the rules for the nodes they
 /// cover. Needs root.
 ///

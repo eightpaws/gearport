@@ -40,7 +40,7 @@ const LEVEL_VERSION: u8 = 3;
 /// rather than sent one it may not apply.
 const DURATION_VERSION: u8 = 3;
 
-/// Map the fork's `0x1982` mode onto OpenLogi's [`BacklightMode`]. The source
+/// Map the fork's `0x1982` mode onto Gearport's [`BacklightMode`]. The source
 /// enum is `#[non_exhaustive]`; an unmodelled future variant maps to
 /// [`BacklightMode::None`], which callers treat as "firmware picks".
 fn mode_from_firmware(mode: FirmwareMode) -> BacklightMode {
@@ -66,7 +66,7 @@ fn mode_to_firmware(mode: BacklightMode) -> FirmwareMode {
     }
 }
 
-/// Map the fork's `0x1982` status onto OpenLogi's [`BacklightStatus`]. The
+/// Map the fork's `0x1982` status onto Gearport's [`BacklightStatus`]. The
 /// source enum is `#[non_exhaustive]`; an unmodelled future variant maps to
 /// [`BacklightStatus::AlsAutomatic`], the firmware's out-of-box behaviour.
 fn status_from_firmware(status: FirmwareStatus) -> BacklightStatus {
@@ -530,7 +530,7 @@ mod tests {
     async fn every_change_writes_the_unmodelled_option_bits_back_as_read() -> Result<(), WriteError>
     {
         // Bits 5..=7 of the options byte have no flag. Logi Options+ 2.8
-        // reads bit 5 as a third mode bit; Solaar and OpenLogi read two. The
+        // reads bit 5 as a third mode bit; Solaar and Gearport read two. The
         // keyboard's value goes back as read either way.
         const UNMODELLED: u8 = 0b1110_0000;
         let saving = BacklightOptions::PWR_SAVE.bits().to_le_bytes()[0];
@@ -755,7 +755,7 @@ mod tests {
     }
 
     #[test]
-    fn firmware_modes_round_trip_through_openlogi_modes() {
+    fn firmware_modes_round_trip_through_gearport_modes() {
         assert_eq!(
             mode_from_firmware(FirmwareMode::Automatic),
             BacklightMode::Automatic

@@ -11,7 +11,7 @@ use hidpp::feature::{
 };
 use hidpp::protocol::v20::Hidpp20Error;
 use hidpp::{channel::HidppChannel, device::Device};
-use openlogi_core::binding::ButtonId;
+use gearport_core::binding::ButtonId;
 use tracing::{debug, info, warn};
 
 use super::CaptureSpec;
@@ -246,7 +246,7 @@ impl ArmedControls {
 /// and rebindable standard buttons over `0x1b04`, and the thumb wheel over
 /// `0x2150` (or Gestures2 gesture 46 without it). The root-feature lookup
 /// mirrors `write::open_feature`, since hidpp 0.2's registry doesn't carry the
-/// features OpenLogi reimplements.
+/// features Gearport reimplements.
 ///
 /// A failure mid-way tries to hand every possibly-diverted control back to the
 /// firmware. If compensation is incomplete, the returned failure carries an
@@ -561,7 +561,7 @@ async fn plan_divert(
     }
     let reporting = ArmedReporting::pointer(cid, original, divert);
     let change = reprog_controls::CidReportingChange {
-        // Nothing in OpenLogi sets force raw-XY, the bit that takes the
+        // Nothing in Gearport sets force raw-XY, the bit that takes the
         // pointer with the diversion: a set bit is another process's leak,
         // cleared here where the control advertises the capability. Firmware
         // without it must never see the valid bit.
@@ -576,8 +576,8 @@ async fn plan_divert(
 /// the firmware, best effort, except the host keys, which the host-switch
 /// session arms. The release itself keeps a diversion the host kernel made on
 /// `route`. A leaked diversion on any other control — a button the user has
-/// since unbound, one another OpenLogi version or another client diverted, one
-/// OpenLogi never models — would otherwise outlive every process that could
+/// since unbound, one another Gearport version or another client diverted, one
+/// Gearport never models — would otherwise outlive every process that could
 /// clear it.
 ///
 /// None of these controls are the session's, so a failure costs it nothing it

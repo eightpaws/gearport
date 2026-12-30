@@ -5,7 +5,7 @@
 //! sends input report `0x13` and accepts output report `0x14`, and bytes 1–2
 //! of both name the channel (`ff 02`). Byte 3 selects the function — `00` for
 //! grid-key frames, `2b` for an image write and its acknowledgement — and the
-//! function's payload follows. Hardware-verified 2026-10 with `openlogi-hid`'s
+//! function's payload follows. Hardware-verified 2026-10 with `gearport-hid`'s
 //! `mx_keypad_grid_probe` and `mx_keypad_lcd_probe`.
 
 /// Report ID the device sends vendor-channel traffic on.

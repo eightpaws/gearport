@@ -10,7 +10,7 @@ use hidpp::{
 };
 
 use crate::{SharedChannel, backend::HidBackend, channel::route::DeviceRoute};
-use openlogi_core::hid::{DisableKeysMask, DisableKeysState};
+use gearport_core::hid::{DisableKeysMask, DisableKeysState};
 
 use super::{
     HidppOperation, WriteError, classify_hidpp_error, open_feature, open_feature_write_through,

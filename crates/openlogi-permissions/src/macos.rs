@@ -48,14 +48,14 @@ pub fn bluetooth() -> PermissionStatus {
     }
 }
 
-/// Current Camera (AVFoundation) authorization status, via `openlogi-camera`,
+/// Current Camera (AVFoundation) authorization status, via `gearport-camera`,
 /// which owns the camera FFI.
 #[must_use]
 pub fn camera() -> PermissionStatus {
-    match openlogi_camera::camera_authorization() {
-        openlogi_camera::CameraAuthorization::Granted => PermissionStatus::Granted,
-        openlogi_camera::CameraAuthorization::Denied => PermissionStatus::Denied,
-        openlogi_camera::CameraAuthorization::Undetermined => PermissionStatus::Unknown,
+    match gearport_camera::camera_authorization() {
+        gearport_camera::CameraAuthorization::Granted => PermissionStatus::Granted,
+        gearport_camera::CameraAuthorization::Denied => PermissionStatus::Denied,
+        gearport_camera::CameraAuthorization::Undetermined => PermissionStatus::Unknown,
     }
 }
 
@@ -64,7 +64,7 @@ pub fn camera() -> PermissionStatus {
 /// For Accessibility the pane is all this offers — the agent owns the
 /// CGEventTap, so the prompt must run there. When the row is missing from the
 /// list entirely, see the TCC rules in
-/// `.claude/skills/openlogi-macos-permissions/SKILL.md`.
+/// `.claude/skills/gearport-macos-permissions/SKILL.md`.
 pub fn open_pane(permission: Permission) {
     let anchor = match permission {
         Permission::Accessibility => "Privacy_Accessibility",

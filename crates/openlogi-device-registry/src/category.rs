@@ -5,11 +5,11 @@
 //! into the existing identity tables ([`crate::litra::LITRA_DEVICES`],
 //! [`crate::keypad::KEYPADS`]), never a parallel table: the tables stay the
 //! single source and `[Keypad]`'s kind decision remains owned by the direct
-//! path (`openlogi-device`'s `direct_identity_kind`).
+//! path (`gearport-device`'s `direct_identity_kind`).
 //! The skeleton answers the category, the name, and the read/control verdict
 //! ([`Control`]) and nothing else. A confirmed protocol's writes live where
-//! they already live - the Litra `0x1990` writer in `openlogi-hid`, the
-//! keypad's LCD vendor channel in `openlogi-device` - and an unconfirmed
+//! they already live - the Litra `0x1990` writer in `gearport-hid`, the
+//! keypad's LCD vendor channel in `gearport-device` - and an unconfirmed
 //! identity must never grow a write path from here.
 
 use crate::keypad::find_keypad;
@@ -50,16 +50,16 @@ pub struct Detected {
 ///
 /// This is the verdict on *whether* read/control is possible for an identity
 /// the tables claim; the writes themselves stay with their owners (the Litra
-/// `0x1990` writer in `openlogi-device`'s `write::litra`, the keypad's LCD
-/// vendor channel in `openlogi-device`'s `key_display`). A family here gets a
+/// `0x1990` writer in `gearport-device`'s `write::litra`, the keypad's LCD
+/// vendor channel in `gearport-device`'s `key_display`). A family here gets a
 /// verdict, never a new write path, and an unconfirmed identity the module
 /// never claims gets no verdict at all.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Control {
     /// A confirmed HID++ read+write feature exists: Litra's `0x1990
     /// Illumination`, reached over the light's own HID node with a raw-report
-    /// fallback (`docs/DECISIONS.md` 2026-10; `openlogi-hidpp`'s
-    /// `IlluminationFeature`, `openlogi-device`'s `write::litra`).
+    /// fallback (`docs/DECISIONS.md` 2026-10; `gearport-hidpp`'s
+    /// `IlluminationFeature`, `gearport-device`'s `write::litra`).
     Illumination,
     /// The identity is confirmed, but no confirmed HID++ read or write
     /// exists for it: everything beyond recognizing the family is dry-run /

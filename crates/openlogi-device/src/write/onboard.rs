@@ -7,7 +7,7 @@ use hidpp::{
     device::Device,
     feature::onboard_profiles::{self, OnboardProfilesFeature},
 };
-use openlogi_core::hid::{OnboardMode, OnboardProfile, OnboardState, ProfileIndex};
+use gearport_core::hid::{OnboardMode, OnboardProfile, OnboardState, ProfileIndex};
 use tracing::debug;
 
 use crate::SharedChannel;

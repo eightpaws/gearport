@@ -7,7 +7,7 @@
 //! Logi Options+): **inversion on** means a bare F-key performs its
 //! printed media/shortcut function and Fn+F-key produces the F-key;
 //! **inversion off** means a bare F-key is the F-key and Fn+F-key the
-//! function. OpenLogi's `fn_lock` setting is the F-keys-first state, so
+//! function. Gearport's `fn_lock` setting is the F-keys-first state, so
 //! `fn_lock = true` writes inversion *off* — see [`FnLockState`].
 //!
 //! Multi-host keyboards store the state per Easy-Switch slot. The `0x40a3`
@@ -39,7 +39,7 @@ use tracing::debug;
 use crate::SharedChannel;
 use crate::backend::HidBackend;
 use crate::channel::route::DeviceRoute;
-use openlogi_core::hid::FnLockState;
+use gearport_core::hid::FnLockState;
 
 use super::{HidppOperation, WriteError, classify_hidpp_error, open_feature, with_route};
 
@@ -315,7 +315,7 @@ mod tests {
     #[test]
     fn fn_lock_is_the_inverse_of_firmware_inversion() {
         // Spec (0x40a2 / 0x40a3): inversion ON = bare F-key performs the
-        // special function. OpenLogi's fn_lock is the F-keys-first state.
+        // special function. Gearport's fn_lock is the F-keys-first state.
         assert_eq!(inversion_for(true), FnInversionState::Off);
         assert_eq!(inversion_for(false), FnInversionState::On);
         for on in [true, false] {

@@ -20,10 +20,10 @@ use crate::error::AssetError;
 use crate::http::{AssetClient, write_replace};
 use crate::index::{INDEX_NAME, Index};
 
-/// Mutable production endpoint behind the OpenLogi custom domain.
-const PRODUCTION_BASE: &str = "https://assets.openlogi.org";
+/// Mutable production endpoint behind the Gearport custom domain.
+const PRODUCTION_BASE: &str = "https://assets.gearport.org";
 
-/// Asset release line this OpenLogi build reads: every `0.1.<patch>` release.
+/// Asset release line this Gearport build reads: every `0.1.<patch>` release.
 ///
 /// The asset repository releases each catalog change as the next patch of its
 /// line, so a build follows new devices without an app update. A new minor
@@ -54,7 +54,7 @@ const NPM_ROUTES_SCHEMA: u32 = 1;
 /// workflow moves it to the newest release of the line.
 fn pages_base() -> String {
     format!(
-        "https://v{}.openlogi-assets.pages.dev",
+        "https://v{}.gearport-assets.pages.dev",
         ASSET_LINE.replace('.', "-")
     )
 }
@@ -85,7 +85,7 @@ pub enum AssetSource {
     /// Newest npm release of this build's asset release line, served through
     /// jsDelivr.
     JsDelivr,
-    /// Explicit `OPENLOGI_ASSETS` or CLI `--base` override.
+    /// Explicit `GEARPORT_ASSETS` or CLI `--base` override.
     Override(String),
 }
 
@@ -477,7 +477,7 @@ mod tests {
     fn built_in_fallbacks_follow_the_asset_release_line() {
         assert_eq!(
             AssetSource::Pages.to_string(),
-            "https://v0-1.openlogi-assets.pages.dev"
+            "https://v0-1.gearport-assets.pages.dev"
         );
         assert_eq!(
             AssetSource::JsDelivr.to_string(),

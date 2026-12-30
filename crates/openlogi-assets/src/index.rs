@@ -1,4 +1,4 @@
-//! Parses the `index.json` shared by OpenLogi's asset mirrors.
+//! Parses the `index.json` shared by Gearport's asset mirrors.
 //!
 //! Schema mirrors the file the assets repo's `stage_assets.py` emits:
 //!

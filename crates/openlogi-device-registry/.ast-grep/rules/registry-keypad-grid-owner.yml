@@ -1,9 +1,9 @@
-# Owner: openlogi_device_registry::keypad — a keypad's key grid (its rows and
+# Owner: gearport_device_registry::keypad — a keypad's key grid (its rows and
 # columns) is a product identity fact declared once beside the product.
 id: registry-keypad-grid-owner
 language: rust
 severity: error
-message: A keypad's key grid is declared in openlogi-device-registry's keypad module (MX_CREATIVE_KEYPAD_GRID); use that constant and KeyGrid::cell instead of declaring another grid here.
+message: A keypad's key grid is declared in gearport-device-registry's keypad module (MX_CREATIVE_KEYPAD_GRID); use that constant and KeyGrid::cell instead of declaring another grid here.
 note: |
   GridKey::position hard-coded three columns while the registry declared the
   MX Creative Keypad's panel as a three-by-three KeyGrid, so the grid width
@@ -11,7 +11,7 @@ note: |
 files:
   - crates/**/*.rs
 ignores:
-  - crates/openlogi-device-registry/src/keypad.rs
+  - crates/gearport-device-registry/src/keypad.rs
   - crates/**/tests.rs
   - crates/**/tests/**
 rule:

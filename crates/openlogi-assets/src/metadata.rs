@@ -1,5 +1,5 @@
 //! Parses the per-depot hotspot metadata shipped by the Logi Options+
-//! installer (and re-hosted by assets.openlogi.org) — `core_metadata.json`
+//! installer (and re-hosted by assets.gearport.org) — `core_metadata.json`
 //! on newer depots, `metadata.json` on older ones. The caller picks the
 //! filename and hands the path to [`Metadata::load_from`].
 //!
@@ -9,7 +9,7 @@
 //! stay soft: one missing field would otherwise fail the whole file and
 //! drop the `origin` dimensions the renderer needs.
 //!
-//! Only the fields OpenLogi actually consumes are deserialized — every
+//! Only the fields Gearport actually consumes are deserialized — every
 //! other field is silently ignored. The schema below is observed-from-the-
 //! wild, not derived from any Logitech specification.
 //!
@@ -106,7 +106,7 @@ impl Assignment {
     /// wire index after the trailing `_g`, as in `mx-keys-c354_g5` for the
     /// middle key of the 3×3 grid (1 = top-left). Grid keys report through
     /// the vendor report, not `0x1b04` controls, so no Logitech depot
-    /// carries this suffix — only OpenLogi-authored depots do. Which
+    /// carries this suffix — only Gearport-authored depots do. Which
     /// indices exist is the keypad model's decision, so the decode returns
     /// the raw number and the consumer validates it.
     #[must_use]
@@ -201,7 +201,7 @@ mod tests {
         assert_eq!(cids, vec![Some(0x010a), None, None]);
     }
 
-    /// The `_g<index>` suffix OpenLogi-authored depots use for keypad grid
+    /// The `_g<index>` suffix Gearport-authored depots use for keypad grid
     /// keys. The legacy G513 macro slot name also contains `_g` but never
     /// decodes: the suffix must end the slot ID, not sit in its middle.
     #[test]

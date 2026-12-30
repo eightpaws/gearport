@@ -1,8 +1,8 @@
-//! Advisory locks shared by every OpenLogi process on the host.
+//! Advisory locks shared by every Gearport process on the host.
 //!
 //! Every process that opens a HID node receives every input report on it —
 //! macOS, Windows and Linux all fan reports out to every open handle — so two
-//! OpenLogi processes talking to one device at the same time, the agent and a
+//! Gearport processes talking to one device at the same time, the agent and a
 //! CLI or GUI run, take each other's replies. Two things therefore need
 //! arbitration across processes, not just across the channels of one: HID++
 //! software ids, leased per channel by the HID transport, and receiver
@@ -34,7 +34,7 @@ const POLL_PERIOD: Duration = Duration::from_millis(20);
 /// carries the lock.
 #[must_use]
 pub fn lock_dir() -> PathBuf {
-    std::env::temp_dir().join("openlogi-locks")
+    std::env::temp_dir().join("gearport-locks")
 }
 
 /// An exclusive host-wide lock. Dropping it releases the lock.
@@ -98,7 +98,7 @@ pub async fn lock_within(name: &str, budget: Duration) -> io::Result<Option<Host
     }
 }
 
-/// How long a caller waits for another OpenLogi process to finish a
+/// How long a caller waits for another Gearport process to finish a
 /// receiver's register phase before giving up on it this time.
 ///
 /// A phase is a probe's register reads — on a Unifying receiver held through
@@ -129,7 +129,7 @@ impl ReceiverRegisterPhase {
     }
 }
 
-/// Serialise a receiver's register phase across OpenLogi processes.
+/// Serialise a receiver's register phase across Gearport processes.
 ///
 /// HID++ 1.0 register replies carry no software id, and an error reply
 /// carries no sub-register either, so a second process talking to the same
@@ -157,7 +157,7 @@ pub async fn lock_receiver_registers(
         Ok(None) => {
             debug!(
                 node = %node,
-                "another OpenLogi process still holds this receiver's register phase"
+                "another Gearport process still holds this receiver's register phase"
             );
             None
         }
@@ -170,7 +170,7 @@ pub async fn lock_receiver_registers(
 #[must_use]
 pub fn node_lock_name(node: &NodeId) -> String {
     // FNV-1a: short, dependency-free, and stable across builds — which
-    // `DefaultHasher` does not promise, and two different OpenLogi binaries
+    // `DefaultHasher` does not promise, and two different Gearport binaries
     // must agree on the name.
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for byte in node.to_string().bytes() {

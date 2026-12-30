@@ -6,7 +6,7 @@
 //! Options+ does the same: its light keeps a cache that both its setters and
 //! the light's notifications update.
 //!
-//! A watcher must tell OpenLogi's own writes from a change made on the light,
+//! A watcher must tell Gearport's own writes from a change made on the light,
 //! because the light announces both. A command records the value it wrote
 //! before it releases the route's device lock, and the watcher reads the light
 //! under that lock, so the echo of a write is not a change on the light. The
@@ -20,7 +20,7 @@ use futures_lite::StreamExt;
 use futures_lite::future::poll_once;
 use futures_lite::stream::Boxed;
 use hidpp::feature::illumination::{BrightnessClampedSource, IlluminationEvent};
-use openlogi_core::device::LightState;
+use gearport_core::device::LightState;
 use tokio::sync::watch;
 use tracing::debug;
 
@@ -37,11 +37,11 @@ pub(super) type LinkKey = (String, NodeId);
 /// A light reached over HID++ `0x1990`, kept open.
 pub(super) struct LiveLink {
     pub(super) light: Illumination,
-    /// What the light last read as, with the controls OpenLogi wrote since,
+    /// What the light last read as, with the controls Gearport wrote since,
     /// for the watcher to tell a change made on the light from its own write.
     /// Written under the route's device lock.
     last: Mutex<LightState>,
-    /// What the light read back after OpenLogi's latest write.
+    /// What the light read back after Gearport's latest write.
     written: watch::Sender<LightState>,
     /// Set once a newer link replaces this one or it stops answering, so a
     /// watcher on it reconnects.
@@ -96,7 +96,7 @@ impl LiveLink {
     }
 
     /// Record the control `command` wrote at the value the light read back,
-    /// so the watcher takes the light's echo for OpenLogi's own write. The
+    /// so the watcher takes the light's echo for Gearport's own write. The
     /// other controls keep their last value: a change made on the light
     /// meanwhile is still the watcher's to report. The whole state read back
     /// goes to the watcher too.
@@ -134,8 +134,8 @@ pub struct LightChange {
     /// What the light reads back now.
     pub state: LightState,
     /// The controls changed on the light itself — its buttons or another
-    /// program — rather than by OpenLogi or by a brightness limit. None for a
-    /// write OpenLogi made or a new brightness limit.
+    /// program — rather than by Gearport or by a brightness limit. None for a
+    /// write Gearport made or a new brightness limit.
     pub on_light: LightControls,
 }
 
@@ -161,7 +161,7 @@ fn limit_explains(before: &LightState, after: &LightState) -> bool {
 enum Woke {
     /// The light sent this notification.
     Notified(IlluminationEvent),
-    /// OpenLogi wrote to the light.
+    /// Gearport wrote to the light.
     Written,
 }
 
@@ -223,7 +223,7 @@ impl LightWatch {
     /// whichever notification is read first. So is a brightness a clamp
     /// reports: a request above the limit leaves the light at its limit, which
     /// nobody chose; a clamp the light's button made still follows a press on
-    /// it. A write OpenLogi made is reported
+    /// it. A write Gearport made is reported
     /// with the state it read back and no control changed on the light, once,
     /// whether the light announces it or not — unless a read after a
     /// notification already took its place.

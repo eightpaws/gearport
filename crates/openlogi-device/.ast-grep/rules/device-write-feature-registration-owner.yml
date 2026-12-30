@@ -5,8 +5,8 @@ language: rust
 severity: error
 message: Use write::register_feature for generic feature registration so bounded and native-owned access share eligibility checks.
 files:
-  - crates/openlogi-device/src/write.rs
-  - crates/openlogi-device/src/write/**/*.rs
+  - crates/gearport-device/src/write.rs
+  - crates/gearport-device/src/write/**/*.rs
 rule:
   all:
     - pattern: $DEVICE.add_feature::<F>($$$ARGS)

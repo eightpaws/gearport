@@ -18,7 +18,7 @@
 //! persisted data serves exactly like an in-memory cache hit.
 //!
 //! *Where* a snapshot is kept is the host's business, not this module's: the
-//! enumerator writes through a [`ProbeCacheStore`]; `openlogi-hid` supplies
+//! enumerator writes through a [`ProbeCacheStore`]; `gearport-hid` supplies
 //! the file-backed one every native build uses.
 
 use std::collections::HashMap;
@@ -83,7 +83,7 @@ pub struct ProbeCacheError(String);
 ///
 /// A port, like [`HidBackend`](crate::backend::HidBackend): the enumerator
 /// knows what is worth keeping and when it changed, and nothing about where it
-/// goes. `openlogi-hid` supplies the file-backed one native builds use.
+/// goes. `gearport-hid` supplies the file-backed one native builds use.
 pub trait ProbeCacheStore: Send + Sync {
     /// The last snapshot saved here, or an empty one.
     ///
@@ -223,7 +223,7 @@ mod tests {
     use std::collections::HashMap;
     use std::time::Instant;
 
-    use openlogi_core::device::{
+    use gearport_core::device::{
         BatteryInfo, BatteryLevel, BatteryStatus, DeviceModelInfo, DeviceTransports,
     };
 

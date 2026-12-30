@@ -24,7 +24,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, LazyLock, PoisonError};
 use std::time::Duration;
 
-use openlogi_core::device::{LightCapabilities, LightState, LightValueRange, LightValueUnit};
+use gearport_core::device::{LightCapabilities, LightState, LightValueRange, LightValueUnit};
 use tokio::sync::{Mutex, OwnedMutexGuard};
 use tracing::{debug, info};
 
@@ -38,9 +38,9 @@ use super::WriteError;
 pub use self::link::{LightChange, LightControls, LightWatch};
 
 // LightCommand is pure IPC wire data with no HID++ I/O, so it lives in
-// `openlogi_core::hid::light`; the Litra writes name it through here.
-pub use openlogi_core::hid::light::LightCommand;
-pub use openlogi_device_registry::litra::{
+// `gearport_core::hid::light`; the Litra writes name it through here.
+pub use gearport_core::hid::light::LightCommand;
+pub use gearport_device_registry::litra::{
     LITRA_BEAM_PRODUCT_ID, LITRA_GLOW_PRODUCT_ID, LitraDescriptor, LitraModel, find_litra,
     matches_litra,
 };

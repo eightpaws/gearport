@@ -21,7 +21,7 @@
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 
-use openlogi_core::device::DeviceInventory;
+use gearport_core::device::DeviceInventory;
 use tracing::{debug, warn};
 
 /// Ticks a node's last-good inventory keeps being served while its probe does
@@ -504,7 +504,7 @@ impl<K: Eq + Hash + Clone> NodeLedger<K> {
         SettledNode { inventory, channel }
     }
 
-    /// Fold in a tick that never asked the node — another OpenLogi process
+    /// Fold in a tick that never asked the node — another Gearport process
     /// held its receiver register phase — and so is evidence of nothing: the
     /// last-good inventory is replayed, the failure count is left alone, and
     /// no eviction is requested. A channel that was not used cannot have
@@ -534,7 +534,7 @@ impl<K: Eq + Hash + Clone> NodeLedger<K> {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::device::{DeviceInventory, ReceiverInfo};
+    use gearport_core::device::{DeviceInventory, ReceiverInfo};
 
     use super::{
         ARRIVAL_REPLAY_EVICT_AFTER, CHANNEL_EVICT_AFTER, ChannelEvent, ChannelPhase, FailureKind,

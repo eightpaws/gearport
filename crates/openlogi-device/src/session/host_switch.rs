@@ -48,7 +48,7 @@ use hidpp::{
     },
     protocol::v20,
 };
-use openlogi_core::hid::{HidppOperation, WriteError};
+use gearport_core::hid::{HidppOperation, WriteError};
 use thiserror::Error;
 use tokio::{
     sync::{mpsc, oneshot},
@@ -114,7 +114,7 @@ const HOSTS_INFO_BUDGET: Duration = Duration::from_millis(500);
 /// not a tap that a software request raced.
 ///
 /// The wait cannot be cut short by a later exit, so it and the restore that
-/// follows must fit in the agent's exit deadline; a test in `openlogi-agent`
+/// follows must fit in the agent's exit deadline; a test in `gearport-agent`
 /// pins that.
 pub const HELD_KEY_RELEASE_TIMEOUT: Duration = Duration::from_secs(1);
 
@@ -193,7 +193,7 @@ impl From<IoSuspended> for HostSwitchError {
 /// the other Easy-Switch commands already use.
 ///
 /// The impl lives here for the same reason as `From<BackendError>`: the
-/// orphan rule allows one home, and `openlogi-core` must not depend on this
+/// orphan rule allows one home, and `gearport-core` must not depend on this
 /// crate. A timeout keeps only the coarse [`HidppOperation::ChangeHost`],
 /// because [`WriteError::RequestTimedOut`] names operations, not steps.
 impl From<HostSwitchError> for WriteError {
