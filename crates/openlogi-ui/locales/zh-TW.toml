@@ -200,6 +200,8 @@ device = "裝置"
 manage_this_device = "管理此裝置"
 usb = "USB"
 
+first_run_title = "Connect your first device"
+capabilities_not_reported = "No capabilities reported"
 [profiles]
 remove_all_profiles = "刪除全部設定"
 remove_all_profiles_dialog = "刪除此應用程式的全部設定…"
@@ -728,6 +730,11 @@ input_interception_description = "偵測其他正在監聽滑鼠事件流的應�
 no_other_app_is_intercepting_mouse_input = "沒有其他應用程式在攔截滑鼠輸入。"
 input_interception_detected = "另一個應用程式正在攔截滑鼠輸入，可能導致指標延遲或按鍵重複觸發：%{apps}"
 
+app_version = "App version"
+config_path = "Config file"
+agent_status = "Agent"
+agent_connected = "Connected"
+agent_not_connected = "Not connected"
 [camera]
 camera = "攝影機"
 starting_preview = "正在啟動預覽…"

@@ -200,6 +200,8 @@ device = "设备"
 manage_this_device = "管理此设备"
 usb = "USB"
 
+first_run_title = "Connect your first device"
+capabilities_not_reported = "No capabilities reported"
 [profiles]
 remove_all_profiles = "删除全部配置"
 remove_all_profiles_dialog = "删除此应用的全部配置…"
@@ -728,6 +730,11 @@ input_interception_description = "检测其他正在监听鼠标事件流的应�
 no_other_app_is_intercepting_mouse_input = "没有其它应用在拦截鼠标输入。"
 input_interception_detected = "另一个应用正在拦截鼠标输入，可能导致指针卡顿或按键重复触发：%{apps}"
 
+app_version = "App version"
+config_path = "Config file"
+agent_status = "Agent"
+agent_connected = "Connected"
+agent_not_connected = "Not connected"
 [camera]
 camera = "摄像头"
 starting_preview = "正在启动预览…"

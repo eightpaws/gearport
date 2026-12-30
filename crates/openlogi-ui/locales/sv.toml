@@ -200,6 +200,8 @@ device = "Enhet"
 manage_this_device = "Hantera den här enheten"
 usb = "USB"
 
+first_run_title = "Connect your first device"
+capabilities_not_reported = "No capabilities reported"
 [profiles]
 remove_all_profiles = "Delete all app settings"
 remove_all_profiles_dialog = "Delete all app settings…"
@@ -728,6 +730,11 @@ input_interception_description = "Upptäcker andra appar som fångar upp musens 
 no_other_app_is_intercepting_mouse_input = "Ingen annan app fångar upp musinmatning."
 input_interception_detected = "En annan app fångar upp musinmatning, vilket kan orsaka pekarfördröjning eller dubblerade knappåtgärder: %{apps}"
 
+app_version = "App version"
+config_path = "Config file"
+agent_status = "Agent"
+agent_connected = "Connected"
+agent_not_connected = "Not connected"
 [camera]
 camera = "Kamera"
 starting_preview = "Startar förhandsvisning…"

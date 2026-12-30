@@ -200,6 +200,8 @@ device = "기기"
 manage_this_device = "이 기기 관리"
 usb = "USB"
 
+first_run_title = "Connect your first device"
+capabilities_not_reported = "No capabilities reported"
 [profiles]
 remove_all_profiles = "Delete all app settings"
 remove_all_profiles_dialog = "Delete all app settings…"
@@ -728,6 +730,11 @@ input_interception_description = "마우스 이벤트 스트림을 가로채는 
 no_other_app_is_intercepting_mouse_input = "마우스 입력을 가로채는 다른 앱이 없습니다."
 input_interception_detected = "다른 앱이 마우스 입력을 가로채고 있어 포인터 지연이나 버튼 중복 동작이 발생할 수 있습니다: %{apps}"
 
+app_version = "App version"
+config_path = "Config file"
+agent_status = "Agent"
+agent_connected = "Connected"
+agent_not_connected = "Not connected"
 [camera]
 camera = "카메라"
 starting_preview = "미리 보기를 시작하는 중…"

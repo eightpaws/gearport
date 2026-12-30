@@ -200,6 +200,8 @@ device = "Cihaz"
 manage_this_device = "Bu cihazı yönet"
 usb = "USB"
 
+first_run_title = "Connect your first device"
+capabilities_not_reported = "No capabilities reported"
 [profiles]
 remove_all_profiles = "Tüm uygulama ayarlarını sil"
 remove_all_profiles_dialog = "Tüm uygulama ayarlarını sil…"
@@ -728,6 +730,11 @@ input_interception_description = "Fare girdisine müdahale ederek imleç gecikme
 no_other_app_is_intercepting_mouse_input = "Başka hiçbir uygulama fare girdisine müdahale etmiyor."
 input_interception_detected = "Başka bir uygulama fare girdisine müdahale ediyor; bu, imleç gecikmesine veya düğme eylemlerinin yinelenmesine yol açabilir: %{apps}"
 
+app_version = "App version"
+config_path = "Config file"
+agent_status = "Agent"
+agent_connected = "Connected"
+agent_not_connected = "Not connected"
 [camera]
 camera = "Kamera"
 starting_preview = "Önizleme başlatılıyor…"

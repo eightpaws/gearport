@@ -200,6 +200,8 @@ device = "Dispositivo"
 manage_this_device = "Gerenciar este dispositivo"
 usb = "USB"
 
+first_run_title = "Connect your first device"
+capabilities_not_reported = "No capabilities reported"
 [profiles]
 remove_all_profiles = "Delete all app settings"
 remove_all_profiles_dialog = "Delete all app settings…"
@@ -728,6 +730,11 @@ input_interception_description = "Detecta outros apps que interceptam o fluxo de
 no_other_app_is_intercepting_mouse_input = "Nenhum outro app está interceptando a entrada do mouse."
 input_interception_detected = "Outro app está interceptando a entrada do mouse, o que pode causar lentidão do ponteiro ou ações de botão duplicadas: %{apps}"
 
+app_version = "App version"
+config_path = "Config file"
+agent_status = "Agent"
+agent_connected = "Connected"
+agent_not_connected = "Not connected"
 [camera]
 camera = "Câmera"
 starting_preview = "Iniciando visualização…"

@@ -109,6 +109,13 @@ pub(crate) fn offers_actions_ring(record: &DeviceRecord) -> bool {
     DetailTab::tabs_for(record).contains(&DetailTab::ActionsRing)
 }
 
+/// Whether `record` measured no capabilities: no feature panel it could back
+/// is knowable, so the detail rail shows one visible disabled "not available"
+/// row instead of silently dropping every feature tab.
+fn reports_no_capabilities(record: &DeviceRecord) -> bool {
+    record.capabilities.is_none()
+}
+
 /// The tab `record`'s screen shows: the stored one while the device offers it,
 /// else its first. `render_content` falls back to it and `repaints_for`
 /// gates on it, so a stored tab a device stopped offering cannot freeze

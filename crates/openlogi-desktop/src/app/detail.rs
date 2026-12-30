@@ -277,6 +277,41 @@ fn detail_navigation(
                     cx.notify();
                 }))
         }))
+        .when(
+            AppState::try_read(cx)
+                .and_then(AppState::current_record)
+                .is_some_and(|record| super::reports_no_capabilities(record)),
+            |rail| rail.child(capabilities_unavailable_row(pal)),
+        )
+}
+
+/// The rail's "not available" row: shown when the current device has no
+/// measured capabilities, so no feature tab is knowable. It names the
+/// absence instead of letting the rail silently drop every feature tab.
+fn capabilities_unavailable_row(pal: Palette) -> impl IntoElement {
+    h_flex()
+        .debug_selector(|| "detail-navigation-unavailable".into())
+        .w_full()
+        .items_center()
+        .gap_2p5()
+        .px_3()
+        .py_2()
+        .text_body()
+        .text_color(pal.text_muted)
+        .child(
+            Icon::empty()
+                .path("action-icons/circle-dot.svg")
+                .size_4()
+                .flex_none(),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .text_ellipsis()
+                .line_clamp(2)
+                .child(tr!("device.capabilities_not_reported")),
+        )
 }
 
 fn detail_tab_icon(tab: DetailTab) -> &'static str {
