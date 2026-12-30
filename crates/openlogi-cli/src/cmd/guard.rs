@@ -11,16 +11,23 @@
 //! `rollback` по умолчанию работают как dry-run: политики и текущие
 //! значения показаны, запись - только с `--confirm`.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, anyhow};
 use clap::{Args, Subcommand};
 use gearport_guard::policy::{PolicyValue, default_policy};
+use gearport_guard::vendor_process::{
+    HKCU_RUN, RollbackValue, VendorAction, VendorJournalEntry, VendorPlan, is_known_run_key,
+    is_vendor_service,
+};
 use gearport_guard::{
     apply::{commit_policy, plan_policy, rollback_journal},
+    apply_plan,
     backend::RegistryBackend,
     journal::JournalEntry,
+    journal_for, vendor_rollback,
 };
 use serde::{Deserialize, Serialize};
 
@@ -28,6 +35,9 @@ use serde::{Deserialize, Serialize};
 const JOURNAL_VERSION: u32 = 1;
 /// Имя файла журнала внутри каталога программы.
 const JOURNAL_FILE: &str = "guard-journal.json";
+/// Имя файла журнала вендорских остановок: тот же каталог, свой
+/// формат (`VendorJournalEntry` - не `DWORD`-политика).
+const VENDOR_JOURNAL_FILE: &str = "vendor-journal.json";
 
 #[derive(Debug, Args)]
 pub struct GuardArgs {
@@ -44,6 +54,13 @@ pub enum GuardCommand {
     Apply(ApplyOptions),
     /// Откатить применённую политику по журналу (§9).
     Rollback(RollbackOptions),
+    /// Отключить вендорские службы, остановить процессы и снять
+    /// автозапуск Logitech (спека §7). По умолчанию - только
+    /// план; остановка - только с `--confirm`.
+    Vendor(VendorOptions),
+    /// Откатить остановку вендоров по журналу `vendor` (§9):
+    /// EXACT-возврат `Start` служб и `Run`-значений.
+    VendorRollback(VendorRollbackOptions),
 }
 
 #[derive(Debug, Args)]
@@ -69,6 +86,32 @@ pub struct ApplyOptions {
 #[derive(Debug, Args)]
 pub struct RollbackOptions {
     /// Путь к журналу; по умолчанию `%PROGRAMDATA%\Gearport\guard-journal.json`
+    /// (или `%LOCALAPPDATA%`, если `PROGRAMDATA` недоступна).
+    #[arg(long, value_name = "PATH")]
+    pub journal: Option<PathBuf>,
+    /// Выполнить откат (иначе - только показ журнала, ничего не меняется).
+    #[arg(long)]
+    pub confirm: bool,
+    /// JSON-вывод вместо текста.
+    #[arg(long)]
+    pub json: bool,
+}
+
+/// `vendor`: план остановки вендоров; `--confirm` - живая остановка.
+#[derive(Debug, Args)]
+pub struct VendorOptions {
+    /// Выполнить остановку (иначе - только план, ничего не меняется).
+    #[arg(long)]
+    pub confirm: bool,
+    /// JSON-вывод вместо текста.
+    #[arg(long)]
+    pub json: bool,
+}
+
+/// `vendor-rollback`: EXACT-откат по журналу `vendor` (§9).
+#[derive(Debug, Args)]
+pub struct VendorRollbackOptions {
+    /// Путь к журналу; по умолчанию `%PROGRAMDATA%\Gearport\vendor-journal.json`
     /// (или `%LOCALAPPDATA%`, если `PROGRAMDATA` недоступна).
     #[arg(long, value_name = "PATH")]
     pub journal: Option<PathBuf>,
@@ -552,9 +595,9 @@ impl JournalFile {
             let known = allowed
                 .iter()
                 .any(|value| value.key == entry.key && value.name == entry.name)
-                || legacy.as_ref().is_some_and(|(key, name)| {
-                    &entry.key == key && &entry.name == name
-                });
+                || legacy
+                    .as_ref()
+                    .is_some_and(|(key, name)| &entry.key == key && &entry.name == name);
             if !known {
                 return Err(anyhow!(
                     "журнал содержит запись вне политики: {}\\{}",
@@ -567,12 +610,356 @@ impl JournalFile {
     }
 }
 
+/// Строка отображения вендора: вид (`service`/`run`), имя, цель,
+/// прежнее значение (`None` - «нет»).
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+struct VendorEntryView {
+    kind: String,
+    name: String,
+    detail: String,
+    previous: Option<String>,
+}
+
+/// Снимок для `--json`: режим, журнал, действия.
+#[derive(Serialize, Deserialize, Debug)]
+struct VendorStatusView {
+    mode: String,
+    journal: Option<String>,
+    entries: Vec<VendorEntryView>,
+}
+
+/// Файл журнала вендорских остановок: тот же каталог и имя, что и
+/// у реестрового журнала, но записи - [`VendorJournalEntry`]
+/// (строковые `Run`-значения и `Start` служб).
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+struct VendorJournalFile {
+    version: u32,
+    created_unix: u64,
+    entries: Vec<VendorJournalEntry>,
+}
+
+/// Кандидаты журнала вендоров в каталогах программы.
+fn vendor_journal_candidates_from(
+    programdata: Option<&Path>,
+    localappdata: Option<&Path>,
+) -> Vec<PathBuf> {
+    [programdata, localappdata]
+        .into_iter()
+        .flatten()
+        .map(|base| base.join("Gearport").join(VENDOR_JOURNAL_FILE))
+        .collect()
+}
+
+/// Путь журнала вендоров по переменным окружения хоста.
+fn vendor_journal_candidates() -> Vec<PathBuf> {
+    vendor_journal_candidates_from(
+        std::env::var_os("PROGRAMDATA").as_deref().map(Path::new),
+        std::env::var_os("LOCALAPPDATA").as_deref().map(Path::new),
+    )
+}
+
+/// Время создания журнала: сек от UNIX-эпохи (дата - для человека).
+fn now_unix() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}
+
+/// Пишет журнал вендоров атомарно (temp + rename), как реестровый.
+fn write_vendor_journal(file: &VendorJournalFile, candidates: &[PathBuf]) -> Result<PathBuf> {
+    for candidate in candidates {
+        if let Some(parent) = candidate
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+        {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let text = serde_json::to_string_pretty(file)
+            .context("не удалось сериализовать журнал вендоров")?;
+        let tmp = candidate.with_extension("json.tmp");
+        if std::fs::write(&tmp, &text).is_ok() && std::fs::rename(&tmp, candidate).is_ok() {
+            return Ok(candidate.clone());
+        }
+        let _ = std::fs::remove_file(&tmp);
+    }
+    Err(anyhow!(
+        "не удалось сохранить журнал вендоров ни в один каталог; ничего не изменено"
+    ))
+}
+
+/// Кандидат журнала вендоров: самый свежий по `created_unix`.
+fn newest_vendor_journal(candidates: &[PathBuf]) -> Result<PathBuf> {
+    let mut best: Option<(u64, PathBuf)> = None;
+    for candidate in candidates {
+        if !candidate.exists() {
+            continue;
+        }
+        let created = std::fs::read_to_string(candidate)
+            .ok()
+            .and_then(|text| serde_json::from_str::<VendorJournalFile>(&text).ok())
+            .map(|file| file.created_unix);
+        match (created, best.as_ref()) {
+            (Some(stamp), None) => best = Some((stamp, candidate.clone())),
+            (Some(stamp), Some((best_stamp, _))) if stamp > *best_stamp => {
+                best = Some((stamp, candidate.clone()));
+            }
+            _ => {}
+        }
+    }
+    best.map(|(_, path)| path)
+        .ok_or_else(|| anyhow!("журнал вендоров не найден; укажите `--journal <PATH>`"))
+}
+
+impl VendorJournalFile {
+    fn load(path: &Path) -> Result<Self> {
+        let text = std::fs::read_to_string(path)
+            .with_context(|| format!("не удалось прочитать журнал вендоров {}", path.display()))?;
+        let file: VendorJournalFile = serde_json::from_str(&text)
+            .with_context(|| format!("журнал вендоров {} повреждён", path.display()))?;
+        file.validate()?;
+        Ok(file)
+    }
+
+    /// Проверка перед откатом: версия EXACT, вид записи - только
+    /// `service`/`run`, имя службы - в белом списке, ключ `Run` -
+    /// известный. Чужие цели не доходят до бэкенда.
+    fn validate(&self) -> Result<()> {
+        if self.version != JOURNAL_VERSION {
+            return Err(anyhow!(
+                "версия журнала вендоров {} не поддерживается: ожидается версия {}",
+                self.version,
+                JOURNAL_VERSION
+            ));
+        }
+        for entry in &self.entries {
+            match entry.kind.as_str() {
+                "service" => {
+                    if !is_vendor_service(&entry.name) {
+                        return Err(anyhow!(
+                            "журнал вендоров содержит службу вне белого списка: {}",
+                            entry.name
+                        ));
+                    }
+                }
+                "run" => {
+                    if !is_known_run_key(&entry.key) {
+                        return Err(anyhow!(
+                            "журнал вендоров содержит неизвестный ключ автозапуска: {}",
+                            entry.key
+                        ));
+                    }
+                }
+                other => {
+                    return Err(anyhow!(
+                        "журнал вендоров содержит неизвестный вид записи: {other}"
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Строка отображения из действия плана: вид, имя, цель.
+fn vendor_action_view(
+    action: &VendorAction,
+    previous_services: &BTreeMap<String, u32>,
+) -> VendorEntryView {
+    match action {
+        VendorAction::DisableService { name } => VendorEntryView {
+            kind: "service".into(),
+            name: name.clone(),
+            detail: format!("Start={}", gearport_guard::SERVICE_START_DISABLED),
+            previous: previous_services.get(name).map(ToString::to_string),
+        },
+        VendorAction::KillProcess { image } => VendorEntryView {
+            kind: "process".into(),
+            name: image.clone(),
+            detail: "останов (taskkill)".into(),
+            previous: None,
+        },
+        VendorAction::RemoveRunValue { name, previous, .. } => VendorEntryView {
+            kind: "run".into(),
+            name: name.clone(),
+            detail: "удалить значение".into(),
+            previous: previous.clone(),
+        },
+    }
+}
+
+/// Строка отображения из записи журнала (для `vendor-rollback`):
+/// цель - `previous` (EXACT), а не константа.
+fn vendor_journal_entry_view(entry: &VendorJournalEntry) -> VendorEntryView {
+    let (detail, previous) = match &entry.previous {
+        Some(RollbackValue::Dword(start)) => {
+            (format!("вернуть Start={start}"), Some(start.to_string()))
+        }
+        Some(RollbackValue::Text(text)) => (format!("вернуть строку {text}"), Some(text.clone())),
+        Some(RollbackValue::Absent) => ("удалить значение".into(), None),
+        None => ("нет".to_string(), None),
+    };
+    VendorEntryView {
+        kind: entry.kind.clone(),
+        name: entry.name.clone(),
+        detail,
+        previous,
+    }
+}
+
+/// Печатный вывод вендора: JSON или текст (чистая функция).
+fn render_vendor(view: &VendorStatusView, json: bool) -> Result<String> {
+    if json {
+        return serde_json::to_string_pretty(view).context("не удалось сериализовать отчёт в JSON");
+    }
+    let mut lines = vec![format!("План остановки вендоров (режим: {})", view.mode)];
+    for entry in &view.entries {
+        let previous = entry.previous.as_deref().unwrap_or("нет");
+        lines.push(format!(
+            "  {} {}: {} (текущее: {})",
+            entry.kind, entry.name, entry.detail, previous
+        ));
+    }
+    if let Some(journal) = &view.journal {
+        lines.push(format!("  журнал: {journal}"));
+    }
+    Ok(lines.join("\n"))
+}
+
+/// `vendor` (Windows): наблюдения → план → снимок журнала →
+/// остановка. План показывается всегда; остановка - только с
+/// `--confirm`.
+#[cfg(windows)]
+fn vendor_apply(opts: &VendorOptions) -> Result<()> {
+    use gearport_guard::sc;
+
+    // Фаза 0: наблюдение хоста - только чтение.
+    let observed =
+        sc::observe().map_err(|error| anyhow!("наблюдение хоста не удалось: {error}"))?;
+    let plan = VendorPlan::build(
+        &observed.services,
+        &observed.processes,
+        &observed.run_values,
+        HKCU_RUN,
+    )
+    .context("план остановки не построен")?;
+
+    let entries = plan
+        .actions
+        .iter()
+        .map(|action| vendor_action_view(action, &observed.services))
+        .collect();
+
+    if !opts.confirm {
+        let view = VendorStatusView {
+            mode: "dry-run".into(),
+            journal: None,
+            entries,
+        };
+        println!("{}", render_vendor(&view, opts.json)?);
+        println!("останов не выполнена: повторите с `--confirm`");
+        return Ok(());
+    }
+
+    // Фаза 1: снимок прежних значений (§9.4) - только чтение.
+    let mut backend = sc::ScVendorBackend;
+    let snapshot = journal_for(&mut backend, &plan)
+        .map_err(|error| anyhow!("снимок не удался, изменения не применены: {error}"))?;
+
+    // Фаза 2: журнал на диск - ДО записи в реестр/службы.
+    let file = VendorJournalFile {
+        version: JOURNAL_VERSION,
+        created_unix: now_unix(),
+        entries: snapshot.entries.clone(),
+    };
+    let path = write_vendor_journal(&file, &vendor_journal_candidates())?;
+
+    // Фаза 3: остановка служб/процессов. Сбой - журнал уже на
+    // диске; сообщение ведёт к `vendor-rollback`.
+    apply_plan(&mut backend, &plan).map_err(|error| {
+        anyhow!(
+            "остановка прервана: {error}; журнал {} - \
+             откатите `gearport guard vendor-rollback`",
+            path.display()
+        )
+    })?;
+
+    let view = VendorStatusView {
+        mode: "applied".into(),
+        journal: Some(path.display().to_string()),
+        entries,
+    };
+    println!("{}", render_vendor(&view, opts.json)?);
+    Ok(())
+}
+
+/// `vendor` на хосте без Windows: честный отказ, а не молчаливый
+/// «нечего останавливать».
+#[cfg(not(windows))]
+fn vendor_apply(opts: &VendorOptions) -> Result<()> {
+    let _ = opts;
+    Err(anyhow!(
+        "остановка вендорских служб и автозапуска доступна только на Windows"
+    ))
+}
+
+/// `vendor-rollback`: читает журнал вендоров, откатывает EXACT.
+#[cfg(windows)]
+fn vendor_rollback_action(opts: VendorRollbackOptions) -> Result<()> {
+    use gearport_guard::sc;
+
+    let path = match opts.journal {
+        Some(explicit) => explicit,
+        None => newest_vendor_journal(&vendor_journal_candidates())?,
+    };
+    let file = VendorJournalFile::load(&path)?;
+
+    if !opts.confirm {
+        let view = VendorStatusView {
+            mode: "dry-run".into(),
+            journal: Some(path.display().to_string()),
+            entries: file.entries.iter().map(vendor_journal_entry_view).collect(),
+        };
+        println!("{}", render_vendor(&view, opts.json)?);
+        println!("откат не выполнен: повторите с `--confirm`");
+        return Ok(());
+    }
+
+    let mut backend = sc::ScVendorBackend;
+    vendor_rollback(
+        &gearport_guard::VendorJournal {
+            entries: file.entries.clone(),
+        },
+        &mut backend,
+    )
+    .map_err(|error| anyhow!("откат не удался: {error}"))?;
+
+    let view = VendorStatusView {
+        mode: "rollback".into(),
+        journal: Some(path.display().to_string()),
+        entries: file.entries.iter().map(vendor_journal_entry_view).collect(),
+    };
+    println!("{}", render_vendor(&view, opts.json)?);
+    Ok(())
+}
+
+/// `vendor-rollback` на хосте без Windows: честный отказ.
+#[cfg(not(windows))]
+fn vendor_rollback_action(opts: VendorRollbackOptions) -> Result<()> {
+    let _ = opts;
+    Err(anyhow!(
+        "откат остановки вендоров доступен только на Windows"
+    ))
+}
+
 /// Открывает `GuardArgs` и запускает подкоманду.
 pub fn run(args: GuardArgs) -> Result<()> {
     match args.command {
         GuardCommand::Status(opts) => status(&opts),
         GuardCommand::Apply(opts) => apply(&opts),
         GuardCommand::Rollback(opts) => rollback(opts),
+        GuardCommand::Vendor(opts) => vendor_apply(&opts),
+        GuardCommand::VendorRollback(opts) => vendor_rollback_action(opts),
     }
 }
 
@@ -886,8 +1273,7 @@ mod tests {
             created_unix: 0,
             deny_ids: vec![],
             entries: vec![JournalEntry {
-                key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions"
-                    .into(),
+                key: r"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceInstall\Restrictions".into(),
                 name: "DenyDeviceIDsRetroactive".into(),
                 previous: None,
             }],
@@ -921,7 +1307,11 @@ mod tests {
             name: "N2".into(),
             previous: None,
         };
-        assert_eq!(rollback_entry_view(&removed).target, None, "`None` - удалить");
+        assert_eq!(
+            rollback_entry_view(&removed).target,
+            None,
+            "`None` - удалить"
+        );
     }
 
     /// Разбор аргументов через `GuardCommand`-дерево (первый элемент -
@@ -1282,5 +1672,170 @@ mod tests {
         file.save(&path).expect("повторная запись");
         let loaded = JournalFile::load(&path).expect("чтение");
         assert_eq!(loaded, file);
+    }
+
+    /// Дерево `guard` принимает `vendor` и `vendor-rollback`;
+    /// останов по умолчанию - только план, запись - с `--confirm`.
+    #[test]
+    fn vendor_subcommands_parse_with_confirm_opt_in() {
+        match parse_guard(&["vendor"]) {
+            GuardCommand::Vendor(options) => assert!(!options.confirm),
+            other => panic!("ожидался Vendor, получен {other:?}"),
+        }
+        match parse_guard(&["vendor", "--confirm"]) {
+            GuardCommand::Vendor(options) => assert!(options.confirm),
+            other => panic!("ожидался Vendor, получен {other:?}"),
+        }
+        match parse_guard(&["vendor-rollback", "--journal", "j.json"]) {
+            GuardCommand::VendorRollback(options) => {
+                assert_eq!(options.journal, Some(PathBuf::from("j.json")));
+                assert!(!options.confirm);
+            }
+            other => panic!("ожидался VendorRollback, получен {other:?}"),
+        }
+    }
+
+    /// Валидация журнала вендоров: чужая версия, вид записи и
+    /// чужие имена отклоняются - журнал не доходит до отката.
+    #[test]
+    fn vendor_journal_validate_rejects_foreign_shapes() {
+        let base = VendorJournalFile {
+            version: JOURNAL_VERSION,
+            created_unix: 1,
+            entries: vec![VendorJournalEntry {
+                kind: "service".into(),
+                key: r"HKLM\SYSTEM\CurrentControlSet\Services\LGHUBUpdaterService".into(),
+                name: "LGHUBUpdaterService".into(),
+                previous: Some(RollbackValue::Dword(2)),
+            }],
+        };
+        base.validate().expect("валидный журнал проходит");
+
+        // Чугая версия.
+        let wrong_version = VendorJournalFile {
+            version: JOURNAL_VERSION + 1,
+            ..base.clone()
+        };
+        assert!(wrong_version.validate().is_err());
+
+        // Чужая служба вне белого списка.
+        let foreign_service = VendorJournalFile {
+            entries: vec![VendorJournalEntry {
+                kind: "service".into(),
+                key: r"HKLM\SYSTEM\CurrentControlSet\Services\DefenderService".into(),
+                name: "DefenderService".into(),
+                previous: Some(RollbackValue::Dword(2)),
+            }],
+            ..base.clone()
+        };
+        assert!(foreign_service.validate().is_err());
+
+        // Неизвестный вид записи.
+        let foreign_kind = VendorJournalFile {
+            entries: vec![VendorJournalEntry {
+                kind: "driver".into(),
+                key: "HKLM".into(),
+                name: "X".into(),
+                previous: None,
+            }],
+            ..base.clone()
+        };
+        assert!(foreign_kind.validate().is_err());
+
+        // Неизвестный ключ `Run`.
+        let foreign_run = VendorJournalFile {
+            entries: vec![VendorJournalEntry {
+                kind: "run".into(),
+                key: r"HKLM\Software\X".into(),
+                name: "X".into(),
+                previous: Some(RollbackValue::Text("v".into())),
+            }],
+            ..base
+        };
+        assert!(foreign_run.validate().is_err());
+    }
+
+    /// Журнал вендоров: save + load - EXACT, атомарная запись.
+    #[test]
+    fn vendor_journal_file_round_trips() {
+        let dir = tempfile::tempdir().expect("временный каталог");
+        let path = dir.path().join("vendor-journal.json");
+        let file = VendorJournalFile {
+            version: JOURNAL_VERSION,
+            created_unix: 7,
+            entries: vec![VendorJournalEntry {
+                kind: "run".into(),
+                key: HKCU_RUN.into(),
+                name: "LGHUB".into(),
+                previous: Some(RollbackValue::Text(r"C:\Logi\lghub.exe".into())),
+            }],
+        };
+        write_vendor_journal(&file, std::slice::from_ref(&path)).expect("запись");
+        let loaded = VendorJournalFile::load(&path).expect("чтение");
+        assert_eq!(loaded, file);
+        // Временный файл не остаётся.
+        let siblings = std::fs::read_dir(dir.path())
+            .expect("каталог")
+            .map(|entry| entry.expect("запись каталога").file_name())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            siblings,
+            vec![std::ffi::OsString::from("vendor-journal.json")],
+            "без временного файла"
+        );
+    }
+
+    /// Рендер плана: текст содержит вид, имя, цель; JSON - те же
+    /// слоты; `previous: null` - честное «нет».
+    #[test]
+    fn vendor_render_shows_kind_name_target_and_honest_absence() {
+        let view = VendorStatusView {
+            mode: "dry-run".into(),
+            journal: None,
+            entries: vec![
+                VendorEntryView {
+                    kind: "service".into(),
+                    name: "LGHUBUpdaterService".into(),
+                    detail: "Start=4".into(),
+                    previous: Some("2".into()),
+                },
+                VendorEntryView {
+                    kind: "run".into(),
+                    name: "LGHUB".into(),
+                    detail: "удалить значение".into(),
+                    previous: None,
+                },
+            ],
+        };
+        let text = render_vendor(&view, false).expect("текст");
+        assert!(text.contains("LGHUBUpdaterService"), "имя в тексте: {text}");
+        assert!(text.contains("текущее: нет"), "честное «нет»: {text}");
+        let json = render_vendor(&view, true).expect("JSON");
+        let value: serde_json::Value = serde_json::from_str(&json).expect("валидный JSON");
+        assert_eq!(value["mode"], "dry-run");
+        assert_eq!(value["entries"][0]["name"], "LGHUBUpdaterService");
+        assert_eq!(value["entries"][1]["previous"], serde_json::Value::Null);
+    }
+
+    /// Строка из записи журнала: цель - `previous` (EXACT), а не
+    /// константа; «нет» - честный `None`.
+    #[test]
+    fn vendor_journal_entry_view_target_comes_from_journal() {
+        let entry = VendorJournalEntry {
+            kind: "service".into(),
+            key: r"HKLM\SYSTEM\CurrentControlSet\Services\LGHUBUpdaterService".into(),
+            name: "LGHUBUpdaterService".into(),
+            previous: Some(RollbackValue::Dword(3)),
+        };
+        let view = vendor_journal_entry_view(&entry);
+        assert_eq!(view.detail, "вернуть Start=3");
+        assert_eq!(view.previous.as_deref(), Some("3"));
+        let removed = VendorJournalEntry {
+            previous: Some(RollbackValue::Absent),
+            ..entry.clone()
+        };
+        let removed_view = vendor_journal_entry_view(&removed);
+        assert_eq!(removed_view.detail, "удалить значение");
+        assert_eq!(removed_view.previous, None);
     }
 }
