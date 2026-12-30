@@ -14,7 +14,7 @@ use gpui_kit::component::{
     Disableable as _, Icon, IconName, Selectable as _, button::ButtonVariants as _, h_flex,
     input::InputState, v_flex,
 };
-use openlogi_core::macros::{MAX_REPEAT, Macro, MacroError, MacroStep};
+use gearport_core::macros::{MAX_REPEAT, Macro, MacroError, MacroStep};
 
 use crate::state::{AppState, StateEvent, parse_delay_ms, parse_key_usage, parse_repeat};
 use crate::ui::components::{
@@ -461,7 +461,7 @@ fn error_label(error: &MacroError) -> SharedString {
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, VisualTestContext, size};
-    use openlogi_core::config::Config;
+    use gearport_core::config::Config;
 
     use super::*;
     use crate::services::assets::AssetResolver;

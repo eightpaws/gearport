@@ -2,7 +2,7 @@
 //!
 //! A palette of color swatches, an on/off toggle, and a brightness slider,
 //! persisted per device via [`AppState::commit_lighting`] and pushed to the
-//! keyboard through `openlogi_agent_core::hardware::set_lighting_in_background`
+//! keyboard through `gearport_agent_core::hardware::set_lighting_in_background`
 //! (the agent, over IPC — the GUI has no device I/O of its own).
 
 use crate::ui::theme::FocusRingStyle as _;
@@ -16,8 +16,8 @@ use gpui_kit::component::color_picker::{ColorPicker, ColorPickerEvent, ColorPick
 use gpui_kit::component::input::InputEvent;
 use gpui_kit::component::slider::{Slider, SliderEvent};
 use gpui_kit::component::{IconName, Selectable as _, Sizable as _, Size, h_flex, v_flex};
-use openlogi_core::color::Rgb;
-use openlogi_core::config::Lighting;
+use gearport_core::color::Rgb;
+use gearport_core::config::Lighting;
 
 use crate::state::{AppState, DeviceRecord, StateEvent};
 use crate::ui::commit_slider::{CommitSlider, SliderRange};

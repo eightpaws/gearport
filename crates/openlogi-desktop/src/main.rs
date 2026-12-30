@@ -1,4 +1,4 @@
-//! OpenLogi's desktop app: process bootstrap.
+//! Gearport's desktop app: process bootstrap.
 //!
 //! Only the order the process has to start in lives here — logging, the
 //! single-instance guard, config, the UI locale, then the IPC client to the
@@ -37,15 +37,15 @@ mod state;
 mod ui;
 mod windows;
 
-// Loads the Crowdin-managed `crates/openlogi-ui/locales/*.toml` files at compile
+// Loads the Crowdin-managed `crates/gearport-ui/locales/*.toml` files at compile
 // time and generates the `t!`/`tr!` lookup backend for this crate. `fallback =
 // "en"` matches the codes gpui-component ships, so the framework's own widgets
 // localize alongside ours.
-rust_i18n::i18n!("../openlogi-ui/locales", fallback = "en");
+rust_i18n::i18n!("../gearport-ui/locales", fallback = "en");
 
 use anyhow::Result;
-use openlogi_core::brand::DeeplinkCommand;
-use openlogi_core::config::{Config, ConfigFile};
+use gearport_core::brand::DeeplinkCommand;
+use gearport_core::config::{Config, ConfigFile};
 use tracing::{info, warn};
 
 use crate::platform::app_icon::AppIconExt as _;
@@ -55,28 +55,28 @@ use crate::state::ConfigPersistence;
 use crate::ui::theme;
 
 fn main() -> Result<()> {
-    openlogi_core::perf::init("desktop");
-    openlogi_core::perf::mark("main_start");
+    gearport_core::perf::init("desktop");
+    gearport_core::perf::mark("main_start");
     // Settings → Permissions re-runs this executable through pkexec, as root,
     // to install the udev rules. That process must do nothing else: no log
     // files in root's home, no instance lock, no window.
     #[cfg(target_os = "linux")]
-    if openlogi_permissions::udev::is_install_request(std::env::args_os()) {
-        return Ok(openlogi_permissions::udev::install_rules()?);
+    if gearport_permissions::udev::is_install_request(std::env::args_os()) {
+        return Ok(gearport_permissions::udev::install_rules()?);
     }
 
     init_tracing();
 
     #[cfg(debug_assertions)]
-    if std::env::var_os("OPENLOGI_COMPONENT_GALLERY").is_some_and(|value| value == "1") {
+    if std::env::var_os("GEARPORT_COMPONENT_GALLERY").is_some_and(|value| value == "1") {
         ui::gallery::run();
         return Ok(());
     }
 
     let _guard =
-        match openlogi_core::single_instance::acquire(openlogi_core::single_instance::Role::Gui) {
+        match gearport_core::single_instance::acquire(gearport_core::single_instance::Role::Gui) {
             Ok(g) => g,
-            Err(openlogi_core::single_instance::InstanceError::AlreadyRunning { path }) => {
+            Err(gearport_core::single_instance::InstanceError::AlreadyRunning { path }) => {
                 info!(
                     path = %path.display(),
                     "another Gearport instance is already running — exiting"
@@ -86,7 +86,7 @@ fn main() -> Result<()> {
             Err(e) => return Err(anyhow::Error::from(e).context("single-instance check")),
         };
 
-    openlogi_core::perf::mark("single_instance");
+    gearport_core::perf::mark("single_instance");
 
     let (initial_config, config_persistence) = match ConfigFile::load_or_default() {
         Ok((config, file)) => (config, ConfigPersistence::UserFile(file)),
@@ -98,12 +98,12 @@ fn main() -> Result<()> {
             )
         }
     };
-    openlogi_core::perf::mark("config_loaded");
+    gearport_core::perf::mark("config_loaded");
 
     // Resolve the UI locale before any menu or window is built so the first
     // frame already renders in the right language.
     i18n::apply(&initial_config.app_settings);
-    openlogi_core::perf::mark("i18n_applied");
+    gearport_core::perf::mark("i18n_applied");
 
     // The always-on agent owns the hook, the HID++ capture, and all device I/O.
     // The GUI is a client: it observes inventory + status and forwards device
@@ -123,7 +123,7 @@ fn main() -> Result<()> {
     // `gpui_kit::component::IconName`; without it `img()` / `Icon` would fail to load.
     let app = gpui_kit::application().with_assets(app_assets::AppAssets);
 
-    // URL scheme: `open openlogi://open-settings` from the agent's tray or
+    // URL scheme: `open gearport://open-settings` from the agent's tray or
     // external apps. Works for both cold start (macOS launches the app then
     // delivers the URL) and warm reactivation (delivered to the running app).
     let (deeplink_tx, deeplinks) = tokio::sync::mpsc::unbounded_channel::<DeeplinkCommand>();
@@ -132,7 +132,7 @@ fn main() -> Result<()> {
             if let Some(cmd) = DeeplinkCommand::parse_url(url) {
                 let _ = deeplink_tx.send(cmd);
             } else {
-                warn!(url, "unknown openlogi:// command — ignoring");
+                warn!(url, "unknown gearport:// command — ignoring");
             }
         }
     });
@@ -192,5 +192,5 @@ fn main() -> Result<()> {
 }
 
 fn init_tracing() {
-    openlogi_core::logging::init_stderr();
+    gearport_core::logging::init_stderr();
 }

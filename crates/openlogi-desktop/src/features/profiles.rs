@@ -11,7 +11,7 @@ use gpui::{App, Entity, ParentElement, Styled, Window, div};
 use gpui_kit::component::{
     WindowExt as _, button::ButtonVariant, dialog::DialogButtonProps, h_flex,
 };
-use openlogi_core::app::{AppAliases, profile_key_for};
+use gearport_core::app::{AppAliases, profile_key_for};
 
 pub(crate) use self::catalog::{AppCatalogPicker, ProfileIconCache};
 use self::shell::ProfileScopeShell;
@@ -442,7 +442,7 @@ impl ProfileCommand {
 fn friendly_app_name(identifier: &str) -> String {
     let path = identifier.strip_prefix("exe:").unwrap_or(identifier);
     // The Windows identifier is the full executable path with no `exe:`
-    // prefix (see `openlogi-hook`'s `ForegroundApp::id`), so a path
+    // prefix (see `gearport-hook`'s `ForegroundApp::id`), so a path
     // separator or a `.exe` suffix marks a path even without that prefix —
     // otherwise the dot rule below returns "exe" for every Windows app.
     if path.contains(['/', '\\']) || path.to_ascii_lowercase().ends_with(".exe") {
@@ -485,7 +485,7 @@ mod tests {
     #[test]
     fn a_raw_windows_path_with_no_exe_prefix_still_resolves_to_the_stem() {
         // `ForegroundApp::id` on Windows is the lower-cased full path with no
-        // `exe:` prefix — see `openlogi-hook`'s `windows/hook.rs`.
+        // `exe:` prefix — see `gearport-hook`'s `windows/hook.rs`.
         assert_eq!(
             friendly_app_name(r"c:\program files\sharex\sharex.exe"),
             "sharex"
@@ -524,9 +524,9 @@ mod tests {
     }
 
     mod alias_profiles {
-        use openlogi_core::app::ForegroundApp;
-        use openlogi_core::config::Config;
-        use openlogi_ipc::ForegroundApps;
+        use gearport_core::app::ForegroundApp;
+        use gearport_core::config::Config;
+        use gearport_ipc::ForegroundApps;
 
         use super::super::{profile_name, scope_profiles};
         use crate::services::assets::AssetResolver;
@@ -549,7 +549,7 @@ mod tests {
             }));
             source.push_str(apps);
             let dir = tempfile::tempdir().expect("tempdir");
-            let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+            let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
             std::fs::write(&path, source).expect("write config");
             let config = Config::load_from_path(&path).expect("fixture config loads");
             let resolver = AssetResolver::new();

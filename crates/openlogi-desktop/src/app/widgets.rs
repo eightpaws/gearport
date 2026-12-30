@@ -11,9 +11,9 @@ use gpui_kit::component::{
     button::{Button, ButtonVariants as _},
     h_flex,
 };
-use openlogi_core::brand::APP_NAME;
-use openlogi_core::device::DeviceKind;
-use openlogi_core::hid::{DeviceRoute, ReceiverBrand};
+use gearport_core::brand::APP_NAME;
+use gearport_core::device::DeviceKind;
+use gearport_core::hid::{DeviceRoute, ReceiverBrand};
 
 use super::AppView;
 use crate::state::{AppState, DeviceRecord};

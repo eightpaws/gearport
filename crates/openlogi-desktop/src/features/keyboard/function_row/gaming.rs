@@ -1,5 +1,5 @@
 //! A G-series keyboard's gaming-cluster bar in the Keys view: whether
-//! OpenLogi runs G1–G5, what M1–M3 do then, and which M profile's G-keys
+//! Gearport runs G1–G5, what M1–M3 do then, and which M profile's G-keys
 //! the view edits.
 //!
 //! The G-keys and M keys themselves are ordinary key slots of the parent
@@ -10,8 +10,8 @@ use gpui::{App, AppContext as _, Entity, IntoElement, ParentElement, Styled, Win
 use gpui_kit::component::button::{Button, ButtonGroup};
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{Selectable as _, Sizable as _, WindowExt as _, h_flex, v_flex};
-use openlogi_core::binding::GKeyProfile;
-use openlogi_core::config::{GKeyOwner, GamingKeyMode};
+use gearport_core::binding::GKeyProfile;
+use gearport_core::config::{GKeyOwner, GamingKeyMode};
 
 use super::FunctionRowView;
 use crate::state::{AppState, GamingKeys};
@@ -19,7 +19,7 @@ use crate::ui::components::{Toggle, control_input, save_cancel_footer};
 use crate::ui::theme::{self, Palette, SelectableStyle as _, Typography as _};
 
 /// The bar over a G-series keyboard: the takeover switch, then — while
-/// OpenLogi runs the G-keys of a keyboard with M keys — the mode, and in
+/// Gearport runs the G-keys of a keyboard with M keys — the mode, and in
 /// profile mode the profile being edited.
 pub(super) fn gaming_bar(
     gaming: GamingKeys,
@@ -33,7 +33,7 @@ pub(super) fn gaming_bar(
         .label(tr!("keyboard.g_key_software_control"))
         .on_change(|enabled, _, cx| {
             let owner = if *enabled {
-                GKeyOwner::OpenLogi
+                GKeyOwner::Gearport
             } else {
                 GKeyOwner::Keyboard
             };

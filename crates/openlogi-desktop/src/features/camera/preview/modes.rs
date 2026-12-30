@@ -20,7 +20,7 @@ use gpui_kit::component::{
     select::{SelectEvent, SelectItem, SelectState},
     v_flex,
 };
-use openlogi_camera::{StreamMode, StreamModes};
+use gearport_camera::{StreamMode, StreamModes};
 
 use super::PREVIEW_W;
 use crate::state::AppState;

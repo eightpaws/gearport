@@ -20,7 +20,7 @@ use gpui_kit::component::{
     Disableable as _, Icon, IconName, WindowExt as _, button::Button, h_flex, input::InputState,
     v_flex,
 };
-use openlogi_core::hid::{EasySwitchHosts, EasySwitchSlot, HostConnection, WriteError};
+use gearport_core::hid::{EasySwitchHosts, EasySwitchSlot, HostConnection, WriteError};
 
 use crate::state::{AppState, DeviceKey, EasySwitchLoad, HostRenameRefusal};
 use crate::ui::components::{PanelCard, control_input, save_cancel_footer};
@@ -354,8 +354,8 @@ mod tests {
         AppContext as _, Context, IntoElement, Modifiers, ParentElement as _, Render, Styled as _,
         TestAppContext, VisualTestContext, Window, div, px, size,
     };
-    use openlogi_core::config::Config;
-    use openlogi_core::hid::{
+    use gearport_core::config::Config;
+    use gearport_core::hid::{
         EasySwitchHosts, EasySwitchSlot, HostConnection, HostOsInfo, HostOsKind, WriteError,
     };
 

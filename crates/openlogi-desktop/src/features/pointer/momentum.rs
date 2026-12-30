@@ -22,7 +22,7 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::dialog::DialogButtonProps;
 use gpui_kit::component::slider::Slider;
 use gpui_kit::component::{Disableable as _, Selectable as _, Sizable as _, h_flex, v_flex};
-use openlogi_core::config::MomentumScrolling;
+use gearport_core::config::MomentumScrolling;
 
 use super::glide_shape::glide_shape_picker;
 use crate::state::{AppState, StateEvent};
@@ -524,7 +524,7 @@ fn stop_marks(pal: Palette) -> impl IntoElement {
 #[cfg(test)]
 mod tests {
     use gpui::{AppContext as _, TestAppContext};
-    use openlogi_core::config::Config;
+    use gearport_core::config::Config;
 
     use super::*;
     use crate::services::assets::AssetResolver;

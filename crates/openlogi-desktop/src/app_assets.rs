@@ -1,6 +1,6 @@
 //! The settings app's GPUI [`AssetSource`].
 //!
-//! Composes the ring glyphs every frontend shares ([`openlogi_ui::action_icons`])
+//! Composes the ring glyphs every frontend shares ([`gearport_ui::action_icons`])
 //! with the two sources only this app draws from: its embedded logo, and
 //! gpui-component's bundled lucide set behind `IconName`. The overlay links
 //! neither, which is why they live here and not in the shared crate.
@@ -8,10 +8,10 @@
 use std::borrow::Cow;
 
 use gpui::{AssetSource, Result, SharedString};
-use openlogi_ui::action_icons::ActionIcons;
+use gearport_ui::action_icons::ActionIcons;
 
 /// Asset path [`AppAssets`] resolves to the embedded app logo.
-pub const LOGO: &str = "openlogi.png";
+pub const LOGO: &str = "gearport.png";
 
 /// The 512×512 export of the app icon, embedded into the binary.
 ///
@@ -22,7 +22,7 @@ pub const LOGO: &str = "openlogi.png";
 /// 0.5 MB out of the binary.
 const LOGO_BYTES: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../design/icon/openlogi-512.png"
+    "/../../design/icon/gearport-512.png"
 ));
 
 /// GPUI asset source: the app logo, the shared ring glyphs, then
@@ -55,7 +55,7 @@ mod tests {
         assert!(logo.starts_with(b"\x89PNG\r\n\x1a\n"));
 
         for path in [
-            openlogi_ui::action_icons::RING_CANCEL_ICON,
+            gearport_ui::action_icons::RING_CANCEL_ICON,
             "icons/check.svg",
             "icons/chevron-down.svg",
             crate::features::audio::AUDIO_ICON,

@@ -1,4 +1,4 @@
-# Owner: openlogi-desktop's DeviceRecord::device_key() — which string
+# Owner: gearport-desktop's DeviceRecord::device_key() — which string
 # identifies a device in the GUI's per-device state. DeviceKey has no
 # conversion from a string; state/device_key.rs defines the one constructor and
 # state/devices.rs is its one caller. Tests may name devices no record stands
@@ -12,10 +12,10 @@ note: |
   key, from a key echoed back over a channel as a String, and as an empty
   default standing for "no device". See "Single source of truth" in AGENTS.md.
 files:
-  - crates/openlogi-desktop/src/**/*.rs
+  - crates/gearport-desktop/src/**/*.rs
 ignores:
-  - crates/openlogi-desktop/src/state/device_key.rs
-  - crates/openlogi-desktop/src/state/devices.rs
+  - crates/gearport-desktop/src/state/device_key.rs
+  - crates/gearport-desktop/src/state/devices.rs
   - "**/tests.rs"
   - "**/tests/**"
 rule:

@@ -1,4 +1,4 @@
-# Owner: openlogi-desktop's features::profiles::profile_name — what the UI
+# Owner: gearport-desktop's features::profiles::profile_name — what the UI
 # calls a per-app profile: an alias's name, the name the agent reported for the
 # application, or one derived from the identifier. The profile selector, the
 # canvas status, the mouse view, and the keyboard function row all ask it, so
@@ -13,9 +13,9 @@ note: |
   each copy would have shown the raw key. See "Single source of truth" in
   AGENTS.md.
 files:
-  - crates/openlogi-desktop/src/**/*.rs
+  - crates/gearport-desktop/src/**/*.rs
 ignores:
-  - crates/openlogi-desktop/src/features/profiles.rs
+  - crates/gearport-desktop/src/features/profiles.rs
   - "**/tests.rs"
   - "**/tests/**"
 rule:

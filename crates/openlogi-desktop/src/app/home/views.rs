@@ -19,8 +19,8 @@ use gpui_kit::component::{
     scroll::ScrollableElement as _,
     v_flex,
 };
-use openlogi_core::config::DeviceViewMode;
-use openlogi_core::device::DeviceKind;
+use gearport_core::config::DeviceViewMode;
+use gearport_core::device::DeviceKind;
 
 use super::unified::{self, DeviceGroup, UnifiedItem};
 use super::{

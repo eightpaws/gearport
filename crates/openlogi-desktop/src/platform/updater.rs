@@ -47,15 +47,15 @@ use gpui_updater::{
     EngineConfig, GitHubSource, UpdateStatus, Updater, Verification, Version,
 };
 use gpui_updater_sparkle::{SparkleDriver, SparkleOptions, StagedUpdatePolicy};
-use openlogi_core::config::AppSettings;
-use openlogi_core::update_feed::UpdateChannel;
+use gearport_core::config::AppSettings;
+use gearport_core::update_feed::UpdateChannel;
 
 use crate::state::AppState;
 
 /// The update host, embedded at build time by the release workflow. A build
 /// without one reads the official host. So does a build with an empty one,
 /// which is what an unsigned CI build gets.
-const UPDATE_BASE_URL: &str = match option_env!("OPENLOGI_UPDATE_BASE_URL") {
+const UPDATE_BASE_URL: &str = match option_env!("GEARPORT_UPDATE_BASE_URL") {
     Some(url) if !url.is_empty() => url,
     _ => "https://github.com",
 };
@@ -102,7 +102,7 @@ pub(crate) fn followed_channel(settings: Option<&AppSettings>) -> UpdateChannel 
 ///
 /// Every channel's manifest, and the release bundle's Sparkle feed
 /// (`SUFeedURL`), live on this host: the app and `xtask macos package` both
-/// read it from `OPENLOGI_UPDATE_BASE_URL`.
+/// read it from `GEARPORT_UPDATE_BASE_URL`.
 pub(crate) fn manifest_host() -> Result<String, url::ParseError> {
     manifest_host_from_url(UPDATE_BASE_URL)
 }
@@ -116,7 +116,7 @@ fn manifest_host_from_url(manifest_url: &str) -> Result<String, url::ParseError>
 
 /// Base64 minisign public key, embedded at build time by the release workflow.
 /// Absent in local/dev builds, which then fail closed (see [`new_entity`]).
-const MINISIGN_PUBLIC_KEY: Option<&str> = option_env!("OPENLOGI_UPDATE_MINISIGN_PUBLIC_KEY");
+const MINISIGN_PUBLIC_KEY: Option<&str> = option_env!("GEARPORT_UPDATE_MINISIGN_PUBLIC_KEY");
 
 /// App-global handle to the shared updater entity.
 #[derive(Clone)]
@@ -206,7 +206,7 @@ fn update_asset_patterns() -> Vec<String> {
 }
 
 fn release_arch() -> &'static str {
-    // OpenLogi#2915: an x64 process under emulation on an ARM64 host must
+    // Gearport#2915: an x64 process under emulation on an ARM64 host must
     // not pin the machine to the x64 release - see platform::os::host_arch.
     crate::platform::os::host_arch()
 }
@@ -251,7 +251,7 @@ pub fn install(cx: &mut App, settings: &AppSettings) {
         None => engine_updater(channel, cx),
     });
     with_sparkle(&updater, cx, |sparkle| {
-        // OpenLogi never polls — see the module docs.
+        // Gearport never polls — see the module docs.
         if sparkle.automatically_checks_for_updates() == Some(true) {
             sparkle.set_automatically_checks_for_updates(false);
         }
@@ -305,7 +305,7 @@ pub fn shared(cx: &App) -> Option<Entity<Updater>> {
     cx.try_global::<SharedUpdater>().map(|g| g.0.clone())
 }
 
-/// Run the check OpenLogi starts on its own — at launch, or right after the
+/// Run the check Gearport starts on its own — at launch, or right after the
 /// user opts in — as opposed to one the user asks for. It opens no window, and
 /// a found update downloads only when the user opted into automatic install.
 pub(crate) fn check_in_background(cx: &mut App) {
@@ -391,7 +391,7 @@ fn mirror_retained_auto_install(updater: &Entity<Updater>, cx: &mut App) {
 }
 
 /// Adopt a change made with the "Automatically download and install updates"
-/// checkbox in Sparkle's update window. OpenLogi writes Sparkle's value only
+/// checkbox in Sparkle's update window. Gearport writes Sparkle's value only
 /// alongside the config ([`install`], [`set_auto_install_updates`]), so a
 /// difference can only have come from that checkbox.
 fn adopt_sparkle_auto_install(updater: &Entity<Updater>, configured: bool, cx: &mut App) {
@@ -408,7 +408,7 @@ fn adopt_sparkle_auto_install(updater: &Entity<Updater>, configured: bool, cx: &
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-    use openlogi_core::config::Config;
+    use gearport_core::config::Config;
 
     use super::*;
     use crate::services::assets::AssetResolver;
@@ -418,8 +418,8 @@ mod tests {
     fn manifest_host_excludes_credentials_paths_and_queries() {
         for (manifest_url, host) in [
             (
-                "https://updates.openlogi.org/channels/stable/latest.json",
-                "updates.openlogi.org",
+                "https://updates.gearport.org/channels/stable/latest.json",
+                "updates.gearport.org",
             ),
             (
                 "https://mirror.example.org/channels/stable/latest.json",

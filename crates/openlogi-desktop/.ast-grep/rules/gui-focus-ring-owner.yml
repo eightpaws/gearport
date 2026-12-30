@@ -1,4 +1,4 @@
-# Owner: openlogi-desktop's ui::theme::FocusRingStyle::focus_ring — the one
+# Owner: gearport-desktop's ui::theme::FocusRingStyle::focus_ring — the one
 # keyboard-focus look for bespoke controls, matching gpui-component's own ring.
 id: gui-focus-ring-owner
 language: rust
@@ -10,7 +10,7 @@ note: |
   and one only lowered opacity, so keyboard focus was invisible or looked like
   hover. See "Single source of truth" in AGENTS.md.
 files:
-  - crates/openlogi-desktop/src/**/*.rs
+  - crates/gearport-desktop/src/**/*.rs
 ignores:
   - "**/tests.rs"
   - "**/tests/**"

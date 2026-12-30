@@ -19,7 +19,7 @@ use gpui_kit::component::{
     slider::{Slider, SliderState},
     v_flex,
 };
-use openlogi_core::hid::{Dpi, DpiCapabilities};
+use gearport_core::hid::{Dpi, DpiCapabilities};
 use tracing::debug;
 
 use super::pointer_speed::{PointerSpeedFacts, PointerSpeedSlider, pointer_speed_section};

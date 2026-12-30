@@ -2,7 +2,7 @@
 //! inspector edits, and whether the action picker is open on it and recording
 //! a shortcut.
 
-use openlogi_core::binding::{ButtonId, GestureDirection};
+use gearport_core::binding::{ButtonId, GestureDirection};
 
 use super::force_sensing::ForceSensingSlider;
 use super::hotspots::MouseControlId;
@@ -418,7 +418,7 @@ pub(super) struct PickerDrafts {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::binding::ButtonId;
+    use gearport_core::binding::ButtonId;
 
     use super::super::hotspots::MouseControlId;
     use super::{EditorMode, Selection};

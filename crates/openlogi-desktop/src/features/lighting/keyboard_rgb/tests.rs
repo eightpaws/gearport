@@ -1,6 +1,6 @@
 use gpui::{Hsla, rgb};
-use openlogi_core::color::Rgb;
-use openlogi_core::config::Lighting;
+use gearport_core::color::Rgb;
+use gearport_core::config::Lighting;
 
 use super::{Owner, PALETTE, PickerEdit, PickerReport, custom_color, rgb_of};
 
@@ -203,9 +203,9 @@ mod picker {
     };
     use gpui_kit::component::color_picker::ColorPickerState;
     use gpui_kit::component::slider::{SliderEvent, SliderState};
-    use openlogi_core::color::Rgb;
-    use openlogi_core::config::{Config, UiScale};
-    use openlogi_core::device::{Capabilities, DeviceKind};
+    use gearport_core::color::Rgb;
+    use gearport_core::config::{Config, UiScale};
+    use gearport_core::device::{Capabilities, DeviceKind};
     use tokio::sync::mpsc::UnboundedReceiver;
 
     use super::super::LightingPanel;

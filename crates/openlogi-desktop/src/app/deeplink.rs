@@ -1,4 +1,4 @@
-//! `openlogi://` command dispatch.
+//! `gearport://` command dispatch.
 //!
 //! The agent's tray and external apps drive the GUI through the URL scheme
 //! rather than IPC, so every command here has to work both cold (macOS
@@ -6,9 +6,9 @@
 //! app).
 
 use gpui::App;
-use openlogi_core::brand::{DeeplinkCommand, DeviceLink};
-use openlogi_core::device::DeviceKind;
-use openlogi_ipc::InventoryHealth;
+use gearport_core::brand::{DeeplinkCommand, DeviceLink};
+use gearport_core::device::DeviceKind;
+use gearport_ipc::InventoryHealth;
 use tracing::warn;
 
 use super::DetailTab;
@@ -19,7 +19,7 @@ use crate::windows;
 #[cfg(test)]
 mod tests;
 
-/// Runs `openlogi://` commands, and holds the one link that names a page the
+/// Runs `gearport://` commands, and holds the one link that names a page the
 /// device list cannot show yet.
 #[derive(Default)]
 pub(crate) struct Deeplinks {
@@ -36,14 +36,14 @@ enum Page {
     /// A device's detail page.
     Device(DeviceLink),
     /// The selected device's profile for an application, by
-    /// [`ForegroundApp::id`](openlogi_core::app::ForegroundApp::id).
+    /// [`ForegroundApp::id`](gearport_core::app::ForegroundApp::id).
     AppProfile(String),
     /// A camera's page on `tab`, by the camera's settings key.
     Camera { key: String, tab: DetailTab },
 }
 
 impl Deeplinks {
-    /// Run one `openlogi://` command.
+    /// Run one `gearport://` command.
     pub(crate) fn dispatch(&mut self, command: DeeplinkCommand, cx: &mut App) {
         use DeeplinkCommand as Cmd;
         self.pending = None;

@@ -5,8 +5,8 @@ use gpui::{
     Entity, KeyBinding, KeyDownEvent, Keystroke, Modifiers, TestAppContext, VisualTestContext,
     actions, size,
 };
-use openlogi_core::binding::default_binding;
-use openlogi_core::config::Config;
+use gearport_core::binding::default_binding;
+use gearport_core::config::Config;
 
 use super::ShortcutError::{ShiftedSymbol, Unrecognized};
 use super::*;
@@ -1550,7 +1550,7 @@ fn thumbwheel_picker_reaches_its_last_action_in_a_scaled_minimum_window(cx: &mut
     rust_i18n::set_locale("en");
     let (view, cx) = thumbwheel_view(cx, Config::ephemeral(), size(px(720.), px(680.)));
     cx.update(|window, cx| {
-        crate::ui::theme::apply_scale(window, openlogi_core::config::UiScale::ExtraLarge);
+        crate::ui::theme::apply_scale(window, gearport_core::config::UiScale::ExtraLarge);
         window.draw(cx).clear(cx);
     });
     click_picker_control(cx, "inspector-current-thumbwheel-preset");

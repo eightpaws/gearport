@@ -12,8 +12,8 @@ use gpui::{
     canvas, div, point, px, rgb,
 };
 use gpui_kit::component::{Selectable as _, h_flex, v_flex};
-use openlogi_core::config::{GlideShape, MomentumParams, MomentumScrolling as M};
-use openlogi_core::scroll::GlideCurve;
+use gearport_core::config::{GlideShape, MomentumParams, MomentumScrolling as M};
+use gearport_core::scroll::GlideCurve;
 
 use super::momentum::{MomentumScope, commit};
 use crate::ui::choice_card::ChoiceCard;

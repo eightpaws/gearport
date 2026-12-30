@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::state::GamingKeys;
-use openlogi_core::binding::{GKey, GKeySlot, ModeKey};
+use gearport_core::binding::{GKey, GKeySlot, ModeKey};
 
 fn g913_asset(depot: &str, display_name: &str) -> ResolvedAsset {
     ResolvedAsset {
@@ -19,7 +19,7 @@ fn g913_asset(depot: &str, display_name: &str) -> ResolvedAsset {
     }
 }
 
-fn run_by_openlogi(mode: GamingKeyMode) -> GamingKeys {
+fn run_by_gearport(mode: GamingKeyMode) -> GamingKeys {
     GamingKeys {
         m_keys: true,
         macro_record: true,
@@ -49,16 +49,16 @@ fn the_g913_render_shows_its_f_row_and_the_gaming_cluster_only_once_taken_over()
     let f_row: Vec<KeyTarget> = FunctionKey::ALL[..13]
         .iter()
         .map(|key| {
-            KeyTarget::FunctionKey(openlogi_core::config::KeyTrigger {
+            KeyTarget::FunctionKey(gearport_core::config::KeyTrigger {
                 keycode: key.keycode(),
-                modifiers: openlogi_core::config::KeyModifiers::default(),
+                modifiers: gearport_core::config::KeyModifiers::default(),
             })
         })
         .collect();
     assert_eq!(targets(None), f_row, "Esc and F1–F12, measured");
     let onboard = GamingKeys {
         software_control: false,
-        ..run_by_openlogi(GamingKeyMode::Profiles)
+        ..run_by_gearport(GamingKeyMode::Profiles)
     };
     assert_eq!(
         targets(Some(onboard)),
@@ -66,7 +66,7 @@ fn the_g913_render_shows_its_f_row_and_the_gaming_cluster_only_once_taken_over()
         "the onboard actions own G1–G5 until the user hands them over"
     );
 
-    let profiles = targets(Some(run_by_openlogi(GamingKeyMode::Profiles)));
+    let profiles = targets(Some(run_by_gearport(GamingKeyMode::Profiles)));
     let cluster: Vec<_> = [
         KeyTarget::ModeKey(ModeKey::M1),
         KeyTarget::ModeKey(ModeKey::M2),
@@ -77,14 +77,14 @@ fn the_g913_render_shows_its_f_row_and_the_gaming_cluster_only_once_taken_over()
     .collect();
     assert_eq!(profiles[13..], cluster, "MR keeps recording macros");
 
-    let nine = targets(Some(run_by_openlogi(GamingKeyMode::NineButtons)));
+    let nine = targets(Some(run_by_gearport(GamingKeyMode::NineButtons)));
     assert!(nine.contains(&KeyTarget::ModeKey(ModeKey::MacroRecord)));
     assert_eq!(nine.len(), 13 + 9);
 }
 
 #[test]
 fn only_the_g913_render_is_measured() {
-    let gaming = Some(run_by_openlogi(GamingKeyMode::Profiles));
+    let gaming = Some(run_by_gearport(GamingKeyMode::Profiles));
     for (depot, name) in [("g915", "G915"), ("g915_lightspeed", "G915")] {
         let g915 = g913_asset(depot, name);
         assert!(
@@ -111,7 +111,7 @@ fn g_key_cards_sit_beside_the_board_and_the_top_rows_above_it() {
     let slots = key_surface(
         Some(&asset),
         None,
-        Some(run_by_openlogi(GamingKeyMode::NineButtons)),
+        Some(run_by_gearport(GamingKeyMode::NineButtons)),
     )
     .slots();
     let markers: Vec<(f32, f32)> = slots
@@ -147,7 +147,7 @@ fn the_m_key_row_takes_a_lane_of_its_own_above_the_f_keys() {
 
 fn m_key_row_takes_a_lane_of_its_own(mode: GamingKeyMode) {
     let asset = g913_asset("g913", "G913");
-    let slots = key_surface(Some(&asset), None, Some(run_by_openlogi(mode))).slots();
+    let slots = key_surface(Some(&asset), None, Some(run_by_gearport(mode))).slots();
     let markers: Vec<(f32, f32)> = slots
         .iter()
         .map(|slot| (slot.point.x_frac, slot.point.y_frac))
@@ -176,9 +176,9 @@ fn m_key_row_takes_a_lane_of_its_own(mode: GamingKeyMode) {
     );
     // F1–F4 sit under M1–M3 and MR; profile mode shows no MR over F4.
     for f_key in &FunctionKey::ALL[1..=m_row.len()] {
-        let target = KeyTarget::FunctionKey(openlogi_core::config::KeyTrigger {
+        let target = KeyTarget::FunctionKey(gearport_core::config::KeyTrigger {
             keycode: f_key.keycode(),
-            modifiers: openlogi_core::config::KeyModifiers::default(),
+            modifiers: gearport_core::config::KeyModifiers::default(),
         });
         assert_eq!(
             card(&target).top,
@@ -196,7 +196,7 @@ fn the_edited_profile_moves_the_g_keys_and_m_keys_switch_it() {
     let layouts = key_surface(
         Some(&asset),
         None,
-        Some(run_by_openlogi(GamingKeyMode::Profiles)),
+        Some(run_by_gearport(GamingKeyMode::Profiles)),
     )
     .slots();
     let slots = key_slots_from_layouts(
@@ -244,7 +244,7 @@ fn nine_button_mode_edits_the_m1_g_keys_whatever_profile_was_last_edited() {
     let layouts = key_surface(
         Some(&asset),
         None,
-        Some(run_by_openlogi(GamingKeyMode::NineButtons)),
+        Some(run_by_gearport(GamingKeyMode::NineButtons)),
     )
     .slots();
     let slots = key_slots_from_layouts(
@@ -272,7 +272,7 @@ fn the_profile_picker_wins_over_a_selected_m_key_card(cx: &mut gpui::TestAppCont
     use crate::state::Sources;
 
     let asset = g913_asset("g913", "G913");
-    let gaming = Some(run_by_openlogi(GamingKeyMode::Profiles));
+    let gaming = Some(run_by_gearport(GamingKeyMode::Profiles));
     let layouts = || key_surface(Some(&asset), None, gaming).slots();
     let m2_card = layouts()
         .iter()
@@ -283,7 +283,7 @@ fn the_profile_picker_wins_over_a_selected_m_key_card(cx: &mut gpui::TestAppCont
         let resolver = AssetResolver::new();
         let state = cx.new(|_| {
             AppState::new(Sources::in_memory(
-                openlogi_core::config::Config::ephemeral(),
+                gearport_core::config::Config::ephemeral(),
                 &resolver,
                 commands,
             ))
@@ -307,14 +307,14 @@ fn the_profile_picker_wins_over_a_selected_m_key_card(cx: &mut gpui::TestAppCont
 fn g915_state(path: &std::path::Path) -> AppState {
     use crate::services::assets::AssetResolver;
     use crate::state::{ConfigPersistence, Sources};
-    use openlogi_core::config::ConfigFile;
+    use gearport_core::config::ConfigFile;
 
     let (config, file) = ConfigFile::load_from_path(path).unwrap();
     let resolver = AssetResolver::new();
     let (commands, _) = tokio::sync::mpsc::unbounded_channel();
     let mut inventory = crate::state::tests::direct_inventory([0x4f, 0x4c, 0x44, 0x07]);
     inventory.paired[0].kind = DeviceKind::Keyboard;
-    inventory.paired[0].capabilities = Some(openlogi_core::device::Capabilities {
+    inventory.paired[0].capabilities = Some(gearport_core::device::Capabilities {
         g_keys: true,
         m_keys: true,
         macro_record: true,
@@ -331,9 +331,9 @@ fn g915_state(path: &std::path::Path) -> AppState {
 fn a_named_profile_labels_its_m_key_card_and_a_blank_name_clears_it() {
     let _locale = crate::services::i18n::LOCALE_LOCK.lock().unwrap();
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+    let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
     let mut state = g915_state(&path);
-    let _ = state.commit_g_key_owner(openlogi_core::config::GKeyOwner::OpenLogi);
+    let _ = state.commit_g_key_owner(gearport_core::config::GKeyOwner::Gearport);
     let gaming = state.current_gaming_keys();
     let card = |state: &AppState| {
         let layouts = key_surface(Some(&g913_asset("g915", "G915")), None, gaming).slots();
@@ -355,13 +355,13 @@ fn a_named_profile_labels_its_m_key_card_and_a_blank_name_clears_it() {
 
     let _ = state.commit_g_key_profile_name(GKeyProfile::M2, "  Work ");
     assert_eq!(card(&state).as_ref(), "Work");
-    let saved = openlogi_core::config::Config::load_from_path(&path).unwrap();
+    let saved = gearport_core::config::Config::load_from_path(&path).unwrap();
     let key = "unit:4f4c4407";
     assert_eq!(saved.g_key_profile_name(key, GKeyProfile::M2), Some("Work"));
 
     let _ = state.commit_g_key_profile_name(GKeyProfile::M2, "   ");
     assert_eq!(card(&state).as_ref(), "G1-G5 profile M2");
-    let saved = openlogi_core::config::Config::load_from_path(&path).unwrap();
+    let saved = gearport_core::config::Config::load_from_path(&path).unwrap();
     assert_eq!(saved.g_key_profile_name(key, GKeyProfile::M2), None);
 }
 
@@ -371,8 +371,8 @@ fn a_mode_change_drops_the_selection_and_its_draft(cx: &mut gpui::TestAppContext
     use crate::state::Sources;
 
     let asset = g913_asset("g913", "G913");
-    let profiles = Some(run_by_openlogi(GamingKeyMode::Profiles));
-    let nine = Some(run_by_openlogi(GamingKeyMode::NineButtons));
+    let profiles = Some(run_by_gearport(GamingKeyMode::Profiles));
+    let nine = Some(run_by_gearport(GamingKeyMode::NineButtons));
     let g1 = key_surface(Some(&asset), None, profiles)
         .slots()
         .iter()
@@ -383,7 +383,7 @@ fn a_mode_change_drops_the_selection_and_its_draft(cx: &mut gpui::TestAppContext
         let resolver = AssetResolver::new();
         let state = cx.new(|_| {
             AppState::new(Sources::in_memory(
-                openlogi_core::config::Config::ephemeral(),
+                gearport_core::config::Config::ephemeral(),
                 &resolver,
                 commands,
             ))

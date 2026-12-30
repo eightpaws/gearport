@@ -8,7 +8,7 @@
 //! these sections and turns a click on a device row into
 //! [`AppState::select_device`].
 
-use openlogi_core::device::DeviceKind;
+use gearport_core::device::DeviceKind;
 
 use crate::state::{AppState, DeviceRecord, ReceiverSlots};
 
@@ -102,7 +102,7 @@ pub(crate) struct UnifiedSection {
 /// keyboard that arrives as an unclassified record still lands in Keyboards by
 /// its model identity (`docs/reports/hw-g710-devices.md`). Lights and
 /// standalone number pads keep the dedicated sections the registry's category
-/// vocabulary names (`openlogi-device-registry` `Category`).
+/// vocabulary names (`gearport-device-registry` `Category`).
 pub(crate) fn group_for_record(record: &DeviceRecord) -> DeviceGroup {
     match record.kind {
         DeviceKind::Mouse | DeviceKind::Trackball => DeviceGroup::Mouse,
@@ -198,12 +198,12 @@ pub(crate) fn unified_sections(state: &AppState) -> Vec<UnifiedSection> {
 #[must_use]
 pub(crate) fn receiver_title(receiver: &ReceiverSlots) -> String {
     match receiver.brand {
-        Some(openlogi_core::hid::ReceiverBrand::Bolt) => tr!("device.bolt_receiver").to_string(),
-        Some(openlogi_core::hid::ReceiverBrand::Unifying) => {
+        Some(gearport_core::hid::ReceiverBrand::Bolt) => tr!("device.bolt_receiver").to_string(),
+        Some(gearport_core::hid::ReceiverBrand::Unifying) => {
             tr!("device.unifying_receiver").to_string()
         }
-        Some(openlogi_core::hid::ReceiverBrand::Nano) => tr!("device.nano_receiver").to_string(),
-        Some(openlogi_core::hid::ReceiverBrand::Lightspeed) => {
+        Some(gearport_core::hid::ReceiverBrand::Nano) => tr!("device.nano_receiver").to_string(),
+        Some(gearport_core::hid::ReceiverBrand::Lightspeed) => {
             tr!("device.lightspeed_receiver").to_string()
         }
         None => receiver.name.clone(),
@@ -218,11 +218,11 @@ pub(crate) fn receiver_vid_pid(receiver: &ReceiverSlots) -> String {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_camera::{
+    use gearport_camera::{
         AudioDirection, AudioEndpointInfo, AudioKind, AudioState, Camera, HeadsetInfo,
     };
-    use openlogi_core::config::Config;
-    use openlogi_core::device::{
+    use gearport_core::config::Config;
+    use gearport_core::device::{
         Capabilities, DeviceInventory, DeviceKind, PairedDevice, RawDeviceAddress, ReceiverInfo,
         StandaloneDevice,
     };
@@ -337,7 +337,7 @@ mod tests {
                 unique_id: None,
             },
             paired: vec![PairedDevice {
-                slot: openlogi_core::hid::DIRECT_DEVICE_INDEX,
+                slot: gearport_core::hid::DIRECT_DEVICE_INDEX,
                 codename: Some("MX Creative Keypad".to_string()),
                 wpid: None,
                 kind: DeviceKind::Numpad,

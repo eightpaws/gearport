@@ -12,10 +12,10 @@ use gpui::{
 };
 use gpui_kit::base::Button as BaseButton;
 use gpui_kit::component::{h_flex, input::InputState, scroll::ScrollableElement as _, v_flex};
-use openlogi_core::battery_health::BatteryHealth;
-use openlogi_core::device::{BatteryInfo, Capabilities, DeviceKind};
-use openlogi_core::hid::{DeviceRoute, LOGITECH_VENDOR_ID, ReceiverBrand};
-use openlogi_device_registry::category::{self, Category, Control};
+use gearport_core::battery_health::BatteryHealth;
+use gearport_core::device::{BatteryInfo, Capabilities, DeviceKind};
+use gearport_core::hid::{DeviceRoute, LOGITECH_VENDOR_ID, ReceiverBrand};
+use gearport_device_registry::category::{self, Category, Control};
 
 use crate::app::AppView;
 use crate::features::{advice, battery_health};
@@ -355,21 +355,21 @@ fn battery_label(battery: &BatteryInfo) -> String {
     let level = match (battery.percentage, battery.level) {
         (Some(pct), _) => format!("{pct}%"),
         (None, level) => match level {
-            openlogi_core::device::BatteryLevel::Critical => {
+            gearport_core::device::BatteryLevel::Critical => {
                 tr!("inspector.battery_level_critical").to_string()
             }
-            openlogi_core::device::BatteryLevel::Low => tr!("inspector.battery_level_low").to_string(),
-            openlogi_core::device::BatteryLevel::Good => tr!("inspector.battery_level_good").to_string(),
-            openlogi_core::device::BatteryLevel::Full => tr!("inspector.battery_level_full").to_string(),
-            openlogi_core::device::BatteryLevel::Unknown => {
+            gearport_core::device::BatteryLevel::Low => tr!("inspector.battery_level_low").to_string(),
+            gearport_core::device::BatteryLevel::Good => tr!("inspector.battery_level_good").to_string(),
+            gearport_core::device::BatteryLevel::Full => tr!("inspector.battery_level_full").to_string(),
+            gearport_core::device::BatteryLevel::Unknown => {
                 tr!("inspector.battery_level_unknown").to_string()
             }
         },
     };
     match battery.status {
-        openlogi_core::device::BatteryStatus::Charging
-        | openlogi_core::device::BatteryStatus::ChargingSlow
-        | openlogi_core::device::BatteryStatus::Full => {
+        gearport_core::device::BatteryStatus::Charging
+        | gearport_core::device::BatteryStatus::ChargingSlow
+        | gearport_core::device::BatteryStatus::Full => {
             format!("{level} · {}", tr!("inspector.battery_charging"))
         }
         _ => level,
@@ -745,10 +745,10 @@ fn raw_hint(pal: Palette) -> impl IntoElement {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::config::Config;
-    use openlogi_core::device::{BatteryInfo, BatteryLevel, BatteryStatus, Capabilities};
+    use gearport_core::config::Config;
+    use gearport_core::device::{BatteryInfo, BatteryLevel, BatteryStatus, Capabilities};
 
-    use openlogi_device_registry::category::{Category, Control};
+    use gearport_device_registry::category::{Category, Control};
 
     use super::{
         InspectorData, InspectorFamily, battery_label, capability_names, category_key,
@@ -802,8 +802,8 @@ mod tests {
 
     #[test]
     fn the_g502x_inspector_projects_advice_and_battery_health() {
-        use openlogi_core::battery_health::BatteryHealthVerdict;
-        use openlogi_core::device::{
+        use gearport_core::battery_health::BatteryHealthVerdict;
+        use gearport_core::device::{
             BatteryInfo, BatteryLevel, BatteryStatus, DeviceInventory, DeviceKind, PairedDevice,
             ReceiverInfo,
         };
@@ -986,7 +986,7 @@ mod tests {
 
     #[test]
     fn a_wireless_device_takes_vid_pid_from_the_logitech_vendor_and_wpid() {
-        use openlogi_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
+        use gearport_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
 
         let resolver = AssetResolver::new();
         let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
@@ -1033,7 +1033,7 @@ mod tests {
     /// device channel of its own.
     #[test]
     fn the_litra_light_projects_name_vid_pid_and_kind_read_only() {
-        use openlogi_core::device::{DeviceKind, RawDeviceAddress, StandaloneDevice};
+        use gearport_core::device::{DeviceKind, RawDeviceAddress, StandaloneDevice};
 
         let resolver = AssetResolver::new();
         let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
@@ -1085,7 +1085,7 @@ mod tests {
     /// direct, wired node whose identity comes from the crate's tables.
     #[test]
     fn the_keypad_projects_name_vid_pid_and_kind_read_only() {
-        use openlogi_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
+        use gearport_core::device::{DeviceInventory, DeviceKind, PairedDevice, ReceiverInfo};
 
         let resolver = AssetResolver::new();
         let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
@@ -1097,7 +1097,7 @@ mod tests {
                 unique_id: None,
             },
             paired: vec![PairedDevice {
-                slot: openlogi_core::hid::DIRECT_DEVICE_INDEX,
+                slot: gearport_core::hid::DIRECT_DEVICE_INDEX,
                 codename: Some("MX Creative Keypad".into()),
                 wpid: None,
                 kind: DeviceKind::Numpad,

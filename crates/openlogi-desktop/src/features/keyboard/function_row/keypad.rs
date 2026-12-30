@@ -17,7 +17,7 @@ use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::{
     Disableable as _, Icon, IconName, Selectable as _, Sizable as _, WindowExt as _, h_flex, v_flex,
 };
-use openlogi_core::binding::{Cid, GridKey, KeypadPage};
+use gearport_core::binding::{Cid, GridKey, KeypadPage};
 
 use super::key_points::{
     KEYCAP_H, KEYCAP_PAGING_H, KEYCAP_W, KeyShape, KeyTarget, is_paging_cid, keypad_canvas,

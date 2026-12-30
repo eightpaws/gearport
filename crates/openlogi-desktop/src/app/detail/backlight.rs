@@ -12,7 +12,7 @@ use gpui::{
     prelude::FluentBuilder as _,
 };
 use gpui_kit::component::{Disableable as _, Icon, IconName, Selectable as _, h_flex, v_flex};
-use openlogi_core::hid::{
+use gearport_core::hid::{
     BacklightChange, BacklightControls, BacklightDuration, BacklightState, BacklightStatus,
 };
 
@@ -295,7 +295,7 @@ mod tests {
         Context, IntoElement, ParentElement as _, Render, Styled as _, TestAppContext, Window, div,
         px, size,
     };
-    use openlogi_core::hid::{
+    use gearport_core::hid::{
         BacklightControls, BacklightDuration, BacklightMode, BacklightState, BacklightStatus,
     };
 

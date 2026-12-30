@@ -27,9 +27,9 @@ use gpui_kit::component::{
     tooltip::Tooltip,
     v_flex,
 };
-use openlogi_core::config::{DeviceViewMode, LightSettings};
-use openlogi_core::device::{DeviceKind, DeviceModelInfo, ModelTransport};
-use openlogi_core::hid::{DeviceRoute, ReceiverBrand, ReceiverProtocol};
+use gearport_core::config::{DeviceViewMode, LightSettings};
+use gearport_core::device::{DeviceKind, DeviceModelInfo, ModelTransport};
+use gearport_core::hid::{DeviceRoute, ReceiverBrand, ReceiverProtocol};
 
 use super::AppView;
 use super::status::{loading_body, notice_body};
@@ -338,7 +338,7 @@ fn transport_glance(
 /// [`BatteryIndicator::glance`] under a hover tip carrying the value and
 /// words the corner has no room for.
 fn battery_glance(
-    battery: &openlogi_core::device::BatteryInfo,
+    battery: &gearport_core::device::BatteryInfo,
     record: &DeviceRecord,
     connectivity: Connectivity,
 ) -> impl IntoElement {
@@ -745,7 +745,7 @@ pub(super) fn device_scanning_state(cx: &App) -> Div {
 }
 
 /// Home body when the agent reports enumeration as broken
-/// ([`InventoryHealth::Unavailable`](openlogi_ipc::InventoryHealth::Unavailable)): scanning
+/// ([`InventoryHealth::Unavailable`](gearport_ipc::InventoryHealth::Unavailable)): scanning
 /// never completed and won't
 /// just by waiting, so showing a spinner (or claiming "no devices") would
 /// both be wrong. The agent keeps retrying and a recovery flows back in as a

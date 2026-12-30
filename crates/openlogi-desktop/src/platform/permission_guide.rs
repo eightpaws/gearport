@@ -12,8 +12,8 @@ use std::path::Path;
 use anyhow::Context as _;
 use gpui::{App, Bounds, ClickEvent, Global, Pixels, Window, px, size};
 use gpui_tcc::{Guide, HostApp, PrivacyPanel};
-use openlogi_ipc::AgentStatus;
-use openlogi_permissions::{self as permissions, Permission};
+use gearport_ipc::AgentStatus;
+use gearport_permissions::{self as permissions, Permission};
 use tracing::warn;
 
 use crate::state::AppState;
@@ -83,7 +83,7 @@ fn present(
 /// bare binary in a dev profile without helpers.
 fn agent_app() -> anyhow::Result<HostApp> {
     let exe = crate::services::ipc::agent_binary_path().context("no agent beside this app")?;
-    let path = openlogi_core::brand::helper_bundle_root(&exe)
+    let path = gearport_core::brand::helper_bundle_root(&exe)
         .map_or_else(|| exe.clone(), Path::to_path_buf);
     Ok(HostApp::from_path(path)?)
 }

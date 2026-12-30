@@ -1,7 +1,7 @@
 //! Best-effort host OS version string for the diagnostics report, plus syncing
 //! the native window chrome (titlebar) to the in-app appearance preference.
 
-use openlogi_core::config::Appearance;
+use gearport_core::config::Appearance;
 
 /// The OS product version (e.g. `"15.5"` on macOS), or `None` when unavailable.
 #[must_use]
@@ -73,7 +73,7 @@ pub fn set_app_appearance(_appearance: Appearance) {}
 ///
 /// On Windows this is deliberately not just `std::env::consts::ARCH`: a x64
 /// process running under emulation on an ARM64 host reports
-/// `ARCH == "x86_64"` (OpenLogi#2915 - the updater then pins an ARM64
+/// `ARCH == "x86_64"` (Gearport#2915 - the updater then pins an ARM64
 /// machine to the x64 release forever, because the process machine hides
 /// the emulation). `IsWow64Process2` reports the **native** machine
 /// alongside the process one, so the emulation is deniable. Fallback

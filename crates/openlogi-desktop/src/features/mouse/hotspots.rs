@@ -3,7 +3,7 @@
 //! stored as plain `f32` tuples so this module stays purely data and doesn't
 //! drag in `gpui` types.
 
-use openlogi_core::binding::ButtonId;
+use gearport_core::binding::ButtonId;
 
 /// One visual target in the mouse diagram.
 ///

@@ -12,7 +12,7 @@
 //! `0x1b04` gesture table but with a sensor (the G502 X's case) can still
 //! toggle and step its DPI, so the action stays assignable.
 
-use openlogi_core::device::Capabilities;
+use gearport_core::device::Capabilities;
 
 /// What a mouse reports of things its settings can adjust: RGB, a plain
 /// `0x1982` backlight timer, or nothing.
@@ -56,7 +56,7 @@ pub fn dpi_actions_supported(caps: &Capabilities) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::device::Capabilities;
+    use gearport_core::device::Capabilities;
 
     use super::{MouseLighting, dpi_actions_supported};
 

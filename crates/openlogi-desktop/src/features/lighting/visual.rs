@@ -6,7 +6,7 @@
 
 use gpui::{BoxShadow, ParentElement, Styled, div, hsla, point, prelude::FluentBuilder as _, px};
 use gpui_kit::component::{Icon, IconName};
-use openlogi_core::config::LightSettings;
+use gearport_core::config::LightSettings;
 
 use crate::services::assets::ResolvedAsset;
 use crate::ui::theme::Palette;

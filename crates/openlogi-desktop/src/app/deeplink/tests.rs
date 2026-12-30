@@ -1,13 +1,13 @@
-//! An `openlogi://` link opens the page it names, on a cold launch as well as
+//! An `gearport://` link opens the page it names, on a cold launch as well as
 //! in a running app, and never a device the link does not name.
 
 use gpui::{App, AppContext as _, TestAppContext};
-use openlogi_core::binding::{Action, ButtonId};
-use openlogi_core::brand::DeeplinkCommand;
-use openlogi_core::config::{Config, ConfigFile};
-use openlogi_core::hid::Dpi;
-use openlogi_fixture::{CANONICAL_DEVICE_PROFILE_JSON, DeviceProfile};
-use openlogi_ipc::{AgentSnapshot, InventoryHealth};
+use gearport_core::binding::{Action, ButtonId};
+use gearport_core::brand::DeeplinkCommand;
+use gearport_core::config::{Config, ConfigFile};
+use gearport_core::hid::Dpi;
+use gearport_fixture::{CANONICAL_DEVICE_PROFILE_JSON, DeviceProfile};
+use gearport_ipc::{AgentSnapshot, InventoryHealth};
 
 use super::Deeplinks;
 use crate::app::{AppView, DetailTab, Route};
@@ -22,11 +22,11 @@ const MOUSE: &str = "unit:4f4c4401";
 const KEYBOARD: &str = "unit:4f4c4402";
 
 fn link(url: &str) -> DeeplinkCommand {
-    DeeplinkCommand::parse_url(url).expect("a valid openlogi:// URL")
+    DeeplinkCommand::parse_url(url).expect("a valid gearport:// URL")
 }
 
 fn device_link(key: &str) -> DeeplinkCommand {
-    link(&format!("openlogi://open-device/{key}"))
+    link(&format!("gearport://open-device/{key}"))
 }
 
 fn profile() -> DeviceProfile {
@@ -104,7 +104,7 @@ fn a_device_link_opens_that_device_cold_and_warm_and_never_its_replacement(
     cx.update(|cx| {
         let profile = profile();
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join(openlogi_core::paths::CONFIG_FILE);
+        let path = dir.path().join(gearport_core::paths::CONFIG_FILE);
         let (mut config, mut file) = ConfigFile::load_from_path(&path).unwrap();
         // Saved under the mouse's pairing slot, before the GUI moved the
         // settings to the mouse's own identity.
@@ -210,7 +210,7 @@ fn window_links_open_their_window_and_replace_a_waiting_device_link(cx: &mut Tes
         let mut links = Deeplinks::default();
 
         links.dispatch(device_link(MOUSE), cx);
-        links.dispatch(link("openlogi://add-device"), cx);
+        links.dispatch(link("gearport://add-device"), cx);
         let add_device = cx.default_global::<WindowRegistry>().add_device;
         assert!(add_device.is_some());
         assert_eq!(cx.active_window(), add_device.map(Into::into));
@@ -221,7 +221,7 @@ fn window_links_open_their_window_and_replace_a_waiting_device_link(cx: &mut Tes
             "the window the user opened since replaced the waiting link"
         );
 
-        links.dispatch(link("openlogi://open-flow"), cx);
+        links.dispatch(link("gearport://open-flow"), cx);
         let flow = cx.default_global::<WindowRegistry>().flow;
         assert!(flow.is_some());
         assert_eq!(cx.active_window(), flow.map(Into::into));
@@ -236,7 +236,7 @@ fn camera_links_open_the_camera_on_its_preview_or_its_device_information(cx: &mu
     cx.update(|cx| {
         launch(Config::ephemeral(), ConfigPersistence::MemoryOnly, cx);
         let mut links = Deeplinks::default();
-        let camera = openlogi_camera::Camera {
+        let camera = gearport_camera::Camera {
             name: "StreamCam".into(),
             unique_id: "0x14100000046d0893".into(),
             serial_number: Some("AB12".into()),
@@ -248,7 +248,7 @@ fn camera_links_open_the_camera_on_its_preview_or_its_device_information(cx: &mu
         assert_eq!(camera.config_key(), KEY);
 
         // Cold: the link waits for the device list the camera joins.
-        links.dispatch(link(&format!("openlogi://preview-camera/{KEY}")), cx);
+        links.dispatch(link(&format!("gearport://preview-camera/{KEY}")), cx);
         assert_eq!(page(cx).0, Route::Home);
         AppState::update(cx, |state, _| {
             let _ = state.apply_agent_snapshot(

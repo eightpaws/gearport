@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use openlogi_camera::{AutoToggle, CameraControl, CameraState, ControlError};
+use gearport_camera::{AutoToggle, CameraControl, CameraState, ControlError};
 use tracing::debug;
 
 use crate::ui::commit_slider::SliderRange;
@@ -32,7 +32,7 @@ pub(super) struct SystemUvc;
 
 impl Uvc for SystemUvc {
     fn read_camera_state(&self, uid: &str) -> Result<CameraState, ControlError> {
-        openlogi_camera::read_camera_state(uid)
+        gearport_camera::read_camera_state(uid)
     }
 
     fn apply_settings(
@@ -41,7 +41,7 @@ impl Uvc for SystemUvc {
         autos: &[(AutoToggle, bool)],
         values: &[(CameraControl, i32)],
     ) -> Result<(), ControlError> {
-        openlogi_camera::apply_settings(uid, autos, values)
+        gearport_camera::apply_settings(uid, autos, values)
     }
 
     fn set_control(
@@ -50,7 +50,7 @@ impl Uvc for SystemUvc {
         control: CameraControl,
         value: i32,
     ) -> Result<(), ControlError> {
-        openlogi_camera::set_control(uid, control, value)
+        gearport_camera::set_control(uid, control, value)
     }
 }
 

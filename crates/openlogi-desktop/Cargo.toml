@@ -1,32 +1,32 @@
 [package]
-name = "openlogi-desktop"
+name = "gearport-desktop"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "GPUI-based desktop UI for OpenLogi."
-default-run = "openlogi-desktop"
+description = "GPUI-based desktop UI for Gearport."
+default-run = "gearport-desktop"
 # Distributed as a bundled app; Kit stays Git-pinned to embed its full themes.
 publish = false
 
 [[bin]]
-name = "openlogi-desktop"
+name = "gearport-desktop"
 path = "src/main.rs"
 
 [dependencies]
 appcatalog = "0.1.1"
-openlogi-core = { path = "../openlogi-core", features = ["logging", "worker"] }
-openlogi-ui = { path = "../openlogi-ui" }
-openlogi-camera = { path = "../openlogi-camera" }
-openlogi-hook = { path = "../openlogi-hook" }
-openlogi-assets = { path = "../openlogi-assets" }
-openlogi-ipc = { path = "../openlogi-ipc" }
+gearport-core = { path = "../gearport-core", features = ["logging", "worker"] }
+gearport-ui = { path = "../gearport-ui" }
+gearport-camera = { path = "../gearport-camera" }
+gearport-hook = { path = "../gearport-hook" }
+gearport-assets = { path = "../gearport-assets" }
+gearport-ipc = { path = "../gearport-ipc" }
 # Pure identity tables (no host, no I/O): the inspector reads the family
 # category and the read/control verdict from `category::detect`, the single
 # owner of that decision.
-openlogi-device-registry = { workspace = true }
+gearport-device-registry = { workspace = true }
 gearport-advice = { path = "../gearport-advice", version = "0.1.0" }
 tarpc = { workspace = true }
 gpui-kit = { workspace = true }
@@ -40,7 +40,7 @@ serde_json = { workspace = true }
 image = { version = "0.25", default-features = false, features = ["png"] }
 rust-i18n = "4"
 # The raw, un-negotiated system locale for the diagnostics report; locale
-# *negotiation* lives in openlogi-ui.
+# *negotiation* lives in gearport-ui.
 sys-locale = "0.3.2"
 gpui-updater = { package = "gpui-updater-pre", version = "0.2" }
 # Drives updates through the Sparkle.framework `xtask macos package` embeds in
@@ -75,7 +75,7 @@ gpui-tcc = { git = "https://github.com/AprilNEA/gpui-tcc", tag = "v0.1.1" }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 winreg = "0.55"
-# Host-architecture detection for the updater/diagnostics (OpenLogi#2915):
+# Host-architecture detection for the updater/diagnostics (Gearport#2915):
 # IsWow64Process2, not the process machine.
 windows-sys = { workspace = true, features = [
     "Win32_Foundation",
@@ -86,28 +86,28 @@ windows-sys = { workspace = true, features = [
 # Privacy grants (TCC/udev) and the Settings permissions page exist only on
 # macOS and Linux; the Windows build never compiles them.
 [target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
-openlogi-permissions = { path = "../openlogi-permissions" }
+gearport-permissions = { path = "../gearport-permissions" }
 
 [lints]
 workspace = true
 
 [dev-dependencies]
-openlogi-ipc = { path = "../openlogi-ipc", features = ["test-support"] }
+gearport-ipc = { path = "../gearport-ipc", features = ["test-support"] }
 gpui-kit = { workspace = true, features = ["test-support"] }
-openlogi-device = { path = "../openlogi-device" }
-openlogi-fixture = { workspace = true, features = ["fs"] }
+gearport-device = { path = "../gearport-device" }
+gearport-fixture = { workspace = true, features = ["fs"] }
 tempfile = "3.27.0"
 tokio = { workspace = true, features = ["test-util"] }
 
 [package.metadata.bundle]
-name = "OpenLogi"
-identifier = "org.openlogi.openlogi"
+name = "Gearport"
+identifier = "org.gearport.gearport"
 # No `version` override — cargo-bundle falls back to the crate version, which
 # is workspace-unified. A literal here goes stale the moment release-plz bumps.
 category = "public.app-category.utilities"
 short_description = "Lightweight local-first companion for Logitech HID++ peripherals."
 long_description = """\
-OpenLogi talks to Logitech HID++ mice and keyboards directly — no \
+Gearport talks to Logitech HID++ mice and keyboards directly — no \
 cloud account, no telemetry, no auto-update poller. Plain TOML config, \
 single binary; device renders are fetched on demand on first launch.
 """
@@ -116,4 +116,4 @@ resources = ["assets/**/*"]
 # No macOS keys: cargo-bundle 0.11 reads them only as flat `osx_*` keys and
 # 0.12 only from a `[package.metadata.bundle.osx]` table, rejecting the other
 # spelling. `xtask macos package` stamps the minimum macOS version and the
-# `openlogi://` URL type itself (`support::info_plist`).
+# `gearport://` URL type itself (`support::info_plist`).

@@ -3,11 +3,11 @@ use super::{DetailTab, DeviceKind, DeviceRecord};
 use crate::services::assets::ResolvedAsset;
 use crate::state::{Link, Presence};
 use crate::ui::battery::battery_charging_no_reading;
-use openlogi_core::device::{
+use gearport_core::device::{
     BatteryInfo, BatteryLevel, BatteryStatus, Capabilities, DeviceModelInfo, DeviceTransports,
     LightCapabilities, LightValueRange, LightValueUnit,
 };
-use openlogi_core::hid::{DeviceRoute, ReceiverBrand};
+use gearport_core::hid::{DeviceRoute, ReceiverBrand};
 
 #[gpui::test]
 fn config_error_folder_button_opens_from_the_active_window(cx: &mut gpui::TestAppContext) {
@@ -28,7 +28,7 @@ fn config_error_folder_button_opens_from_the_active_window(cx: &mut gpui::TestAp
             AppState::new(Sources {
                 persistence: ConfigPersistence::ReadOnly("invalid config".into()),
                 ..Sources::in_memory(
-                    openlogi_core::config::Config::ephemeral(),
+                    gearport_core::config::Config::ephemeral(),
                     &resolver,
                     commands,
                 )
@@ -51,7 +51,7 @@ fn config_error_folder_button_opens_from_the_active_window(cx: &mut gpui::TestAp
 
     visual.simulate_click(button.center(), Modifiers::default());
 
-    let path = openlogi_core::paths::config_dir().unwrap();
+    let path = gearport_core::paths::config_dir().unwrap();
     let expected_url = menu::file_url(&path).unwrap();
     assert_eq!(
         visual.opened_url(),
@@ -77,7 +77,7 @@ fn main_window_renders_profile_confirmation_dialogs(cx: &mut gpui::TestAppContex
         let resolver = AssetResolver::new();
         let state = cx.new(|_| {
             AppState::new(Sources::in_memory(
-                openlogi_core::config::Config::ephemeral(),
+                gearport_core::config::Config::ephemeral(),
                 &resolver,
                 commands,
             ))
@@ -135,7 +135,7 @@ fn the_device_rename_dialog_offers_save_and_cancel(cx: &mut gpui::TestAppContext
         let resolver = AssetResolver::new();
         let state = cx.new(|_| {
             AppState::new(Sources::in_memory(
-                openlogi_core::config::Config::ephemeral(),
+                gearport_core::config::Config::ephemeral(),
                 &resolver,
                 commands,
             ))
@@ -178,8 +178,8 @@ fn the_device_rename_dialog_offers_save_and_cancel(cx: &mut gpui::TestAppContext
 /// view. Callers hold `LOCALE_LOCK`.
 fn open_device_detail(
     cx: &mut gpui::TestAppContext,
-    inventory: openlogi_core::device::DeviceInventory,
-    config: openlogi_core::config::Config,
+    inventory: gearport_core::device::DeviceInventory,
+    config: gearport_core::config::Config,
 ) -> (gpui::Entity<super::AppView>, &mut gpui::VisualTestContext) {
     use std::{cell::RefCell, rc::Rc};
 
@@ -201,7 +201,7 @@ fn open_device_detail(
                 ..Sources::in_memory(config, &resolver, commands)
             });
             let _ = state.set_agent_link(AgentLink::Ready(status_with(
-                openlogi_ipc::SecureInput::Off,
+                gearport_ipc::SecureInput::Off,
             )));
             state
         });
@@ -248,7 +248,7 @@ fn the_pointer_tab_offers_the_smooth_wheel(cx: &mut gpui::TestAppContext) {
         .as_mut()
         .expect("the fixture mouse has capabilities")
         .hires_wheel = true;
-    let mut config = openlogi_core::config::Config::ephemeral();
+    let mut config = gearport_core::config::Config::ephemeral();
     config.set_smooth_wheel(KNOWN_MOUSE_KEY, true);
     let (app_view, cx) = open_device_detail(cx, inventory, config);
     cx.simulate_resize(size(px(1280.), px(900.)));
@@ -297,7 +297,7 @@ fn a_tab_opens_at_its_top_after_another_tab_scrolled(cx: &mut gpui::TestAppConte
     let (_view, cx) = open_device_detail(
         cx,
         direct_inventory([0xa3, 0x93, 0xca, 0xe0]),
-        openlogi_core::config::Config::ephemeral(),
+        gearport_core::config::Config::ephemeral(),
     );
     // Short enough that both tabs scroll: a tab that fits clamps any offset
     // to zero and would hide a shared one.
@@ -345,7 +345,7 @@ fn a_long_section_name_wraps_inside_the_rail(cx: &mut gpui::TestAppContext) {
     let (_view, cx) = open_device_detail(
         cx,
         direct_inventory([0xa3, 0x93, 0xca, 0xe0]),
-        openlogi_core::config::Config::ephemeral(),
+        gearport_core::config::Config::ephemeral(),
     );
     rust_i18n::set_locale("es");
     cx.update(|window, cx| {
@@ -375,7 +375,7 @@ fn the_last_section_opens_below_a_wrapped_name_in_the_minimum_window(
     cx: &mut gpui::TestAppContext,
 ) {
     use gpui::{Modifiers, px, size};
-    use openlogi_core::config::{Config, UiScale};
+    use gearport_core::config::{Config, UiScale};
 
     use super::DetailTab;
     use crate::services::i18n::LOCALE_LOCK;
@@ -429,13 +429,13 @@ fn the_last_section_opens_below_a_wrapped_name_in_the_minimum_window(
 #[gpui::test]
 fn a_long_profile_strip_keeps_the_buttons_inspector_in_the_window(cx: &mut gpui::TestAppContext) {
     use gpui::{px, size};
-    use openlogi_core::binding::{Action, ButtonId};
+    use gearport_core::binding::{Action, ButtonId};
 
     use crate::services::i18n::LOCALE_LOCK;
     use crate::state::tests::{KNOWN_MOUSE_KEY, direct_inventory};
 
     let _locale = LOCALE_LOCK.lock().unwrap();
-    let mut config = openlogi_core::config::Config::ephemeral();
+    let mut config = gearport_core::config::Config::ephemeral();
     for index in 0..30 {
         config.set_per_app_binding(
             KNOWN_MOUSE_KEY,
@@ -671,7 +671,7 @@ fn connection_icon_matches_route() {
 
 #[test]
 fn connection_icon_preserves_saved_wired_device_without_live_route() {
-    use openlogi_core::config::{Config, DeviceIdentity};
+    use gearport_core::config::{Config, DeviceIdentity};
 
     use crate::services::assets::AssetResolver;
     use crate::state::{AppState, Sources};
@@ -756,8 +756,8 @@ fn connection_icon_follows_live_route_on_multi_transport_device() {
 
 #[test]
 fn disconnected_gaming_keyboards_keep_the_observed_usb_icon() {
-    use openlogi_core::config::Config;
-    use openlogi_core::device::{PairedDevice, ReceiverInfo};
+    use gearport_core::config::Config;
+    use gearport_core::device::{PairedDevice, ReceiverInfo};
 
     use crate::services::assets::AssetResolver;
     use crate::state::{AppState, Sources};
@@ -776,7 +776,7 @@ fn disconnected_gaming_keyboards_keep_the_observed_usb_icon() {
             &pids,
         );
         model.unit_id = [1, 2, 3, 4];
-        let inventory = openlogi_core::device::DeviceInventory {
+        let inventory = gearport_core::device::DeviceInventory {
             receiver: ReceiverInfo {
                 name: name.into(),
                 vendor_id: 0x046d,
@@ -784,7 +784,7 @@ fn disconnected_gaming_keyboards_keep_the_observed_usb_icon() {
                 unique_id: None,
             },
             paired: vec![PairedDevice {
-                slot: openlogi_core::hid::DIRECT_DEVICE_INDEX,
+                slot: gearport_core::hid::DIRECT_DEVICE_INDEX,
                 codename: Some(name.into()),
                 wpid: None,
                 kind: DeviceKind::Keyboard,
@@ -855,8 +855,8 @@ fn disconnected_multi_transport_keyboard_without_history_is_unknown() {
 
 #[test]
 fn disconnected_keyboard_icon_uses_only_unambiguous_saved_links() {
-    use openlogi_core::config::{Config, DeviceIdentity};
-    use openlogi_core::device_order::PhysicalDeviceKey;
+    use gearport_core::config::{Config, DeviceIdentity};
+    use gearport_core::device_order::PhysicalDeviceKey;
 
     use crate::services::assets::AssetResolver;
     use crate::state::{AppState, Sources};
@@ -923,7 +923,7 @@ fn disconnected_keyboard_icon_uses_only_unambiguous_saved_links() {
 
 #[test]
 fn live_bluetooth_icon_does_not_use_a_saved_usb_transport() {
-    use openlogi_core::device::ModelTransport;
+    use gearport_core::device::ModelTransport;
 
     let model = model_with_pids(
         DeviceTransports {
@@ -954,10 +954,10 @@ fn live_bluetooth_icon_does_not_use_a_saved_usb_transport() {
 
 fn keyboard_inventory_for_mode(
     model: &DeviceModelInfo,
-    transport: openlogi_core::device::ModelTransport,
+    transport: gearport_core::device::ModelTransport,
     product_id: u16,
-) -> openlogi_core::device::DeviceInventory {
-    use openlogi_core::device::{DeviceInventory, ModelTransport, PairedDevice, ReceiverInfo};
+) -> gearport_core::device::DeviceInventory {
+    use gearport_core::device::{DeviceInventory, ModelTransport, PairedDevice, ReceiverInfo};
 
     let receiver = transport == ModelTransport::Equad;
     DeviceInventory {
@@ -971,7 +971,7 @@ fn keyboard_inventory_for_mode(
             slot: if receiver {
                 1
             } else {
-                openlogi_core::hid::DIRECT_DEVICE_INDEX
+                gearport_core::hid::DIRECT_DEVICE_INDEX
             },
             codename: Some("Synthetic mode-switch keyboard".into()),
             wpid: receiver.then_some(product_id),
@@ -990,7 +990,7 @@ fn keyboard_inventory_for_mode(
 }
 
 fn assert_keyboard_profile(state: &crate::state::AppState, key: &str, icon: &str) {
-    use openlogi_core::binding::{Action, ButtonId};
+    use gearport_core::binding::{Action, ButtonId};
 
     assert_eq!(state.devices().len(), 1, "one gallery card");
     assert_eq!(state.config_summary().1, 1, "one saved device profile");
@@ -1014,11 +1014,11 @@ fn assert_keyboard_profile(state: &crate::state::AppState, key: &str, icon: &str
 }
 
 fn assert_keyboard_modes(
-    observations: &[(Vec<openlogi_core::device::DeviceInventory>, &'static str)],
+    observations: &[(Vec<gearport_core::device::DeviceInventory>, &'static str)],
     offline_icon: Option<&str>,
 ) {
-    use openlogi_core::binding::{Action, ButtonId};
-    use openlogi_core::config::Config;
+    use gearport_core::binding::{Action, ButtonId};
+    use gearport_core::config::Config;
 
     use crate::services::assets::AssetResolver;
     use crate::state::{AppState, Sources, StateEvent};
@@ -1061,7 +1061,7 @@ fn assert_keyboard_modes(
 
 #[test]
 fn keyboard_mode_switches_keep_one_profile_and_update_the_icon() {
-    use openlogi_core::device::ModelTransport;
+    use gearport_core::device::ModelTransport;
 
     let slots = [
         (
@@ -1121,7 +1121,7 @@ fn keyboard_mode_switches_keep_one_profile_and_update_the_icon() {
 
 #[test]
 fn incomplete_keyboard_probes_preserve_the_last_observed_connection() {
-    use openlogi_core::device::ModelTransport;
+    use gearport_core::device::ModelTransport;
 
     let mut model = model_with_pids(
         DeviceTransports {
@@ -1167,7 +1167,7 @@ fn incomplete_keyboard_probes_preserve_the_last_observed_connection() {
 
 #[test]
 fn keyboard_bolt_and_bluetooth_switch_does_not_duplicate_the_profile() {
-    use openlogi_core::device::ModelTransport;
+    use gearport_core::device::ModelTransport;
 
     let mut model = model_with_pids(
         DeviceTransports {
@@ -1317,13 +1317,13 @@ fn home_grid_cards_share_one_column_width(cx: &mut gpui::TestAppContext) {
             let mut state = AppState::new(Sources {
                 inventories: &inventories,
                 ..Sources::in_memory(
-                    openlogi_core::config::Config::ephemeral(),
+                    gearport_core::config::Config::ephemeral(),
                     &resolver,
                     commands,
                 )
             });
             let _ = state.set_agent_link(AgentLink::Ready(status_with(
-                openlogi_ipc::SecureInput::Off,
+                gearport_ipc::SecureInput::Off,
             )));
             state
         });
@@ -1470,7 +1470,7 @@ fn trackball_with_software_scroll_shows_pointer_tab() {
         ..Capabilities::default()
     });
     let tabs = DetailTab::tabs_for(&record(DeviceKind::Trackball, caps));
-    if openlogi_hook::SOFTWARE_SCROLL_INVERSION {
+    if gearport_hook::SOFTWARE_SCROLL_INVERSION {
         assert!(tabs.contains(&DetailTab::Pointer));
     } else {
         assert!(!tabs.contains(&DetailTab::Pointer));
@@ -1619,7 +1619,7 @@ fn keyboard_with_a_depot_but_no_capabilities_shows_keys_tab() {
         image_path: std::path::PathBuf::from("/tmp/mx-keys-mini.png"),
         hero_image_path: None,
         glow: None,
-        metadata: openlogi_assets::Metadata::default(),
+        metadata: gearport_assets::Metadata::default(),
         png_width: 1872,
         png_height: 728,
         side_view: None,
@@ -1682,7 +1682,7 @@ fn unprobed_mouse_falls_back_to_presumed_capabilities() {
     assert!(!tabs.contains(&DetailTab::Lighting));
 }
 
-/// A HID++ 1.0 device has no feature table, and OpenLogi writes none of its
+/// A HID++ 1.0 device has no feature table, and Gearport writes none of its
 /// registers. It keeps the Buttons tab, which the OS hook drives, but gets no
 /// Pointer or Lighting tab whose controls would have no effect (#2161).
 #[test]
@@ -1716,7 +1716,7 @@ mod corpus;
 /// device's Easy-Switch channel; a direct device has no slot to name.
 #[test]
 fn receiver_slot_is_named_only_for_receiver_routes() {
-    use openlogi_core::hid::ReceiverBrand;
+    use gearport_core::hid::ReceiverBrand;
 
     use super::widgets::{connection_summary, receiver_slot_label};
     use crate::services::i18n::LOCALE_LOCK;
@@ -1762,7 +1762,7 @@ fn receiver_slot_is_named_only_for_receiver_routes() {
 fn the_macros_button_opens_the_macro_library_screen(cx: &mut gpui::TestAppContext) {
     use gpui::{AppContext as _, Modifiers};
     use gpui_kit::component::Root;
-    use openlogi_ipc::SecureInput;
+    use gearport_ipc::SecureInput;
 
     use super::{AppView, menu};
     use crate::services::{assets::AssetResolver, i18n::LOCALE_LOCK};
@@ -1776,7 +1776,7 @@ fn the_macros_button_opens_the_macro_library_screen(cx: &mut gpui::TestAppContex
         let resolver = AssetResolver::new();
         let state = cx.new(|_| {
             let mut state = AppState::new(Sources::in_memory(
-                openlogi_core::config::Config::ephemeral(),
+                gearport_core::config::Config::ephemeral(),
                 &resolver,
                 commands,
             ));
@@ -1811,23 +1811,23 @@ fn the_macros_button_opens_the_macro_library_screen(cx: &mut gpui::TestAppContex
 }
 
 /// A healthy status — hook live — with `secure_input` as given.
-fn status_with(secure_input: openlogi_ipc::SecureInput) -> openlogi_ipc::AgentStatus {
-    openlogi_ipc::AgentStatus {
+fn status_with(secure_input: gearport_ipc::SecureInput) -> gearport_ipc::AgentStatus {
+    gearport_ipc::AgentStatus {
         accessibility_granted: true,
         hook_installed: true,
         launch_at_login: false,
-        inventory: openlogi_ipc::InventoryHealth::Ready,
-        protocol_version: openlogi_ipc::PROTOCOL_VERSION,
+        inventory: gearport_ipc::InventoryHealth::Ready,
+        protocol_version: gearport_ipc::PROTOCOL_VERSION,
         agent_version: "secure-input-test".to_string(),
         input_monitoring_granted: true,
         hid_open_failures: false,
         secure_input,
-        virtual_keyboard: openlogi_ipc::VirtualKeyboardStatus::Unsupported,
+        virtual_keyboard: gearport_ipc::VirtualKeyboardStatus::Unsupported,
     }
 }
 
-fn terminal_holds_secure_input() -> openlogi_ipc::SecureInput {
-    openlogi_ipc::SecureInput::On(Some(openlogi_core::app::ForegroundApp {
+fn terminal_holds_secure_input() -> gearport_ipc::SecureInput {
+    gearport_ipc::SecureInput::On(Some(gearport_core::app::ForegroundApp {
         id: "com.apple.Terminal".to_string(),
         display_name: "Terminal".to_string(),
     }))
@@ -1836,7 +1836,7 @@ fn terminal_holds_secure_input() -> openlogi_ipc::SecureInput {
 #[test]
 fn secure_input_needs_attention_only_while_it_pauses_a_key_binding() {
     use super::status::Attention;
-    use openlogi_ipc::SecureInput;
+    use gearport_ipc::SecureInput;
 
     assert_eq!(
         Attention::for_status(&status_with(terminal_holds_secure_input()), true),
@@ -1885,7 +1885,7 @@ fn open_main_window_with_secure_input(
 
     use gpui::AppContext as _;
     use gpui_kit::component::Root;
-    use openlogi_core::binding::Action;
+    use gearport_core::binding::Action;
 
     use super::AppView;
     use crate::services::assets::AssetResolver;
@@ -1896,7 +1896,7 @@ fn open_main_window_with_secure_input(
     cx.update(|cx| {
         let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
         let resolver = AssetResolver::new();
-        let mut config = openlogi_core::config::Config::ephemeral();
+        let mut config = gearport_core::config::Config::ephemeral();
         if bind_a_key {
             config.keyboard.bindings.insert(f1(), Action::VolumeUp);
         }
@@ -1922,7 +1922,7 @@ fn open_main_window_with_secure_input(
     (view, cx)
 }
 
-fn f1() -> openlogi_core::config::KeyTrigger {
+fn f1() -> gearport_core::config::KeyTrigger {
     "f1".parse().expect("parse key trigger")
 }
 
@@ -1954,7 +1954,7 @@ fn a_key_binding_edit_repaints_the_secure_input_notice(cx: &mut gpui::TestAppCon
     use std::cell::Cell;
     use std::rc::Rc;
 
-    use openlogi_core::binding::Action;
+    use gearport_core::binding::Action;
 
     use crate::state::{AppState, DeviceKey, StateEvent};
 
@@ -2021,7 +2021,7 @@ fn menu_offers_add_device(cx: &mut gpui::VisualTestContext) -> bool {
 fn an_unreachable_agent_keeps_the_header_and_offers_retry(cx: &mut gpui::TestAppContext) {
     use gpui::{AppContext as _, Modifiers};
     use gpui_kit::component::Root;
-    use openlogi_ipc::SecureInput;
+    use gearport_ipc::SecureInput;
 
     use super::{AppView, menu};
     use crate::services::ipc::Command;
@@ -2036,7 +2036,7 @@ fn an_unreachable_agent_keeps_the_header_and_offers_retry(cx: &mut gpui::TestApp
         let resolver = AssetResolver::new();
         let state = cx.new(|_| {
             let mut state = AppState::new(Sources::in_memory(
-                openlogi_core::config::Config::ephemeral(),
+                gearport_core::config::Config::ephemeral(),
                 &resolver,
                 commands,
             ));
@@ -2132,7 +2132,7 @@ fn a_lost_agent_marks_connected_devices_as_reconnecting(cx: &mut gpui::TestAppCo
 
     use gpui::{AppContext as _, Modifiers, px, size};
     use gpui_kit::component::Root;
-    use openlogi_core::config::DeviceViewMode;
+    use gearport_core::config::DeviceViewMode;
 
     use super::AppView;
     use crate::services::{assets::AssetResolver, i18n::LOCALE_LOCK};
@@ -2152,13 +2152,13 @@ fn a_lost_agent_marks_connected_devices_as_reconnecting(cx: &mut gpui::TestAppCo
             let mut state = AppState::new(Sources {
                 inventories: &inventories,
                 ..Sources::in_memory(
-                    openlogi_core::config::Config::ephemeral(),
+                    gearport_core::config::Config::ephemeral(),
                     &resolver,
                     commands,
                 )
             });
             let _ = state.set_agent_link(AgentLink::Ready(status_with(
-                openlogi_ipc::SecureInput::Off,
+                gearport_ipc::SecureInput::Off,
             )));
             state
         });
@@ -2231,7 +2231,7 @@ fn a_lost_agent_marks_connected_devices_as_reconnecting(cx: &mut gpui::TestAppCo
 fn the_flow_button_opens_one_flow_window(cx: &mut gpui::TestAppContext) {
     use gpui::{AppContext as _, Modifiers};
     use gpui_kit::component::Root;
-    use openlogi_ipc::SecureInput;
+    use gearport_ipc::SecureInput;
 
     use super::AppView;
     use crate::services::{assets::AssetResolver, i18n::LOCALE_LOCK};
@@ -2247,7 +2247,7 @@ fn the_flow_button_opens_one_flow_window(cx: &mut gpui::TestAppContext) {
         let resolver = AssetResolver::new();
         let state = cx.new(|_| {
             let mut state = AppState::new(Sources::in_memory(
-                openlogi_core::config::Config::ephemeral(),
+                gearport_core::config::Config::ephemeral(),
                 &resolver,
                 commands,
             ));
@@ -2310,8 +2310,8 @@ fn a_gaming_keyboard_gets_no_keys_or_mouse_tabs() {
         0x8010, 0x8040, 0x8100, 0x8060, 0x00c2, 0x00d0,
     ]);
     assert_eq!(
-        openlogi_core::binding::GamingButtons::for_device("0c339", Some(&g713)),
-        Some(openlogi_core::binding::GamingButtons::Standard)
+        gearport_core::binding::GamingButtons::for_device("0c339", Some(&g713)),
+        Some(gearport_core::binding::GamingButtons::Standard)
     );
     let tabs = DetailTab::tabs_for(&record(DeviceKind::Keyboard, Some(g713)));
     assert!(!tabs.contains(&DetailTab::Keys));
@@ -2325,8 +2325,8 @@ fn a_gaming_keyboard_gets_no_keys_or_mouse_tabs() {
 fn the_unified_list_selects_a_device_and_updates_the_inspector(cx: &mut gpui::TestAppContext) {
     use gpui::{AppContext as _, Modifiers, px, size};
     use gpui_kit::component::Root;
-    use openlogi_core::config::{Config, DeviceViewMode};
-    use openlogi_ipc::SecureInput;
+    use gearport_core::config::{Config, DeviceViewMode};
+    use gearport_ipc::SecureInput;
 
     use super::AppView;
     use crate::features::inspector::InspectorData;
@@ -2407,7 +2407,7 @@ fn the_inspector_sidebar_toggles_from_the_header(cx: &mut gpui::TestAppContext) 
     let (_view, cx) = open_device_detail(
         cx,
         direct_inventory([0xa3, 0x93, 0xca, 0xe0]),
-        openlogi_core::config::Config::ephemeral(),
+        gearport_core::config::Config::ephemeral(),
     );
     cx.simulate_resize(size(px(1280.), px(900.)));
     cx.update(|window, cx| window.draw(cx).clear(cx));
@@ -2468,7 +2468,7 @@ fn a_stale_active_tab_still_gates_repaints_on_the_screen_tab(cx: &mut gpui::Test
     let (app_view, cx) = open_device_detail(
         cx,
         inventory,
-        openlogi_core::config::Config::ephemeral(),
+        gearport_core::config::Config::ephemeral(),
     );
     let key = cx.update(|_window, cx| {
         AppState::try_read(cx)
@@ -2521,7 +2521,7 @@ fn the_screen_tab_follows_the_device_offered_tabs() {
 fn home_empty_state_offers_the_first_run_actions(cx: &mut gpui::TestAppContext) {
     use gpui::AppContext as _;
     use gpui_kit::component::Root;
-    use openlogi_ipc::SecureInput;
+    use gearport_ipc::SecureInput;
 
     use super::AppView;
     use crate::services::{assets::AssetResolver, i18n::LOCALE_LOCK};
@@ -2536,7 +2536,7 @@ fn home_empty_state_offers_the_first_run_actions(cx: &mut gpui::TestAppContext) 
         let resolver = AssetResolver::new();
         let state = cx.new(|_| {
             let mut state = AppState::new(Sources::in_memory(
-                openlogi_core::config::Config::ephemeral(),
+                gearport_core::config::Config::ephemeral(),
                 &resolver,
                 commands,
             ));
@@ -2585,7 +2585,7 @@ fn the_detail_rail_labels_an_unprobed_device(cx: &mut gpui::TestAppContext) {
     let (_view, cx) = open_device_detail(
         cx,
         inventory,
-        openlogi_core::config::Config::ephemeral(),
+        gearport_core::config::Config::ephemeral(),
     );
     assert!(
         cx.debug_bounds("detail-navigation-unavailable").is_some(),
@@ -2604,7 +2604,7 @@ fn the_detail_rail_labels_only_an_unmeasured_device(cx: &mut gpui::TestAppContex
     let (_view, cx) = open_device_detail(
         cx,
         direct_inventory([0xa3, 0x93, 0xca, 0xe0]),
-        openlogi_core::config::Config::ephemeral(),
+        gearport_core::config::Config::ephemeral(),
     );
     assert!(cx.debug_bounds("detail-navigation-Buttons").is_some());
     assert!(

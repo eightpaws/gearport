@@ -1,7 +1,7 @@
 //! The actions the quick strip in the button inspector offers: common
 //! choices applied to one button with a single click.
 
-use openlogi_core::binding::{Action, ButtonId};
+use gearport_core::binding::{Action, ButtonId};
 
 /// The quick-strip actions for `button`. The held actions stay out: they
 /// need a press-and-release the strip does not model. The DPI presets only

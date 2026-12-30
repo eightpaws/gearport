@@ -2,14 +2,14 @@
 
 use std::path::PathBuf;
 
-use openlogi_assets::{INDEX_NAME, Index};
+use gearport_assets::{INDEX_NAME, Index};
 use tracing::{debug, warn};
 
-/// Per-user writable cache root: `openlogi_core::paths::data_dir()` plus an
+/// Per-user writable cache root: `gearport_core::paths::data_dir()` plus an
 /// `assets/` subdir, keeping the render cache out of the config dir. Falls
 /// back to `./assets` only when no home directory can be resolved.
 pub(crate) fn user_cache_root() -> PathBuf {
-    openlogi_core::paths::data_dir()
+    gearport_core::paths::data_dir()
         .map_or_else(|_| PathBuf::from("./assets"), |d| d.join("assets"))
 }
 

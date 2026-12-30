@@ -11,7 +11,7 @@ use gpui_kit::component::{
     Icon, IconName, Selectable as _, button::Button, h_flex, input::InputState,
     scroll::ScrollableElement, v_flex,
 };
-use openlogi_core::binding::{Action, ApplicationTarget, Category, GestureDirection};
+use gearport_core::binding::{Action, ApplicationTarget, Category, GestureDirection};
 
 pub(crate) use self::shortcut_recorder::{Recording, RecordsShortcut, ShortcutRecorder};
 use crate::ui::action::localized_action_label;
@@ -416,8 +416,8 @@ mod tests {
     #[test]
     fn every_reachable_action_icon_is_embedded() {
         use gpui::AssetSource as _;
-        use openlogi_core::binding::ApplicationTarget;
-        use openlogi_ui::action_icons::ActionIcons;
+        use gearport_core::binding::ApplicationTarget;
+        use gearport_ui::action_icons::ActionIcons;
 
         let combo = || "Ctrl+A".parse().expect("Ctrl+A is a valid combo");
         let uncataloged = [

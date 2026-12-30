@@ -111,8 +111,8 @@ pub(crate) fn target_table(cx: &mut App) -> impl IntoElement {
 mod tests {
     use super::*;
     use gpui::{AppContext as _, Context, Modifiers, Render, TestAppContext};
-    use openlogi_core::config::Config;
-    use openlogi_core::device::{
+    use gearport_core::config::Config;
+    use gearport_core::device::{
         Capabilities, DeviceInventory, DeviceKind, DeviceModelInfo, DeviceTransports, PairedDevice,
         ReceiverInfo,
     };

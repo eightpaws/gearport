@@ -7,10 +7,10 @@
 
 use std::path::PathBuf;
 
-use openlogi_core::config::AppIcon;
+use gearport_core::config::AppIcon;
 use tracing::{debug, warn};
 
-/// Bundle-side behaviour of an [`AppIcon`]. `openlogi-core` owns the enum and
+/// Bundle-side behaviour of an [`AppIcon`]. `gearport-core` owns the enum and
 /// stays platform-free, so the effects live here as an extension trait.
 pub trait AppIconExt {
     /// Re-apply the persisted choice at startup. The default touches nothing,

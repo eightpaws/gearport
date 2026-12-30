@@ -37,7 +37,7 @@ use gpui_kit::component::{
     input::InputState,
     v_flex,
 };
-use openlogi_core::binding::{Action, KeyCombo, WorkflowStep};
+use gearport_core::binding::{Action, KeyCombo, WorkflowStep};
 
 /// Which power-user editor is showing for the selected key.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]

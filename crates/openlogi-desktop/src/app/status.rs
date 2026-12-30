@@ -11,7 +11,7 @@ use gpui_kit::component::{
     spinner::Spinner,
     v_flex,
 };
-use openlogi_ipc::AgentStatus;
+use gearport_ipc::AgentStatus;
 
 use crate::app::menu::open_config_folder;
 use crate::state::AppState;
@@ -142,7 +142,7 @@ fn open_agent_settings(cx: &mut App) {
 /// window would keep showing live-looking but frozen state.
 pub(super) fn outdated_gui_body(cx: &App) -> Div {
     notice_body(
-        tr!("agent.openlogi_was_updated"),
+        tr!("agent.gearport_was_updated"),
         tr!("agent.updated_window_requires_relaunch"),
         cx,
     )
@@ -150,7 +150,7 @@ pub(super) fn outdated_gui_body(cx: &App) -> Div {
     .child(
         Button::new("relaunch-gui")
             .primary()
-            .label(tr!("agent.relaunch_openlogi"))
+            .label(tr!("agent.relaunch_gearport"))
             .on_click(|_, _, cx| cx.restart()),
     )
 }
@@ -173,7 +173,7 @@ pub(super) fn config_issue_body(message: SharedString, cx: &App) -> Div {
                 .child(
                     Button::new("restart-after-config-error")
                         .primary()
-                        .label(tr!("agent.relaunch_openlogi"))
+                        .label(tr!("agent.relaunch_gearport"))
                         .on_click(|_, _, cx| cx.restart()),
                 ),
         )

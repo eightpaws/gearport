@@ -16,8 +16,8 @@ use gpui_kit::component::{
     tooltip::Tooltip,
     v_flex,
 };
-use openlogi_core::config::{OnboardMemory, ScrollResolution};
-use openlogi_core::device::DeviceKind;
+use gearport_core::config::{OnboardMemory, ScrollResolution};
+use gearport_core::device::DeviceKind;
 
 use super::widgets::{
     Connectivity, agent_live, back_button, bar_action, connection_summary, inspector_button,
@@ -553,9 +553,9 @@ fn onboard_card(pal: Palette, cx: &mut Context<AppView>) -> Option<impl IntoElem
         (false, true) => tr!("pointer.onboard_profile_description"),
         (false, false) => tr!("pointer.onboard_profile_unmapped_description"),
     };
-    let openlogi = (
+    let gearport = (
         OnboardMemory::Off,
-        tr!("pointer.onboard_openlogi").to_string(),
+        tr!("pointer.onboard_gearport").to_string(),
     );
     Some(
         PanelCard::new(
@@ -566,7 +566,7 @@ fn onboard_card(pal: Palette, cx: &mut Context<AppView>) -> Option<impl IntoElem
                 memory_description,
                 onboard_memory_control(
                     memory,
-                    std::iter::once(openlogi).chain(profiles).collect(),
+                    std::iter::once(gearport).chain(profiles).collect(),
                     cx,
                 ),
                 pal,
@@ -655,11 +655,11 @@ struct ScrollingFacts {
     /// Whether the current link reports HID++ inversion support — native or
     /// software (see `inversion_is_software`).
     inversion_supported: bool,
-    /// Whether `inversion_supported` is true only because OpenLogi reverses
+    /// Whether `inversion_supported` is true only because Gearport reverses
     /// the wheel itself as it captures it (the device's own firmware has no
     /// invert bit). Meaningless when `inversion_supported` is false.
     inversion_is_software: bool,
-    resolution: Option<openlogi_core::config::ScrollResolution>,
+    resolution: Option<gearport_core::config::ScrollResolution>,
     hires: HiresWheel,
 }
 
@@ -677,7 +677,7 @@ enum HiresWheel {
 
 /// Explains the scrolling card's inversion toggle for the three cases a
 /// device can be in — and the middle one has to say so: a device whose
-/// firmware has no invert bit is reversed by OpenLogi's own capture layer,
+/// firmware has no invert bit is reversed by Gearport's own capture layer,
 /// which is a different guarantee from the device doing it itself.
 fn inversion_description(supported: bool, is_software: bool) -> gpui::SharedString {
     match (supported, is_software) {
@@ -964,7 +964,7 @@ fn light_tab(
                 None,
                 false,
                 false,
-                openlogi_core::config::LightSettings::default(),
+                gearport_core::config::LightSettings::default(),
             )
         },
         |state| {
@@ -1392,7 +1392,7 @@ mod tests {
 
     use gpui::{AppContext as _, Modifiers, VisualTestContext};
     use gpui_kit::component::WindowExt;
-    use openlogi_core::config::{Config, MomentumScrolling};
+    use gearport_core::config::{Config, MomentumScrolling};
 
     use super::{
         HiresWheel, device_enabled_row, elided_key, smooth_wheel_caption, smooth_wheel_row,
@@ -1432,8 +1432,8 @@ mod tests {
 
     #[gpui::test]
     fn the_camera_page_scrolls_to_its_last_control_in_the_minimum_window(cx: &mut TestAppContext) {
-        use openlogi_camera::Camera;
-        use openlogi_core::config::{CameraControls, UiScale};
+        use gearport_camera::Camera;
+        use gearport_core::config::{CameraControls, UiScale};
 
         use crate::features::camera::controls::{CameraControlsPanel, CameraPanelPart};
         use crate::features::camera::preview::CameraPreview;
@@ -1509,8 +1509,8 @@ mod tests {
         );
     }
 
-    fn reported_camera() -> openlogi_camera::CameraState {
-        use openlogi_camera::{CameraControl, CameraState, ControlRange};
+    fn reported_camera() -> gearport_camera::CameraState {
+        use gearport_camera::{CameraControl, CameraState, ControlRange};
         let range = ControlRange {
             min: 0,
             max: 255,

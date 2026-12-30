@@ -6,7 +6,7 @@ use super::ServiceStatus;
 /// The launchd service label this process manages: its own profile's.
 #[must_use]
 pub fn agent_service_label() -> String {
-    openlogi_core::paths::Profile::current().agent_service_label()
+    gearport_core::paths::Profile::current().agent_service_label()
 }
 
 pub(super) fn status() -> ServiceStatus {
@@ -112,7 +112,7 @@ fn registration_is_stale() -> bool {
 /// Marker file under the data dir recording which app version last
 /// registered the service.
 fn registered_version_path() -> Option<std::path::PathBuf> {
-    openlogi_core::paths::data_dir()
+    gearport_core::paths::data_dir()
         .ok()
         .map(|dir| dir.join("registration-version"))
 }

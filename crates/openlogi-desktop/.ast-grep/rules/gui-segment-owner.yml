@@ -1,4 +1,4 @@
-# Owner: openlogi-desktop's ui::theme::SelectableStyle::selected_segment — the
+# Owner: gearport-desktop's ui::theme::SelectableStyle::selected_segment — the
 # one selected look for a ButtonGroup segment, since the stock selected fill
 # barely differs from the resting one.
 id: gui-segment-owner
@@ -12,7 +12,7 @@ note: |
   other eight groups marked their choice with the accent fill. See "Single
   source of truth" in AGENTS.md.
 files:
-  - crates/openlogi-desktop/src/**/*.rs
+  - crates/gearport-desktop/src/**/*.rs
 ignores:
   - "**/tests.rs"
   - "**/tests/**"

@@ -1,4 +1,4 @@
-# Owner: openlogi-desktop's DeviceRecord liveness, state/devices/presence.rs.
+# Owner: gearport-desktop's DeviceRecord liveness, state/devices/presence.rs.
 # Presence decides whether a card shows its device online, which route a write
 # reaches it on (DeviceRecord::addressable_route) and whether the latest
 # snapshot read it at all (DeviceRecord::sighting_key). A condition that joins
@@ -13,9 +13,9 @@ note: |
   also counted a grace-kept card, which shows online but was not read by the
   snapshot. See "Single source of truth" in AGENTS.md.
 files:
-  - crates/openlogi-desktop/src/**/*.rs
+  - crates/gearport-desktop/src/**/*.rs
 ignores:
-  - crates/openlogi-desktop/src/state/devices/presence.rs
+  - crates/gearport-desktop/src/state/devices/presence.rs
   - "**/tests.rs"
   - "**/tests/**"
 rule:

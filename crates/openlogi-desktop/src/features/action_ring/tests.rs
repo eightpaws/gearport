@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
 use gpui::{TestAppContext, VisualTestContext, size};
-use openlogi_core::binding::{Action, KeyCombo, RingAction};
-use openlogi_core::config::Config;
+use gearport_core::binding::{Action, KeyCombo, RingAction};
+use gearport_core::config::Config;
 
 use super::*;
 use crate::services::assets::AssetResolver;

@@ -4,18 +4,18 @@
 //! single event — the merged device set, the asset resolver, the asset cache —
 //! and one `select!` arm per source that can change it: the agent's IPC
 //! updates, the camera scan, the Settings → Assets commands, finished
-//! downloads, and `openlogi://` deeplinks.
+//! downloads, and `gearport://` deeplinks.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{AppContext as _, AsyncApp, Task};
-use openlogi_camera::Camera;
-use openlogi_core::brand::DeeplinkCommand;
-use openlogi_core::config::{AssetSourcePreference, Config};
-use openlogi_core::device::{DeviceInventory, StandaloneDevice};
-use openlogi_ipc::AgentSnapshot;
+use gearport_camera::Camera;
+use gearport_core::brand::DeeplinkCommand;
+use gearport_core::config::{AssetSourcePreference, Config};
+use gearport_core::device::{DeviceInventory, StandaloneDevice};
+use gearport_ipc::AgentSnapshot;
 use swr_core::SwrClient;
 use swr_gpui::GpuiRuntime;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
@@ -37,7 +37,7 @@ const CAMERA_SCAN_PERIOD: Duration = Duration::from_secs(10);
 /// Deliver a saved-reload verdict only to the transaction that requested it.
 fn apply_saved_config_reload(
     context: ipc::ConfigReloadContext,
-    result: Result<openlogi_ipc::SavedConfigVerdict, openlogi_ipc::ConfigReloadError>,
+    result: Result<gearport_ipc::SavedConfigVerdict, gearport_ipc::ConfigReloadError>,
     cx: &mut gpui::App,
 ) {
     AppState::apply(cx, |state| match context {
@@ -52,7 +52,7 @@ fn apply_saved_config_reload(
 }
 
 /// Deliver a plain config-load result to the general configuration state.
-fn apply_config_load(result: Result<(), openlogi_ipc::ConfigReloadError>, cx: &mut gpui::App) {
+fn apply_config_load(result: Result<(), gearport_ipc::ConfigReloadError>, cx: &mut gpui::App) {
     AppState::apply(cx, |state| state.apply_config_reload_result(result));
 }
 
@@ -66,7 +66,7 @@ pub(crate) struct Startup {
     pub(crate) updates: UnboundedReceiver<ipc::GuiUpdate>,
     /// Manual asset actions from Settings → Assets.
     pub(crate) asset_commands: UnboundedReceiver<AssetCommand>,
-    /// `openlogi://` URLs, from the tray or another app.
+    /// `gearport://` URLs, from the tray or another app.
     pub(crate) deeplinks: UnboundedReceiver<DeeplinkCommand>,
 }
 
@@ -114,7 +114,7 @@ fn initialize_window_and_state(
     // draws, which is the milestone the perf budget is written against.
     if let Some(handle) = cx.default_global::<windows::WindowRegistry>().main {
         let _ = handle.update(cx, |_, window, _| {
-            window.on_next_frame(|_, _| openlogi_core::perf::mark("first_frame"));
+            window.on_next_frame(|_, _| gearport_core::perf::mark("first_frame"));
         });
     }
     // First launch only: offer to opt in to the update check, since it
@@ -165,7 +165,7 @@ pub(crate) fn spawn(startup: Startup, cx: &mut gpui::App) {
         let mut camera_probe: Option<Task<(Vec<Camera>, state::CameraAudio)>> =
             Some(cx.background_executor().spawn(async {
                 (
-                    openlogi_camera::enumerate_cameras(),
+                    gearport_camera::enumerate_cameras(),
                     state::CameraAudio::scan(),
                 )
             }));
@@ -221,7 +221,7 @@ pub(crate) fn spawn(startup: Startup, cx: &mut gpui::App) {
                         camera_probe = Some(
                             cx.background_executor().spawn(async {
                                 (
-                                    openlogi_camera::enumerate_cameras(),
+                                    gearport_camera::enumerate_cameras(),
                                     state::CameraAudio::scan(),
                                 )
                             }),
@@ -269,7 +269,7 @@ pub(crate) fn spawn(startup: Startup, cx: &mut gpui::App) {
 /// stays an explicit toggle.
 #[cfg(target_os = "macos")]
 fn ensure_registration_at_startup(cx: &mut gpui::AsyncApp) {
-    if openlogi_core::paths::is_dev_profile() {
+    if gearport_core::paths::is_dev_profile() {
         return;
     }
     cx.background_executor()
@@ -320,7 +320,7 @@ struct Runtime {
     /// sync the current devices without waiting for the next snapshot.
     inventories: Vec<DeviceInventory>,
     standalone: Vec<StandaloneDevice>,
-    /// `openlogi://` commands, including a link waiting for the device list
+    /// `gearport://` commands, including a link waiting for the device list
     /// each snapshot refreshes.
     deeplinks: app::deeplink::Deeplinks,
 }
@@ -367,11 +367,11 @@ impl Runtime {
     fn on_agent_update(&mut self, update: ipc::GuiUpdate, cx: &AsyncApp) {
         if !self.ipc_first_update_marked {
             self.ipc_first_update_marked = true;
-            openlogi_core::perf::mark("ipc_connected");
+            gearport_core::perf::mark("ipc_connected");
         }
         if !self.snapshot_marked && matches!(update, ipc::GuiUpdate::Snapshot(_)) {
             self.snapshot_marked = true;
-            openlogi_core::perf::mark("first_snapshot");
+            gearport_core::perf::mark("first_snapshot");
         }
         match update {
             ipc::GuiUpdate::Snapshot(snapshot) => {
@@ -515,7 +515,7 @@ impl Runtime {
         // Keep the latest completed enumeration for the manual Refresh / Clear
         // arm — a not-yet-ready agent's empty pre-enumeration list must not
         // shrink it.
-        let inventory_ready = snapshot.status.inventory == openlogi_ipc::InventoryHealth::Ready;
+        let inventory_ready = snapshot.status.inventory == gearport_ipc::InventoryHealth::Ready;
         if inventory_ready {
             self.inventories.clone_from(&snapshot.inventory);
             self.standalone.clone_from(&snapshot.standalone);
@@ -793,9 +793,9 @@ mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use openlogi_camera::Camera;
+    use gearport_camera::Camera;
 
-    use openlogi_core::config::AssetSourcePreference;
+    use gearport_core::config::AssetSourcePreference;
 
     use super::{AssetWatch, Subscriptions, camera_targets, watch_key};
     use crate::services::assets::sync::model_key;
@@ -897,7 +897,7 @@ mod tests {
 
         for watch in &watches {
             assert_ne!(
-                watch_key(AssetSourcePreference::OpenLogi, watch),
+                watch_key(AssetSourcePreference::Gearport, watch),
                 watch_key(AssetSourcePreference::Cloudflare, watch),
             );
         }

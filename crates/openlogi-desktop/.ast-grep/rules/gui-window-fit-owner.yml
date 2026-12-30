@@ -1,4 +1,4 @@
-# Owner: openlogi-desktop's windows::WindowFit — where a new window opens and
+# Owner: gearport-desktop's windows::WindowFit — where a new window opens and
 # how far it may shrink: its authored size and floor fitted to the primary
 # display's work area, less room for the native frame, and centred in it.
 # Every window takes its bounds and floor from WindowOptions::from(WindowFit),
@@ -14,9 +14,9 @@ note: |
   main window opened with its titlebar above the screen and a floor it could
   not shrink to (#2169). See "Single source of truth" in AGENTS.md.
 files:
-  - crates/openlogi-desktop/src/**/*.rs
+  - crates/gearport-desktop/src/**/*.rs
 ignores:
-  - crates/openlogi-desktop/src/windows.rs
+  - crates/gearport-desktop/src/windows.rs
   - "**/tests.rs"
   - "**/tests/**"
 rule:

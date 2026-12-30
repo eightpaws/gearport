@@ -1,4 +1,4 @@
-//! Build script for openlogi-desktop.
+//! Build script for gearport-desktop.
 //!
 //! Besides the existing update-manifest env hook, this embeds the upstream
 //! gpui-component themes *without* vendoring copies into this repo. Those theme
@@ -8,7 +8,7 @@
 //! Nix's vendored `source-git` tree alike — and copy every theme file it holds
 //! into `OUT_DIR`, emitting an include list that `theme.rs` pulls in.
 //!
-//! `OPENLOGI_THEMES_DIR` overrides the lookup with an explicit path to the
+//! `GEARPORT_THEMES_DIR` overrides the lookup with an explicit path to the
 //! gpui-component `themes/` directory, as an escape hatch.
 
 #![expect(
@@ -22,14 +22,14 @@ use std::process::Command;
 use std::{env, fs};
 
 fn main() {
-    println!("cargo:rerun-if-env-changed=OPENLOGI_UPDATE_BASE_URL");
-    println!("cargo:rerun-if-env-changed=OPENLOGI_THEMES_DIR");
+    println!("cargo:rerun-if-env-changed=GEARPORT_UPDATE_BASE_URL");
+    println!("cargo:rerun-if-env-changed=GEARPORT_THEMES_DIR");
 
-    // `rust_i18n::i18n!` in `main.rs` reads `../openlogi-ui/locales` at macro
+    // `rust_i18n::i18n!` in `main.rs` reads `../gearport-ui/locales` at macro
     // expansion time, and Cargo does not track a proc macro's file reads. Without
     // this, editing a catalog leaves the embedded translations stale until an
     // unrelated change happens to recompile this crate.
-    println!("cargo:rerun-if-changed=../openlogi-ui/locales");
+    println!("cargo:rerun-if-changed=../gearport-ui/locales");
 
     // The embedded i18n catalog registers ~23k keys in one generated debug
     // initializer. On Windows the default main-thread reserve is 1 MiB, so the
@@ -76,7 +76,7 @@ fn main() {
 /// block tracks `CARGO_PKG_VERSION` (a literal would go stale the moment
 /// release-plz bumps). No-op off Windows targets.
 ///
-/// Kept in sync with the twin in `crates/openlogi-agent/build.rs` — only the
+/// Kept in sync with the twin in `crates/gearport-agent/build.rs` — only the
 /// description/filename strings differ.
 fn embed_windows_resources() {
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
@@ -86,7 +86,7 @@ fn embed_windows_resources() {
     // rc.exe treats `\` in string literals as escapes; forward slashes are
     // accepted by every resource compiler embed-resource can drive.
     let icon = manifest_dir
-        .join("../../design/icon/openlogi.ico")
+        .join("../../design/icon/gearport.ico")
         .display()
         .to_string()
         .replace('\\', "/");
@@ -128,7 +128,7 @@ END
 "#
     );
     let out = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));
-    let rc_path = out.join("openlogi-desktop.rc");
+    let rc_path = out.join("gearport-desktop.rc");
     fs::write(&rc_path, rc).expect("write generated .rc into OUT_DIR");
     // manifest_optional: a missing resource compiler downgrades to a cargo
     // warning (icon-less but working exe) instead of failing dev builds on
@@ -145,7 +145,7 @@ END
 /// The set is read rather than listed: upstream both adds themes and retires
 /// them, and a hard-coded list turns either into a broken build or a theme
 /// silently missing from the picker the next time the pin moves. Our own
-/// `themes/openlogi.json` lives in this repo, so nothing is filtered out here.
+/// `themes/gearport.json` lives in this repo, so nothing is filtered out here.
 fn upstream_theme_stems(dir: &Path) -> Vec<String> {
     println!("cargo:rerun-if-changed={}", dir.display());
     let entries = fs::read_dir(dir)
@@ -172,7 +172,7 @@ fn upstream_theme_stems(dir: &Path) -> Vec<String> {
 /// Find the gpui-component `themes/` directory: an explicit override first, else
 /// the dependency's real source location as reported by `cargo metadata`.
 fn locate_themes_dir() -> PathBuf {
-    if let Some(dir) = env::var_os("OPENLOGI_THEMES_DIR") {
+    if let Some(dir) = env::var_os("GEARPORT_THEMES_DIR") {
         return PathBuf::from(dir);
     }
 
@@ -197,7 +197,7 @@ fn locate_themes_dir() -> PathBuf {
 
     panic!(
         "could not locate the gpui-component themes dir via `cargo metadata`; \
-         set OPENLOGI_THEMES_DIR to the gpui-component `themes/` directory"
+         set GEARPORT_THEMES_DIR to the gpui-component `themes/` directory"
     );
 }
 

@@ -3,11 +3,11 @@
 use super::super::DetailTab;
 use crate::services::assets::AssetResolver;
 use crate::state::{AppState, DeviceRecord, Sources, tests::device_list::snapshot_candidate};
-use openlogi_core::{config::Config, hid::DeviceRoute};
+use gearport_core::{config::Config, hid::DeviceRoute};
 
 #[test]
 fn contributed_corpus_projects_identity_battery_capabilities_and_detail_tabs() {
-    let Some(corpus) = openlogi_fixture::fs::repository_corpus().expect("valid corpus") else {
+    let Some(corpus) = gearport_fixture::fs::repository_corpus().expect("valid corpus") else {
         return;
     };
     // No downloaded depots: a keyboard without HID++ controls gets its Keys
@@ -108,7 +108,7 @@ fn reviewed_detail_tabs(id: &str) -> Vec<DetailTab> {
     match id {
         // The MX Ergo has no DPI or wheel feature. Its Pointer tab carries
         // the software scroll inversion, which Windows does not have.
-        "mx-ergo-001" if openlogi_hook::SOFTWARE_SCROLL_INVERSION => vec![
+        "mx-ergo-001" if gearport_hook::SOFTWARE_SCROLL_INVERSION => vec![
             DetailTab::Buttons,
             DetailTab::ActionsRing,
             DetailTab::Pointer,
