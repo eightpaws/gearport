@@ -13,7 +13,7 @@ description = "The tarpc contract and local-socket transport shared by the Gearp
 test-support = ["dep:futures-lite"]
 
 [dependencies]
-gearport-core = { path = "../gearport-core", version = "0.1.0" }
+gearport-core = { path = "../gearport-core", version = "0.1.1" }
 serde = { workspace = true }
 thiserror = { workspace = true }
 tarpc = { workspace = true }
