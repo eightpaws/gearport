@@ -95,7 +95,7 @@
 `git remote -v` (кредов нет; `https://github.com/…`), `.envrc` (чистый,
 только `devenv`). Псевдонаходки: minisign публичный ключ
 (`packaging/linux/install.sh:12` — публичный, не секрет),
-`user:***@mirror.example.org` (`openlogi-desktop/src/platform/updater.rs:364`
+`user:***@mirror.example.org` (`gearport-desktop/src/platform/updater.rs:364`
 — тестовый плейсхолдер), `${{ secrets.* }}` в `.github/workflows/`
 (ссылки на GitHub-секреты, не значения).
 
@@ -146,7 +146,7 @@
 ## 7. Прочее (самонаходки, низкий приоритет)
 
 - Имя «Ирина» как имя аудиоустройства-фикстуры:
-  `crates/openlogi-cli/src/cmd/devices.rs:47,1423`,
+  `crates/gearport-cli/src/cmd/devices.rs:47,1423`,
   `docs/GEARPORT-CODE-MAP.md:340`, `72h-C-w1b.md:71` и др.
 - Автор коммитов в истории — `anton@korovin.info` (426 коммитов);
   репозиторий публичный (`github.com/eightpaws/gearport`).

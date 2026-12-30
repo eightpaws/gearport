@@ -1,7 +1,7 @@
 # Wave 46 / W7 — поиск ошибок: gearport-advice и CLI advice
 
 Дата: 2026-12-29. Ветка: wave46/w7. Область: `crates/gearport-advice` (lib.rs, search.rs,
-data.rs, validate.rs, data/*.json) и `crates/openlogi-cli/src/cmd/advice.rs`.
+data.rs, validate.rs, data/*.json) и `crates/gearport-cli/src/cmd/advice.rs`.
 Код не менялся. Проверки: `cargo test -p gearport-advice` (19/19 pass), сборка и запуск
 `gearport.exe advice ...` против пограничных запросов, HTTP-проверка URL-источников,
 сверка команд из данных с реальным `--help` бинаря.
@@ -15,7 +15,7 @@ data.rs, validate.rs, data/*.json) и `crates/openlogi-cli/src/cmd/advice.rs`.
 ## M1. `matched_devices` в JSON-выводе завышается при `--topic` (и при слово-поиске + теме)
 
 - Severity: medium
-- Файл: `crates/openlogi-cli/src/cmd/advice.rs:244` (`distinct_devices(&selections)`),
+- Файл: `crates/gearport-cli/src/cmd/advice.rs:244` (`distinct_devices(&selections)`),
   строки 171-194 (формирование `selections`), 200-238 (фильтрация пунктов по теме).
 - Суть: `matched_devices` вычисляется из файла-кандидата до применения `--topic`.
  .devices, у которых не остался ни один пункт, попадают в «Затронутые устройства»
@@ -64,7 +64,7 @@ data.rs, validate.rs, data/*.json) и `crates/openlogi-cli/src/cmd/advice.rs`.
 - Severity: medium
 - Файл: `crates/gearport-advice/data/g710.json:3-6` (`matches: ["g710","g710-plus"]`);
   тот же ID фигурирует в тексте самого файла (`:11`, `:109`) и в `gearport-legacy`
-  (`PRODUCT_ID = 0xc24d`), и в уверенности `openlogi g710` про «046d:c24d».
+  (`PRODUCT_ID = 0xc24d`), и в уверенности `gearport g710` про «046d:c24d».
 - Суть: `by_device(base, "046d:c24d")` возвращает пусто — поиск по «своему»
   `vid:pid` срабатывает только через fallback подстроки/слов по тексту пунктов. Все
   остальные файлы (`c547`, `c310`, `mic-c310`, `g502x`) регистрируют свой `vid:pid` в
@@ -110,7 +110,7 @@ data.rs, validate.rs, data/*.json) и `crates/openlogi-cli/src/cmd/advice.rs`.
 ## M8. `--redact-serial` в `advice` — мёртвый флаг: вывод не меняется вообще
 
 - Severity: low
-- Файл: `crates/openlogi-cli/src/cmd/advice.rs:53-54` (объявление), `:63-65`
+- Файл: `crates/gearport-cli/src/cmd/advice.rs:53-54` (объявление), `:63-65`
   (`private_suppressed`), `:148-255` (`advise`).
 - Суть: `advice` не содержит приватных полей, и `--redact-serial` не меняет ни
   `items`, ни `private_suppressed` (он равен `!include_private`). Проверено:
@@ -126,8 +126,8 @@ data.rs, validate.rs, data/*.json) и `crates/openlogi-cli/src/cmd/advice.rs`.
 
 - Severity: low (консистентность)
 - Файлы: `crates/gearport-advice/src/search.rs:150-170` (`search`: бы_device →
-  подстрока) vs `crates/openlogi-cli/src/cmd/advice.rs:180-193` (бы_device → все
-  слова в одном пункте); потребитель GUI — `crates/openlogi-desktop/src/features/advice.rs:111`
+  подстрока) vs `crates/gearport-cli/src/cmd/advice.rs:180-193` (бы_device → все
+  слова в одном пункте); потребитель GUI — `crates/gearport-desktop/src/features/advice.rs:111`
   (`search::search`).
 - Суть: много слово-запрос в GUI ищет подстроку целиком, CLI — «все слова в одном
   пункте». Один и тот же пользовательский запрос даёт разный результат в инспекторе
@@ -139,7 +139,7 @@ data.rs, validate.rs, data/*.json) и `crates/openlogi-cli/src/cmd/advice.rs`.
 ## M10. Косметика: ошибка «нет советов по ``» при пустом запросе и битый падеж в c547
 
 - Severity: low (UX)
-- Файлы: `crates/openlogi-cli/src/cmd/advice.rs:258-268` (`no_advice_error`:
+- Файлы: `crates/gearport-cli/src/cmd/advice.rs:258-268` (`no_advice_error`:
   пустой `query` печатается как `` `` ``); `crates/gearport-advice/data/c547.json:192`
   («Заряжайте мышь кабелю USB-C» — падеж).
 - Суть: `gearport advice --topic zzz` → «нет советов по `` по теме `zzz`» — пустые
@@ -149,16 +149,16 @@ data.rs, validate.rs, data/*.json) и `crates/openlogi-cli/src/cmd/advice.rs`.
 ## M11. `c310.json` инструктирует команды и флаги, которых нет в CLI
 
 - Severity: medium (данные вводят в заблуждение)
-- Файл: `crates/gearport-advice/data/c310.json:13,109` (`openlogi camera zoom 50`),
-  `:36` (`--include-serial`), `:184` (`openlogi camera exposure <value>`).
+- Файл: `crates/gearport-advice/data/c310.json:13,109` (`gearport camera zoom 50`),
+  `:36` (`--include-serial`), `:184` (`gearport camera exposure <value>`).
 - Суть: `camera` имеет лишь подкоманды `get`/`set` — `camera zoom 50` и
   `camera exposure 50` падают с `error: unrecognized subcommand`; верный синтаксис —
-  `openlogi camera set zoom 50`. Флаг `--include-serial` у `devices`/`list` не
+  `gearport camera set zoom 50`. Флаг `--include-serial` у `devices`/`list` не
   существует (есть `--include-private`/`--redact-serial`):
   `error: unexpected argument '--include-serial' found`. Пользователь, следующий
   шагам совета, получит ошибку вместо результата.
-- Воспроизведение: `openlogi camera zoom 50`, `openlogi camera exposure 50`,
-  `openlogi devices --include-serial` — все три завершаются ошибкой.
+- Воспроизведение: `gearport camera zoom 50`, `gearport camera exposure 50`,
+  `gearport devices --include-serial` — все три завершаются ошибкой.
 
 ---
 

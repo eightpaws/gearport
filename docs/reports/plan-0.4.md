@@ -17,7 +17,7 @@ optionsplus-ивенту). Код не менялся, зависимости н
   верификацией и откатом (волна 35); живая запись Litra
   (0x1990) - протокол подтверждён спекой `docs/specs/litra-keypad-0.3.md`
   (волны 39-40), запись на живом устройстве не выполнялась;
-- `openlogi migrate`: apply/откат по `manifest.json`
+- `gearport migrate`: apply/откат по `manifest.json`
   (`sha256`-верификация) - столкновение с LGS 9.8.439 разобрано,
   план лога C-1..C-4, контракт `docs/specs/migrate-contract.md`;
 - `receiver pair/unpair` (C547) с `--confirm`-гейтом, `receiver slots`
@@ -66,11 +66,11 @@ DoD:
 ## П-2. Options+ - реальный импорт настроек
 
 Цель: импортировать настройки Logitech Options+ в формат
-`openlogi migrate` на реальном `settings.db` (только чтение).
+`gearport migrate` на реальном `settings.db` (только чтение).
 
 DoD:
 
-- `openlogi migrate` на реальном `settings.db` проходит
+- `gearport migrate` на реальном `settings.db` проходит
   `--dry-run` без ошибок;
 - смоделированный (тестовый) `settings.db` с профилями клавиатуры
   покрывает тестами: парсер, `schema_version`, откат;
@@ -169,7 +169,7 @@ DoD:
 Риски:
 
 - glibc-версия на целевой ОС (старые дистрибутивы);
-- линковка `openlogi-hook` (uinput) отличается от Windows.
+- линковка `gearport-hook` (uinput) отличается от Windows.
 
 Порядок: после П-3 (публикация не блокируется сборкой).
 
@@ -243,13 +243,13 @@ DoD:
 DoD:
 
 - каждая найденная UX-находка закрыта или обоснована в отчёте;
-- `cargo test -p openlogi-ui` и `cargo clippy -p openlogi-ui
+- `cargo test -p gearport-ui` и `cargo clippy -p gearport-ui
   -D warnings` зелёные;
 - визуальный смотр (скриншоты/замеры) передан в `docs/reports/`.
 
 Риски:
 
-- правки UI могут задеть тесты `openlogi-ui` - прогонять
+- правки UI могут задеть тесты `gearport-ui` - прогонять
   тесты UI после каждой правки.
 
 Порядок: параллельно, не блокирует.

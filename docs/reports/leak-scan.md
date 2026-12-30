@@ -54,7 +54,7 @@ SHA-256 файлов G HUB / LGS. Код не менялся; отчёт - ед�
 - LGS-профиль (`{09D92D75-...}.xml`, `cda36a8c...` - `72h-D-w4.md:196`,
   `72h-final-demo.md:1026+`);
 - `logi.cfg` (`72h-D-w4.md:198`);
-- бинарники `gearport.exe`, `openlogi-desktop.exe`
+- бинарники `gearport.exe`, `gearport-desktop.exe`
   (`72h-H-w1b.md:47-48`, `72h-H-w4b.md:42-43`);
 - JSON/бота-строки `72h-C-w3g.md`, `72h-H-w2b.md` (хэши записей/файлов).
 
@@ -72,7 +72,7 @@ SHA-256 файлов G HUB / LGS. Код не менялся; отчёт - ед�
 - `.github/workflows/*.yml` - только имена переменных 1Password
   (`APPLE_CERTIFICATE_PASSWORD`, `CARGO_REGISTRY_TOKEN`, ...) без значений;
   `x-access-token:***` - плейсхолдер. Не утечка.
-- `git config`: `upstream = AprilNEA/OpenLogi`, `origin =
+- `git config`: `upstream = AprilNEA/Gearport`, `origin =
   eightpaws/gearport` (публичные URL); токенов в `.git/config` нет.
 - Сериалы приёмников: `serial: null` / `private_suppressed: true` во всех
   логах; `demo-dry-run.log` проверен - 0 совпадений с `Greensneak`,

@@ -74,16 +74,16 @@
 
 ## Гейты (команды и фактический вывод)
 
-- `cargo-msvc.cmd build -p openlogi-cli --bin gearport` — OK.
+- `cargo-msvc.cmd build -p gearport-cli --bin gearport` — OK.
 - `cargo-msvc.cmd test -q -p gearport-legacy` — PASS: 86 либ-тестов,
   5 `decode_corrupt`, 3 `replay`, 2 живых теста `#[ignore]`.
-- `cargo-msvc.cmd test -q -p openlogi-cli g710` — PASS: 15 тестов
+- `cargo-msvc.cmd test -q -p gearport-cli g710` — PASS: 15 тестов
   (`cmd::g710::*`), включая проверку гейта и парсинга подкоманд.
 - `cargo-msvc.cmd test -q -p gearport-legacy --test g710_live -- --ignored`
   — 1 passed (живой read-only транспорт, вывод идентичен шагу 1).
 - `cargo-msvc.cmd test -q -p gearport-legacy --test g710_control -- --ignored`
   — 1 passed (живая сессия: бэкап → запись M2 → восстановление).
-- `cargo-msvc.cmd clippy -p gearport-legacy -p openlogi-cli --all-targets
+- `cargo-msvc.cmd clippy -p gearport-legacy -p gearport-cli --all-targets
   -- -D warnings` — OK, предупреждений нет (единоразовое
   `cargo::unused_workspace_package_fields` в корневом `Cargo.toml` —
   предсуществующее, вне зоны правок, не трогал).

@@ -10,7 +10,7 @@
 отчёте - MEDIUM (находка 1). Закрыты все находки, относился к зоне игры
 и подпадающие под рекомендацию аудита: 1 (MEDIUM), 2 (LOW), 4 (LOW).
 Остальные (3, 5, 6, 7) - INFO либо вне зоны изменения (находка 6 -
-`openlogi-cli/src/cmd/devices.rs`), задокументированы как принятые
+`gearport-cli/src/cmd/devices.rs`), задокументированы как принятые
 ограничения без изменения кода.
 
 ## Что сделано
@@ -67,7 +67,7 @@
 Не меняются: находка 3 - хэш только дедуп-маркер, риск на стороне
 получателя плана; находки 5 (имена не-секретных значений реестра),
 7 (доверие переменным окружения) - принятое ограничение аудита;
-находка 6 - `openlogi-cli/src/cmd/devices.rs`, вне зоны изменения.
+находка 6 - `gearport-cli/src/cmd/devices.rs`, вне зоны изменения.
 
 ## Тесты
 
@@ -91,7 +91,7 @@
 
 - `D:\work\gearport\cargo-msvc.cmd test -p gearport-migrate -p gearport-legacy`
   - 92 + 68 + 3 теста, все зелёные.
-- `D:\work\gearport\cargo-msvc.cmd check -p openlogi-cli` - KE (клиент
+- `D:\work\gearport\cargo-msvc.cmd check -p gearport-cli` - KE (клиент
   `gearport-migrate`) компилируется без изменений API.
 - Публичные API не изменены по сигнатурам: `ensure_sandbox`,
   `backup_ghub_settings`, `apply_sandbox`, `verify_sandbox`,

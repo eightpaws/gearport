@@ -2,9 +2,9 @@
 
 Дата: 2026-12-28
 Ветка: `wave2/w8` (рабочее дерево `D:\work\gearport-wt\w8`)
-Область: `docs/specs/fixtures-replay.md`, `crates/openlogi-fixture/src/**`,
+Область: `docs/specs/fixtures-replay.md`, `crates/gearport-fixture/src/**`,
 `fixtures/devices/g502-x-lightspeed-001/**`, `fixtures/devices/g512-001/**`,
-`crates/openlogi-device/src/replay/**`.
+`crates/gearport-device/src/replay/**`.
 Код не менялся; только анализ и этот отчёт.
 
 ## 1. Итог
@@ -14,7 +14,7 @@
 `crystal-1`, `DeviceRegistry`, `ReplaySession`, `ReplayRawWriter{write_oids,
 allow_writes}`, `known_ticket_indices`, `write_oids`, `perform_read`,
 `candidates`, `matching_keys`, `request_index`) в репозитории не существуют.
-Реальная реализация (`openlogi-fixture`, `openlogi-device::replay`) устроена
+Реальная реализация (`gearport-fixture`, `gearport-device::replay`) устроена
 строже и иначе: совпадения строго `Exact` или `Hidpp20` (нормализация
 снимает только низкий ниббл `byte[3]`; маска `& 0xF0` не используется),
 `request_match` и `required` — обязательные поля JSON (дефолтов нет),
@@ -24,8 +24,8 @@ allow_writes}`, `known_ticket_indices`, `write_oids`, `perform_read`,
 ## 2. Хронология проверки (что сверено)
 
 1. Прочитаны: `docs/specs/fixtures-replay.md`,
-   `crates/openlogi-fixture/src/{lib,fs,schema,manifest,verify}.rs`,
-   `crates/openlogi-device/src/replay*.{rs,*/}`.
+   `crates/gearport-fixture/src/{lib,fs,schema,manifest,verify}.rs`,
+   `crates/gearport-device/src/replay*.{rs,*/}`.
 2. Манифесты/профили/кассеты: `fixtures/devices/g502-x-lightspeed-001`,
    `fixtures/devices/g512-001` (20 каталогов × 7 кассет = 140 кассет;
    `dpi-info.json` — первый обмен `10ff83b5030000 -> 11ff83b5034f4c5201010207ff00000000000000`;
@@ -45,7 +45,7 @@ allow_writes}`, `known_ticket_indices`, `write_oids`, `perform_read`,
 
 ## 3. Пофайловая сверка (расхождения)
 
-### 3.1 `docs/specs/fixtures-replay.md` vs `crates/openlogi-fixture/src/**`
+### 3.1 `docs/specs/fixtures-replay.md` vs `crates/gearport-fixture/src/**`
 
 | # | Спецификация | Реальность (файл:строка) |
 |---|---|---|
@@ -57,7 +57,7 @@ allow_writes}`, `known_ticket_indices`, `write_oids`, `perform_read`,
 | 6 | `§2` `channel`: `target` \| `remote_device` \| `dual`, `@{target,remote_device}` | `HidCassette.channel` — свободный `String` (`schema.rs:898-900`); во всех 140 кассетах только `"target"`. |
 | 7 | `§2` `report_support` — «это же поле журнал (`metadata`) для описания записи (`write_oids`)» | `report_support` — только `short_and_long`/`long_only` (`schema.rs:775-781`); никаких `metadata`/`write_oids`. |
 | 8 | `§2` `required` (по умолчанию `true`) | `required: bool` в `CassetteExchange` (`schema.rs:882-884`) — обязательное поле без `#[serde(default)]`; в `g502` все 63 обмена — `"required": true`. |
-| 9 | `§3.3` «Вписать в каталог… зарегистрированного в реестре (`DeviceRegistry`)» | Тип `DeviceRegistry` не существует; в `openlogi-fixture` есть `FixtureManifest::validate` и `FixtureVerificationError::verify_detailed`. |
+| 9 | `§3.3` «Вписать в каталог… зарегистрированного в реестре (`DeviceRegistry`)» | Тип `DeviceRegistry` не существует; в `gearport-fixture` есть `FixtureManifest::validate` и `FixtureVerificationError::verify_detailed`. |
 | 10 | `§3.3` «`ругается на каждое` `device_unit_id`/`host_hidpp` сопоставление» | `normalize_hidpp20` (`schema.rs:844-849`): маскируется только нижний ниббл `byte[3]` (`& 0xf0`), при `len() >= 4` и первом байте `0x10 \| 0x11`. Маска `0xF0` для «сопоставления» нигде не применяется. |
 
 ### 3.2 `fixtures/devices/g502-x-lightspeed-001`
@@ -87,9 +87,9 @@ allow_writes}`, `known_ticket_indices`, `write_oids`, `perform_read`,
 
 | Утверждение | Статус |
 |---|---|
-| `cargo test -p openlogi-fixture` (парсинг и валидация схемы) | Валидно: `fs::tests`, `manifest_tests`, `schema::tests`, `protocol_identity_tests`, `identity_tests`, `generate_tests` — 33 теста, все зелёные (см. §7). |
-| `cargo test -p openlogi-device --lib replay` (сопоставление кассеты) | Валидно по имени модуля (`replay/tests.rs` 965 строк, `replay/session_replay_tests.rs` 1033 строки; включены `mod tests` / `mod slot_state` и `fn…*`-хелперы). Запуск — §7. |
-| `cargo-msvc.cmd` (`RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc`, VS2022 BuildTools, `VsDevCmd.bat`) | Работает: `check -p openlogi-fixture` — `CARGO_EXIT=0`. |
+| `cargo test -p gearport-fixture` (парсинг и валидация схемы) | Валидно: `fs::tests`, `manifest_tests`, `schema::tests`, `protocol_identity_tests`, `identity_tests`, `generate_tests` — 33 теста, все зелёные (см. §7). |
+| `cargo test -p gearport-device --lib replay` (сопоставление кассеты) | Валидно по имени модуля (`replay/tests.rs` 965 строк, `replay/session_replay_tests.rs` 1033 строки; включены `mod tests` / `mod slot_state` и `fn…*`-хелперы). Запуск — §7. |
+| `cargo-msvc.cmd` (`RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc`, VS2022 BuildTools, `VsDevCmd.bat`) | Работает: `check -p gearport-fixture` — `CARGO_EXIT=0`. |
 
 ## 5. Пошаговый план первого `replay`-теста (по фактическому API)
 
@@ -138,11 +138,11 @@ allow_writes}`, `known_ticket_indices`, `write_oids`, `perform_read`,
  `D:\work\gearport\cargo-msvc.cmd` = `VsDevCmd.bat -arch=amd64 -host_arch=amd64`
 + `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc` + `cargo %*`.
 
-* `cargo-msvc.cmd check -p openlogi-fixture` — `CARGO_EXIT=0`.
-* `cargo-msvc.cmd test -p openlogi-fixture --lib` — 33 passed, 0 failed,
+* `cargo-msvc.cmd check -p gearport-fixture` — `CARGO_EXIT=0`.
+* `cargo-msvc.cmd test -p gearport-fixture --lib` — 33 passed, 0 failed,
   `CARGO_EXIT=0` (включая `manifest_tests`, `schema::tests`,
   `protocol_identity_tests`, `identity_tests`, `fs::tests`).
-* `cargo-msvc.cmd test -p openlogi-device --lib replay` — 83 passed, 0 failed,
+* `cargo-msvc.cmd test -p gearport-device --lib replay` — 83 passed, 0 failed,
   `CARGO_EXIT=0` (включая `replay::tests::slot_state::*`,
   `replay::tests::hidpp20_rebinds_normal_and_error_responses`,
   `replay::session_replay_tests::*`, `inventory::replay_tests::*`).
@@ -152,7 +152,7 @@ allow_writes}`, `known_ticket_indices`, `write_oids`, `perform_read`,
 1. Спецификация `fixtures-replay.md` описывает сущности, которых нет в коде
    и фикстурах (`region_lock`, `privacy_domain`, `host_hidpp`,
    `DeviceRegistry`, `ReplaySession`, `known_ticket_indices`, `write_oids`).
-2. Реальный контракт (`openlogi-fixture` + `replay`) проще и строже: два
+2. Реальный контракт (`gearport-fixture` + `replay`) проще и строже: два
    вида совпадения (`Exact`, `Hidpp20` с `byte[3] & 0xf0`), `required` —
    обязательное поле, `rebind_software_id` для `Hidpp20`, `report_support`
    — регистр на запись (`ShortOnLongOnly`), а не журнал.

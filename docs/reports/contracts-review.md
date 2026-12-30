@@ -57,7 +57,7 @@ LOW — редакторское, пути, опечатки.
 Правка: переписать §8 g710-protocol под §1.1 (объекты `cases[]`,
 `profile_id: "<id>-profile"`, `inventory[]`, ledger-объекты); если нужен
 `RawHid`-принципал, сначала расширить `fixtures-replay.md` §1.1 и
-`openlogi-fixture::schema`, потом ссылаться.
+`gearport-fixture::schema`, потом ссылаться.
 
 ### H3. `RawHid`-маршрут G710 не описан в контрактах идентификации
 
@@ -139,7 +139,7 @@ migrate §1: globals — `--dry-run`, `--source`, `--json`,
 
 ### L1. g710-protocol §9: пути и имена
 
-- "desktop/src/features/keyboard", "openlogi-device/src/inventory/..." —
+- "desktop/src/features/keyboard", "gearport-device/src/inventory/..." —
   реальные пути с префиксом `crates/`.
 - "`gearport-legacy`: новый крейт" — в `crates/` его нет (есть
   `gearport-qa`); пометить "(предлагается)", чтобы не путать с
@@ -167,7 +167,7 @@ migrate §1: globals — `--dry-run`, `--source`, `--json`,
 (`generate.rs`, `manifest.rs`)"
 
 В этом обзоре не проверялось (код не менялся); волне G710 подтвердить
-фактом: `rg RawHid crates/openlogi-fixture/src`.
+фактом: `rg RawHid crates/gearport-fixture/src`.
 
 ## Проверено
 
@@ -175,7 +175,7 @@ migrate §1: globals — `--dry-run`, `--source`, `--json`,
 - `ls crates/` — `gearport-legacy`/`g710` нет; `ls fixtures/devices` —
   `g710-001` нет; `head fixtures/devices/g502-x-lightspeed-001/
   manifest.json` — `profile_id` с суффиксом `-profile`, `cases` объекты.
-- `rg "migrate" crates/openlogi-cli/src` — команда `migrate` в CLI не
+- `rg "migrate" crates/gearport-cli/src` — команда `migrate` в CLI не
   найдена; согласуется с обоими контрактами ("код не реализован").
 
 Итог: 3 HIGH, 6 MEDIUM, 4 LOW. Блокирующие для волн: H1-H3 (форматы

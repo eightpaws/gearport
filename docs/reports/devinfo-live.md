@@ -1,19 +1,19 @@
 # WP2: `devices --json` вживую на этом ПК
 
 Дата: 28.12.2026. Worktree: `D:\work\gearport-wt\w7`, ветка `wave5/w7`.
-Бинарь: `openlogi` (пакет `crates/openlogi`); `openlogi-cli` — библиотека
+Бинарь: `gearport` (пакет `crates/gearport`); `gearport-cli` — библиотека
 без bin-цели. Сборка/запуск — только через
 `D:\work\gearport\cargo-msvc.cmd`.
 
 ## Команда
 
 ```
-MSYS2_ARG_CONV_EXCL='*' MSYS_NO_PATHCONV=1 cmd /c 'D:\work\gearport\cargo-msvc.cmd run -p openlogi -- devices --json'
+MSYS2_ARG_CONV_EXCL='*' MSYS_NO_PATHCONV=1 cmd /c 'D:\work\gearport\cargo-msvc.cmd run -p gearport -- devices --json'
 ```
 
-Первая попытка ровно с `-p openlogi-cli` (как в задании) упала:
+Первая попытка ровно с `-p gearport-cli` (как в задании) упала:
 `error: a bin target must be available for cargo run` — это ошибка
-выбора пакета, не дефект `devices.rs`; исполняемая цель — `openlogi`.
+выбора пакета, не дефект `devices.rs`; исполняемая цель — `gearport`.
 
 ## Реальные устройства (вывод, exit 0)
 
@@ -42,13 +42,13 @@ MSYS2_ARG_CONV_EXCL='*' MSYS_NO_PATHCONV=1 cmd /c 'D:\work\gearport\cargo-msvc.c
 
 ## Правки кода
 
-`crates/openlogi-cli/src/cmd/devices.rs` не менялся: поведение команды
+`crates/gearport-cli/src/cmd/devices.rs` не менялся: поведение команды
 корректно и совпадает с `docs/specs/devinfo-contract.md`
 (обложка `schema_version`, `serial: null` по умолчанию, `firmware: null`,
 пустой инвентарь — не ошибка).
 
 ## Чем проверено
 
-- `... cargo-msvc.cmd run -p openlogi -- devices --json` — exit 0,
+- `... cargo-msvc.cmd run -p gearport -- devices --json` — exit 0,
   3 устройства, JSON как выше.
-- `... cargo-msvc.cmd test -p openlogi-cli devices` — 23 passed, 0 failed.
+- `... cargo-msvc.cmd test -p gearport-cli devices` — 23 passed, 0 failed.

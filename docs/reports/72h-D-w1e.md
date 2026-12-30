@@ -9,21 +9,21 @@
 
 `cargo-msvc.cmd fmt --all -- --check` — красный. Причина: новые крейты
 (`gearport-guard`, `gearport-legacy`, `gearport-qa`) и несколько мест в
-`openlogi-camera`, `openlogi-core`, `openlogi-desktop` писались не
+`gearport-camera`, `gearport-core`, `gearport-desktop` писались не
 отформатированными. Выполнил `cargo-msvc.cmd fmt --all`; после этого
 `fmt --all -- --check` — зелёный (проверено повторно после правок кода).
 
 ### 2. clippy
 
-- Подмножество `clippy -p openlogi-cli -p gearport-migrate -p gearport-legacy
-  -p gearport-qa -p openlogi-camera -p gearport-guard --all-targets -- -D
+- Подмножество `clippy -p gearport-cli -p gearport-migrate -p gearport-legacy
+  -p gearport-qa -p gearport-camera -p gearport-guard --all-targets -- -D
   warnings`:
   - `gearport-qa/tests/fixture_manifests.rs` — 3 ошибки
     `clippy::tests_outside_test_module` (clippy 1.101). Починено по образцу
     соседнего `g710_replay.rs`: файл-интеграционный тест — сам по себе
     test-only крейт, добавлен `#![expect(clippy::tests_outside_test_module,
     reason = "an integration test file is its own test-only crate")]`.
-  - `openlogi-cli/src/cmd/devices.rs` — 3 ошибки `clippy::expect_used`
+  - `gearport-cli/src/cmd/devices.rs` — 3 ошибки `clippy::expect_used`
     (`serde_json::to_value(..).expect(..)` в `camera_audio_sections`).
     Починено по-настоящему, без подавления: функция переведена на
     `Result<serde_json::Value>` с пробросом ошибки сериализации
@@ -32,15 +32,15 @@
 - Полный гейт `clippy --workspace --all-targets -- -D warnings` —
   `Finished` / `EXIT=0`, ошибок нет. Остались только три предупреждения
   уровня манифестов `cargo::unused_dependencies` (по умолчанию `warn`, не
-  клампятся под `-D warnings`): `openlogi-permissions` в
-  `openlogi-desktop/Cargo.toml`, `openlogi-inject` в `openlogi-hook`,
-  `openlogi-hook` в `openlogi-overlay`. Манифесты не трогал — это не
+  клампятся под `-D warnings`): `gearport-permissions` в
+  `gearport-desktop/Cargo.toml`, `gearport-inject` в `gearport-hook`,
+  `gearport-hook` в `gearport-overlay`. Манифесты не трогал — это не
   цель `-D warnings` и вне зоны этого прогона; зафиксировано здесь.
 
 ### 3. Тесты
 
-`cargo-msvc.cmd test -p openlogi-cli -p gearport-migrate -p gearport-legacy
--p gearport-qa -p gearport-guard -p openlogi-camera` — все таргеты зелёные,
+`cargo-msvc.cmd test -p gearport-cli -p gearport-migrate -p gearport-legacy
+-p gearport-qa -p gearport-guard -p gearport-camera` — все таргеты зелёные,
 суммарно **629 passed, 0 failed** (включая 12 тестовых исполняемых файлов
 и док-тесты).
 
@@ -53,4 +53,4 @@
 ## Коммит
 
 `wave23: fmt-clippy-all` — fmt во всех крейтах, два clippy-фикса
-(`gearport-qa` fixture_manifests, `openlogi-cli` devices) и этот отчёт.
+(`gearport-qa` fixture_manifests, `gearport-cli` devices) и этот отчёт.

@@ -2,7 +2,7 @@
 worktree: D:\work\gearport-wt\w1
 commit: 66b595b9
 песочница (свежая, C:\Users\GREENS~1\AppData\Local\Temp): C:\Users\GREENS~1\AppData\Local\Temp\gearport-e2e-migrate-22569
-верификация: РЕАЛЬНЫЙ CLI (openlogi migrate verify/rollback)
+верификация: РЕАЛЬНЫЙ CLI (gearport migrate verify/rollback)
 
 warning: unused field `description` in `workspace.package`
   --> Cargo.toml:48:1
@@ -484,7 +484,7 @@ sha256: 9F9741C918E5E59B78F4D9E9E8C7A5BC366E122F66358053212519791567C5C6
   "notes": [
     "read-only: settings.db открывается только на чтение; ничего не пишется",
     "значения секретных ключей не раскрываются",
-    "маппинг на ButtonId: см. openlogi-core bindings/button.rs; UNPARSED = слот не распознан"
+    "маппинг на ButtonId: см. gearport-core bindings/button.rs; UNPARSED = слот не распознан"
   ]
 }
 ----- [5/9] lgs plan (контракт §3; rc=0) -----

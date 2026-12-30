@@ -12,10 +12,10 @@ verification run.
 
 ## Commands (each through D:\work\gearport\cargo-msvc.cmd)
 
-1. cargo test -p openlogi-ipc -p openlogi-agent-core -p openlogi-agent
-   -p gearport-guard -p gearport-migrate -p openlogi-cli
-2. cargo test -p openlogi-desktop --lib
-3. cargo test -p openlogi-ui
+1. cargo test -p gearport-ipc -p gearport-agent-core -p gearport-agent
+   -p gearport-guard -p gearport-migrate -p gearport-cli
+2. cargo test -p gearport-desktop --lib
+3. cargo test -p gearport-ui
 4. powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-wxs-0.1.1.ps1
    (skipped when the file is absent)
 

@@ -15,11 +15,11 @@
        привязкой не становятся, а попадают в `unmapped_assignments`
        (из плана) и `notes`;
      - `schema_version = 11` (`CONVERT_SCHEMA_VERSION`) - зеркало
-       `openlogi_core::config::SCHEMA_VERSION`;
+       `gearport_core::config::SCHEMA_VERSION`;
      - `ConvertError::PlanNotBuilt` при `plan.ok == false` - ошибки плана
        перечисляются, конвертация не выполняется.
    - формат - **TOML** (`toml` 0.8 из workspace-зависимостей), как у
-     `'crates/openlogi-core/src/config.rs`: sippy не вводится, JSON не
+     `'crates/gearport-core/src/config.rs`: sippy не вводится, JSON не
      используется; `ConvertedConfig::{to_toml, from_toml}` - сериализация
      и round-trip; порядок полей в структуре подобран под TOML (скаляры
      и массивы до таблиц), `bindings` внутри устройства - вложенная

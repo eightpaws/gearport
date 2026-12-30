@@ -1,10 +1,10 @@
-# Глубокая карта: openlogi-core/config и openlogi-hidpp/feature
+# Глубокая карта: gearport-core/config и gearport-hidpp/feature
 
 Срез: мастер `fe60c43f`, 27.12.2026. Продолжение `docs/GEARPORT-CODE-MAP.md`.
 
 ---
 
-# Часть 1. `crates/openlogi-core/src/config` (28 148 LOC в крейте)
+# Часть 1. `crates/gearport-core/src/config` (28 148 LOC в крейте)
 
 Корень модуля: `src/config.rs` (реэкспорты, `SCHEMA_VERSION`, структура `Config`);
 каталог `src/config/` — 16 файлов + `tests/`.
@@ -97,7 +97,7 @@ links = { ... }
 
 ---
 
-# Часть 2. `crates/openlogi-hidpp/src/feature` (65 файлов, 19 568 LOC)
+# Часть 2. `crates/gearport-hidpp/src/feature` (65 файлов, 19 568 LOC)
 
 ## 2.1 Механизм регистрации
 

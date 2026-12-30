@@ -8,7 +8,7 @@
 
 ## 1. Сборка
 
-`cargo-msvc.cmd build -p openlogi-cli --bin gearport` — success
+`cargo-msvc.cmd build -p gearport-cli --bin gearport` — success
 (`target/debug/gearport.exe`). Предупреждения: только служебное
 `unused field description in workspace.package` — вне зоны задачи.
 
@@ -92,15 +92,15 @@ unknown` — та же причина: мышь сейчас офлайн (сп�
    `081B` (+MI_00/MI_02), `C547` (+MI_00/01/02/LAMPARRAY), `C24D`;
 3. `HKLM\SYSTEM\CurrentControlSet\Enum\USB` — ключи `VID_046D&PID_*`:
    `081B`, `C24D`, `C547`; `C231`/`C232` отсутствуют;
-4. Реестр `openlogi-device-registry` — c231/c232 нигде не описаны.
+4. Реестр `gearport-device-registry` — c231/c232 нигде не описаны.
 
 Единственное историческое упоминание — `72h-E-w4.md:27` («рядом,
 `PID_C232` (мышь)» — наблюдение чужой машины на момент волны E).
 Сегодня на этом ПК `C232` нет ни в PnP, ни в реестре.
 
-## 4. Тесты `openlogi-camera`
+## 4. Тесты `gearport-camera`
 
-`cargo-msvc.cmd test -p openlogi-camera` — **84/84 зелёные**,
+`cargo-msvc.cmd test -p gearport-camera` — **84/84 зелёные**,
 живые тесты (`reported_device_paths_are_bare_instance_ids`,
 `audio_enumeration_survives_a_bare_thread`,
 `repeated_audio_enumeration_keeps_the_apartment_balanced`,
@@ -120,7 +120,7 @@ unknown` — та же причина: мышь сейчас офлайн (сп�
 - виртуальные c231/c232 — **нет** (ни в JSON, ни в PnP, ни в
   реестре Windows, ни в реестре кода).
 
-Багов в `openlogi-camera` не обнаружено; код не менялся, тесты
+Багов в `gearport-camera` не обнаружено; код не менялся, тесты
 добавлять не потребовалось — поведение совпало с контрактом
 `camera-audio-info.md` и `devinfo-contract.md`.
 
@@ -131,4 +131,4 @@ unknown` — та же причина: мышь сейчас офлайн (сп�
   --include-private`.
 
 Команда сборки: `cmd /c D:\work\gearport\cargo-msvc.cmd build -p
-openlogi-cli --bin gearport` / `… test -p openlogi-camera`.
+gearport-cli --bin gearport` / `… test -p gearport-camera`.

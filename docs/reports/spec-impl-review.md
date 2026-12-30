@@ -1,8 +1,8 @@
 # Ревью: реализуемость спеков `camera-audio-info.md` и `vendor-modularity.md`
 
 Дата: 28.12.2026. Ветка: `wave13/w7`. Область: `docs/specs/*`
-против кода `crates/openlogi-camera`, `openlogi-device(-registry)`,
-`openlogi-core`, `openlogi-hid`, `openlogi-hook`, `openlogi-ipc`,
+против кода `crates/gearport-camera`, `gearport-device(-registry)`,
+`gearport-core`, `gearport-hid`, `gearport-hook`, `gearport-ipc`,
 `docs/GEARPORT-CODE-MAP.md`.
 
 Метод: `git grep` и чтение кода по дереву. Код не менялся; сборка и
@@ -20,8 +20,8 @@
   публично; ключ `config_key` содержит серийник; раздел
   `AgentSnapshot`/`devices[]` (как `camera_audio` едет по проволу) —
   не описан; ссылка на `AGENTS.md` про «сериализуемые структуры в
-  `openlogi-core/src/ipc.rs`» в текущем дереве не подтверждается —
-  там правило «версионировано и append-only» + `openlogi-ipc/AGENTS.md`;
+  `gearport-core/src/ipc.rs`» в текущем дереве не подтверждается —
+  там правило «версионировано и append-only» + `gearport-ipc/AGENTS.md`;
 - у `vendor-modularity`: три номера строк уехали (`gearport-legacy:40 →
   :62`, `hid_only.rs:129 → :131`, `cli/devices.rs:308 → :366`);
   «три объявления `LOGITECH_VENDOR_ID`» = 2 литерала + 1
@@ -46,14 +46,14 @@
 | `usb_link.rs`: `UsbSpeed` (включая `Super`), `UsbLink`, `usb_link(unique_id)` | `usb_link.rs:26, 70, 171`; реэкспорт `lib.rs:48` | OK |
 | `device-registry/src/headset.rs`: `GAMING_HEADSETS` (пока G735, `046d:0ad8`, `0xff00:0x0001`), `GAMING_HEADSET_DRIVER_ID = "logitech-gaming-headset"` | `headset.rs:14, 55, 60` — G735 один; `046d:0ad8` + `0xff00:0x0001` = одна точка (комментарий `:57` объясняет); драйвер-ID совпадает | OK |
 | `device-registry/src/camera.rs`: реестр безымянных камер, `PanTilt` | `camera.rs:55` (`find_unnamed_camera`), `:80, 88`; `PanTilt` реэкспорт `camera/lib.rs:39` | OK |
-| `openlogi-core/src/hid/sidetone.rs`: `SidetoneLevel` 0..=100, чистые данные | `sidetone.rs:16-34` (`RAW_MAX: u8 = 100`, `struct SidetoneLevel(u8)`) | OK |
-| Запись: `openlogi-device::write::sidetone` | `device/src/serde_bins.rs:158` (`0x8300`, `0x5200`, `0x06`, `0x01`) | OK |
-| UI: `openlogi-desktop/src/features/audio.rs` (сайдтон-слайдер) | `AudioPanel` подключён: `app.rs:21`, `detail.rs:29`, `app_assets.rs:61` | OK |
+| `gearport-core/src/hid/sidetone.rs`: `SidetoneLevel` 0..=100, чистые данные | `sidetone.rs:16-34` (`RAW_MAX: u8 = 100`, `struct SidetoneLevel(u8)`) | OK |
+| Запись: `gearport-device::write::sidetone` | `device/src/serde_bins.rs:158` (`0x8300`, `0x5200`, `0x06`, `0x01`) | OK |
+| UI: `gearport-desktop/src/features/audio.rs` (сайдтон-слайдер) | `AudioPanel` подключён: `app.rs:21`, `detail.rs:29`, `app_assets.rs:61` | OK |
 | `tray_model.controls.sidetone: bool` | `agent/src/tray_model.rs:578` (`sidetone: capabilities.sidetone`) + `tray_model/controls.rs:52, 71`; `DeviceRow.controls` (`tray_model.rs:182`); `Capabilities.sidetone` (`core/src/device.rs:230, 305`) по `0x8300` | OK |
 | Зона `gearport-audio` в `GEARPORT-CODE-MAP.md` §5 «частично (фичи есть, UI нет)» | `GEARPORT-CODE-MAP.md:180` — ровно эта строка | OK (но UI частично есть — 1.2 п. 6) |
 | Крейта `gearport-audio` нет | в `crates/`: `gearport-legacy`, `gearport-migrate`, `gearport-qa` | OK |
 | MMDevice/WMI/WBEM/`IAudioEndpointVolume`/`IAudioClient` в дереве нет — спека вводит впервые | `git grep -i "IMMDevice\|MMDevice\|WBEM\|IAudioEndpointVolume\|IAudioClient" -- crates` — 0 совпадений | OK |
-| `camera_audio` в контракте/коде нет — спека вводит впервые | `git grep camera_audio` — 0; в `openlogi-ipc` есть только `camera_active` (`ipc.rs:332`) | OK |
+| `camera_audio` в контракте/коде нет — спека вводит впервые | `git grep camera_audio` — 0; в `gearport-ipc` есть только `camera_active` (`ipc.rs:332`) | OK |
 
 ### 1.2. Пробелы (закрыть до волны реализации)
 
@@ -94,7 +94,7 @@
    (`core/src/device.rs:296+`) и `AgentSnapshot`
    (`ipc/src/ipc.rs:324`) не знают о `camera_audio`. Правила
    изменения — `AGENTS.md:47-48` («версионировано и **append-only**»)
-   + `openlogi-ipc/AGENTS.md` (золотые тесты `wire_format`,
+   + `gearport-ipc/AGENTS.md` (золотые тесты `wire_format`,
    `PROTOCOL_VERSION` раз в релиз). Спека не ссылается на них и не
    фиксирует, как `camera_audio` идёт по проволу (существующий
    `serde_json::Value` или аддитивные поля).
@@ -124,9 +124,9 @@
 | Тезис спеки | Факт | Статус |
 |---|---|---|
 | `LOGITECH_VENDOR_ID: u16 = 0x046d` — единственный источник истины: `device-registry/src/lib.rs:22` | строка 22, `pub const LOGITECH_VENDOR_ID: u16 = 0x046d` | OK |
-| Реэкспорт в `core`: `core/src/hid/route.rs:22` | строка 22, `pub use openlogi_device_registry::LOGITECH_VENDOR_ID` | OK |
+| Реэкспорт в `core`: `core/src/hid/route.rs:22` | строка 22, `pub use gearport_device_registry::LOGITECH_VENDOR_ID` | OK |
 | Реэкспорт `LOGITECH_VID`: `camera/src/lib.rs:259` | строка 259, `pub use … as LOGITECH_VID` | OK |
-| Хук: `LOGITECH_VENDOR_ID: u32` @ `hook/src/lib.rs:54` | строка 54 — каст из `openlogi_core::hid` (`as u32`), не литерал | OK* |
+| Хук: `LOGITECH_VENDOR_ID: u32` @ `hook/src/lib.rs:54` | строка 54 — каст из `gearport_core::hid` (`as u32`), не литерал | OK* |
 | Дубль в форке: `gearport-legacy/src/lib.rs:40` | **`:62`** — `pub const LOGITECH_VENDOR_ID: u16 = 0x046d` | DRIFT |
 | `DeviceRoute` (`Bolt{receiver_uid, slot}`, `Unifying{…}`, `Direct{vendor_id, product_id}`, `RawHid{vendor_id, product_id, usage_page, usage_id, identity}`) @ `core/src/hid/route.rs:42` | строка 42; вариантм/полям соответствуют (`:43-82`); в том числе `From<&RawDeviceAddress> for DeviceRoute` (`route.rs:118`) | OK |
 | `find_receiver(LOGITECH_VENDOR_ID, product_id)` @ `route.rs:92, 100, 108` | 92, 100, 108 (+ также 211) | OK |
@@ -138,15 +138,15 @@
 | Тест «чужой вендор отброшен» (Keychron `0x3434`) @ `hid_only.rs:129` | **`:131`** — `all.insert(0, node(0x3434, 0x02a1, …))` | DRIFT |
 | Фильтр в `pairing` @ `pairing.rs:147, 351` | 147 — `crate::find_receiver(crate::LOGITECH_VENDOR_ID, product_id)`; 351 — `node.vendor_id == crate::LOGITECH_VENDOR_ID` | OK* |
 | Фильтр в десктоп-снимке @ `desktop/src/state/devices.rs:245` | строка 245 — `if vendor_id != LOGITECH_VENDOR_ID` | OK |
-| `cli/src/cmd/list.rs:232` — `openlogi_hid::LOGITECH_VENDOR_ID` | строка 232 | OK |
-| `cli/src/cmd/devices.rs:308` — `0x046d` | **366** — `vid: id(openlogi_hid::LOGITECH_VENDOR_ID)`; 308 — `serial` в `paired_row` | DRIFT |
-| В контракте `openlogi-ipc` слова `Vendor` нет | `git grep "Vendor" -- crates/openlogi-ipc/src` — 0 совпадений | OK |
+| `cli/src/cmd/list.rs:232` — `gearport_hid::LOGITECH_VENDOR_ID` | строка 232 | OK |
+| `cli/src/cmd/devices.rs:308` — `0x046d` | **366** — `vid: id(gearport_hid::LOGITECH_VENDOR_ID)`; 308 — `serial` в `paired_row` | DRIFT |
+| В контракте `gearport-ipc` слова `Vendor` нет | `git grep "Vendor" -- crates/gearport-ipc/src` — 0 совпадений | OK |
 | `0x046d` в `crates/**/*.rs` — 119 файлов | ровно 119 файлов | OK |
 | `standalone_device` @ `device/src/inventory/standalone.rs:33` | строка 33 (`pub(super)`) | OK |
 | `EventDevice::is_logitech`: либо VID, либо строка (`logitech`/префикс `logi `) @ `hook/src/lib.rs:98` | строки 97-105 | OK |
 | `linux`-путь хука: `vendor_id != LOGITECH_VENDOR_ID` @ `hook/src/linux.rs:241` | строка 241 | OK |
 | `usb_windows.rs` — фильтрация по `LOGITECH/0x046d` | `usb_windows.rs:143` — `camera.vendor_id == crate::LOGITECH_VID`; в файле `0x046d`-литерала нет | OK (с уточнением: `LOGITECH_VID` там есть — через реэкспорт `camera::LOGITECH_VID`) |
-| `git grep "LOGITECH" -- openlogi-ipc/src` | 0 совпадений — спека права: `ipc` вендор-слеп | OK |
+| `git grep "LOGITECH" -- gearport-ipc/src` | 0 совпадений — спека права: `ipc` вендор-слеп | OK |
 
 \* спека пишет `LOGITECH_VENDOR_ID: u32` и `find_receiver(0x046d, …)`
 буквально; в коде это каст/`crate::LOGITECH_VENDOR_ID`, не литералы.
@@ -156,7 +156,7 @@
 1. **§3 п. 1 «`LOGITECH_VENDOR_ID` — единственный источник истины»**
    — реально **два** литеральных объявления (`device-registry:22`,
    `gearport-legacy:62`) плюс каст-реэкспорт `hook:54` из
-   `openlogi_core::hid` (тот — реэкспорт из `device-registry`). §4 п. 1
+   `gearport_core::hid` (тот — реэкспорт из `device-registry`). §4 п. 1
    называет «минимум три объявления» — это 2 + реэкспорт: направление
    (перенос, не копирование) верное, формулировка требует уточнения.
 
@@ -174,7 +174,7 @@
    иначе «расширение» `usb_windows` под «второй вендор» лишнее.
 
 4. **`DeviceRoute` и `LOGITECHVendorID` в `ipc/src/ipc.rs`.**
-   В `openlogi-ipc` есть `DeviceRoute` (импорт из `core`,
+   В `gearport-ipc` есть `DeviceRoute` (импорт из `core`,
    `ipc.rs:22`, `rpc.rs:358`), но `LOGITECH_`/`0x046d` — 0
    совпадений; спека права, что вендор-тип в контракте нет.
 
@@ -182,12 +182,12 @@
 
 1. **Сериализация/`ipc` — правила в этом дереве.** `AGENTS.md:47-48`:
    «wire format is versioned and **append-only** — read
-   `crates/openlogi-ipc/AGENTS.md`». Правил «сериализуемые структуры
-   живут в `openlogi-core/src/ipc.rs`» в текущем `AGENTS.md` нет —
+   `crates/gearport-ipc/AGENTS.md`». Правил «сериализуемые структуры
+   живут в `gearport-core/src/ipc.rs`» в текущем `AGENTS.md` нет —
    проверено `git grep`; ссылки на такое правило лучше не давать.
    `camera_audio` как новое сериализуемое в `ipc/src/ipc.rs` —
    аддитивное изменение; требует золотых тестов `wire_format` и
-   `PROTOCOL_VERSION` по правилам `openlogi-ipc/AGENTS.md`.
+   `PROTOCOL_VERSION` по правилам `gearport-ipc/AGENTS.md`.
 
 2. **Приватность — ссылки валидны.** `devinfo-contract.md`: §1
    (обложка), §2 (`data.inventory`), §3 (`devices[]`), §4 (сери
@@ -215,7 +215,7 @@
    `046d` — фиксировать Logitech-центризм v1 или вводить публичную
    точку без фильтра.
 4. [агент, ipc] `camera_audio`/`AgentSnapshot`: по правилам
-   `AGENTS.md:47-48` + `openlogi-ipc/AGENTS.md` (append-only,
+   `AGENTS.md:47-48` + `gearport-ipc/AGENTS.md` (append-only,
    золотые тесты `wire_format`, `PROTOCOL_VERSION`); решить
    `serde_json::Value`-слот или аддитивные поля.
 5. [агент, контракт] `details.camera_audio` в `devices[]`: поля
@@ -237,7 +237,7 @@
 9. [гигиена, `vendor-modularity`] в §4 п. 5: «часть `0x046d` —
    данные тестов/фикстур» — подтверждено (119 файлов, включая
    тестовые), но в список «точки расширения» добавить
-   `cli/devices.rs:366` (там `vid: id(openlogi_hid::LOGITECH_VENDOR_ID)`).
+   `cli/devices.rs:366` (там `vid: id(gearport_hid::LOGITECH_VENDOR_ID)`).
 10. [процесс] Не доверять номерам строк в чужих спек —
     перепроверять `git grep`-ом перед правкой (этот отчёт —
     прецедент: 3 дрейфа в `vendor-modularity`).

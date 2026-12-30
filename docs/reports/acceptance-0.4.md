@@ -15,10 +15,10 @@ ui-light-keypad-inspector). Рабочее дерево до правки это
 | Область | Что вошло | Отчёт |
 |---|---|---|
 | Options+: синтетика + тесты | Фикстура `crates/gearport-migrate/tests/fixtures/optionsplus/` (`cfg.json` + `profiles\prof-work.json`) в фактической схеме адаптера (`options_plus` читает JSON, не SQLite - расхождение с буквальной формулировкой задокументировано в отчёте, раздел 2); 5 интеграционных тестов `options_plus_fixture.rs` (форма плана, детект, пустой файл, битые данные, read-only - без `settings.db`/`-wal`/`-shm`); прогон CLI `options-plus plan/detect` (exit 0 / `NotInstalled` exit 2). Ваморк `wave44/w1` | `0.4-optionsplus-synthetic.md` |
-| Linux cross-check | `cargo-msvc.cmd check --target x86_64-unknown-linux-gnu`: чистые `openlogi-core`, `device-registry`, `hidpp`, `device`, `hook`, `inject`, `hid` (Linux-ветки evdev/uinput), `ipc`, `permissions`, `guard`, `legacy`, `advice`; полный `--workspace` блокируется на C-зависимостях `ring` (нет `x86_64-linux-gnu-gcc`) и `v4l2-sys-mit` (нет `libclang`). Ваморк `wave44/w2` | `0.4-linux-build.md` |
+| Linux cross-check | `cargo-msvc.cmd check --target x86_64-unknown-linux-gnu`: чистые `gearport-core`, `device-registry`, `hidpp`, `device`, `hook`, `inject`, `hid` (Linux-ветки evdev/uinput), `ipc`, `permissions`, `guard`, `legacy`, `advice`; полный `--workspace` блокируется на C-зависимостях `ring` (нет `x86_64-linux-gnu-gcc`) и `v4l2-sys-mit` (нет `libclang`). Ваморк `wave44/w2` | `0.4-linux-build.md` |
 | ARM64 check | Таргет `aarch64-pc-windows-msvc` установлен (`rustup target add --toolchain stable-x86_64-pc-windows-msvc`, exit 0; без `--toolchain` уходит в gnu-тулчейн - зафиксировано). Частичная проверка: 19 крейтов без `ring`-цепочек - `check` exit 0 (45.11s). Полный workspace блокирует `ring v0.17.14` (нет `clang`, нет MSVC ARM64-компилятора). Нативный x64 не сломан. Ваморк `wave44/w3` | `0.4-arm64-check.md` |
-| advice: `--topic` / поиск / JSON | `gearport-advice/src/search.rs`: `split_words`/`item_has_words`/`by_words` (владелец слова-поиска). `openlogi-cli/src/cmd/advice.rs`: `--topic <TOPIC>` (с запросом и сам по себе), слово-поиск по `topic`/`q`/`a`, `query` необязателен, JSON-схема v2 (`schema_version`, `query`, `count`, `matched_devices`, `private_suppressed`, `topic_filter`, `items[]` с `question`/`answer`), хелп со всеми шестью устройствами и `--topic`, ошибки без «пустого успеха». Ваморк `wave44/w5` | `0.4-advice-cli.md` |
-| UI: инспектор Light/Keypad | `openlogi-desktop/Cargo.toml`: `openlogi-device-registry` в `[dependencies]` (чистые таблицы, контракт «desktop не трогает HID» не нарушен); `features/inspector.rs`: `usb_ids`, `InspectorFamily` из `category::detect`, строки «Категория/Семейство/Подтверждение» (`Light -> Подтверждено · HID++ 0x1990 Illumination`, `Keypad -> Только план · DryRun`, для вне таблиц - «Нет вердикта»); i18n в 24 локалях (`ru.toml` переведён, parity-тест зелёный); 7 тестов инспектора, фильтр `inspector` - 27 passed. Ваморк `wave44/w6` | `0.4-ui-light-keypad.md` |
+| advice: `--topic` / поиск / JSON | `gearport-advice/src/search.rs`: `split_words`/`item_has_words`/`by_words` (владелец слова-поиска). `gearport-cli/src/cmd/advice.rs`: `--topic <TOPIC>` (с запросом и сам по себе), слово-поиск по `topic`/`q`/`a`, `query` необязателен, JSON-схема v2 (`schema_version`, `query`, `count`, `matched_devices`, `private_suppressed`, `topic_filter`, `items[]` с `question`/`answer`), хелп со всеми шестью устройствами и `--topic`, ошибки без «пустого успеха». Ваморк `wave44/w5` | `0.4-advice-cli.md` |
+| UI: инспектор Light/Keypad | `gearport-desktop/Cargo.toml`: `gearport-device-registry` в `[dependencies]` (чистые таблицы, контракт «desktop не трогает HID» не нарушен); `features/inspector.rs`: `usb_ids`, `InspectorFamily` из `category::detect`, строки «Категория/Семейство/Подтверждение» (`Light -> Подтверждено · HID++ 0x1990 Illumination`, `Keypad -> Только план · DryRun`, для вне таблиц - «Нет вердикта»); i18n в 24 локалях (`ru.toml` переведён, parity-тест зелёный); 7 тестов инспектора, фильтр `inspector` - 27 passed. Ваморк `wave44/w6` | `0.4-ui-light-keypad.md` |
 | Гейты 0.4 | `fmt --all -- --check` - exit 0 (с контрольной пробой: сломанный формат даёт exit 1); `clippy --all-targets -- -D warnings` - 7/7 крейтов зоны (cli, desktop, advice, migrate, legacy, guard, device-registry) exit 0, 0 предупреждений (с контрольной пробой). Правки не потребовались. Ваморк `wave44/w8` | `0.4-gates.md` |
 | Документация 0.4 | `README-GEARPORT.md`: тег `0.3-alpha` - фактические реквизиты (аннотированный, `2e521ac5`, тэггер `Anton`, время 1798545567), хеши артефакта пересверены, предупреждение о расхождении зипа (`14b500ac`) и тега (`2e521ac5`), раздел «0.4 - состояние команд» сверен с `cmd.rs`. `docs/USAGE.md` / `docs/CONFIGURATION.md`: `gearport advice QUERY` (алиас `help`), поиск, `--topic`, JSON v2, раздел «0.4: команды и `config.toml`» (рабочий контур не пишет/читает `config.toml`), исправлена опечатка. Ваморк `wave44/w7` | `0.4-progress.md` |
 
@@ -26,16 +26,16 @@ ui-light-keypad-inspector). Рабочее дерево до правки это
 
 | Крейт | Счётчик | Источник |
 |---|---|---|
-| `openlogi-desktop` (bin) | 1020 passed, 0 failed | `0.3-ui-light-keypad.md` (после 1018 до волны), `wave40-review.md`, `acceptance-0.3.md` |
-| `openlogi-cli` (lib, bin) | 441 passed, 0 failed | `0.4-advice-cli.md` (гейт `test -p openlogi-cli -p gearport-advice`) |
+| `gearport-desktop` (bin) | 1020 passed, 0 failed | `0.3-ui-light-keypad.md` (после 1018 до волны), `wave40-review.md`, `acceptance-0.3.md` |
+| `gearport-cli` (lib, bin) | 441 passed, 0 failed | `0.4-advice-cli.md` (гейт `test -p gearport-cli -p gearport-advice`) |
 | `gearport-migrate` (lib, bin) | 125 passed, 0 failed (+5 интеграционных `options_plus_fixture.rs`, все зелёные) | `0.4-optionsplus-synthetic.md` |
 | `gearport-legacy` (lib) | 123 passed, 0 failed; интеграционные 5+6+6+3 (+2 ignored) | `0.3-legacy-final.md`, `wave42-review.md` |
 | `gearport-advice` (lib) | 19 passed, 0 failed | `0.4-advice-cli.md` (17 до волны + `by_words_requires_every_word_in_one_item`) |
 | `gearport-guard` (lib) | 17 passed, 0 failed | `72h-final.md`, `acceptance-0-3.md` (без изменений с 0.3) |
 
 Сводный гейт `0.4-gates.md`: `git status` чист, `fmt --check` и 7/7
-`clippy -D warnings` - зелёные. Инспектор-фильтр (`test -p openlogi-desktop
---bin openlogi-desktop inspector`): 27 passed, 0 failed
+`clippy -D warnings` - зелёные. Инспектор-фильтр (`test -p gearport-desktop
+--bin gearport-desktop inspector`): 27 passed, 0 failed
 (`0.4-ui-light-keypad.md`).
 
 ## 3. Реальное состояние верификации (что можно воспроизвести)
@@ -59,11 +59,11 @@ ui-light-keypad-inspector). Рабочее дерево до правки это
 1. **Linux заблокирован C-зависимостями.** `x86_64-unknown-linux-gnu`
    `check` проходит для 11+ чистых крейтов, но полный `--workspace`
    не проходит: `ring v0.17.14` требует `x86_64-linux-gnu-gcc`,
-   `v4l2-sys-mit` - `libclang` (только из `openlogi-camera`,
+   `v4l2-sys-mit` - `libclang` (только из `gearport-camera`,
    Linux-фича V4L2). Причина - среда (кросс-C/LLVM-тулчейн на
-   Windows-хосте), не код; кратеры-потребители: `openlogi-cli`,
-   `openlogi-agent`, `openlogi-desktop`, `openlogi-flow`,
-   `openlogi-agent-core`, `openlogi`, `xtask`.
+   Windows-хосте), не код; кратеры-потребители: `gearport-cli`,
+   `gearport-agent`, `gearport-desktop`, `gearport-flow`,
+   `gearport-agent-core`, `gearport`, `xtask`.
 2. **ARM64: полный check/lint не прошёл.** Таргет установлен, но
    `rust-std` отсутствовал (исходная ошибка), а для C-зависимостей
    нужен ARM64-компилятор (VS MSVC v143 ARM64 build tools или

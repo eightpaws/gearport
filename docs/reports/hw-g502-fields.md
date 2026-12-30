@@ -2,16 +2,16 @@
 
 Ветка: `wave24/w2`, worktree `D:\work\gearport-wt\w2`. Дата: 28.12.2026.
 База: `69473ea0` (merge wave23: wave23/w9). Сборка/тесты — только через
-`D:\work\gearport\cargo-msvc.cmd`. Зона: `crates/openlogi-cli/src/cmd/devices.rs`
+`D:\work\gearport\cargo-msvc.cmd`. Зона: `crates/gearport-cli/src/cmd/devices.rs`
 + этот отчёт; крейты не правились, секреты не выводились, ветку не пушили.
 
-Имя бина в коде — `gearport` (пакет `openlogi-cli`, `[[bin]]`).
+Имя бина в коде — `gearport` (пакет `gearport-cli`, `[[bin]]`).
 
 ## Что запросили
 
 `§10 железо 0.1`: `gearport devices --json` отдаёт для G502 X LS пустые
 `battery`, `firmware`, `features_count`. Задача — заполнить их живыми
-запросами через существующие API `openlogi-device`/`openlogi-core`,
+запросами через существующие API `gearport-device`/`gearport-core`,
 проверить на этом ПК read-only, написать тесты.
 
 ## Состояние железа на этом ПК (проверка, 28.12.2026, ~12:30-12:45)
@@ -39,8 +39,8 @@ device paired and awake?`. Мышь физически недоступна (с�
 
 | Поле | Источник | Статус |
 |---|---|---|
-| `battery` | зонд инвентаря `0x1004` → `PairedDevice::battery` (`openlogi_hid::enumerate`); диагностика: `openlogi_hid::read_battery_raw` (строка) | **есть**: онлайн-устройство получает Reading от самого зонда; офлайн — `null` по контракту |
-| `firmware` | `0x0003` `getFwInfo` → `openlogi_hid::dump_firmware_entities` (`Vec<FirmwareEntity>`, `DeviceEntityType`) | вне `AgentSnapshot` — **заполняется живой доочиткой** (см. ниже) |
+| `battery` | зонд инвентаря `0x1004` → `PairedDevice::battery` (`gearport_hid::enumerate`); диагностика: `gearport_hid::read_battery_raw` (строка) | **есть**: онлайн-устройство получает Reading от самого зонда; офлайн — `null` по контракту |
+| `firmware` | `0x0003` `getFwInfo` → `gearport_hid::dump_firmware_entities` (`Vec<FirmwareEntity>`, `DeviceEntityType`) | вне `AgentSnapshot` — **заполняется живой доочиткой** (см. ниже) |
 | `features_count` | `PairedDevice::capabilities` (23 булевых флага, зонд) | **есть**: онлайн — счётчик зонда (`6` у G502 X); офлайн — `0`. Осознанно НЕ дублируется обходом таблицы фич: это другой вопрос, чем «сколько возможностей зонд измерил» |
 
 ## Что сделано в коде (единственная правка — `devices.rs`)
@@ -48,7 +48,7 @@ device paired and awake?`. Мышь физически недоступна (с�
 1. `enrich_firmware` / `enrich_firmware_with` — живая доочитка
    `firmware`: для каждой онлайн-паренной строки, где `firmware` пуст,
    резолвится маршрут (`DeviceRoute::for_slot`) и один раз читается
-   `openlogi_hid::dump_firmware_entities` (0x0003, только чтение, ничего
+   `gearport_hid::dump_firmware_entities` (0x0003, только чтение, ничего
    не пишется). Гейты: `online`, не `hidpp10`, строка пуста, маршрут
    резолвится (урок #1554: не адресовать приёмник вместо устройства).
    Ошибка чтения оставляет `null` — догадка не заполняет поле.
@@ -78,12 +78,12 @@ device paired and awake?`. Мышь физически недоступна (с�
 
 ## Чем проверено
 
-- `MSYS2_ARG_CONV_EXCL='*' MSYS_NO_PATHCONV=1 cmd /c 'D:\work\gearport\cargo-msvc.cmd test -p openlogi-cli'` —
+- `MSYS2_ARG_CONV_EXCL='*' MSYS_NO_PATHCONV=1 cmd /c 'D:\work\gearport\cargo-msvc.cmd test -p gearport-cli'` —
   325 passed, 0 failed (включая 7 новых тестов `cmd::devices`).
-- `... cargo-msvc.cmd clippy -p openlogi-cli --all-targets -- -D warnings` —
+- `... cargo-msvc.cmd clippy -p gearport-cli --all-targets -- -D warnings` —
   чисто (единственное предупреждение — `unused field description`
   в корневом `Cargo.toml`, не наше, было до волны).
-- `... cargo-msvc.cmd run -p openlogi-cli --bin gearport -- devices --json` —
+- `... cargo-msvc.cmd run -p gearport-cli --bin gearport -- devices --json` —
   read-only, exit 0: G502 X офлайн, строка остаётся `null/0` (честно);
   `diag battery --device G502` — `no online HID++ device` (доказательство
   офлайна, не ошибка кода).
@@ -93,5 +93,5 @@ device paired and awake?`. Мышь физически недоступна (с�
 
 ## Коммит
 
-`wave24: g502-device-fields` — `crates/openlogi-cli/src/cmd/devices.rs`
+`wave24: g502-device-fields` — `crates/gearport-cli/src/cmd/devices.rs`
 (+ этот отчёт). Ветка `wave24/w2`, без пуша и без мержа.

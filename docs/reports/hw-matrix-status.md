@@ -4,7 +4,7 @@
 `D:\work\gearport-wt\w4`, база `66b595b9` (merge wave25: wave25/w9).
 Сборка и тесты — только `D:\work\gearport\cargo-msvc.cmd`
 (`stable-x86_64-pc-windows-msvc`). Зона правок:
-`crates/openlogi-cli/src/cmd/devices.rs` + этот отчёт.
+`crates/gearport-cli/src/cmd/devices.rs` + этот отчёт.
 
 Основание: `plan-0.1.md` §10 (`C:\Users\Greensneak\Documents\Gearport\`).
 Матрица 0.1 (все строки обязательны; макросы с редактором — 0.2).
@@ -17,7 +17,7 @@
 | G710+ | `USB\VID_046D&PID_C24D&MI_00` (PnP) |
 | C310 | `USB\VID_046D&PID_081B` + `MI_00`/`MI_02` (PnP) |
 | G HUB | запущен: `lghub_agent.exe`, `lghub_system_tray.exe`, `lghub_updater.exe` |
-| Агент OpenLogi | не запущен: `devices` печатает `source: direct` |
+| Агент Gearport | не запущен: `devices` печатает `source: direct` |
 
 ## 2. Команды и фактический вывод
 
@@ -80,7 +80,7 @@ HID++-сеанс. Теперь:
   читание — не зона CLI).
 - Тест `only_the_hosts_own_inventory_justifies_a_direct_firmware_read`.
 - Форматирование `devices.rs` (8 блоков, введено волнами 24-25;
-  `0.1-release.md` §5) — `cargo fmt -p openlogi-cli` применён,
+  `0.1-release.md` §5) — `cargo fmt -p gearport-cli` применён,
   `fmt --check` зелёный; попутно 1 форматная правка в `receiver.rs`
   (тот же крейт, `cargo fmt -p` трогает оба файла).
 
@@ -98,14 +98,14 @@ HID++-сеанс. Теперь:
 
 ## 7. Команды проверки
 
-- `cargo-msvc.cmd build -p openlogi-cli --bin gearport` — OK.
-- `cargo-msvc.cmd test -p openlogi-cli` — 356+1 passed, 0 failed.
-- `cargo-msvc.cmd clippy -p openlogi-cli --all-targets -- -D warnings` — чисто.
-- `cargo-msvc.cmd fmt -p openlogi-cli -- --check` — чисто.
+- `cargo-msvc.cmd build -p gearport-cli --bin gearport` — OK.
+- `cargo-msvc.cmd test -p gearport-cli` — 356+1 passed, 0 failed.
+- `cargo-msvc.cmd clippy -p gearport-cli --all-targets -- -D warnings` — чисто.
+- `cargo-msvc.cmd fmt -p gearport-cli -- --check` — чисто.
 - `gearport devices --json` / `receiver slots --json` — см. §2.
 
 ## 8. Откат
 
 `git revert <коммит волны>` (единственные изменённые файлы:
-`crates/openlogi-cli/src/cmd/devices.rs`, `crates/openlogi-cli/src/cmd/receiver.rs`
+`crates/gearport-cli/src/cmd/devices.rs`, `crates/gearport-cli/src/cmd/receiver.rs`
 (формат), этот отчёт).

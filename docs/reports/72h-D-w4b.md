@@ -20,7 +20,7 @@
 - Маппинг на Gearport: таблица `SLOT_BUTTON_MAP` — слот G HUB ->
   кандидат `ButtonId` с явным уровнем достоверности:
   - `g6..g9` -> `ButtonId::G6..G9` (verified: 1:1 с
-    `openlogi-core/src/binding/button.rs`, `G_BUTTONS`);
+    `gearport-core/src/binding/button.rs`, `G_BUTTONS`);
   - `g1..g5`, `g10`, `g11` -> UNMAPPED (в `ButtonId` нет 1:1; на G502 X
     часть — физические кнопки поверх OS-hook-поверхности);
   - `scroll1/scroll2` -> кандидат WheelTilt/Scroll (inferred);

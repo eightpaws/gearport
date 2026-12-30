@@ -1,4 +1,4 @@
-# Волна 47 (w7): поиск ошибок — openlogi-desktop (глубокий разбор)
+# Волна 47 (w7): поиск ошибок — gearport-desktop (глубокий разбор)
 
 Дата: 29.12.2026. Worktree `D:\work\gearport-wt\w7`, ветка `wave47/w7`,
 HEAD `3c8fd49d`. Код не менялся; отчёт только.
@@ -20,7 +20,7 @@ HEAD `3c8fd49d`. Код не менялся; отчёт только.
 - Все `unwrap()/expect()/panic!()` в нетестовом коде зоны — отсутствуют
   (сканирование по `#[cfg(test)]`-границам); в тестах — легитимны.
 - `tr!()`-ключи всех файлов зоны (268 штук) присутствуют во всех 24
-  каталогах `openlogi-ui/locales`, плейсхолдеры совпадают (скриптом).
+  каталогах `gearport-ui/locales`, плейсхолдеры совпадают (скриптом).
 - `MigrateRequest::Apply` не несёт правки плана — мастер честно перестраивает
   план в агенте, `EditPlan` — только UI-модель; гонок в `import_wizard.rs`
   нет: `busy`-флаг сериализует шаги, `retarget`-индекс живёт до `finish`.
@@ -28,7 +28,7 @@ HEAD `3c8fd49d`. Код не менялся; отчёт только.
   корректен; `wrapping_add` счётчиков безопасен; `collapse_duplicate_pairings`
   (`devices.rs:454-514`) индексы валидирует до `retain`.
 
-Тесты на HEAD: `cargo-msvc.cmd test -p openlogi-desktop` —
+Тесты на HEAD: `cargo-msvc.cmd test -p gearport-desktop` —
 **1024 passed, 0 failed**.
 
 ## Находки

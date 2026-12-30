@@ -18,7 +18,7 @@
      ошибка (`BadTarget` / `OutsideSandbox`) до записи;
    - `ensure_sandbox(dir, forbidden)`: создание песочницы и защита от
      пересечения с реальными конфиг-каталогами (`%LOCALAPPDATA%\LGHUB`,
-     `%LOCALAPPDATA%\Logitech`, `~/.config/gearport|openlogi`,
+     `%LOCALAPPDATA%\Logitech`, `~/.config/gearport|gearport`,
      `~/.logitechGAME`) - ошибка `Overlap` до создания каталогов;
      `forbidden` подменяем для тестов;
    - `apply_sandbox(plan_file, dir, options)`: бэкап существующих целей

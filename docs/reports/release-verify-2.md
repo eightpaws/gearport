@@ -8,12 +8,12 @@ Toolchain: cargo 1.101.0 (6b5fa4792 2026-12-16), MSVC, через `D:\work\gearp
 
 `scripts\build-release.cmd` → exit 0. Лог: `build-release.log` (не коммитится).
 
-- Step 1/4: `cargo build --release -p openlogi-cli -p openlogi-desktop` — Finished
+- Step 1/4: `cargo build --release -p gearport-cli -p gearport-desktop` — Finished
   за 10m 09s (release, workspace `lto=fat`, `codegen-units=1`). Только
   некритичные предупреждения.
 - Step 2/4: артефакты застажены в `dist\` (устаревшие `.exe` удалены
   предварительно).
-- Step 3/4: встроенный smoke застаженного `openlogi-desktop.exe` — процесс
+- Step 3/4: встроенный smoke застаженного `gearport-desktop.exe` — процесс
   жив через 8 s, завершён. OK.
 - Step 4/4: `dist\MANIFEST.txt` записан.
 
@@ -29,13 +29,13 @@ SHA-256 пересчитан Python `hashlib` на застаженных коп
 | Артефакт | Размер (bytes) | SHA-256 |
 |---|---|---|
 | gearport.exe | 13 201 408 | `7AB17BEB958867FBFD4E3D813C894142EB0E8B8E382FD8160321A6FABC844756` |
-| openlogi-desktop.exe | 43 094 528 | `76593507BB1165842E02689BB6DBDE526C60360382F979F7118DC27FF17BC52E` |
+| gearport-desktop.exe | 43 094 528 | `76593507BB1165842E02689BB6DBDE526C60360382F979F7118DC27FF17BC52E` |
 
 Манифест: `dist\MANIFEST.txt` = 691 байт:
 
 ```
 gearport.exe 13201408 7AB17BEB958867FBFD4E3D813C894142EB0E8B8E382FD8160321A6FABC844756
-openlogi-desktop.exe 43094528 76593507BB1165842E02689BB6DBDE526C60360382F979F7118DC27FF17BC52E
+gearport-desktop.exe 43094528 76593507BB1165842E02689BB6DBDE526C60360382F979F7118DC27FF17BC52E
 ```
 
 ## Проверка манифеста на наличие данных хоста (CLEAN)
@@ -51,7 +51,7 @@ openlogi-desktop.exe 43094528 76593507BB1165842E02689BB6DBDE526C60360382F979F711
 ## Smoke (smoke-launch.py)
 
 ```
-python crates/openlogi-desktop/scripts/smoke-launch.py D:\work\gearport-wt\w8\dist\openlogi-desktop.exe 8
+python crates/gearport-desktop/scripts/smoke-launch.py D:\work\gearport-wt\w8\dist\gearport-desktop.exe 8
 PASS: process stayed alive for 8s (no startup crash)
 ```
 

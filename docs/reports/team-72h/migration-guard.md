@@ -6,9 +6,9 @@
 Основа: `docs/specs/migrate-contract.md`, `docs/specs/vendor-autoinstall-block.md`,
 `docs/reports/bugs-summary.md`, `docs/reports/72h-C-w2e.md`, `docs/reports/72h-C-w9c.md`,
 код: `crates/gearport-migrate/src/*`, `crates/gearport-guard/src/*`,
-`crates/openlogi-cli/src/cmd/{migrate,guard}.rs`, `crates/openlogi-ipc/src/ipc.rs`,
-`crates/openlogi-agent-core/src/migrate.rs`, `crates/openlogi-desktop/src/windows/import_wizard.rs`,
-`crates/openlogi-agent/src/autostart/*`.
+`crates/gearport-cli/src/cmd/{migrate,guard}.rs`, `crates/gearport-ipc/src/ipc.rs`,
+`crates/gearport-agent-core/src/migrate.rs`, `crates/gearport-desktop/src/windows/import_wizard.rs`,
+`crates/gearport-agent/src/autostart/*`.
 
 ## 1. Готовность живого импорта G HUB/LGS
 
@@ -17,9 +17,9 @@
 | Слой | Что есть | Файлы |
 |---|---|---|
 | Библиотека | `detect` (G HUB `settings.db` + `-wal`, LGS-каталог, `HKCU`-маркеры), `plan` (G HUB) и `lgs_plan` (LGS), `apply_sandbox`, `verify_sandbox`, `rollback_manifest`, `convert`, `apply_live` | `crates/gearport-migrate/src/{detect,plan,lgs_plan,sandbox,live,rollback_manifest,convert}.rs` |
-| CLI | `openlogi migrate detect/plan/apply/live/convert/verify/rollback`; коды 0/2/4/5/6 по контракту, `contract_exit_code` пробрасывает коды `SandboxError`/`LiveError` (находка INFO-9 закрыта) | `crates/openlogi-cli/src/cmd/migrate.rs` |
-| Агент (IPC) | `run_migrate`: `Detect`, `DetectBoth`, `Plan`, `Apply{sandbox}`, `Verify`, `Rollback`, `Status`; ФС-работа на `spawn_blocking` | `crates/openlogi-agent-core/src/migrate.rs`, `crates/openlogi-ipc/src/ipc.rs:1298-1363` |
-| GUI | Мастер импорта: `DetectBoth` при открытии, план с ретаргетом и включением/исключением строк, `apply` в песочницу, `verify`, `rollback`, статус журнала | `crates/openlogi-desktop/src/windows/import_wizard.rs` |
+| CLI | `gearport migrate detect/plan/apply/live/convert/verify/rollback`; коды 0/2/4/5/6 по контракту, `contract_exit_code` пробрасывает коды `SandboxError`/`LiveError` (находка INFO-9 закрыта) | `crates/gearport-cli/src/cmd/migrate.rs` |
+| Агент (IPC) | `run_migrate`: `Detect`, `DetectBoth`, `Plan`, `Apply{sandbox}`, `Verify`, `Rollback`, `Status`; ФС-работа на `spawn_blocking` | `crates/gearport-agent-core/src/migrate.rs`, `crates/gearport-ipc/src/ipc.rs:1298-1363` |
+| GUI | Мастер импорта: `DetectBoth` при открытии, план с ретаргетом и включением/исключением строк, `apply` в песочницу, `verify`, `rollback`, статус журнала | `crates/gearport-desktop/src/windows/import_wizard.rs` |
 
 Ключевые свойства живого пути, подтверждённые тестами:
 
@@ -27,7 +27,7 @@
 - Идемпотентность: повторный `apply_live` с тем же `plan_sha256` и `status == "applied"` не трогает файлы и возвращает `skipped` без записи (`live.rs:174-200`).
 - Бэкап существующих целей с меткой времени (`backup_stamp`, `live.rs:52-54`), коллизии имён получают счётчик (`live_backup_name_collisions_get_counter_suffix`).
 - Откат: `rollback_live` по `.gearport/manifest.json`, байт-в-байт, с проверкой `sha256`; частично несовпавший откат не переводит журнал в `rolled_back` (`cmd/migrate.rs:452-487`).
-- Реальные конфиг-каталоги (`LGHUB`, `Logitech`, `~/.config/gearport`, `~/.config/openlogi`, `.logitechGamingSoftware`, `.logitechgame`) отклоняются до записи, канонические пути, регистр, `..` и симлинк-ходы не обходят проверку (`sandbox.rs:602-673`).
+- Реальные конфиг-каталоги (`LGHUB`, `Logitech`, `~/.config/gearport`, `~/.config/gearport`, `.logitechGamingSoftware`, `.logitechgame`) отклоняются до записи, канонические пути, регистр, `..` и симлинк-ходы не обходят проверку (`sandbox.rs:602-673`).
 - Проверка `item.id` до создания каталога (закрытие `migrate-HIGH-1`, `live.rs:157-159`).
 - Тестов: 8 в `live.rs`, более 40 в `cmd/migrate.rs` (включая `apply_run_writes_targets_verifies_and_is_idempotent`, `live_rejects_real_config_dir_before_writes`, `live_rejects_unsafe_item_ids`).
 
@@ -36,7 +36,7 @@
 | # | Пробел | Доказательство | Влияние |
 |---|---|---|---|
 | 1 | В IPC нет варианта `Live`: `MigrateRequest` содержит только `Apply{sandbox}`; `live` достижим лишь из CLI | `ipc.rs:1325-1363` (перечень вариантов), `import_wizard.rs:416-431` (только `MigrateRequest::Apply`) | GUI-сценарий «живой импорт» невозможен: мастер умеет только песочницу. Нужен новый `MigrateRequest::Live{dir, confirm, force}` (append-only), `PROTOCOL_VERSION` +, регенерация `wire_format`-гейтов |
-| 2 | `apply_live` не может писать в рабочий конфиг: `real_config_dirs()` запрещает `~/.config/gearport` и `~/.config/openlogi`; целевой каталог «рабочей» конфига не согласован ни в контракте, ни в коде | `sandbox.rs:602-625` | Главный блок живого импорта. Нужно решить, куда пишет `live` (рабочий каталог вне запретов) и убрать `.config/*` из запрета только для `live --dir`, сохранив запрет для `convert`/`apply`/`sandbox` |
+| 2 | `apply_live` не может писать в рабочий конфиг: `real_config_dirs()` запрещает `~/.config/gearport` и `~/.config/gearport`; целевой каталог «рабочей» конфига не согласован ни в контракте, ни в коде | `sandbox.rs:602-625` | Главный блок живого импорта. Нужно решить, куда пишет `live` (рабочий каталог вне запретов) и убрать `.config/*` из запрета только для `live --dir`, сохранив запрет для `convert`/`apply`/`sandbox` |
 | 3 | Нет промежуточного прогресса: `run_migrate` даёт один ответ по завершении, мастер держит `busy`-маркер | `import_wizard.rs:320-341` | На длинном плане пользователь видит «зависание». Минимум: фазовый статус (`detect -> plan -> apply -> verify`), максимум: события |
 | 4 | `convert` строит TOML только из G HUB-плана; LGS-план в `convert` не поддержан | `cmd/migrate.rs:494-501` (`convert_cmd` жёстко `plan::plan(&db)`) | Для LGS-источника нужен отдельный конвертер или решение отказаться от LGS-TOML в 0.1.x |
 | 5 | `plan --source lgs` не сообщает о конфликте G HUB/LGS; конфликт живёт только в `detect` | `cmd/migrate.rs:885-892` (печать `CONFLICT`), `lgs_plan` без кросс-проверки | Владелец может построить LGS-план, не зная, что G HUB активен. Нужна проверка в `plan_lgs_cmd` |
@@ -66,8 +66,8 @@
 |---|---|---|
 | 1 | `SearchOrderConfig` не включена в `default_policy` - спека §3 требует второе значение в `DriverSearching`; значение фиксируется только чистой ВМ | `policy.rs:44-57`; спека §3 |
 | 2 | Службы не трогаются: `LGHUBUpdaterService`, `LogiRegistryService`, `OptionsPlusUpdaterService` (`Start=4`) | `git grep` по этим именам и `Start=4` в `crates/`: 0 совпадений; спека §7 |
-| 3 | Процессы не останавливаются: `lghub.exe`, `lghub_agent.exe`, `lghub_updater.exe`, `LCore.exe`, `logioptions*` | `git grep` по `taskkill`/kill: 0 в `crates/`; `openlogi-hook/src/lib.rs:405-406` содержит эти имена только для «известных конфликтных входов», не для остановки |
-| 4 | `HKCU`-автозапуск (`...\Run`, `StartupApproved`) не чистится; в репозитории есть только собственный автозапуск агента (`openlogi-agent/src/autostart/windows.rs`, HKCU Run) - это не функция отключения | `git grep`: пусто |
+| 3 | Процессы не останавливаются: `lghub.exe`, `lghub_agent.exe`, `lghub_updater.exe`, `LCore.exe`, `logioptions*` | `git grep` по `taskkill`/kill: 0 в `crates/`; `gearport-hook/src/lib.rs:405-406` содержит эти имена только для «известных конфликтных входов», не для остановки |
+| 4 | `HKCU`-автозапуск (`...\Run`, `StartupApproved`) не чистится; в репозитории есть только собственный автозапуск агента (`gearport-agent/src/autostart/windows.rs`, HKCU Run) - это не функция отключения | `git grep`: пусто |
 | 5 | PnP-наблюдение против «гонки установщика» (спека §6) не реализовано | спека §6; в коде нет |
 
 ### 2.3 Права, безопасность, откат
@@ -105,13 +105,13 @@
 
 План проверки на ПК владельца (в рамках блока C):
 
-1. `openlogi devices` - зафиксировать список (`046d:c24d`, мышь, ресивер).
-2. `openlogi migrate detect` - при `CONFLICT` выбрать `--source`.
-3. `openlogi migrate plan --source <...>` - план печатается в stdout, ничего не пишется.
-4. `openlogi migrate apply --sandbox <dir>` + `verify` (сначала всегда песочница).
-5. `openlogi migrate live --dir <рабочий-каталог> --confirm` (после задач 1/2).
+1. `gearport devices` - зафиксировать список (`046d:c24d`, мышь, ресивер).
+2. `gearport migrate detect` - при `CONFLICT` выбрать `--source`.
+3. `gearport migrate plan --source <...>` - план печатается в stdout, ничего не пишется.
+4. `gearport migrate apply --sandbox <dir>` + `verify` (сначала всегда песочница).
+5. `gearport migrate live --dir <рабочий-каталог> --confirm` (после задач 1/2).
 6. Перезагрузка, повторный `live` (идемпотентность), проверка «устройства живы».
-7. `openlogi guard status`; `guard apply --deny ... --confirm`; проверка служб (`sc query`, `Get-Service LGHUB*`); `guard rollback`.
+7. `gearport guard status`; `guard apply --deny ... --confirm`; проверка служб (`sc query`, `Get-Service LGHUB*`); `guard rollback`.
 8. `rollback` после `live`: `verify` (код 6 при `ok=false`).
 9. Лог ошибок: `--json`-режим (`MigrateResponse.error`).
 
@@ -119,10 +119,10 @@
 
 | # | Задача | Файлы | Часы |
 |---|---|---|---|
-| 1 | `MigrateRequest::Live{dir, confirm, force}` в IPC + обработчик в `agent-core` + `wire_format`-гейт, `PROTOCOL_VERSION` + | `openlogi-ipc/src/ipc.rs`, `openlogi-agent-core/src/migrate.rs`, `openlogi-ipc/tests/wire_format.rs` | 3 |
+| 1 | `MigrateRequest::Live{dir, confirm, force}` в IPC + обработчик в `agent-core` + `wire_format`-гейт, `PROTOCOL_VERSION` + | `gearport-ipc/src/ipc.rs`, `gearport-agent-core/src/migrate.rs`, `gearport-ipc/tests/wire_format.rs` | 3 |
 | 2 | Согласовать целевой каталог `live --dir`: рабочий конфиг вне `real_config_dirs`; запрет `.config/*` - только для `convert`/`apply`/`sandbox` | `gearport-migrate/src/sandbox.rs:602-625`, `live.rs`, тесты | 2 |
-| 3 | Фазовый статус в `import_wizard` (detect -> plan -> apply -> verify) + диалог подтверждения живого применения | `openlogi-desktop/src/windows/import_wizard.rs` | 3 |
-| 4 | `convert`: LGS-план -> TOML (или явное «не поддерживается») | `openlogi-cli/src/cmd/migrate.rs:494-501`, `convert.rs` | 2 |
+| 3 | Фазовый статус в `import_wizard` (detect -> plan -> apply -> verify) + диалог подтверждения живого применения | `gearport-desktop/src/windows/import_wizard.rs` | 3 |
+| 4 | `convert`: LGS-план -> TOML (или явное «не поддерживается») | `gearport-cli/src/cmd/migrate.rs:494-501`, `convert.rs` | 2 |
 | 5 | `guard`: `SearchOrderConfig` в `default_policy` + тест значения (ВМ-фиксация) | `gearport-guard/src/policy.rs` | 2 |
 | 6 | `sc`-модуль: `Start=4` служб, `taskkill` по списку, `Run`/`StartupApproved` с журналом (2.4) | `gearport-guard/src/sc.rs` (новый) или `gearport-vendor-reattach` | 4 код + 3 ВМ |
 | 7 | ВМ-тест §10: `046d`-гейт, `Start=4`, `rollback`, перезагрузка | чистая ВМ ( Windows 10 21H2/11) | 3 |
@@ -138,7 +138,7 @@
 1. `live --dir` и рабочий каталог (задача 2) - главный блокер живого импорта; риск: коллизия «нельзя писать в `.config/gearport`» против «нужно писать в рабочий конфиг». Решение: сузить запрет до `convert`/`apply`/`sandbox`, отдельный тест-профиль на `live`.
 2. `sc`-модуль (задача 6): остановка чужих процессов - высокий риск для системы; митигация: только список из спеки §7, `--confirm`, журнал `Run`-значений, EXACT-откат; `taskkill` только по исполняемым именам, не по «всему, что похоже».
 3. ВМ/права (задачи 5/6/7): без чистой ВМ и админ-контекста результаты не принимаются (спека §10); на доменной машине ГПО может переопределить политики.
-4. Риск синхронизации: `ipc.rs` - конвейер `PROTOCOL_VERSION`; пропуск thẻ версии ломает `wire_format` (правило в `crates/openlogi-ipc/AGENTS.md`).
+4. Риск синхронизации: `ipc.rs` - конвейер `PROTOCOL_VERSION`; пропуск thẻ версии ломает `wire_format` (правило в `crates/gearport-ipc/AGENTS.md`).
 
 ## 6. Выводы
 
@@ -155,8 +155,8 @@
 - `docs/specs/g710-write-plan.md`, `g710-usbpcap-plan.md` (обзорно)
 - `crates/gearport-migrate/src/{live,sandbox,lgs_plan}.rs` (частично, ключевые инварианты)
 - `crates/gearport-guard/src/{policy,lib,windows}.rs` (полностью)
-- `crates/openlogi-cli/src/cmd/{migrate,guard}.rs` (почти полностью)
-- `crates/openlogi-ipc/src/ipc.rs` (зона `MigrateRequest`/`G710Request`)
-- `crates/openlogi-agent-core/src/migrate.rs` (полностью)
-- `crates/openlogi-desktop/src/windows/import_wizard.rs` (ключевые фрагменты)
-- `crates/openlogi-agent/src/autostart/*` (кратко)
+- `crates/gearport-cli/src/cmd/{migrate,guard}.rs` (почти полностью)
+- `crates/gearport-ipc/src/ipc.rs` (зона `MigrateRequest`/`G710Request`)
+- `crates/gearport-agent-core/src/migrate.rs` (полностью)
+- `crates/gearport-desktop/src/windows/import_wizard.rs` (ключевые фрагменты)
+- `crates/gearport-agent/src/autostart/*` (кратко)

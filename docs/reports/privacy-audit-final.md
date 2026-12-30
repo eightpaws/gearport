@@ -1,7 +1,7 @@
-# Финальный privacy/read-only аудит: `devices`/`receiver`/`diag`, `openlogi-camera`, `gearport-migrate`
+# Финальный privacy/read-only аудит: `devices`/`receiver`/`diag`, `gearport-camera`, `gearport-migrate`
 
-Дата: 2026-12-28. Ветка: `wave22/w7`. Область: `openlogi-cli` (`cmd::devices`,
-`cmd::receiver`, `cmd::diag`, `cmd::migrate`), `openlogi-camera`,
+Дата: 2026-12-28. Ветка: `wave22/w7`. Область: `gearport-cli` (`cmd::devices`,
+`cmd::receiver`, `cmd::diag`, `cmd::migrate`), `gearport-camera`,
 `gearport-migrate` (план, запись, применение, `backup`). Код не менялся.
 Основано на чтении дерева и трёх целевых прогонах тестов (см. «Проверено»).
 
@@ -17,7 +17,7 @@ HIGH-находок нет. Четыре MEDIUM - всё локального, �
 ## MEDIUM
 
 1. `receiver slots` печатает `device_id` (unit id) и имя слота без маскировки
-   - `crates/openlogi-cli/src/cmd/receiver.rs:161-181` (`SlotJson`),
+   - `crates/gearport-cli/src/cmd/receiver.rs:161-181` (`SlotJson`),
      `receiver.rs:300-310` (таблица `device unit {id}`).
    - Per `docs/specs/devinfo-contract.md` (строки 163-172), `unit_id` и
      серийники - СКРЫТЫ по умолчанию, открытый вывод - только
@@ -25,8 +25,8 @@ HIGH-находок нет. Четыре MEDIUM - всё локального, �
      Вывод локальный и по явной команде, но политика контракта для слотов
      не соблюдается.
 
-2. `openlogi camera` (дефолтный `get`) печатает `unique_id` камеры как есть
-   - `crates/openlogi-cli/src/cmd/camera.rs:37-49`: `controls for {uid}`,
+2. `gearport camera` (дефолтный `get`) печатает `unique_id` камеры как есть
+   - `crates/gearport-cli/src/cmd/camera.rs:37-49`: `controls for {uid}`,
      где `uid` - `unique_id` первого Logitech-камер-девайса.
    - `unique_id`/`serial` камеры - приватные поля контракта; проектор
      `devices` маскирует их (`CAMERA_PRIVATE_FIELDS`,
@@ -35,7 +35,7 @@ HIGH-находок нет. Четыре MEDIUM - всё локального, �
 
 3. `migrate convert --force` перезаписывает существующий `--out` без
    пре-копии
-   - `crates/openlogi-cli/src/cmd/migrate.rs:317-346` (`write_output_atomically`):
+   - `crates/gearport-cli/src/cmd/migrate.rs:317-346` (`write_output_atomically`):
        без `--force` отказ по существующему файлу - гейт есть; реальные
        конфиг-каталоги отклоняются до записи (`migrate.rs:291-300`);
        с `--force` старые байты целевого файла не сохраняются.
@@ -43,7 +43,7 @@ HIGH-находок нет. Четыре MEDIUM - всё локального, �
      (`gearport-migrate/src/backup.rs`).
 
 4. `diag dpi` не восстанавливает DPI на путях ошибки
-   - `crates/openlogi-cli/src/cmd/diag/dpi.rs:63-96`: восстановление
+   - `crates/gearport-cli/src/cmd/diag/dpi.rs:63-96`: восстановление
      `set_dpi(before)` выполняется только после успешного раунд-трипа;
      `bail!`/`Err` на строках 71, 80, 86-89 пропускают его, и устройство
      остаётся с целевым DPI.
@@ -82,15 +82,15 @@ HIGH-находок нет. Четыре MEDIUM - всё локального, �
 - `backup`: источник только чтение, отказ перезаписать без `--force`,
   повторный `sha256` каждой копии, `backup-manifest.json`
   (`gearport-migrate/src/backup.rs:79-134`; тесты `154-226`).
-- `openlogi-camera`: на диск не пишет (кадры - RAM); `camera set` - явная
+- `gearport-camera`: на диск не пишет (кадры - RAM); `camera set` - явная
   запись в регистры камеры по команде пользователя (`cmd/camera.rs:27-34`);
   инвентаризация отдаёт сырые поля, маскировка - за потребителем
   (`camera/src/inventory.rs` шапка + `devices.rs:31-34`).
 - Логирование в зоне: CLI инициализирует только `init_stderr`
-  (`openlogi-cli/src/lib.rs:30`); `tracing::warn!` содержат имена приёмника,
+  (`gearport-cli/src/lib.rs:30`); `tracing::warn!` содержат имена приёмника,
   номера слотов, кодовые имена устройств - без серийников
   (`diag/features.rs:76`, `diag.rs:131, 258`). Файловых логов/телеметрии
-  в `openlogi-cli`, `openlogi-camera`, `gearport-migrate` нет.
+  в `gearport-cli`, `gearport-camera`, `gearport-migrate` нет.
 - `detect`: только структура, пути, размеры, `sha256`; секретные значения
   не текстуются (`detect.rs:132-134` - тест).
 - Сетевых выходов в аудированной зоне нет: только локальные чтение/копии/
@@ -101,9 +101,9 @@ HIGH-находок нет. Четыре MEDIUM - всё локального, �
 Всё через `D:\work\gearport\cargo-msvc.cmd` (дерево `w7`):
 
 - `test -p gearport-migrate --lib` - 103/103 OK.
-- `test -p openlogi-cli --lib cmd::devices` - 29/29 OK (политики серийников,
+- `test -p gearport-cli --lib cmd::devices` - 29/29 OK (политики серийников,
   маскировка камеры/аудио, срез полей).
-- `test -p openlogi-cli --lib cmd::receiver` - 16/16 OK (парсинг, dry-run
+- `test -p gearport-cli --lib cmd::receiver` - 16/16 OK (парсинг, dry-run
   границы, проекция).
 
 ## Вывод

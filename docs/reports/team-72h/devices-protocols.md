@@ -10,8 +10,8 @@
 `g502x-gshift-dpi.md`, `docs/reports/hw-g710-{live,write,verify,devices}.md`,
 `hw-g710-live-proof.md`, `hw-g502-live-check.md`, `0.2-g710-{ipc,game-mode,write}.md`,
 `0.2-live-read.md`, `0.4-release.md`, `wave50-triage.md`, код
-`crates/gearport-legacy/**`, `crates/openlogi-hidpp/**`,
-`crates/openlogi-device-registry/**`, `crates/openlogi-cli/src/cmd/devices.rs`.
+`crates/gearport-legacy/**`, `crates/gearport-hidpp/**`,
+`crates/gearport-device-registry/**`, `crates/gearport-cli/src/cmd/devices.rs`.
 
 ## 0. Главный вывод
 
@@ -36,18 +36,18 @@
 
 - Клавиатура: сырой (raw) HID, **не** HID++ (ни 1.0, ни 2.0). LGS-манифест:
   `hid_probe usagepage="0xff00" pid="0xc24d" vid="0x046d"`
-  (`g710-hidpp10-ids.md` § 0). В `openlogi-hidpp` нет ни одной фичи,
-  на которую G710+ мог бы ответить; ветка `openlogi-hidpp` к нему
+  (`g710-hidpp10-ids.md` § 0). В `gearport-hidpp` нет ни одной фичи,
+  на которую G710+ мог бы ответить; ветка `gearport-hidpp` к нему
   не относится.
 - Два USB-интерфейса: стандартная 6KRO-клавиатура и второй интерфейс с
   NKRO (report 1), Consumer (report 2) и vendor-репорты 3-9
   (usage page 0xff00).
-- `openlogi-device-registry`: **модуля `g710` нет** - есть только
+- `gearport-device-registry`: **модуля `g710` нет** - есть только
   `g600.rs` (`matches_g600`, `G600_USAGE_PAGE=0xff80`, `G600_USAGE_ID=0x0080`).
   Для G710+ нужно `matches_g710(vendor, pid, usage_page)` + `usage_id`
   из захвата (строка 8 § 1 `g710-hidpp10-ids.md` неизвестен; сейчас
   плейсхолдер 0 в `fixtures/devices/g710-001/profile.json`).
-- Инвентарь: `0xc24d` учтён в `openlogi-device/src/inventory/hid_only.rs`;
+- Инвентарь: `0xc24d` учтён в `gearport-device/src/inventory/hid_only.rs`;
   сам G710+ в инвентарь не входит (не отвечает на HID++), его строку
   добавляет `cmd/devices.rs` через живой read-only зонд
   (`g710_row_from_live`, wave25, `hw-g710-devices.md`):
@@ -163,7 +163,7 @@
    - байт-в-байт LGS-эталон (сценарий G).
 3. Обновить `g710-hidpp10-ids.md` строки 1-8 и фикстуру
    `fixtures/raw-hid/g710-001/records.json` (исправить `usage_id`).
-4. Заводится `g710.rs` в `openlogi-device-registry` +
+4. Заводится `g710.rs` в `gearport-device-registry` +
    `standalone.rs`-ветка; `G710_DRIVER_ID = "g710-legacy"`
    (сейчас нигде не зарегистрирован - G6).
 
@@ -186,11 +186,11 @@
 
 - **Инвентарь и маршрутизация**: `DeviceRoute::{Bolt, Unifying,
   Direct, RawHid}`; `for_slot(&DeviceInventory, slot)`; слоты
-  `1..=6`; `receiver_uid`. Live-чтение фичей через `openlogi-hid`
+  `1..=6`; `receiver_uid`. Live-чтение фичей через `gearport-hid`
   (HID++ 2.0) - полноценно.
 - **Фичи мыши** (по таблице фич G502 X, `fixtures/.../feature-table.json`):
   - `0x2202` adjustable DPI и `0x180D`/`0x180C` (см.
-    `crates/openlogi-hidpp/src/feature/adjustable_dpi.rs`);
+    `crates/gearport-hidpp/src/feature/adjustable_dpi.rs`);
   - слоты кнопок `0x8110` (`mouse_button_spy`, 11 слотов,
     `GamingLayout::G502_X_LIGHTSPEED`);
   - `0x1990` illumination, `0x1300` LED (`led_control`);
@@ -202,7 +202,7 @@
 - **DPI**: `0x2202`, 5 пресетов; `read_dpi`/`set_dpi` по IPC;
   `DpiCycles` (`dpi.rs`); многоступенчатая лестница.
 - **Battery**: `0x1000/0x1004`, `0x2001/0x2002` + `unified_battery`;
-  `battery_health` (`openlogi-core`) + `gearport battery health`.
+  `battery_health` (`gearport-core`) + `gearport battery health`.
 - **Сопряжение**: `receiver.rs` (`run_pairing`, фазы, нотификации
   `0x41/0x4a/0x4d/0x4f/0x53/0x54`); `unpair`; `0xb2/0xc0/0xc1`
   регистры.
@@ -248,7 +248,7 @@
 ### 2.5 Что нужно для покрытия владельца
 
 1. Разбудить G502 X LS физическим кликом (правило 1 чек-листа;
-   пробник приёмника сон не снимает - `openlogi-device/ inventory.rs`).
+   пробник приёмника сон не снимает - `gearport-device/ inventory.rs`).
 2. Закрыть G HUB (процессы `lghub_agent`, `lghub_system_tray`,
    `lghub_updater`).
 3. Разобрать `receiver slots` - расхождение с `devices` (открытый
@@ -309,7 +309,7 @@ USBPcapCMD.exe -d \\.\USBPcapN -o <файл> -s 1500 -b 8388608 --inject-descrip
   событий, фича 9 (2 байта/клавишу), `0x0305` (8 байт).
 - `fixtures/devices/g710-001/profile.json` - `usage_id` из
   захвата (сейчас 0), `driver_id` (`g710-legacy`) - зарегистрировать
-  в `openlogi-device-registry`.
+  в `gearport-device-registry`.
 - Corpus replay для `RawHid` пока отвергает корпус
   (`fixtures/README.md`) - фикстура остаётся standalone до
   поддержки raw-HID в реплее.
@@ -318,7 +318,7 @@ USBPcapCMD.exe -d \\.\USBPcapN -o <файл> -s 1500 -b 8388608 --inject-descrip
 
 - `cargo test -p gearport-legacy` - обратимость `decode_*(encode_*)`
   (уже 86+; 5 `decode_corrupt`; 3 `replay`; 2 живых игнорируемых);
-- `cargo test -p openlogi-fixture g710` - после добавления;
+- `cargo test -p gearport-fixture g710` - после добавления;
 - `cargo test -p gearport-qa` - 35+;
 - `gearport diag legacy --fixture fixtures/raw-hid/g710-001/records.json`
   - 19 шагов (уже зелёный).
@@ -345,7 +345,7 @@ USBPcapCMD.exe -d \\.\USBPcapN -o <файл> -s 1500 -b 8388608 --inject-descrip
 |---|--------|------|---|
 | 1 | USBPcap-захват G710+ (сценарии A-G, живой DUT) | 4 | да |
 | 2 | Разбор `.pcap` → фикстура `g710-001` + `usage_id` | 3 | нет |
-| 3 | `openlogi-device-registry`: `matches_g710` + `standalone`-ветка + `G710_DRIVER_ID` | 3 | нет |
+| 3 | `gearport-device-registry`: `matches_g710` + `standalone`-ветка + `G710_DRIVER_ID` | 3 | нет |
 | 4 | Живой прогон фичи 6/8/9 (Verification + эталон) | 3 | да |
 | 5 | `receiver slots`: разбор расхождения с `devices` (открытый баг) | 2 | нет |
 | 6 | G502 X: разбудить, закрыть G HUB, живой `diag features/mouse-buttons/battery` | 2 | да |

@@ -3,8 +3,8 @@
 Дата: 27.12.2026
 Проверено: `C:\Users\Greensneak\Documents\Gearport\plan.md`,
 `D:\work\gearport\docs\GEARPORT-CODE-MAP.md`, фактическое состояние репозитория
-(v219d9450, `crates/`, `crates/openlogi-hidpp/src/feature/registry.rs`,
-`crates/openlogi-device/src/`). Ничего не менял.
+(v219d9450, `crates/`, `crates/gearport-hidpp/src/feature/registry.rs`,
+`crates/gearport-device/src/`). Ничего не менял.
 
 ## A. Числовые несоответствия
 
@@ -14,11 +14,11 @@
 
 2. Таблицы крейтов неполные и не сходятся по заголовку:
    - plan 2.2: объявлено 21+xtask, в таблице 14 крейтов. Не хватает:
-     `openlogi` (бинарный CLI-враппер), `openlogi-hidpp-derive`, `openlogi-assets`,
-     `openlogi-permissions`, `openlogi-ipc`, `openlogi-device-registry`, `openlogi-ui`.
+     `gearport` (бинарный CLI-враппер), `gearport-hidpp-derive`, `gearport-assets`,
+     `gearport-permissions`, `gearport-ipc`, `gearport-device-registry`, `gearport-ui`.
    - CODE-MAP 1: заголовок «20 крейтов», в таблице 17 крейтов + xtask.
-     Не хватает: `openlogi`, `openlogi-assets`, `openlogi-hidpp-derive`,
-     `openlogi-permissions`.
+     Не хватает: `gearport`, `gearport-assets`, `gearport-hidpp-derive`,
+     `gearport-permissions`.
    - Общая оценка по строкам: план ~359 000 LOC (14 крейтов), кодовая карта
      ~363 700 (добавлены ipc 3747, registry 975, ui 458). С «418 тыс. строк» из
      шапки ни одно не сходится; 418 тыс. либо включает xtask/тесты, либо устарело.
@@ -64,15 +64,15 @@
 10. Глобальный конфликт: план прямо пишет «Существующие (не переименовываем)»
     и «форк ... чтобы не ломать ребейз», при этом в §2.3 вводит вендорные крейты
     `gearport-vendor-logitech` и т.д. — но при этом говорит «пока это
-    существующие крейты openlogi-*». §§2.2/2.3/8 используют `gearport-legacy`,
+    существующие крейты gearport-*». §§2.2/2.3/8 используют `gearport-legacy`,
     `gearport-migrate`, `gearport-devinfo`, `gearport-receiver`, `gearport-audio`,
     `gearport-qa`, `gearport-diag` — единого списка «как это переживает ребейз»
     нет. Не ошибка сама по себе, но в кодовой карте те же `gearport-*` пути
-    (5.1-5.3) без оговорки, а `openlogi-*` переименований не ждёт — стоит
+    (5.1-5.3) без оговорки, а `gearport-*` переименований не ждёт — стоит
     зафиксировать один список в одном месте.
 
-11. Кодовая карта 3.1: `openlogi-cli` «cmd: api, assets, backlight, diag,
-    fixture» — фактически в `crates/openlogi-cli/src/cmd/` также
+11. Кодовая карта 3.1: `gearport-cli` «cmd: api, assets, backlight, diag,
+    fixture» — фактически в `crates/gearport-cli/src/cmd/` также
     `camera.rs`, `light.rs`, `list.rs`, `snapshot.rs`, `input_monitoring.rs`.
     Список неполный (не ошибка, но карта ведёт себя как полный).
 
@@ -84,8 +84,8 @@
 ## D. Проверка ссылок и путей (выборочно)
 
 13. `docs/PAIRING.md`, `docs/CONFIGURATION.md`, `docs/DECISIONS.md` — существуют.
-14. `crates/openlogi-hidpp/src/feature/registry.rs` — существует.
-15. `crates/openlogi-device/src/write/{button_spy,report_rate,sidetone,litra}.rs`
+14. `crates/gearport-hidpp/src/feature/registry.rs` — существует.
+15. `crates/gearport-device/src/write/{button_spy,report_rate,sidetone,litra}.rs`
     — существуют; `write/` содержит и `dpi`, `lighting`, `easy_switch`, `smartshift`.
 16. Коммит `fe60c43f` из шапки кодовой карты совпадает с `git log -1`
     (в)Lokального репозитория; remote — `eightpaws/gearport`.
@@ -100,7 +100,7 @@
 
 19. Опечатки/формат плана: «30-40» и «21 крейт + xtask» в шапке; в строке WP
     «WP0.1 ... 24 | 1» — 24ч/16=1,5, округление вниз без оговорки.
-20. Кодовая карта, строка 21: `| openlogi-hid |7 794 |` — сломанная markdown-
+20. Кодовая карта, строка 21: `| gearport-hid |7 794 |` — сломанная markdown-
     таблица (нет пробела после `|`).
 
 ## Итог: главные находки
@@ -114,7 +114,7 @@
    `registry.rs`: 0x8110 (MouseButtonSpy, не GamingLayout), 0x4522
    (DisableKeysByUsage, не Game Mode), 0x1814 (ChangeHost, не Easy-Switch).
    Кодовая карта в этих трёх местах права.
-5. Список cmd у `openlogi-cli` в кодовой карте неполный.
+5. Список cmd у `gearport-cli` в кодовой карте неполный.
 
 Рекомендация: перед стартом WP1进行一次 сверку таблиц крейтов/LOC и
 идентификаторов фич по фактическому `registry.rs` и `crates/`, и выбрать

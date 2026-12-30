@@ -8,7 +8,7 @@
 1. `scripts\e2e-migrate.cmd` обновлён: конвейер идёт только по
    **реальному** плану, зависимость от демо-плана убрана полностью:
 
-   - [1/8] сборка `openlogi` (MSVC, `D:\work\gearport\cargo-msvc.cmd`,
+   - [1/8] сборка `gearport` (MSVC, `D:\work\gearport\cargo-msvc.cmd`,
      из этого чекаута);
    - [2/8] SHA-256 `settings.db` (до);
    - [3/8] `migrate detect --json` (только чтение);

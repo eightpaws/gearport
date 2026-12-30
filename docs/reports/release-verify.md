@@ -8,12 +8,12 @@ Toolchain: cargo 1.101.0 (6b5fa4792 2026-12-16), MSVC, via `D:\work\gearport\car
 
 `scripts\build-release.cmd` → exit 0.
 
-- Step 1/4: `cargo build --release -p openlogi-cli -p openlogi-desktop` — Finished in 8m 25s
+- Step 1/4: `cargo build --release -p gearport-cli -p gearport-desktop` — Finished in 8m 25s
   (release, workspace `lto=fat`, `codegen-units=1`). Non-fatal warnings only
-  (unused code in openlogi-desktop; unused dependency `openlogi-permissions` in its
+  (unused code in gearport-desktop; unused dependency `gearport-permissions` in its
   Cargo.toml).
 - Step 2/4: artifacts staged to `dist\` (stale `.exe` removed first).
-- Step 3/4: built-in smoke of the staged `openlogi-desktop.exe` — process alive after 8 s,
+- Step 3/4: built-in smoke of the staged `gearport-desktop.exe` — process alive after 8 s,
   terminated. OK.
 - Step 4/4: `dist\MANIFEST.txt` written.
 
@@ -29,7 +29,7 @@ SHA-256 recomputed with Python `hashlib` on both the staged copies
 | Artifact | Size (bytes) | SHA-256 |
 |---|---|---|
 | gearport.exe | 13 170 688 | `721E880B907174BB1D7AA918CC7473F0807F0BB88310B393DDE4F2E948F7AC1B` |
-| openlogi-desktop.exe | 43 094 528 | `D2F3A065179F3C89568B83F154FE424FEAE18205C399AE23681082583BD1AA28` |
+| gearport-desktop.exe | 43 094 528 | `D2F3A065179F3C89568B83F154FE424FEAE18205C399AE23681082583BD1AA28` |
 
 ## MANIFEST privacy check
 
@@ -41,7 +41,7 @@ checkout-name patterns): CLEAN.
 ## Smoke test (smoke-launch.py)
 
 ```
-python crates/openlogi-desktop/scripts/smoke-launch.py D:\work\gearport-wt\w4\dist\openlogi-desktop.exe 8
+python crates/gearport-desktop/scripts/smoke-launch.py D:\work\gearport-wt\w4\dist\gearport-desktop.exe 8
 PASS: process stayed alive for 8s (no startup crash)   (exit 0)
 ```
 

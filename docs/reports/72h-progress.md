@@ -28,7 +28,7 @@
 
 ### 1.1. Релиз 0.2 (волны 33-36)
 
-- Батарея: модель здоровья в `openlogi-core` (`battery_health.rs`) +
+- Батарея: модель здоровья в `gearport-core` (`battery_health.rs`) +
   `gearport battery health` (CLI); ast-grep-гард на единый источник
   вердикта.
 - G710+: 7-байтный write-кадр игрового режима `0x0305` (живой
@@ -38,7 +38,7 @@
   `receiver slots`.
 - §12 Guard: Windows-бэкенд реестра (антиавтоустановка),
   `gearport guard` статус/применение/откат; политика `0x046d`.
-- Миграция: живой путь `openlogi migrate` (apply, откат по
+- Миграция: живой путь `gearport migrate` (apply, откат по
   `manifest.json`, `sha256`-верификация), адаптер импорта Logi
   Options+ (detect/plan).
 - UI: именованные пер-приложенческие профили, макросы
@@ -79,7 +79,7 @@ linux/darwin/windows - check+clippy зелёные), `0.3-upstream-prep.md`.
   байта» соблюдено.
 - `scripts/guard-vm-check.ps1` (read-only `dump`/`compare` для
   сценария чистой ВМ) - проверен на живой машине (`0.3-guard-vm-scenario.md`).
-- Единственный сбой локального фулл-прогона (`openlogi-flow`:
+- Единственный сбой локального фулл-прогона (`gearport-flow`:
   слинкованный тест-`.exe` пропадает) - окружение (антивирус),
   не код; изолированные `-p`-прогоны и CI - зелёные.
 
@@ -93,7 +93,7 @@ linux/darwin/windows - check+clippy зелёные), `0.3-upstream-prep.md`.
   (`0.3-demo.md`); живая проверка Options+ - `NotInstalled`
   (`0.3-optionsplus-live.md`); полные тесты воркспейса
   (`0.3-workspace-tests.md`: 67 бинарников, 2 красных
-  предсуществующих - `openlogi-overlay`, `xtask`).
+  предсуществующих - `gearport-overlay`, `xtask`).
 - Ревью нашло H-1: `light detect` документировал `0x`-префикс и
   десятичный ввод, но парсер принимал только голую шестнадцатерицу.
 
@@ -113,8 +113,8 @@ linux/darwin/windows - check+clippy зелёные), `0.3-upstream-prep.md`.
   exit 0. Формат-гейт, красный на хедах 0.2/0.2.1/0.3-старт
   (9 дифф-блоков), закрыт.
 - Приёмка (`acceptance-0.3.md`, волна 41/w2): точечные тесты -
-  все зелёные: `openlogi-desktop` 1020, `openlogi-cli` 423,
-  `openlogi-device` 909, `gearport-legacy` 120 + 5+6+6+3,
+  все зелёные: `gearport-desktop` 1020, `gearport-cli` 423,
+  `gearport-device` 909, `gearport-legacy` 120 + 5+6+6+3,
   `gearport-qa` 58, `gearport-migrate` 125, `gearport-guard` 17,
   `gearport-advice` 17 - все 0 failed.
 - Черновик PR-нарезки в апстрим (`0.3-pr-draft.md`, 7 PR); PR не
@@ -127,7 +127,7 @@ linux/darwin/windows - check+clippy зелёные), `0.3-upstream-prep.md`.
   к 0.3-alpha все 6 файлов 20-21 ответ.
 - UI «Советы»: карточки с превью, поиск/фильтры, три пустых
   состояния, 24 локали.
-- Батарея: `openlogi-core::battery_health` (единый источник),
+- Батарея: `gearport-core::battery_health` (единый источник),
   `gearport battery health`, панель в инспеторе; в `devices --json`
   `battery`/`firmware` - `null` при спящем устройстве.
 
@@ -139,11 +139,11 @@ linux/darwin/windows - check+clippy зелёные), `0.3-upstream-prep.md`.
 |---|---|---|---|
 | `fmt --all -- --check` | exit 1 (14 блоков) | exit 1 (9 блоков) | **exit 0** (прогон 29.12, `/tmp/fmt-72h.log`, 0 `Diff in`) |
 | `clippy --all-targets -D warnings` | exit 0 (workspace) | exit 0 (workspace) | 8/8 крейтов волн 41 (`0.3-gates-final.md`) |
-| `test --workspace` | кроме задокументированных: `openlogi-overlay` (4), `xtask` (3) | то же | 67 бинарников, те же 2 красных (предсуществующие, `0.3-workspace-tests.md`) |
+| `test --workspace` | кроме задокументированных: `gearport-overlay` (4), `xtask` (3) | то же | 67 бинарников, те же 2 красных (предсуществующие, `0.3-workspace-tests.md`) |
 
 ### 2.2. Прогон этого хоста (29.12, хед `14b500ac`, `cargo-msvc.cmd`)
 
-- `test -p openlogi-cli light` - **RC=0**: 37 passed, 0 failed
+- `test -p gearport-cli light` - **RC=0**: 37 passed, 0 failed
   (394 filtered) - фикс H-1 жив.
 - `fmt --all -- --check` - **RC=0**, 0 дифф-блоков.
 
@@ -152,10 +152,10 @@ linux/darwin/windows - check+clippy зелёные), `0.3-upstream-prep.md`.
 - Теги `0.2` / `0.2.1` / `0.3-alpha` - существуют (таблица выше);
   `0.3-alpha` указывает на хед `14b500ac`.
 - Этот worktree (`w7`), `dist\`: `gearport.exe` (14 263 296),
-  `openlogi-agent.exe` (25 084 928), `openlogi-desktop.exe`
+  `gearport-agent.exe` (25 084 928), `gearport-desktop.exe`
   (44 590 592), `MANIFEST.txt` (803 байта; `commit: b9da9769
   (wave41/w7)`, `version: 0.9.0`, `lto=fat`, `codegen-units=1`).
-  Зипа и `openlogi-overlay.exe` в этом дереве нет.
+  Зипа и `gearport-overlay.exe` в этом дереве нет.
 - Релизный зип `gearport-0.3.0-alpha.zip` (35 251 312 байт,
   `0EDDF789...DACAB5B6`) собран и верифицирован в worktree `w1`;
   состав 7 записей, сайдкар, распаковка и пересчёт хешей -
@@ -196,7 +196,7 @@ linux/darwin/windows - check+clippy зелёные), `0.3-upstream-prep.md`.
 6. Прочее (не блокер): Upstream-PR не открыт (нарезка
    `0.3-pr-draft.md`); G502 X LS в спячке (`battery: null`, слот
    C547 `online: false`) - разбудить и пройти
-   `docs/specs/g502x-live-checklist.md`; падение `openlogi-flow` в
+   `docs/specs/g502x-live-checklist.md`; падение `gearport-flow` в
    локальном фулл-прогане - окружение (антивирус), не код.
 
 ### Ручные шаги (владелец)
@@ -208,7 +208,7 @@ linux/darwin/windows - check+clippy зелёные), `0.3-upstream-prep.md`.
 4. Остановить `lghub_agent` - живой `receiver slots`/`pair`;
    G710 - живая запись только по подтверждению.
 5. C310/микрофон - живой `camera set`, `mic volume|mute --confirm`.
-6. Litra/Keypad - подключить устройства, прогнать `openlogi light`.
+6. Litra/Keypad - подключить устройства, прогнать `gearport light`.
 
 ## 4. Ссылки
 

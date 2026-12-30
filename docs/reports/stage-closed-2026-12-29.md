@@ -9,9 +9,9 @@
 
 Проверки на этом хеде: `cargo-msvc.cmd check --workspace` - OK;
 `fmt --all -- --check` - OK; `clippy -D warnings` по ключевым крейтам - OK;
-тесты: openlogi-desktop 1024, openlogi-cli 441, gearport-migrate 125,
+тесты: gearport-desktop 1024, gearport-cli 441, gearport-migrate 125,
 gearport-legacy 123, gearport-advice 19, gearport-guard 17,
-openlogi-ui 7 - 0 failed.
+gearport-ui 7 - 0 failed.
 
 Живая приёмка (только чтение): `devices --json` видит C547 + слот 1
 G502 X, G710+, C310; `mic list`, `guard status`, `migrate detect`

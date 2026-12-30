@@ -10,7 +10,7 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
 `plan-72h-review.md`, `plan-72h-review-2.md`, `scripts/build-release.cmd`,
 `scripts/package-msi.cmd`, `scripts/publish-release.cmd`,
 `scripts/e2e-migrate.cmd`, `scripts/guard-vm-check.ps1`,
-`packaging/windows/OpenLogi.wxs`, `.github/workflows/release.yml`,
+`packaging/windows/Gearport.wxs`, `.github/workflows/release.yml`,
 `crates/gearport-qa`, `fixtures/`, `Cargo.toml` (версия `0.9.2`).
 
 ## 1. Что уже покрыто тестами, фикстурами и моками
@@ -19,16 +19,16 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
 
 | Крейт | Тестов | Что закрывает |
 |---|---|---|
-| `openlogi-cli` | 474 | команды, включая `g710` (11), `receiver` (35), `migrate` (70), `guard` |
-| `openlogi-device` | 909 | HID++-слой, `ReceiverSimulator`, pairing plans |
-| `openlogi-agent-core` | 971 | оркестрация агента, G710-обработчики (`g710.rs`), pairing-стадии |
-| `openlogi-desktop` | 731 | GPUI: `updater` (4), `import_wizard` (10), настройки, экраны |
-| `openlogi-core` | 571 | TOML-конфиг, бренд `brand.rs` |
+| `gearport-cli` | 474 | команды, включая `g710` (11), `receiver` (35), `migrate` (70), `guard` |
+| `gearport-device` | 909 | HID++-слой, `ReceiverSimulator`, pairing plans |
+| `gearport-agent-core` | 971 | оркестрация агента, G710-обработчики (`g710.rs`), pairing-стадии |
+| `gearport-desktop` | 731 | GPUI: `updater` (4), `import_wizard` (10), настройки, экраны |
+| `gearport-core` | 571 | TOML-конфиг, бренд `brand.rs` |
 | `gearport-migrate` | 148 | песочница, бэкапы, `rollback_manifest` |
 | `gearport-legacy` | 151 | G710 decode/encode/writer, `SimulatedDevice` |
 | `gearport-qa` | 63 | replay фикстур, `differential`, `fuzz`, `corrupt_replay` |
 | `gearport-guard` | 23 | политика блокировки автоустановки вендора, журнал |
-| `openlogi-hook` / `openlogi-inject` | 239 / 188 | хук/инъекция |
+| `gearport-hook` / `gearport-inject` | 239 / 188 | хук/инъекция |
 
 Число - грубый ориентир по `grep`-подсчёту, не прогон; перед релизом зафиксировать
 полный `cargo test` в лог (см. §2.4).
@@ -48,9 +48,9 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
 
 ### 1.3. Моки
 
-- `openlogi-agent-mock` - стоковый агент с консолью управления (stdin),
+- `gearport-agent-mock` - стоковый агент с консолью управления (stdin),
   профилем на устройства, тесты `corpus.rs`, `flow_pairing.rs`.
-- `ReceiverSimulator` в `openlogi-device` - симуляция отказов слотов
+- `ReceiverSimulator` в `gearport-device` - симуляция отказов слотов
   (`SimulatorReject`), тесты pairing-планов.
 - `SimulatedDevice` в `gearport-legacy/writer.rs` - симулятор G710 для
   записи/верификации/отката без железа.
@@ -76,10 +76,10 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
   `LED M1-M3/M-R`, яркость (фича 8 отвечает дефолтом прошивки),
   переназначение и зеркалирование G1-G6 - гипотезы до USBPcap
   (`fixtures/raw-hid/g710-001/records.json`, `g710-protocol.md`).
-- GUI-панели G710+ в `openlogi-desktop` нет: в `features/` нет G710-модуля;
+- GUI-панели G710+ в `gearport-desktop` нет: в `features/` нет G710-модуля;
   `home/unified.rs` только классифицирует запись как клавиатуру.
   Живая запись сейчас доступна только через CLI `gearport g710`.
-- В `openlogi-agent-mock` нет профиля G710 (`c24d` не встречается):
+- В `gearport-agent-mock` нет профиля G710 (`c24d` не встречается):
   mock не прогоняет G710-сценарии в GUI-цыклах ночью.
 - Зависимый риск из `wave50-triage`: вердикт `NotTrusted` для фичи 8
   (яркость) - авторитет только `BacklightCache`; без USBPcap это не
@@ -90,7 +90,7 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
 - `gearport guard` блокирует автоустановку софта производителя
   (ключи реестра, журнал, откат) - это НЕ то же, что "отключить
   автозапуск/процессы/службы".
-- Команды "остановить/вернуть G HUB" в `openlogi-cli` не нашёл;
+- Команды "остановить/вернуть G HUB" в `gearport-cli` не нашёл;
   в `guard.rs` - только политика реестра. Открытый риск: пункт 5 плана
   (отключение/возврат вендора) пока не имеет явного владельца в коде;
   самая простая форма - `guard apply/rollback` + ручная рекомендация.
@@ -99,7 +99,7 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
 
 ### 2.3. Ресиверы
 
-- Протокол и план покрыты (`ReceiverSimulator`, `openlogi-device`
+- Протокол и план покрыты (`ReceiverSimulator`, `gearport-device`
   909 тестов, CLI `receiver` 35 тестов, `flow_pairing` в mock).
 - Живое сопряжение/отвязка занятого слота на реальном ресивере -
   не проверялось (в `hw-matrix-status.md` - пусто); приглашает к
@@ -143,14 +143,14 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
 Порядок (каждый пункт - лог + RC):
 
 1. Фикстуры/реплей: `cargo test -p gearport-qa`,
-   `cargo test -p openlogi-cli fixture::verify`,
-   `cargo test -p openlogi-fixture --features fs`.
-2. Device-моки: `cargo test -p openlogi-device` (SimulatorReject,
-   `ReceiverSimulator`), `cargo test -p openlogi-agent-core` (pairing).
+   `cargo test -p gearport-cli fixture::verify`,
+   `cargo test -p gearport-fixture --features fs`.
+2. Device-моки: `cargo test -p gearport-device` (SimulatorReject,
+   `ReceiverSimulator`), `cargo test -p gearport-agent-core` (pairing).
 3. Migrate с теневой копии: `scripts/e2e-migrate.cmd` (уже есть;
    реальная песочница, бэкапы, `migrate verify`, `migrate rollback`,
    `settings.db` не меняется).
-4. GUI-моки: `openlogi-agent-mock` + `cargo run -p openlogi-desktop`,
+4. GUI-моки: `gearport-agent-mock` + `cargo run -p gearport-desktop`,
    сценарии: старт/остановка агента, `Settings` -> `Updates`,
    `ImportWizard` (синтетический `corpus`-профиль), `capture-ui.ps1`
    для скриншотов. G710 в моке не покрыт - зафиксировать как дыру
@@ -166,7 +166,7 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
 ### 3.2. Днём (с владельцем и железом)
 
 Только дневные окна C/F/I (план §5). Обязательный минимум входа в
-дневной блок: устройство подключено, `openlogi devices` видит все,
+дневной блок: устройство подключено, `gearport devices` видит все,
 `gearport g710 status` RC=0.
 
 1. G710+: USBPcap-план (§7 `g710-protocol.md`, 15-20 мин),
@@ -185,8 +185,8 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
 - Каждое измерение - в `docs/reports/perf-0.1.x.md` (план §3):
   дата, команда, дельта, вывод.
 - Тесты: полный прогон в лог
-  `cargo test --workspace --exclude openlogi-desktop` + отдельно
-  `cargo test -p openlogi-desktop` (полный прогон; логи в
+  `cargo test --workspace --exclude gearport-desktop` + отдельно
+  `cargo test -p gearport-desktop` (полный прогон; логи в
   `docs/reports/wave5x-gate.log`).
 - Бюджет §3 плана: старт <= 3.0 с (`GEARPORT_PERF=1` +
   `scripts/perf-smoke.ps1`), отклик <= 100 мс, кадр <= 200 мс
@@ -202,7 +202,7 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
 
 - `scripts/build-release.cmd` - сборка через `D:\work\gearport\cargo-msvc.cmd`,
   staging в `dist\`, `MANIFEST.txt`, 8-секундный smoke-тест
-  `openlogi-desktop.exe`.
+  `gearport-desktop.exe`.
 - `scripts/package-msi.cmd` - WiX v6 (портативный `D:\work\tools\wix`),
   `dist\gearport-<version>-windows-x86_64.msi` + `dist\SHA256SUMS`.
 - `scripts/publish-release.cmd [--no-push]` - чистое дерево,
@@ -211,7 +211,7 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
 
 Важно: `AGENTS.md` (раздел Releases) запрещает ручные теги и
 говорит, что теги создаёт `release-plz` - но это правило для апстрима
-`AprilNEA/OpenLogi`; в этом форке `.github/workflows/release.yml`
+`AprilNEA/Gearport`; в этом форке `.github/workflows/release.yml`
 имеет `tags-ignore: v*` (наши теги не запускают апстрим-пайплайн),
 а публикация идёт скриптом `publish-release.cmd`. Для 0.1.x
 используем скрипт; расхождение с AGENTS.md - зафиксировать в
@@ -241,7 +241,7 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
 
 ### 4.3. MSI `MajorUpgrade` - риск падения при `0.1.0` поверх `0.9.2`
 
-`packaging/windows/OpenLogi.wxs:59`:
+`packaging/windows/Gearport.wxs:59`:
 `<MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="..." />`
 
 - `AllowSameVersionUpgrades="yes"` - не наша проблема.
@@ -250,12 +250,12 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
   установка отвалится, если нет `AllowDowngrades="yes"` или
   `msiexec /i ... REINSTALL=ALL` / принудительного кода.
 
-`AllowDowngrades` в `OpenLogi.wxs` не найдён. Значит Блок A
+`AllowDowngrades` в `Gearport.wxs` не найдён. Значит Блок A
 Шаг "ручная установка 0.1.0 поверх 0.9.2" с высокой вероятностью
 упадёт с "A newer version of Gearport is already installed".
 Митигация (до релиза, по приоритету):
 
-1. Добавить в `OpenLogi.wxs` `AllowDowngrades="yes"` (одна строка),
+1. Добавить в `Gearport.wxs` `AllowDowngrades="yes"` (одна строка),
    пересобрать, проверить на ВМ: установка `0.1.0` поверх `0.9.2`
    молча, RC=0.
 2. Либо: `msiexec /x {ProductCode}` (снять 0.9.2) затем `0.1.0`.
@@ -270,7 +270,7 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
   (или двойной клик) - peruser, в `%LOCALAPPDATA%\Programs\Gearport`.
 - Проверка: `About` = 0.1.x, `gearport.exe --version`,
   значок в трее, свой бренд (`brand.rs` - пока ведёт на
-  `AprilNEA/OpenLogi`; ребрендинг в Блоке A).
+  `AprilNEA/Gearport`; ребрендинг в Блоке A).
 - Удаление: `msiexec /x {ProductCode}`; проверить, что
   `%LOCALAPPDATA%\Programs\Gearport` и `HKCU\...\Run`
   (`Autostart`) очищены; `guard-vm-check.ps1 compare` - ключи
@@ -285,7 +285,7 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
 - На ПК: автообновление всегда вперёд по семверу; откат на
   `0.9.2` ручным MSI (или `migrate`-бэкап, если это конфиг).
 - При `MajorUpgrade`: откат к `0.9.2` из `0.1.0` - это тоже
-  downgrade; в `OpenLogi.wxs` нужен `AllowDowngrades` в любом
+  downgrade; в `Gearport.wxs` нужен `AllowDowngrades` в любом
   случае, иначе и откат невозможен.
 
 ### 4.6. Semver-риски (сводно)
@@ -303,8 +303,8 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
 Условия: ПК владельца, G710+ и мышь подключены, `gearport` 0.1.x
 установлен, G HUB/LGS НЕ запущен (проверено `tasklist`).
 
-1. `openlogi devices` - видит G710+ (`c24d`), мышь, ресивер; RC=0.
-2. Профили/кнопки/DPI мыши: смена -> `openlogi` перечитывает;
+1. `gearport devices` - видит G710+ (`c24d`), мышь, ресивер; RC=0.
+2. Профили/кнопки/DPI мыши: смена -> `gearport` перечитывает;
    сохранённый профиль переживает перезапуск.
 3. G710+:
    - `gearport g710 status` (RC=0);
@@ -323,7 +323,7 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
    `tasklist`/`Get-Counter` RAM <= 150 МБ, CPU <= 1%;
    вкладка/панель <= 100 мс; кадр <= 200 мс (ETW/WPR).
 8. Перезагрузка: после reboot автозапуск `gearport`, Logitech-
-   приложение НЕ стартует; `openlogi devices` снова видит всё.
+   приложение НЕ стартует; `gearport devices` снова видит всё.
 9. На `About`: версия 0.1.x, ссылки `eightpaws/gearport`, свои
    иконки (после Блока A графика).
 10. Фиксация багов списком; по итогам - `0.1.1` (или `0.1.2`).
@@ -332,12 +332,12 @@ HEAD `47a72c34` (merge wave51: wave51/w5). Роль: QA/релиз. Код не 
 
 | # | Задача | Часы | Когда |
 |---|---|---|---|
-| QA-1 | Прогнать `fixture::verify` + `gearport-qa` + `openlogi-fixture` (ночной лог) | 1 | ночь A |
+| QA-1 | Прогнать `fixture::verify` + `gearport-qa` + `gearport-fixture` (ночной лог) | 1 | ночь A |
 | QA-2 | `e2e-migrate.cmd` на песочнице (RC=0, бэкапы, rollback) | 2 | ночь A/B |
-| QA-3 | `openlogi-agent-mock` + `openlogi-desktop`: старт/остановка, `Settings`, `ImportWizard` (синтетический профиль), скриншоты `capture-ui.ps1` | 3 | ночь B/D |
+| QA-3 | `gearport-agent-mock` + `gearport-desktop`: старт/остановка, `Settings`, `ImportWizard` (синтетический профиль), скриншоты `capture-ui.ps1` | 3 | ночь B/D |
 | QA-4 | Чистая ВМ: установка `0.1.0` поверх `0.9.2` (решение §4.3), `About`, удаление, `guard-vm-check.ps1` | 3 | ночь B/D |
 | QA-5 | Proгон `receiver`/device-моков (`ReceiverSimulator`, `SimulatorReject`, `flow_pairing`) | 2 | ночь B/D |
-| QA-6 | Fix `OpenLogi.wxs` (`AllowDowngrades="yes"`) + ВМ-проверка `0.9.2 -> 0.1.0` | 2 | A, P0 |
+| QA-6 | Fix `Gearport.wxs` (`AllowDowngrades="yes"`) + ВМ-проверка `0.9.2 -> 0.1.0` | 2 | A, P0 |
 | QA-7 | `publish-release.cmd --no-push` (сборка, тег `v0.1.0`, без пуша) | 1 | A |
 | QA-8 | Дневной прогон G710+ с владельцем (USBPcap 15-20 мин, `game-mode`, `leds`, `backlight`, `remap`, `--rollback`) | 4 | C/F/I |
 | QA-9 | Дневной прогон ресивера (pair/unpair, занятый слот) | 2 | C/F/I |
@@ -369,11 +369,11 @@ QA-6/P0 сделать в Блоке A (иначе Блок A встанет).
 
 - Покрытие: фикстуры, моки, `gearport-qa` и ~4400 тестов - сильны;
   дыры: G710-протокол без USBPcap (LED M/яркость/G-mapping),
-  нет G710-панели в GUI, нет G710 в `openlogi-agent-mock`,
+  нет G710-панели в GUI, нет G710 в `gearport-agent-mock`,
   `vendor disable` = только `guard` (реестр), не остановка
   процессов; `perf`-бюджеты не замерены.
 - Релиз: P0-блокер Блока A - `MajorUpgrade`/`0.1.0 < 0.9.2`
-  (§4.3): нужен `AllowDowngrades="yes"` в `OpenLogi.wxs` ИЛИ
+  (§4.3): нужен `AllowDowngrades="yes"` в `Gearport.wxs` ИЛИ
   снять `0.9.2` перед установкой `0.1.0`.
 - Стратегия: ночь - фикстуры/моки/ВМ/`--no-push`; день -
   USBPcap + живой G710/ресивер/импорт с владельцем.

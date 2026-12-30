@@ -1,4 +1,4 @@
-# Security audit: gearport-migrate, gearport-legacy, openlogi-cli (migrate/devices)
+# Security audit: gearport-migrate, gearport-legacy, gearport-cli (migrate/devices)
 
 Дата: 28.12.2026. Branch: `wave14/w7`. Код не менялся - только этот отчёт.
 
@@ -10,8 +10,8 @@
 - `crates/gearport-legacy/src/` — `writer.rs` (SimulatedDevice/WritePlan),
   `session.rs`, `encode.rs`, `record.rs`, `led.rs`, `backlight.rs`,
   `mapping.rs`, `events.rs`, `game_mode.rs`.
-- `crates/openlogi-cli/src/cmd/migrate.rs`, `crates/openlogi-cli/src/cmd/devices.rs`,
-  `crates/openlogi-cli/src/agent.rs` (путь снапшота).
+- `crates/gearport-cli/src/cmd/migrate.rs`, `crates/gearport-cli/src/cmd/devices.rs`,
+  `crates/gearport-cli/src/agent.rs` (путь снапшота).
 
 ## Проверка
 
@@ -19,7 +19,7 @@
 - `cargo test -p gearport-migrate` — 80/80 OK (включая `resolve_rejects_*`,
   `ensure_sandbox_rejects_overlap_with_real_config`,
   `plan_json_never_leaks_secret_values`).
-- `cargo test -p openlogi-cli` — 262/262 OK (CLI-поверхность `migrate`,
+- `cargo test -p gearport-cli` — 262/262 OK (CLI-поверхность `migrate`,
   политика серийников `devices`).
 - `cargo test -p gearport-legacy` — OK.
 - Прогон через `D:\work\gearport\cargo-msvc.cmd`.
@@ -98,7 +98,7 @@ whitelist, ни в blacklist. Значения не читаются, но им�
 
 ### 6. INFO - `devices --include-private` печатает серийники без подтверждения
 
-`crates/openlogi-cli/src/cmd/devices.rs:37-41`.
+`crates/gearport-cli/src/cmd/devices.rs:37-41`.
 
 Дефолт скрывает серийники (`SerialPolicy::Suppress`),
 `--redact-serial` заменяет на `<redacted>`, `private_suppressed` помечен

@@ -1,10 +1,10 @@
-# Поиск ошибок: `crates/openlogi-cli` (волна 46, Часть 1)
+# Поиск ошибок: `crates/gearport-cli` (волна 46, Часть 1)
 
 Дата: 29.12.2026 (RTZ 2, зима). Worktree `D:\work\gearport-wt\w1`,
 ветка `wave46/w1`, база `2e1e5584` (merge wave45: wave45/w11).
-Зона поиска: `crates/openlogi-cli/src/cmd/{light,advice,guard,receiver,
+Зона поиска: `crates/gearport-cli/src/cmd/{light,advice,guard,receiver,
 migrate,mic,battery}.rs`, `cmd.rs`, `lib.rs`, `main.rs`.
-Код не менялся. Базовая линия: `cargo test -p openlogi-cli`
+Код не менялся. Базовая линия: `cargo test -p gearport-cli`
 (VsDevCmd amd64, `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc`) —
 441 тест, 0 провалов, `CARGO_EXIT=0`. Гипотезы о паниках и обходе
 проверок проверялись автономными прогонами `rustc` вне репозитория
@@ -22,7 +22,7 @@ migrate,mic,battery}.rs`, `cmd.rs`, `lib.rs`, `main.rs`.
 ### F-1 (HIGH). `migrate convert --out`: проверка реальных конфиг-
 каталогогов обходится на Windows (регистр и `..` не нормализуются)
 
-`crates/openlogi-cli/src/cmd/migrate.rs:475-487` (`run_convert`):
+`crates/gearport-cli/src/cmd/migrate.rs:475-487` (`run_convert`):
 
 ```rust
 for dir in sandbox::real_config_dirs() {
@@ -40,7 +40,7 @@ for dir in sandbox::real_config_dirs() {
 
 Воспроизведение (Windows, `%LOCALAPPDATA%\LGHUB` существует):
 
-1. `openlogi migrate convert --out "%LOCALAPPDATA%\LGHUB\..\LGHUB\evil.toml"`
+1. `gearport migrate convert --out "%LOCALAPPDATA%\LGHUB\..\LGHUB\evil.toml"`
    - `starts_with` даёт `false` (компонент `..`), запись уходит в
    реальную папку LGHUB;
 2. или `--out "c:\users\<user>\appdata\local\lghub\evil.toml"`
@@ -56,7 +56,7 @@ contract.md`) обещает защищать до записи.
 ### F-2 (MEDIUM). `receiver pair bolt --address`: паника на 12-
 байтной строке с не-ASCII символами
 
-`crates/openlogi-cli/src/cmd/receiver.rs:784-795` (`bolt_address`):
+`crates/gearport-cli/src/cmd/receiver.rs:784-795` (`bolt_address`):
 
 ```rust
 let clean = text.replace([':', ' '], "");
@@ -77,13 +77,13 @@ ASCII+кириллица: `--address "aууууу"` ('a' + 5×'у' + 'b' = 1+10+
 (bytes 1..3 of string)`; чистый ASCII и чистые 2-байтные символы
 (все срезы на границах) паники не дают - то есть дефект именно в
 смешанных/нечётных раскладках 12-байтного ввода. Воспроизведение:
-`openlogi receiver pair bolt --dry-run --address "aууууу"`
+`gearport receiver pair bolt --dry-run --address "aууууу"`
 (или `--confirm` - паника до обращения к железу в обоих путях).
 
 ### F-3 (MEDIUM). `light list`: `address.identity` (серийник) печатается
 без маскировки, вопреки политике приватности остальных команд
 
-`crates/openlogi-cli/src/cmd/light.rs:221-231`:
+`crates/gearport-cli/src/cmd/light.rs:221-231`:
 
 ```rust
 println!(
@@ -93,7 +93,7 @@ println!(
     ...
 ```
 
-`RawDeviceAddress::identity` (`openlogi-core/src/device.rs:699-716`)
+`RawDeviceAddress::identity` (`gearport-core/src/device.rs:699-716`)
 - «serial if available, otherwise ephemeral OS-node identity».
 Остальные команды (`mic`, `devices`, `battery`-путь `SerialPolicy`)
 скрывают серийники/имена по умолчанию (`(private)`/`<redacted>`,
@@ -102,8 +102,8 @@ println!(
 `select()` (строки 504-512) матчит `--device` по `identity`, т.е.
 поиск по подстроке серийника - тоже без гейта.
 
-Воспроизведение: `openlogi light list` на машине с Litra с
-серийником печатает серийник открыто; `openlogi devices --json`
+Воспроизведение: `gearport light list` на машине с Litra с
+серийником печатает серийник открыто; `gearport devices --json`
 тот же серийник скрывает. Контракт `devinfo-contract §4`
 (приватность id) нарушен для `light`. Проверено чтением; `light`
 тестов на маски не имеет.
@@ -111,7 +111,7 @@ println!(
 ### F-4 (MEDIUM). `guard apply`: реестр пишется ДО журнала; сбой
 записи журнала оставляет применённую политику без записи для отката
 
-`crates/openlogi-cli/src/cmd/guard.rs:249-264`:
+`crates/gearport-cli/src/cmd/guard.rs:249-264`:
 
 ```rust
 require_live_registry()?;
@@ -127,7 +127,7 @@ let path = write_journal(&file)?;                        // ПОСЛЕ
 для отката. Порядок обратный безопасному: сначала журнал (или
 журнал-намерение), потом реестр.
 
-Воспроизведение: `openlogi guard apply --confirm` в окружении, где
+Воспроизведение: `gearport guard apply --confirm` в окружении, где
 оба каталога недоступны для записи (например, без прав на
 `%PROGRAMDATA%` и с `LOCALAPPDATA` на только-что-подключённом
 диске) - команда падает после изменения живого реестра. Проверено
@@ -137,7 +137,7 @@ let path = write_journal(&file)?;                        // ПОСЛЕ
 ### F-5 (LOW). `receiver live_pair`: результат `command_tx.send`
 игнорируется
 
-`crates/openlogi-cli/src/cmd/receiver.rs:860-862`:
+`crates/gearport-cli/src/cmd/receiver.rs:860-862`:
 
 ```rust
 if family == ReceiverFamily::Bolt && device.address == address {
@@ -152,7 +152,7 @@ if family == ReceiverFamily::Bolt && device.address == address {
 ### F-6 (LOW). `migrate convert --force`: пре-копия молча
 перезаписывает прежний `.bak`
 
-`crates/openlogi-cli/src/cmd/migrate.rs:521-533`: `std::fs::copy`
+`crates/gearport-cli/src/cmd/migrate.rs:521-533`: `std::fs::copy`
 в `<имя>.bak` zатирает существующий бэкап без проверки. Повторный
 `--force` теряет предыдущую копию прежнего черновика - та самая
 цена, от которой защищалась пре-копия (комментарий строки 506-509).
@@ -161,7 +161,7 @@ if family == ReceiverFamily::Bolt && device.address == address {
 ### F-7 (LOW). `mic parse_percent`: принимает `+50` вопреки
 «digits only»
 
-`crates/openlogi-cli/src/cmd/mic.rs:96-104`: `"+50".parse::<u8>()`
+`crates/gearport-cli/src/cmd/mic.rs:96-104`: `"+50".parse::<u8>()`
 даёт `Ok(50)`; документация и тест (строка 300-302) обещают
 «только цифры». Косметика ввода: `+100` пройдёт гейт. Проверено
 чтением (семантика `str::parse` для `u8`).
@@ -194,7 +194,7 @@ if family == ReceiverFamily::Bolt && device.address == address {
   `probe4.exe` - `starts_with` регистрозависим и без нормализации
   `..` (основа F-1). Файлы проб: `D:\Programs\hermes\profiles\
   code-local\cache\scratch\`.
-- `cargo test -p openlogi-cli` - 441/441 зелёные (лог
+- `cargo test -p gearport-cli` - 441/441 зелёные (лог
   `cache\scratch\cli-test.log`, `CARGO_EXIT=0`).
 - Код не изменялся; артефакты вне репозитория.
 

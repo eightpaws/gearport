@@ -1,12 +1,12 @@
-# 72h-D-w2c: WP7 — `openlogi migrate plan --source ghub|lgs`
+# 72h-D-w2c: WP7 — `gearport migrate plan --source ghub|lgs`
 
 Дата: 28.12.2026. Ветка: `wave15/w2`, worktree `D:\work\gearport-wt\w2`.
-Зона изменения: `crates/openlogi-cli/src/cmd/migrate.rs`.
+Зона изменения: `crates/gearport-cli/src/cmd/migrate.rs`.
 
 ## Что сделано
 
-Подкоманда `openlogi migrate plan` расширена флагом `--source ghub|lgs`
-(по умолчанию `ghub`) в `crates/openlogi-cli/src/cmd/migrate.rs`:
+Подкоманда `gearport migrate plan` расширена флагом `--source ghub|lgs`
+(по умолчанию `ghub`) в `crates/gearport-cli/src/cmd/migrate.rs`:
 
 - `PlanSource` (`Ghub | Lgs`, `clap::ValueEnum`): планирование всегда
   из одного источника; `both` для `plan` не допустимо (в отличие от
@@ -37,7 +37,7 @@
 
 ## Чем проверено
 
-- `D:\work\gearport\cargo-msvc.cmd test -p openlogi-cli` — 278/278
+- `D:\work\gearport\cargo-msvc.cmd test -p gearport-cli` — 278/278
   тестов зелёные (включая 8 новых в `cmd::migrate::tests`).
 - `migrate_plan_lgs_run_builds_a_valid_plan_and_exits_zero` — план
   валиден по `sandbox::validate_plan`, `đã` ни один файл не создан.
@@ -50,12 +50,12 @@
 - `cargo fmt`: `migrate.rs` чист (отформатирован через `rustfmt
   --edition 2024`); предсуществующий дрейф в `diag/mouse_buttons.rs`,
   `lib.rs`, `main.rs` не тронут (вне зоны).
-- `cargo clippy -p openlogi-cli --all-targets` без `-D warnings` —
-  0 ошибок в `openlogi-cli`; -D-warnings падает на предсуществующих
+- `cargo clippy -p gearport-cli --all-targets` без `-D warnings` —
+  0 ошибок в `gearport-cli`; -D-warnings падает на предсуществующих
   ошибках `gearport-migrate` (`plan.rs`, `sqlite_ro.rs`), проверено
   на чистом дереве (`git stash` — тот же набор).
 
 ## Коммит
 
-`wave15: cli-migrate-source` — `crates/openlogi-cli/src/cmd/migrate.rs`,
+`wave15: cli-migrate-source` — `crates/gearport-cli/src/cmd/migrate.rs`,
 `docs/reports/72h-D-w2c.md`.

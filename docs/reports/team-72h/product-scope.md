@@ -6,20 +6,20 @@
 `docs/GEARPORT-CODE-MAP.md` (v7), `docs/USAGE.md`, `docs/specs/`
 (g710-protocol, g710-write-plan, migrate-contract, legacy-devices,
 receiver-slots, ui-inspector-plan), `docs/reports/bugs-summary.md`,
-`README.md`, код `crates/openlogi-cli/src/cmd*.rs` и
-`crates/openlogi-desktop/src/features/`.
+`README.md`, код `crates/gearport-cli/src/cmd*.rs` и
+`crates/gearport-desktop/src/features/`.
 
 ## 1. Функционал владельца: что есть, чего нет, что лишнее
 
 Условия владельца (из плана и `devices` на его ПК): мышь HID++ (G502X и
-прочие по `openlogi devices`), клавиатура G710+ (046d:c24d), принятые
+прочие по `gearport devices`), клавиатура G710+ (046d:c24d), принятые
 ресиверы/приёмники, автообновление; камера/микрофон - только диагностика.
 
 | Функция | Статус в коде | Где | Замечание для 0.1.x |
 |---|---|---|---|
 | Инвентаризация устройств (мышь, клавиатура, ресивер) | ЕСТЬ | `cmd/devices.rs` (`--json`, слоты, battery, camera_audio), `cmd/list.rs`, GUI-галерея | Ок. |
 | Профили (именованные, на приложение) | ЕСТЬ (UI) | `features/named_profiles.rs` (профиль, слоты, DPI, привязка приложений), `features/profiles.rs` | Карта кода v7 говорит «нет», а файлы есть - проверить живое поведение на ПК владельца, не переписывать. |
-| DPI мыши (чтение/запись/сохранение) | ЕСТЬ | `openlogi-device/src/write/`, `api dpi --save`, `binding/gaming.rs` (`default_dpi` у G502_X_LIGHTSPEED) | Ок. |
+| DPI мыши (чтение/запись/сохранение) | ЕСТЬ | `gearport-device/src/write/`, `api dpi --save`, `binding/gaming.rs` (`default_dpi` у G502_X_LIGHTSPEED) | Ок. |
 | Кнопки/жесты/скролл мыши | ЕСТЬ | `features/binding_editor`, `features/pointer`, `features/action_ring`, `cmd/diag mouse-buttons` | Ок. |
 | SmartShift, report rate, battery, Easy-Switch | ЕСТЬ | `api`, `diag smartshift`, `battery.rs`, `easy_switch` | Ок. |
 | Подсветка HID++ клавиатуры/мыши (фон, цвет, яркость) | ЕСТЬ | `features/lighting`, `cmd/backlight`, `cmd/light`, `api` | G710+ - см. ниже, отличается. |
@@ -33,14 +33,14 @@ receiver-slots, ui-inspector-plan), `docs/reports/bugs-summary.md`,
 | Импорт через GUI (мастер) | ЕСТЬ, сырой | `windows/import_wizard.rs` (`MigrateRequest` через агент: Detect/Plan/Apply/Verify/Rollback) | Нужна полировка: ошибки, пустые состояния, откат, прогресс; плюс живой прогон на ПК владельца с закрытым G HUB (родительский процесс держит окно). |
 | Откат импорта | ЕСТЬ | `rollback_manifest`, `.gearport/manifest.json`, `migrate rollback`, кнопка в визарде | Ок. |
 | Отключение/возврат G HUB/LGS (автозапуск, службы) | ЧАСТИЧНО | CLI: `cmd/guard.rs` (status/apply/rollback), `tools/vendor_autostart_audit.py --plan` | В GUI нет; для 72 часов достаточно CLI + тексты в визаре; политика `DenyDeviceIDs` - проверить на чистой ВМ (guard-LOW). |
-| Ресиверы: слоты, сопряжение, отвязка | ЕСТЬ | `cmd/receiver slots`, `pair|unpair --dry-run/--confirm`, `features` + `windows/settings` (Receivers) | Живой `--confirm` через `openlogi-device::pairing`. |
+| Ресиверы: слоты, сопряжение, отвязка | ЕСТЬ | `cmd/receiver slots`, `pair|unpair --dry-run/--confirm`, `features` + `windows/settings` (Receivers) | Живой `--confirm` через `gearport-device::pairing`. |
 | Автообновление (MSI + SHA256SUMS) | ЕСТЬ | Проверено 0.9.1->0.9.2 | Для 0.1.x нужен переход 0.1.0->0.1.1 как критерий. |
-| Трей, автозапуск | ЕСТЬ | `openlogi-agent` (трей), `windows/settings/general.rs` (launch_at_login) | Ок. |
+| Трей, автозапуск | ЕСТЬ | `gearport-agent` (трей), `windows/settings/general.rs` (launch_at_login) | Ок. |
 | Диагностика | ЕСТЬ | `cmd/diag`, `cmd/advice`, `features/inspector` | Избыточно для владельца, но не мешает. |
 | Подсказки по устройствам (advice) | ЕСТЬ | `cmd/advice`, `features/advice` | Не трогать. |
 | Макросы | ЗАГЛУШКА | `features/macros.rs` (in-memory, replay не реализован, desktop-I10) | ВЫРЕЗАТЬ из 0.1.x. |
-| Flow (сценарии) | ЕСТЬ, не трогать | `openlogi-flow` | Вне 0.1.x. |
-| Камера (C310/C547) | ЧАСТИЧНО | `openlogi-camera` (MMDevice, UVC) | Только справка (advice), не блокер. |
+| Flow (сценарии) | ЕСТЬ, не трогать | `gearport-flow` | Вне 0.1.x. |
+| Камера (C310/C547) | ЧАСТИЧНО | `gearport-camera` (MMDevice, UVC) | Только справка (advice), не блокер. |
 | Litra, Keypad, гарнитуры/микрофоны | ЧАСТИЧНО | `cmd/light`, `cmd/mic`, `battery_health` | Не в сценарии владельца; не трогать. |
 
 ## 2. UI-сценарии владельца: где непонятно
@@ -97,7 +97,7 @@ receiver-slots, ui-inspector-plan), `docs/reports/bugs-summary.md`,
   `rollback_manifest`, добить тесты).
 - Ресиверы: `pair|unpair --confirm` живой - проверить на владельце.
 - Сверка: сравнить список устройств на ПК владельца с `devices --json`
-  и зафиксировать боли/позиции (блок A, `openlogi devices`).
+  и зафиксировать боли/позиции (блок A, `gearport devices`).
 - Производительность: старт/RAM в бюджетах (план, блок D).
 - 0 HIGH/MEDIUM: волна 52 повторный скан (план, блок E).
 - Автообновление 0.1.x: критерий 0.1.0->0.1.1.
@@ -148,11 +148,11 @@ receiver-slots, ui-inspector-plan), `docs/reports/bugs-summary.md`,
 
 ## 6. Что почитать/проверить перед кодом
 
-- `crates/openlogi-cli/src/cmd/g710.rs` - живой канал уже есть;
+- `crates/gearport-cli/src/cmd/g710.rs` - живой канал уже есть;
   проверить на живом железе перед переделкой.
-- `crates/openlogi-desktop/src/windows/import_wizard.rs` - GUI-визард
+- `crates/gearport-desktop/src/windows/import_wizard.rs` - GUI-визард
   готов, добить пустые состояния и ошибки.
-- `crates/openlogi-desktop/src/features/named_profiles.rs` -
+- `crates/gearport-desktop/src/features/named_profiles.rs` -
   профили на приложение уже есть, проверить живое поведение.
 - `fixtures/devices/g710-001` и `fixtures/raw-hid/g710-001` -
   реплей G710+ готов, использовать в тестах.
