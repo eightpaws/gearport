@@ -22,7 +22,7 @@
   относительные);
 - песочница не должен пересекаться с реальными местами конфигов
   (`%LOCALAPPDATA%\\LGHUB`, `%LOCALAPPDATA%\\Logitech`,
-  `%USERPROFILE%\\.config\\gearport|openlogi`, `~/.logitechGAME`);
+  `%USERPROFILE%\\.config\\gearport|gearport`, `~/.logitechGAME`);
   пересечение - ошибка до создания каталогов;
 - источники (G HUB `settings.db`, LGS `profiles\\*.xml`) НЕ читаются:
   это работа `plan`; `apply` работает только с планом и песочницей.
@@ -180,7 +180,7 @@ def real_config_dirs() -> list[Path]:
         home = os.environ.get(env)
         if home:
             dirs += [Path(home) / ".config" / "gearport",
-                     Path(home) / ".config" / "openlogi",
+                     Path(home) / ".config" / "gearport",
                      Path(home) / ".logitechGamingSoftware",
                      Path(home) / ".logitechgame"]
     resolved = []

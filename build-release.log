@@ -1,4 +1,4 @@
-[1/4] cargo build --release -p openlogi-cli -p openlogi-desktop
+[1/4] cargo build --release -p gearport-cli -p gearport-desktop
       in D:\work\gearport-wt\w8
 warning: unused field `description` in `workspace.package`
   --> Cargo.toml:48:1
@@ -9,10 +9,10 @@ warning: unused field `description` in `workspace.package`
    = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
 help: consider removing the field `workspace.package.description`
 warning: workspace (manifest) generated 1 warning
-   Compiling openlogi-cli v0.9.0 (D:\work\gearport-wt\w8\crates\openlogi-cli)
-   Compiling openlogi-desktop v0.9.0 (D:\work\gearport-wt\w8\crates\openlogi-desktop)
+   Compiling gearport-cli v0.9.0 (D:\work\gearport-wt\w8\crates\gearport-cli)
+   Compiling gearport-desktop v0.9.0 (D:\work\gearport-wt\w8\crates\gearport-desktop)
 warning: method `surface` is never used
-   --> crates\openlogi-desktop\src\ui\carousel.rs:111:12
+   --> crates\gearport-desktop\src\ui\carousel.rs:111:12
     |
  61 | impl Carousel {
     | ------------- method in this implementation
@@ -23,7 +23,7 @@ warning: method `surface` is never used
     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: method `value_entry` is never used
-  --> crates\openlogi-desktop\src\ui\slider_row.rs:94:19
+  --> crates\gearport-desktop\src\ui\slider_row.rs:94:19
    |
 44 | impl SliderRow {
    | -------------- method in this implementation
@@ -31,21 +31,21 @@ warning: method `value_entry` is never used
 94 |     pub(crate) fn value_entry(
    |                   ^^^^^^^^^^^
 
-warning: `openlogi-desktop` (bin "openlogi-desktop") generated 2 warnings
-warning: unused dependency `openlogi-permissions`
-  --> crates\openlogi-desktop\Cargo.toml:26:1
+warning: `gearport-desktop` (bin "gearport-desktop") generated 2 warnings
+warning: unused dependency `gearport-permissions`
+  --> crates\gearport-desktop\Cargo.toml:26:1
    |
-26 | openlogi-permissions = { path = "../openlogi-permissions" }
+26 | gearport-permissions = { path = "../gearport-permissions" }
    | ^^^^^^^^^^^^^^^^^^^^
    |
    = note: `cargo::unused_dependencies` is set to `warn` by default
-help: consider removing the dependency on `openlogi-permissions`
-warning: `openlogi-desktop` (manifest) generated 1 warning
+help: consider removing the dependency on `gearport-permissions`
+warning: `gearport-desktop` (manifest) generated 1 warning
     Finished `release` profile [optimized] target(s) in 8m 35s
 [2/4] staging artifacts in dist\
       staged gearport.exe
-      staged openlogi-desktop.exe
-[3/4] smoke test: openlogi-desktop.exe (start, wait 8 s, must stay alive)
+      staged gearport-desktop.exe
+[3/4] smoke test: gearport-desktop.exe (start, wait 8 s, must stay alive)
       smoke OK: process alive after 8 s, terminated.
 [4/4] writing dist\MANIFEST.txt
 Gearport release manifest
@@ -54,13 +54,13 @@ commit:    b9cb5262  (wave30/w8)
 version:   0.9.0
 toolchain: cargo 1.101.0 (6b5fa4792 2026-12-16)
 profile:   release (workspace lto=fat, codegen-units=1)
-built:     -p openlogi-cli -p openlogi-desktop
+built:     -p gearport-cli -p gearport-desktop
 (no host/checkout paths: the manifest travels with the binaries)
 
 format: name size_bytes sha256
 
 gearport.exe 13467648 5F35423DD8F5B6CF1728B72AB2323E454E5123A0F5D257B448D91B57D60AF2CF
-openlogi-desktop.exe 43717120 9A12874D4D753F66AAF3DF569692FC8C2442DE8D530D860A39B793E25CB8637B
+gearport-desktop.exe 43717120 9A12874D4D753F66AAF3DF569692FC8C2442DE8D530D860A39B793E25CB8637B
 
 sha256 computed with PowerShell Get-FileHash (SHA256).
 sizes are bytes.

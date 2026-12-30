@@ -19,7 +19,7 @@
       "representations": [
         {
           "kind": "raw_hid_profile_identity",
-          "value": "OPENLOGI-FIXTURE-RAWHID-001",
+          "value": "GEARPORT-FIXTURE-RAWHID-001",
           "occurrences": [
             {
               "location": {

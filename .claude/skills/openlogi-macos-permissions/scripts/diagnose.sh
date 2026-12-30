@@ -1,34 +1,34 @@
 #!/usr/bin/env bash
-# Read-only macOS permission diagnosis for OpenLogi. Safe to hand to a reporter:
+# Read-only macOS permission diagnosis for Gearport. Safe to hand to a reporter:
 # it changes nothing. One step needs root; without it the script prints the
 # command to run instead.
 set -uo pipefail
 
-app=${OPENLOGI_APP:-/Applications/OpenLogi.app}
+app=${GEARPORT_APP:-/Applications/Gearport.app}
 # The helper is named after its display name; bundles built before that rename
-# spell it without the space. Same identity (org.openlogi.agent) either way.
+# spell it without the space. Same identity (org.gearport.agent) either way.
 helper_bundle() {
-  for name in "OpenLogi Agent.app" "OpenLogiAgent.app"; do
+  for name in "Gearport Agent.app" "GearportAgent.app"; do
     [ -d "$1/Contents/Library/LoginItems/$name" ] && {
       printf '%s\n' "$1/Contents/Library/LoginItems/$name"
       return
     }
   done
-  printf '%s\n' "$1/Contents/Library/LoginItems/OpenLogi Agent.app"
+  printf '%s\n' "$1/Contents/Library/LoginItems/Gearport Agent.app"
 }
 agent=$(helper_bundle "$app")
 
 say() { printf '\n== %s\n' "$1"; }
 
 say "1. Is the agent running, and which binary is it?"
-pid=$(pgrep -x openlogi-agent | head -1)
+pid=$(pgrep -x gearport-agent | head -1)
 if [ -z "${pid:-}" ]; then
-  echo "   no openlogi-agent process — the GUI cannot show devices without it"
+  echo "   no gearport-agent process — the GUI cannot show devices without it"
 else
-  count=$(pgrep -x openlogi-agent | wc -l | tr -d ' ')
+  count=$(pgrep -x gearport-agent | wc -l | tr -d ' ')
   if [ "$count" -gt 1 ]; then
     echo "   WARNING: $count agent processes are running — each is its own TCC identity:"
-    pgrep -x openlogi-agent | while read -r p; do
+    pgrep -x gearport-agent | while read -r p; do
       echo "      pid $p: $(ps -o comm= -p "$p")"
     done
     echo "   the rest of this report inspects pid $pid only; quit the others first"
@@ -70,7 +70,7 @@ fi
 say "3. Identities — TCC keys on these, not on the app you see in Finder"
 # The overlay is omitted on purpose: it is the one identity that holds no TCC
 # grants, so there is nothing to compare.
-for target in "$app" "$agent" "$app/Contents/MacOS/openlogi"; do
+for target in "$app" "$agent" "$app/Contents/MacOS/gearport"; do
   [ -e "$target" ] || {
     echo "   missing: $target"
     continue
@@ -100,7 +100,7 @@ case "$state_home" in
   /*) ;;
   *) state_home="$HOME/.local/state" ;;
 esac
-log_dir="$state_home/openlogi"
+log_dir="$state_home/gearport"
 # Names are agent.<ISO date>.log, so the lexically last one is the newest.
 logs=("$log_dir"/agent.*.log)
 latest_log=${logs[${#logs[@]} - 1]}
@@ -115,7 +115,7 @@ cat <<TXT
    launchd discards the agent's stderr, so if the file above is missing or
    predates the failure, reproduce it in the foreground:
 
-     OPENLOGI_LOG=debug "$agent/Contents/MacOS/openlogi-agent"
+     GEARPORT_LOG=debug "$agent/Contents/MacOS/gearport-agent"
 
    Caveat: run from a terminal, macOS judges the TERMINAL's Input Monitoring
    permission, not the agent's. A successful open here says nothing about the
@@ -126,7 +126,7 @@ cat <<TXT
    cause; the identity it speaks about is the one in the caveat above:
      "HID++ candidate interfaces count=0"      -> device not matched; not a permission problem
      "Failed to open device: Input Monitoring is NOT granted ..."
-                                               -> grant it to OpenLogi Agent
+                                               -> grant it to Gearport Agent
      "Failed to open device: Input Monitoring is granted ..."
                                                -> another app holds the device (quit Logi
                                                   Options+), or log out and back in

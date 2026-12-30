@@ -1,24 +1,24 @@
 > [!WARNING]
-> **Gearport** is a fork of [OpenLogi](https://github.com/AprilNEA/OpenLogi) (c) 2026 AprilNEA, MIT/Apache-2.0; the upstream license and attributions still apply.
-> **OpenLogi is under active development** and not yet stable — features and config may still change. Give the repo a **Star** ⭐ and **Watch** 👀 it to get notified when a new release lands.
+> **Gearport** is a fork of [Gearport](https://github.com/AprilNEA/Gearport) (c) 2026 AprilNEA, MIT/Apache-2.0; the upstream license and attributions still apply.
+> **Gearport is under active development** and not yet stable — features and config may still change. Give the repo a **Star** ⭐ and **Watch** 👀 it to get notified when a new release lands.
 
 <p align="center">
-    <img src="https://assets.openlogi.org/brand/openlogi-icon.png" width="138" alt="OpenLogi"/>
+    <img src="https://assets.gearport.org/brand/gearport-icon.png" width="138" alt="Gearport"/>
 </p>
 
-<h1 align="center">OpenLogi</h1>
+<h1 align="center">Gearport</h1>
 <p align="center"><strong>⚡️ A native, local-first alternative to Logitech Options+, written in Rust 🦀<br/>Unlock the full capabilities of Logitech mice, keyboards, and webcams over HID++ and UVC</strong></p>
 
 <div align="center">
-    <a href="https://github.com/AprilNEA/OpenLogi/releases/latest" target="_blank">
-    <img alt="GitHub release" src="https://img.shields.io/github/v/release/AprilNEA/OpenLogi?style=flat"></a>
-    <a href="https://github.com/AprilNEA/OpenLogi/releases" target="_blank">
-    <img alt="GitHub downloads" src="https://img.shields.io/github/downloads/AprilNEA/OpenLogi/total.svg?style=flat"></a>
-    <a href="https://github.com/AprilNEA/OpenLogi/commits" target="_blank">
-    <img alt="GitHub commit" src="https://img.shields.io/github/commit-activity/m/AprilNEA/OpenLogi?style=flat"></a>
+    <a href="https://github.com/AprilNEA/Gearport/releases/latest" target="_blank">
+    <img alt="GitHub release" src="https://img.shields.io/github/v/release/AprilNEA/Gearport?style=flat"></a>
+    <a href="https://github.com/AprilNEA/Gearport/releases" target="_blank">
+    <img alt="GitHub downloads" src="https://img.shields.io/github/downloads/AprilNEA/Gearport/total.svg?style=flat"></a>
+    <a href="https://github.com/AprilNEA/Gearport/commits" target="_blank">
+    <img alt="GitHub commit" src="https://img.shields.io/github/commit-activity/m/AprilNEA/Gearport?style=flat"></a>
     <a href="#license">
     <img alt="License" src="https://img.shields.io/badge/license-MIT%2FApache--2.0-blue?style=flat"></a>
-    <img alt="Hits" src="https://hits.aprilnea.com/hits?url=https://github.com/aprilnea/openlogi">
+    <img alt="Hits" src="https://hits.aprilnea.com/hits?url=https://github.com/aprilnea/gearport">
 </div>
 
 <div align="center">
@@ -53,16 +53,16 @@
 
 <p align="center">
     <a href="https://trendshift.io/repositories/42303" target="_blank">
-    <img src="https://trendshift.io/api/badge/repositories/42303" alt="AprilNEA%2FOpenLogi | Trendshift" width="250" height="55"/></a>
-    <a href="https://www.producthunt.com/products/openlogi?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-openlogi" target="_blank" rel="noopener noreferrer">
+    <img src="https://trendshift.io/api/badge/repositories/42303" alt="AprilNEA%2FGearport | Trendshift" width="250" height="55"/></a>
+    <a href="https://www.producthunt.com/products/gearport?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-gearport" target="_blank" rel="noopener noreferrer">
     <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=openlogi&amp;theme=dark&amp;period=daily">
-        <source media="(prefers-color-scheme: light)" srcset="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=openlogi&amp;theme=light&amp;period=daily">
-        <img alt="OpenLogi - A local-first alternative to Logitech Options+ | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=openlogi&amp;theme=light&amp;period=daily">
+        <source media="(prefers-color-scheme: dark)" srcset="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=gearport&amp;theme=dark&amp;period=daily">
+        <source media="(prefers-color-scheme: light)" srcset="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=gearport&amp;theme=light&amp;period=daily">
+        <img alt="Gearport - A local-first alternative to Logitech Options+ | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/top-post-badge.svg?post_id=gearport&amp;theme=light&amp;period=daily">
     </picture></a>
 </p>
 
-> **Fed up with Options+? Try OpenLogi.**
+> **Fed up with Options+? Try Gearport.**
 
 Runs on macOS, Linux, and Windows.
 
@@ -70,10 +70,10 @@ Runs on macOS, Linux, and Windows.
 
 ## Beyond Options+
 
-Things OpenLogi does that Options+ won't:
+Things Gearport does that Options+ won't:
 
 - **Stay light.** Native Rust + GPUI.
-- **Run on Linux.** Linux is a first-class platform in OpenLogi.
+- **Run on Linux.** Linux is a first-class platform in Gearport.
 - **Gestures on supported buttons.** Assign gesture actions to supported controls — or turn gestures off entirely.
 - **Plain-text config.** Everything is one TOML file you can sync between machines however you like.
 - **Script it.** A real CLI alongside the GUI: a JSON [automation API](docs/USAGE.md#automation-api) for DPI, SmartShift, Fn-lock, and report rate, plus hardware diagnostics.
@@ -81,7 +81,7 @@ Things OpenLogi does that Options+ won't:
 ## Features
 
 <p align="center">
-    <img src="https://assets.openlogi.org/screenshots/macos/light/devices-grid.png" width="860" alt="OpenLogi device list with six Logitech devices: mice, a keyboard, and a Litra light">
+    <img src="https://assets.gearport.org/screenshots/macos/light/devices-grid.png" width="860" alt="Gearport device list with six Logitech devices: mice, a keyboard, and a Litra light">
 </p>
 
 ### Devices
@@ -94,7 +94,7 @@ Things OpenLogi does that Options+ won't:
 
 <table>
     <tr>
-        <td width="50%"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/easy-switch.png" width="400" alt="Easy-Switch card listing three paired computers"></td>
+        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/easy-switch.png" width="400" alt="Easy-Switch card listing three paired computers"></td>
         <td width="50%"><b>Easy-Switch</b><ul><li>See which computer is paired on each channel, with its OS and connection</li><li>Rename a channel on devices that allow it</li><li>Bind a button or Actions Ring slot to move the device to another channel</li></ul></td>
     </tr>
 </table>
@@ -103,15 +103,15 @@ Things OpenLogi does that Options+ won't:
 
 <table>
     <tr>
-        <td width="50%"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/buttons.png" width="400" alt="Button mapping for an MX Master 4, with the gesture button inspector open"></td>
+        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/buttons.png" width="400" alt="Button mapping for an MX Master 4, with the gesture button inspector open"></td>
         <td width="50%"><b>Remap any button</b><ul><li>A built-in action catalog, custom shortcuts, typed text, or multi-step workflows</li><li>Separate tap and hold actions, and hold-to-talk chords that release with the button</li><li>Gestures on Middle Click, Back/Forward, DPI/ModeShift, the gesture button, and the haptic panel</li></ul></td>
     </tr>
     <tr>
-        <td width="50%"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/actions-ring.png" width="400" alt="Actions Ring editor with eight slots around the cursor"></td>
+        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/actions-ring.png" width="400" alt="Actions Ring editor with eight slots around the cursor"></td>
         <td width="50%"><b>Actions Ring</b><ul><li>Eight actions in a ring around the cursor, including custom shortcuts, applications, text, scripts, and workflows</li><li>Its own layout per application</li></ul></td>
     </tr>
     <tr>
-        <td width="50%"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/keys.png" width="400" alt="MX Keys S with three keys bound to Launchpad, Lock Screen, and Screenshot"></td>
+        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/keys.png" width="400" alt="MX Keys S with three keys bound to Launchpad, Lock Screen, and Screenshot"></td>
         <td width="50%"><b>Keyboard keys</b><ul><li>Bind media, emoji, screenshot, and other dedicated keys like mouse buttons, including custom shortcuts from the Power User list</li><li>Restore one key to its device default, or reset the whole row</li></ul></td>
     </tr>
 </table>
@@ -122,15 +122,15 @@ Per-application profiles switch with the focused app. An `[apps]` alias lets one
 
 <table>
     <tr>
-        <td width="50%"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/dpi.png" width="400" alt="Pointer tuning card with a DPI slider"></td>
+        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/dpi.png" width="400" alt="Pointer tuning card with a DPI slider"></td>
         <td width="50%"><b>Pointer</b><ul><li>DPI presets with cycle and set-preset actions</li><li>Pointer speed and report rate</li><li>Precision Mode: one button switches the mouse to its slowest speed and back</li></ul></td>
     </tr>
     <tr>
-        <td width="50%"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/smartshift.png" width="400" alt="SmartShift card with wheel mode, sensitivity, and scrolling force"></td>
+        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/smartshift.png" width="400" alt="SmartShift card with wheel mode, sensitivity, and scrolling force"></td>
         <td width="50%"><b>SmartShift</b><ul><li>Wheel mode and sensitivity</li><li>Scrolling force on SmartShift Enhanced mice</li><li>A permanent-ratchet switch</li></ul></td>
     </tr>
     <tr>
-        <td colspan="2"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/scrolling.png" width="820" alt="Scrolling card with inversion, wheel resolution, and smooth wheel"><br><b>Scrolling</b><ul><li>Scroll inversion per device, natively or in software</li><li>Wheel resolution and smooth wheel scrolling</li><li>Hold Back or Forward and roll the wheel to scroll sideways on mice without a thumb wheel</li><li>Any action on each thumb-wheel direction, per app</li></ul></td>
+        <td colspan="2"><img src="https://assets.gearport.org/screenshots/macos/light/cards/scrolling.png" width="820" alt="Scrolling card with inversion, wheel resolution, and smooth wheel"><br><b>Scrolling</b><ul><li>Scroll inversion per device, natively or in software</li><li>Wheel resolution and smooth wheel scrolling</li><li>Hold Back or Forward and roll the wheel to scroll sideways on mice without a thumb wheel</li><li>Any action on each thumb-wheel direction, per app</li></ul></td>
     </tr>
 </table>
 
@@ -138,11 +138,11 @@ Per-application profiles switch with the focused app. An `[apps]` alias lets one
 
 <table>
     <tr>
-        <td width="50%"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/keys-backlight.png" width="400" alt="Keys and Backlight cards for an MX Keys S"></td>
+        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/keys-backlight.png" width="400" alt="Keys and Backlight cards for an MX Keys S"></td>
         <td width="50%"><b>Keyboard</b><ul><li>Fn Lock, and multi-platform keyboards that stay on the host OS layout</li><li>Backlight level, automatic brightness, battery saving, and how long the keys stay lit</li><li>The backlight level shown on screen as it changes</li><li>Static RGB on supported keyboards, in a preset or any color you pick</li></ul></td>
     </tr>
     <tr>
-        <td width="50%"><img src="https://assets.openlogi.org/screenshots/macos/light/cards/litra.png" width="400" alt="Litra Glow lighting panel with brightness and color temperature"></td>
+        <td width="50%"><img src="https://assets.gearport.org/screenshots/macos/light/cards/litra.png" width="400" alt="Litra Glow lighting panel with brightness and color temperature"></td>
         <td width="50%"><b>Litra lights</b><ul><li>Power, brightness, and color temperature</li><li>Turns on with the camera if you want</li><li>Keeps a change made on the light itself</li></ul></td>
     </tr>
 </table>
@@ -151,7 +151,7 @@ Per-application profiles switch with the focused app. An `[apps]` alias lets one
 
 - Any Logitech UVC webcam (Brio, StreamCam, the C920 series, …), plug and play
 - Live preview that holds the camera only while you watch; leave it and the LED goes off
-- Pick the preview's resolution and frame rate from the modes your camera reports (this shapes OpenLogi's own preview, not what other apps get)
+- Pick the preview's resolution and frame rate from the modes your camera reports (this shapes Gearport's own preview, not what other apps get)
 - On macOS and Windows, a camera on a slower USB link than it supports (a USB 2 port, hub, or cable) is flagged, since it lists fewer resolutions and frame rates than it can deliver on USB 3
 - Zoom, pan, tilt, focus, exposure, white balance, and every other UVC control, written to the hardware so Meet, Zoom, and OBS see the change
 - Built-in Default / Streaming / Video call profiles plus your own snapshots, kept per camera
@@ -165,9 +165,9 @@ Feature coverage depends on what each device reports; the app shows only the con
 | Mouse button remapping and gestures | ✓ | ✓ | ✓ |
 | Dedicated keyboard keys (media, emoji, screenshot, …) | ✓ | ✓ | ✓ |
 | Keyboard F-key (F1–F12) remapping | ✓ | ✓ | — |
-| Per-application profiles | ✓ | ✓ | X11, wlroots (sway, Hyprland), GNOME with the [companion extension](crates/openlogi-hook/gnome-shell-extension/README.md), KDE Plasma with the [companion KWin script](crates/openlogi-hook/kwin-script/README.md) |
+| Per-application profiles | ✓ | ✓ | X11, wlroots (sway, Hyprland), GNOME with the [companion extension](crates/gearport-hook/gnome-shell-extension/README.md), KDE Plasma with the [companion KWin script](crates/gearport-hook/kwin-script/README.md) |
 | Mouse profile follows the window under the pointer | ✓ | ✓ | X11 only |
-| Actions Ring at the cursor | ✓ | ✓ | ✓; GNOME Wayland needs the [companion extension](crates/openlogi-hook/gnome-shell-extension/README.md) |
+| Actions Ring at the cursor | ✓ | ✓ | ✓; GNOME Wayland needs the [companion extension](crates/gearport-hook/gnome-shell-extension/README.md) |
 | Media keys | Native | Native | D-Bus MPRIS |
 | Window-manager actions (desktops, Mission Control, …) | Native | Native equivalents | GNOME, KDE (KWin), Hyprland; some macOS-only actions do nothing |
 | Menu-bar / tray icon | ✓ | ✓ | — |
@@ -191,39 +191,39 @@ Every download carries a minisign signature and an entry in `SHA256SUMS`. To bui
 ### macOS
 
 <p>
-    <a href="https://openlogi.org/download/mac-arm64"><img src="https://assets.openlogi.org/brand/buttons/download-macos-arm64.png" width="260" alt="Download for Mac: Apple silicon (.dmg)"></a>
+    <a href="https://gearport.org/download/mac-arm64"><img src="https://assets.gearport.org/brand/buttons/download-macos-arm64.png" width="260" alt="Download for Mac: Apple silicon (.dmg)"></a>
     &nbsp;
-    <a href="https://openlogi.org/download/mac-x64"><img src="https://assets.openlogi.org/brand/buttons/download-macos-x64.png" width="260" alt="Download for Mac: Intel (.dmg)"></a>
+    <a href="https://gearport.org/download/mac-x64"><img src="https://assets.gearport.org/brand/buttons/download-macos-x64.png" width="260" alt="Download for Mac: Intel (.dmg)"></a>
 </p>
 
 Or with Homebrew:
 
 ```sh
-brew install --cask openlogi
+brew install --cask gearport
 ```
 
-Open OpenLogi and grant **Accessibility** and **Input Monitoring** when macOS asks. OpenLogi then updates itself through Sparkle.
+Open Gearport and grant **Accessibility** and **Input Monitoring** when macOS asks. Gearport then updates itself through Sparkle.
 
 ### Linux
 
 <p>
-    <a href="https://openlogi.org/download/linux"><img src="https://assets.openlogi.org/brand/buttons/download-linux-deb.png" width="260" alt="Download for Linux: Debian, Ubuntu (.deb)"></a>
+    <a href="https://gearport.org/download/linux"><img src="https://assets.gearport.org/brand/buttons/download-linux-deb.png" width="260" alt="Download for Linux: Debian, Ubuntu (.deb)"></a>
     &nbsp;
-    <a href="https://openlogi.org/download/linux-rpm"><img src="https://assets.openlogi.org/brand/buttons/download-linux-rpm.png" width="260" alt="Download for Linux: Fedora, SUSE (.rpm)"></a>
+    <a href="https://gearport.org/download/linux-rpm"><img src="https://assets.gearport.org/brand/buttons/download-linux-rpm.png" width="260" alt="Download for Linux: Fedora, SUSE (.rpm)"></a>
     &nbsp;
-    <a href="https://openlogi.org/download/linux-arch"><img src="https://assets.openlogi.org/brand/buttons/download-linux-arch.png" width="260" alt="Download for Linux: Arch (.pkg.tar.zst)"></a>
+    <a href="https://gearport.org/download/linux-arch"><img src="https://assets.gearport.org/brand/buttons/download-linux-arch.png" width="260" alt="Download for Linux: Arch (.pkg.tar.zst)"></a>
 </p>
 
 Or install the right package for your distribution with one command. It verifies the minisign signature and starts the agent; install `minisign` first:
 
 ```sh
-curl -fsSL https://github.com/AprilNEA/OpenLogi/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/AprilNEA/Gearport/releases/latest/download/install.sh | sh
 ```
 
-On Arch Linux, the [`openlogi`](https://aur.archlinux.org/packages/openlogi) AUR package builds the release from source:
+On Arch Linux, the [`gearport`](https://aur.archlinux.org/packages/gearport) AUR package builds the release from source:
 
 ```sh
-yay -S openlogi
+yay -S gearport
 ```
 
 To read the script before running it, and for the AUR package, Flatpak, NixOS, and distributions without systemd, see [INSTALL-linux.md](docs/INSTALL-linux.md).
@@ -231,9 +231,9 @@ To read the script before running it, and for the AUR package, Flatpak, NixOS, a
 ### Windows
 
 <p>
-    <a href="https://openlogi.org/download/windows"><img src="https://assets.openlogi.org/brand/buttons/download-windows-msi.png" width="260" alt="Download for Windows: installer (.msi)"></a>
+    <a href="https://gearport.org/download/windows"><img src="https://assets.gearport.org/brand/buttons/download-windows-msi.png" width="260" alt="Download for Windows: installer (.msi)"></a>
     &nbsp;
-    <a href="https://openlogi.org/download/windows-zip"><img src="https://assets.openlogi.org/brand/buttons/download-windows-zip.png" width="260" alt="Download for Windows: portable (.zip)"></a>
+    <a href="https://gearport.org/download/windows-zip"><img src="https://assets.gearport.org/brand/buttons/download-windows-zip.png" width="260" alt="Download for Windows: portable (.zip)"></a>
 </p>
 
 ## Usage (CLI)
@@ -253,8 +253,8 @@ See [DEVELOPMENT.md](docs/DEVELOPMENT.md), including [macOS input-hook safety](d
 
 ### Contributors
 
-<a href="https://github.com/AprilNEA/OpenLogi/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=AprilNEA/OpenLogi" alt="Contributors">
+<a href="https://github.com/AprilNEA/Gearport/graphs/contributors">
+    <img src="https://contrib.rocks/image?repo=AprilNEA/Gearport" alt="Contributors">
 </a>
 
 Logo and app icon by [@kubai087](https://github.com/kubai087).
@@ -266,7 +266,7 @@ Logo and app icon by [@kubai087](https://github.com/kubai087).
 
 ### Infrastructure
 
-<a href="https://namespace.so/github-actions?utm_source=oss&utm_campaign=openlogi" target="_blank" rel="noopener noreferrer">
+<a href="https://namespace.so/github-actions?utm_source=oss&utm_campaign=gearport" target="_blank" rel="noopener noreferrer">
     <img src="https://namespace.so/oss/badge.svg" alt="CI powered by Namespace" height="32">
 </a>
 
@@ -281,10 +281,10 @@ at your option.
 
 ### Logo & brand assets
 
-The OpenLogi logo and app icon (the brand assets under [`design/`](design/))
+The Gearport logo and app icon (the brand assets under [`design/`](design/))
 are © 2026 AprilNEA, all rights reserved, and are not covered by the MIT/Apache
 licenses above; see [`design/LICENSE`](design/LICENSE). Forking the code grants
-no right to the OpenLogi name, logo, or icon; please don't use them to represent
+no right to the Gearport name, logo, or icon; please don't use them to represent
 your own projects, forks, or distributions without prior written permission.
 
 ---
@@ -293,4 +293,4 @@ your own projects, forks, or distributions without prior written permission.
 
 ## Repo activity
 
-![Repobeats analytics image](https://repobeats.com/AprilNEA/OpenLogi "Repobeats analytics image")
+![Repobeats analytics image](https://repobeats.com/AprilNEA/Gearport "Repobeats analytics image")

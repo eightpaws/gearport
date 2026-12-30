@@ -1,27 +1,27 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/openlogi",
-    "crates/openlogi-core",
-    "crates/openlogi-device-registry",
-    "crates/openlogi-fixture",
-    "crates/openlogi-inject",
-    "crates/openlogi-hidpp",
-    "crates/openlogi-hidpp-derive",
-    "crates/openlogi-hid",
-    "crates/openlogi-device",
-    "crates/openlogi-camera",
-    "crates/openlogi-permissions",
-    "crates/openlogi-assets",
-    "crates/openlogi-cli",
-    "crates/openlogi-ipc",
-    "crates/openlogi-flow",
-    "crates/openlogi-agent-core",
-    "crates/openlogi-agent",
-    "crates/openlogi-desktop",
-    "crates/openlogi-ui",
-    "crates/openlogi-overlay",
-    "crates/openlogi-hook",
+    "crates/gearport",
+    "crates/gearport-core",
+    "crates/gearport-device-registry",
+    "crates/gearport-fixture",
+    "crates/gearport-inject",
+    "crates/gearport-hidpp",
+    "crates/gearport-hidpp-derive",
+    "crates/gearport-hid",
+    "crates/gearport-device",
+    "crates/gearport-camera",
+    "crates/gearport-permissions",
+    "crates/gearport-assets",
+    "crates/gearport-cli",
+    "crates/gearport-ipc",
+    "crates/gearport-flow",
+    "crates/gearport-agent-core",
+    "crates/gearport-agent",
+    "crates/gearport-desktop",
+    "crates/gearport-ui",
+    "crates/gearport-overlay",
+    "crates/gearport-hook",
     "crates/gearport-qa",
     "crates/gearport-legacy",
     "crates/gearport-migrate",
@@ -32,9 +32,9 @@ members = [
 # The CLI used to be the root package, so a bare `cargo build` / `cargo run`
 # built it alone. Keep that: without this, a virtual workspace defaults to every
 # member, dragging GPUI's Metal shader toolchain into the simplest build there is.
-default-members = ["crates/openlogi"]
+default-members = ["crates/gearport"]
 
-# Stopgap for AprilNEA/OpenLogi#2863 until a mio release carries tokio-rs/mio#2058:
+# Stopgap for AprilNEA/Gearport#2863 until a mio release carries tokio-rs/mio#2058:
 # on some Windows builds the first named-pipe ReadFile completes late with
 # ERROR_PIPE_LISTENING (536). mio 1.2.0 panics on it (`unreachable!`,
 # named_pipe.rs:963); 1.2.6 returns the error and fails the connection instead.
@@ -47,21 +47,21 @@ mio = { git = "https://github.com/GlenDC/mio", rev = "aa2fb046e5a1f09d7537d7e83a
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-# Tracks current stable rather than trailing it. OpenLogi ships as an app —
+# Tracks current stable rather than trailing it. Gearport ships as an app —
 # prebuilt installers, and no crate here has an external reverse dependency —
 # so a floor below stable buys nobody compatibility and only costs us APIs.
 # Raise this freely the day a release lands something worth using; the `msrv`
 # CI matrix keeps the number honest for `cargo install`.
 rust-version = "1.99"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/AprilNEA/OpenLogi"
+repository = "https://github.com/AprilNEA/Gearport"
 authors = ["AprilNEA <dev@aprilnea.me>"]
 
 [workspace.dependencies]
-hidpp = { package = "openlogi-hidpp", path = "crates/openlogi-hidpp", version = "0.1.0" }
-openlogi-device-registry = { path = "crates/openlogi-device-registry", version = "0.1.0" }
-openlogi-fixture = { path = "crates/openlogi-fixture", version = "0.1.0" }
-async-hid = { package = "openlogi-async-hid", version = "=0.5.3-openlogi.1" }
+hidpp = { package = "gearport-hidpp", path = "crates/gearport-hidpp", version = "0.1.0" }
+gearport-device-registry = { path = "crates/gearport-device-registry", version = "0.1.0" }
+gearport-fixture = { path = "crates/gearport-fixture", version = "0.1.0" }
+async-hid = { package = "gearport-async-hid", version = "=0.5.3-gearport.1" }
 interprocess = { version = "2", features = ["tokio"] }
 # The agent <-> GUI RPC layer itself, over the `interprocess` transport above.
 # 0.38 is a hard floor: earlier releases hard-depend on opentelemetry 0.30 (not

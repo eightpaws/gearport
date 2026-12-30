@@ -2,18 +2,18 @@
 # Placement and verification: .agents/rules/ci.md, "ast-grep rules".
 ruleDirs:
   - .ast-grep/rules
-  - crates/openlogi-agent-core/.ast-grep/rules
-  - crates/openlogi-agent/.ast-grep/rules
-  - crates/openlogi-camera/.ast-grep/rules
-  - crates/openlogi-cli/.ast-grep/rules
-  - crates/openlogi-core/.ast-grep/rules
-  - crates/openlogi-desktop/.ast-grep/rules
-  - crates/openlogi-device/.ast-grep/rules
-  - crates/openlogi-device-registry/.ast-grep/rules
-  - crates/openlogi-fixture/.ast-grep/rules
-  - crates/openlogi-hidpp/.ast-grep/rules
-  - crates/openlogi-hook/.ast-grep/rules
-  - crates/openlogi-inject/.ast-grep/rules
-  - crates/openlogi-ipc/.ast-grep/rules
-  - crates/openlogi-ui/.ast-grep/rules
+  - crates/gearport-agent-core/.ast-grep/rules
+  - crates/gearport-agent/.ast-grep/rules
+  - crates/gearport-camera/.ast-grep/rules
+  - crates/gearport-cli/.ast-grep/rules
+  - crates/gearport-core/.ast-grep/rules
+  - crates/gearport-desktop/.ast-grep/rules
+  - crates/gearport-device/.ast-grep/rules
+  - crates/gearport-device-registry/.ast-grep/rules
+  - crates/gearport-fixture/.ast-grep/rules
+  - crates/gearport-hidpp/.ast-grep/rules
+  - crates/gearport-hook/.ast-grep/rules
+  - crates/gearport-inject/.ast-grep/rules
+  - crates/gearport-ipc/.ast-grep/rules
+  - crates/gearport-ui/.ast-grep/rules
   - xtask/.ast-grep/rules

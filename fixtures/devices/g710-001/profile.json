@@ -10,7 +10,7 @@
         "product_id": 49741,
         "usage_page": 65280,
         "usage_id": 0,
-        "identity": "OPENLOGI-FIXTURE-RAWHID-001"
+        "identity": "GEARPORT-FIXTURE-RAWHID-001"
       },
       "display_name": "Logitech G710+ Gaming Keyboard",
       "manufacturer": "Logitech",
@@ -32,7 +32,7 @@
           "product_id": 49741,
           "usage_page": 65280,
           "usage_id": 0,
-          "identity": "OPENLOGI-FIXTURE-RAWHID-001"
+          "identity": "GEARPORT-FIXTURE-RAWHID-001"
         }
       },
       "dpi": {

@@ -15,7 +15,7 @@ devenv.local.yaml
 /target
 
 # Release output staged by scripts\build-release.cmd (gearport.exe,
-# openlogi-desktop.exe, MANIFEST.txt). Build output, not source: the
+# gearport-desktop.exe, MANIFEST.txt). Build output, not source: the
 # binaries are reproducible from the tree and the manifest records their
 # hashes, so committing tens of megabytes back would be pure duplication.
 /dist/
@@ -39,9 +39,9 @@ __pycache__/
 /.agents/skills/*
 !/.agents/skills/gpui-kit/
 !/.agents/skills/gpui-kit-design-guides/
-!/.agents/skills/testing-openlogi-ui/
-!/.agents/skills/diagnosing-openlogi-devices/
-!/.agents/skills/verifying-openlogi-changes/
+!/.agents/skills/testing-gearport-ui/
+!/.agents/skills/diagnosing-gearport-devices/
+!/.agents/skills/verifying-gearport-changes/
 !/.agents/skills/contributing-device-fixtures/
 !/.agents/skills/LICENSE-APACHE
 !/.agents/skills/ast-grep/
@@ -69,12 +69,12 @@ __pycache__/
 # .claude/skills/ is the per-developer symlink farm into .agents/skills/.
 !/.claude/skills/
 /.claude/skills/*
-!/.claude/skills/openlogi-macos-permissions/
+!/.claude/skills/gearport-macos-permissions/
 !/.claude/skills/gpui-kit
 !/.claude/skills/gpui-kit-design-guides
-!/.claude/skills/testing-openlogi-ui
-!/.claude/skills/diagnosing-openlogi-devices
-!/.claude/skills/verifying-openlogi-changes
+!/.claude/skills/testing-gearport-ui
+!/.claude/skills/diagnosing-gearport-devices
+!/.claude/skills/verifying-gearport-changes
 !/.claude/skills/contributing-device-fixtures
 !/.claude/skills/ast-grep
 
@@ -89,10 +89,10 @@ node_modules/
 # Composer documents in `design/icon` on every bundle build. `AppIcon.icns` is
 # the exception: `cargo bundle` reads it straight from the manifest, so it stays
 # tracked and a plain `cargo bundle` still produces an app with an icon.
-/crates/openlogi-desktop/icon/*.icns
-!/crates/openlogi-desktop/icon/AppIcon.icns
-/crates/openlogi-desktop/icon/Assets.car
-/crates/openlogi-desktop/icon/previews/
+/crates/gearport-desktop/icon/*.icns
+!/crates/gearport-desktop/icon/AppIcon.icns
+/crates/gearport-desktop/icon/Assets.car
+/crates/gearport-desktop/icon/previews/
 
 # Packaging output.
 *.dmg
