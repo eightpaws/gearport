@@ -2,13 +2,16 @@
 //! sandbox and inspect the result.
 //!
 //! The window is a thin IPC client (`docs/specs/ui-inspector-plan.md` §4-5).
-//! Every migration step - detect, plan preview, sandboxed apply, verify,
-//! rollback and rollback-manifest status - runs in the agent through
-//! [`openlogi_ipc::MigrateRequest`]; nothing is spawned from the render path
-//! and no HID device is touched. The preview is editable before apply
-//! ([`EditPlan`]): rows can be excluded, mapped rows retargeted, the summary
-//! recomputed, and the plan reset to the snapshot the agent returned. Edits
-//! live in this UI model only; apply still rebuilds the plan inside the
+//! Every migration step - detect, plan preview, sandboxed apply, commit into
+//! the working config, verify, rollback and rollback-manifest status - runs in
+//! the agent through [`openlogi_ipc::MigrateRequest`]; nothing is spawned from
+//! the render path and no HID device is touched. A confirmed sandbox apply
+//! chains into [`MigrateRequest::Commit`], which the agent only honors after
+//! re-verifying the sandbox, so the working config is never written without
+//! the owner's confirmation of the import. The preview is editable before
+//! apply ([`EditPlan`]): rows can be excluded, mapped rows retargeted, the
+//! summary recomputed, and the plan reset to the snapshot the agent returned.
+//! Edits live in this UI model only; apply still rebuilds the plan inside the
 //! agent, so nothing here writes config.
 
 use gpui::{
@@ -54,6 +57,7 @@ enum Op {
     Detect,
     Plan,
     Apply,
+    Commit,
     Verify,
     Rollback,
     Status,
@@ -64,7 +68,9 @@ impl Op {
         match self {
             Self::Detect => "import_wizard.status_running_detect",
             Self::Plan => "import_wizard.status_running_plan",
-            Self::Apply => "import_wizard.status_running_apply",
+            // The catalog has no dedicated commit line yet; the apply line is
+            // the closest truthful reuse until the key exists.
+            Self::Apply | Self::Commit => "import_wizard.status_running_apply",
             Self::Verify => "import_wizard.status_running_verify",
             Self::Rollback => "import_wizard.status_running_rollback",
             Self::Status => "import_wizard.status_running_status",
@@ -124,7 +130,7 @@ fn stage_states(
             let index = match op {
                 Op::Detect => 0,
                 Op::Plan => 1,
-                Op::Apply | Op::Verify | Op::Rollback => 2,
+                Op::Apply | Op::Commit | Op::Verify | Op::Rollback => 2,
                 Op::Status => 3,
             };
             states[index] = StepState::Current;
@@ -350,6 +356,40 @@ struct ManifestSummary {
     entries: Vec<(String, String, String)>,
 }
 
+/// Result of [`MigrateRequest::Commit`]: the files the agent copied into
+/// the working config directory and where the replaced ones were backed up.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct CommitReport {
+    target: String,
+    backups: Option<String>,
+    copied: usize,
+}
+
+/// Parse the agent's commit report (`gearport-migrate-commit-report`).
+/// Anything else is not a commit result.
+fn parse_commit_report(value: &serde_json::Value) -> Option<CommitReport> {
+    if value.get("kind").and_then(serde_json::Value::as_str)
+        != Some("gearport-migrate-commit-report")
+    {
+        return None;
+    }
+    Some(CommitReport {
+        target: value
+            .get("target")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .to_string(),
+        backups: value
+            .get("backups")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_string),
+        copied: value
+            .get("copied")
+            .and_then(serde_json::Value::as_array)
+            .map_or(0, Vec::len),
+    })
+}
+
 /// Root view of the import wizard.
 pub struct ImportWizardView {
     focus_handle: FocusHandle,
@@ -364,6 +404,9 @@ pub struct ImportWizardView {
     retarget: Option<(usize, Entity<InputState>)>,
     report: Option<ReportSummary>,
     manifest: Option<ManifestSummary>,
+    /// Result of the working-config commit that follows a confirmed
+    /// sandbox apply; reset whenever a new apply starts.
+    commit_report: Option<CommitReport>,
     last_error: Option<String>,
     /// The apply request is staged and waiting for the owner's explicit
     /// confirmation; the first press of Apply never writes anything.
@@ -395,6 +438,7 @@ impl ImportWizardView {
             retarget: None,
             report: None,
             manifest: None,
+            commit_report: None,
             last_error: None,
             confirming: false,
         };
@@ -480,7 +524,32 @@ impl ImportWizardView {
                 }
                 self.retarget = None;
             }
-            Op::Apply | Op::Verify | Op::Rollback => {
+            Op::Apply => {
+                if let Some(value) = parsed.as_ref() {
+                    self.report = Some(parse_report(value));
+                }
+                if response.ok {
+                    // The confirmed sandbox apply chains into the
+                    // working-config commit. The agent re-verifies the
+                    // sandbox before any write, so nothing reaches the
+                    // real config without the owner confirming the
+                    // apply above; a failed chain shows here as an
+                    // error, never as a silent write.
+                    let sandbox = self.sandbox_value(cx);
+                    if sandbox.is_empty() {
+                        self.last_error = Some("import_wizard.error_missing_sandbox".to_string());
+                    } else {
+                        self.commit(&sandbox, cx);
+                    }
+                }
+            }
+            Op::Commit => {
+                if response.ok {
+                    self.commit_report = parsed.as_ref().and_then(parse_commit_report);
+                }
+                self.refresh_status(&self.sandbox_value(cx), cx);
+            }
+            Op::Verify | Op::Rollback => {
                 if let Some(value) = parsed.as_ref() {
                     self.report = Some(parse_report(value));
                 }
@@ -511,8 +580,10 @@ impl ImportWizardView {
         self.source = source;
         self.plan = None;
         self.retarget = None;
-        // A freshly picked source invalidates any staged confirmation.
+        // A freshly picked source invalidates any staged confirmation and
+        // any stale commit result.
         self.confirming = false;
+        self.commit_report = None;
         cx.notify();
     }
 
@@ -546,6 +617,8 @@ impl ImportWizardView {
             return;
         }
         self.confirming = false;
+        // A fresh confirmed apply retires any stale commit result.
+        self.commit_report = None;
         self.start(
             Op::Apply,
             MigrateRequest::Apply {
@@ -560,6 +633,24 @@ impl ImportWizardView {
     fn cancel_confirm(&mut self, cx: &mut Context<Self>) {
         self.confirming = false;
         cx.notify();
+    }
+
+    /// Commit the verified sandbox into the working config directory.
+    /// Only reachable after the owner confirmed a successful sandbox
+    /// apply; the agent re-verifies the sandbox before writing and
+    /// reports the outcome through the same [`RunMigrate`] channel.
+    fn commit(&mut self, sandbox: &str, cx: &mut Context<Self>) {
+        if self.busy {
+            return;
+        }
+        self.commit_report = None;
+        self.start(
+            Op::Commit,
+            MigrateRequest::Commit {
+                dir: sandbox.to_string(),
+            },
+            cx,
+        );
     }
 
     fn verify(&mut self, cx: &mut Context<Self>) {
@@ -710,6 +801,7 @@ impl Render for ImportWizardView {
                     ))
                     .child(result_section(
                         self.report.as_ref(),
+                        self.commit_report.as_ref(),
                         self.manifest.as_ref(),
                         pal,
                     )),
@@ -1202,6 +1294,7 @@ fn sandbox_section(
 
 fn result_section(
     report: Option<&ReportSummary>,
+    commit: Option<&CommitReport>,
     manifest: Option<&ManifestSummary>,
     pal: Palette,
 ) -> impl IntoElement {
@@ -1240,6 +1333,34 @@ fn result_section(
                         restored => report.restored,
                         removed => report.removed,
                     )))
+                }),
+        ),
+    };
+    let card = match commit {
+        None => card,
+        Some(commit) => card.child(
+            v_flex()
+                .debug_selector(|| "commit-report".into())
+                .gap_1()
+                .child(div().text_body().child(tr!(
+                    "import_wizard.report_apply",
+                    written => commit.copied,
+                    skipped => 0,
+                    failed => 0,
+                )))
+                .child(
+                    div()
+                        .text_caption()
+                        .text_color(pal.text_muted)
+                        .child(commit.target.clone()),
+                )
+                .when_some(commit.backups.clone(), |col, backups| {
+                    col.child(
+                        div()
+                            .text_caption()
+                            .text_color(pal.text_muted)
+                            .child(backups),
+                    )
                 }),
         ),
     };
@@ -1842,6 +1963,146 @@ mod tests {
             stage_states(None, None, Some(Op::Apply), None, None),
             [StepState::Pending, StepState::Pending, StepState::Current, StepState::Pending]
         );
+        // The commit belongs to the sandbox stage, like the apply itself.
+        assert_eq!(
+            stage_states(None, None, Some(Op::Commit), None, None),
+            [StepState::Pending, StepState::Pending, StepState::Current, StepState::Pending]
+        );
+    }
+
+    /// The commit report parser accepts only the agent's commit shape and
+    /// reads the target, backup directory and copied file count.
+    #[test]
+    fn commit_report_parses_only_the_contract_shape() {
+        let wrong: serde_json::Value = serde_json::from_str(r#"{"kind":"x"}"#).unwrap();
+        assert!(parse_commit_report(&wrong).is_none());
+        let right: serde_json::Value = serde_json::from_str(
+            r#"{"kind":"gearport-migrate-commit-report","ok":true,"sandbox":"C:/sbx","target":"C:/cfg","backups":"C:/b","copied":["a","b"]}"#,
+        )
+        .unwrap();
+        let report = parse_commit_report(&right).expect("commit report parses");
+        assert_eq!(report.target, "C:/cfg");
+        assert_eq!(report.backups.as_deref(), Some("C:/b"));
+        assert_eq!(report.copied, 2);
+        let no_backups: serde_json::Value = serde_json::from_str(
+            r#"{"kind":"gearport-migrate-commit-report","ok":true,"target":"C:/cfg","backups":null,"copied":[]}"#,
+        )
+        .unwrap();
+        let report = parse_commit_report(&no_backups).expect("without backups parses");
+        assert_eq!(report.backups, None);
+        assert_eq!(report.copied, 0);
+    }
+
+    /// A successful, confirmed sandbox apply must chain into
+    /// `MigrateRequest::Commit` for the same sandbox; a failed apply must
+    /// not write towards the working config at all.
+    #[gpui::test]
+    fn a_successful_sandbox_apply_chains_into_the_working_config_commit(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        use crate::services::assets::AssetResolver;
+        use crate::services::i18n::LOCALE_LOCK;
+        use crate::services::ipc::Command;
+        use crate::state::{AppState, Sources};
+
+        let _locale = LOCALE_LOCK.lock().unwrap();
+        rust_i18n::set_locale("en");
+        cx.update(gpui_kit::init);
+        let (commands, mut receiver) = tokio::sync::mpsc::unbounded_channel();
+        cx.update(|cx| {
+            let resolver = AssetResolver::new();
+            let state = cx.new(|_| {
+                AppState::new(Sources::in_memory(
+                    openlogi_core::config::Config::ephemeral(),
+                    &resolver,
+                    commands,
+                ))
+            });
+            AppState::set_global(state, cx);
+        });
+        let (view, cx) = cx.add_window_view(ImportWizardView::new);
+        view.update(cx, |view, _| {
+            view.busy = false;
+            view.confirming = false;
+        });
+        // Drain the constructor's detect probe so only the chain shows up.
+        while receiver.try_recv().is_ok() {}
+        let response = MigrateResponse {
+            ok: true,
+            exit_code: 0,
+            json: String::new(),
+            error: None,
+        };
+        view.update(cx, |view, cx| view.finish(Op::Apply, &response, cx));
+        let mut commits = Vec::new();
+        while let Ok(command) = receiver.try_recv() {
+            if let Command::RunMigrate(run) = command
+                && let MigrateRequest::Commit { dir } = run.request
+            {
+                commits.push(dir);
+            }
+        }
+        assert_eq!(
+            commits.len(),
+            1,
+            "the confirmed sandbox apply chains exactly one commit"
+        );
+        assert!(
+            !commits[0].is_empty(),
+            "the commit carries the sandbox directory"
+        );
+        view.update(cx, |view, _| {
+            assert!(
+                matches!(view.status, Status::Running(Op::Commit)),
+                "the status line shows the commit is in flight"
+            );
+        });
+    }
+
+    /// A failed sandbox apply never chains into the working config: the
+    /// commit request is only sent for a successful apply.
+    #[gpui::test]
+    fn a_failed_sandbox_apply_does_not_touch_the_working_config(cx: &mut gpui::TestAppContext) {
+        use crate::services::assets::AssetResolver;
+        use crate::services::i18n::LOCALE_LOCK;
+        use crate::services::ipc::Command;
+        use crate::state::{AppState, Sources};
+
+        let _locale = LOCALE_LOCK.lock().unwrap();
+        rust_i18n::set_locale("en");
+        cx.update(gpui_kit::init);
+        let (commands, mut receiver) = tokio::sync::mpsc::unbounded_channel();
+        cx.update(|cx| {
+            let resolver = AssetResolver::new();
+            let state = cx.new(|_| {
+                AppState::new(Sources::in_memory(
+                    openlogi_core::config::Config::ephemeral(),
+                    &resolver,
+                    commands,
+                ))
+            });
+            AppState::set_global(state, cx);
+        });
+        let (view, cx) = cx.add_window_view(ImportWizardView::new);
+        view.update(cx, |view, _| {
+            view.busy = false;
+            view.confirming = false;
+        });
+        while receiver.try_recv().is_ok() {}
+        let response = MigrateResponse {
+            ok: false,
+            exit_code: 5,
+            json: String::new(),
+            error: Some("apply failed".to_string()),
+        };
+        view.update(cx, |view, cx| view.finish(Op::Apply, &response, cx));
+        while let Ok(command) = receiver.try_recv() {
+            assert!(
+                !matches!(command, Command::RunMigrate(run)
+                    if matches!(run.request, MigrateRequest::Commit { .. })),
+                "a failed apply must never send a commit"
+            );
+        }
     }
 
     /// Contract exit codes `2` and `6` render through the existing catalog
