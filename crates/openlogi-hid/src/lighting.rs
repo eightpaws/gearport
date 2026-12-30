@@ -7,8 +7,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 use std::time::Duration;
 
-use openlogi_core::color::Rgb;
-use openlogi_device::write::LightingWrite;
+use gearport_core::color::Rgb;
+use gearport_device::write::LightingWrite;
 use tokio::sync::oneshot;
 use tracing::{debug, warn};
 
@@ -63,9 +63,9 @@ impl LightingJob {
         let (sender, result) = oneshot::channel();
         let route = route.clone();
         std::thread::Builder::new()
-            .name("openlogi-rgb".into())
+            .name("gearport-rgb".into())
             .spawn(move || {
-                let result = match openlogi_core::worker::runtime() {
+                let result = match gearport_core::worker::runtime() {
                     Ok(runtime) => runtime.block_on(async {
                         let _guard = tokio::time::timeout(WAIT_TIMEOUT, lock.lock_owned())
                             .await

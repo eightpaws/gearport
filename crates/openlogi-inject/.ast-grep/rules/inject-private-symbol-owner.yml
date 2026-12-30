@@ -4,9 +4,9 @@ language: rust
 severity: error
 message: Resolve injector SPI through macos::app_services so framework lifetime and lookup policy have one owner.
 files:
-  - crates/openlogi-inject/src/**/*.rs
+  - crates/gearport-inject/src/**/*.rs
 ignores:
-  - crates/openlogi-inject/src/inject/macos/app_services.rs
+  - crates/gearport-inject/src/inject/macos/app_services.rs
 rule:
   any:
     - pattern: dlopen($$$ARGS)

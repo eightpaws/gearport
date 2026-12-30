@@ -2,7 +2,7 @@
 
 use std::ops::RangeInclusive;
 
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{
     feature::FeatureEndpoint,

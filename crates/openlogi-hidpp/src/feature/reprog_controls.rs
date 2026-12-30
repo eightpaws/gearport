@@ -7,7 +7,7 @@
 //! change that another client made (see
 //! [`ReprogControlsEvent::ReportingChangedElsewhere`]).
 
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{
     feature::{EventSource, FeatureEndpoint},
@@ -215,7 +215,7 @@ impl CidFlags {
         Self::from_bits_retain(u16::from(primary) | (u16::from(additional) << 8))
     }
 
-    /// Raw `flags` value used by older OpenLogi diagnostics: primary flags in
+    /// Raw `flags` value used by older Gearport diagnostics: primary flags in
     /// the low byte, additional flags in the high byte.
     #[must_use]
     pub fn raw(self) -> u16 {

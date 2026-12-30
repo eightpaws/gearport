@@ -40,7 +40,7 @@ const HID_PAGE_GENERIC_DESKTOP: u32 = 0x01;
 const HID_USAGE_MOUSE: u32 = 0x02;
 const HID_PAGE_BUTTON: u32 = 0x09;
 
-// `objc2-io-kit` binds these, but it is not an `openlogi-hook` dependency;
+// `objc2-io-kit` binds these, but it is not an `gearport-hook` dependency;
 // every Core Foundation value they return is adopted by a `core-foundation`
 // wrapper instead of being released by hand.
 #[link(name = "IOKit", kind = "framework")]

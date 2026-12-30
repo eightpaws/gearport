@@ -1,5 +1,5 @@
 fn main() {
-    let taps = openlogi_hook::Hook::list_event_taps();
+    let taps = gearport_hook::Hook::list_event_taps();
     println!("{} tap(s)", taps.len());
     for t in &taps {
         println!(

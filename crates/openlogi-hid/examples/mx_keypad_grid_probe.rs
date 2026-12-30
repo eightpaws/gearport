@@ -20,7 +20,7 @@
 //! live, then the index table. No windows, no pump, no timing — it stops as
 //! soon as all nine have been seen.
 //!
-//! Quit any running OpenLogi agent/GUI first, and keep a focused text editor
+//! Quit any running Gearport agent/GUI first, and keep a focused text editor
 //! open during both windows to see whether grid keys also inject keystrokes.
 //!
 //! ## Results (verified 2026-10)
@@ -38,7 +38,7 @@
 //!   20 bytes of a long HID++ message, so a reader must not truncate at 20.
 //! - Mapping run: pressing the nine keys in physical row-major order printed
 //!   the index sequence `1..=9`. The pinning lives in
-//!   `openlogi_core::binding::GridKey`; this file only verifies it.
+//!   `gearport_core::binding::GridKey`; this file only verifies it.
 //! - Cross-checked 2026-10 against the reference decoder
 //!   (`node-logitech-mx-creative-console`,
 //!   `packages/core/src/services/input/mx-creative-keypad.ts`): the payload

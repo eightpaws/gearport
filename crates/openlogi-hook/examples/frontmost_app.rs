@@ -13,13 +13,13 @@
 //! # Usage
 //!
 //! ```text
-//! cargo run --example frontmost_app -p openlogi-hook
+//! cargo run --example frontmost_app -p gearport-hook
 //! ```
 
 fn main() {
     println!("Polling the focused app every second — switch windows to test.");
     loop {
-        match openlogi_hook::frontmost_application() {
+        match gearport_hook::frontmost_application() {
             Some(app) => println!("{}\t{}", app.id, app.display_name),
             None => println!("(none — no frontmost window, or no reader on this platform)"),
         }

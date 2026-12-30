@@ -296,7 +296,7 @@ impl PostWait {
 pub(super) fn spawn_ordered(work: impl FnOnce(PostGate) + Send + 'static) -> Result<(), Failure> {
     let (gate, wait) = PostGate::new(Instant::now() + PREPARATION_TIMEOUT);
     std::thread::Builder::new()
-        .name("openlogi-spaces".into())
+        .name("gearport-spaces".into())
         .spawn(move || work(gate))
         .map_err(|error| {
             tracing::warn!(%error, "Space switch worker unavailable");

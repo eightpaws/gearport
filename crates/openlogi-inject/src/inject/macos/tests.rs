@@ -1,7 +1,7 @@
 use std::sync::PoisonError;
 
 use core_graphics::event::{CGEventFlags, CGEventType, EventField};
-use openlogi_core::binding::{KeyboardUsage, Shortcut};
+use gearport_core::binding::{KeyboardUsage, Shortcut};
 
 use super::{
     HELD_KEY_PRESSES, LOCK_SCREEN_CHORD, TYPED_TEXT_KEYS, clear_posted_cg_events, combo,

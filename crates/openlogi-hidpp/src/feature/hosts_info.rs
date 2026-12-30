@@ -1,7 +1,7 @@
 //! Implements `HostsInfo` (feature `0x1815`) for multi-host devices.
 
 use num_enum::TryFromPrimitive;
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{feature::FeatureEndpoint, protocol::v20::Hidpp20Error};
 

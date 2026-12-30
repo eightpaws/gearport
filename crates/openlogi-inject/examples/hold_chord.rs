@@ -1,4 +1,4 @@
-//! Manual smoke-test for `openlogi_inject::press_hold`.
+//! Manual smoke-test for `gearport_inject::press_hold`.
 //!
 //! Holds one chord for a fixed time, then releases it, so the two hold shapes
 //! can be watched side by side against a real keyboard.
@@ -6,7 +6,7 @@
 //! # Usage
 //!
 //! ```text
-//! cargo run --example hold_chord -p openlogi-inject -- \
+//! cargo run --example hold_chord -p gearport-inject -- \
 //!     [--delay <secs>] [--hold <ms>] [--whole-chord] <chord>
 //! ```
 //!
@@ -17,11 +17,11 @@
 //! ```text
 //! # Cmd stays down for 3 s and Tab is tapped once: the application switcher
 //! # steps one window forward and stays open until the release.
-//! cargo run --example hold_chord -p openlogi-inject -- --hold 3000 Cmd+Tab
+//! cargo run --example hold_chord -p gearport-inject -- --hold 3000 Cmd+Tab
 //!
 //! # The same chord held whole: key repeat walks the switcher to its last
 //! # window and parks there.
-//! cargo run --example hold_chord -p openlogi-inject -- --hold 3000 --whole-chord Cmd+Tab
+//! cargo run --example hold_chord -p gearport-inject -- --hold 3000 --whole-chord Cmd+Tab
 //! ```
 //!
 //! To watch the edges rather than the effect, point an event monitor at the
@@ -34,7 +34,7 @@ use std::process::ExitCode;
 use std::thread::sleep;
 use std::time::Duration;
 
-use openlogi_core::binding::{HeldKeys, KeyCombo};
+use gearport_core::binding::{HeldKeys, KeyCombo};
 
 const USAGE: &str = "usage: hold_chord [--delay <secs>] [--hold <ms>] [--whole-chord] <chord>";
 
@@ -63,7 +63,7 @@ fn main() -> ExitCode {
     );
     sleep(options.delay);
 
-    let chord = openlogi_inject::press_hold(&options.chord, options.keys);
+    let chord = gearport_inject::press_hold(&options.chord, options.keys);
     sleep(options.hold);
     drop(chord);
 

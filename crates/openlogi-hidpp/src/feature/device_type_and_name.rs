@@ -2,7 +2,7 @@
 //! information about the marketing type and name of a device.
 
 use num_enum::{IntoPrimitive, TryFromPrimitive};
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{
     feature::{FeatureEndpoint, decode_chunked_name},

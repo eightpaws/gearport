@@ -9,7 +9,7 @@
 //! Every report is logged with a timestamp so counts are unambiguous, and both
 //! buttons are restored to native reporting before exit.
 //!
-//! Quit any running OpenLogi agent/GUI first.
+//! Quit any running Gearport agent/GUI first.
 
 use std::error::Error;
 use std::sync::{Arc, OnceLock};

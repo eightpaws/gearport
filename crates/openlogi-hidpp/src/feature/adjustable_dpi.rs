@@ -1,7 +1,7 @@
 //! Implements the `AdjustableDpi` feature (ID `0x2201`) that allows reading
 //! and changing a mouse sensor's DPI.
 
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{feature::FeatureEndpoint, protocol::v20::Hidpp20Error};
 

@@ -32,13 +32,13 @@ use super::{FrontmostSource, PublishAppId, RECONNECT_DELAY, StopToken};
 /// could block backend selection or an explicit snapshot read indefinitely.
 const METHOD_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// D-Bus proxy for the OpenLogi GNOME Shell extension. The blocking proxy owns
+/// D-Bus proxy for the Gearport GNOME Shell extension. The blocking proxy owns
 /// idle snapshots; the async proxy lets one worker select focus and owner
 /// streams without introducing a timer.
 #[proxy(
-    interface = "org.openlogi.Frontmost",
-    default_service = "org.openlogi.Frontmost",
-    default_path = "/org/openlogi/Frontmost",
+    interface = "org.gearport.Frontmost",
+    default_service = "org.gearport.Frontmost",
+    default_path = "/org/gearport/Frontmost",
     gen_blocking = true
 )]
 trait Frontmost {
@@ -51,7 +51,7 @@ trait Frontmost {
     fn focused_wm_class_changed(&self, wm_class: &str) -> zbus::Result<()>;
 }
 
-/// Frontmost backend talking to the OpenLogi GNOME Shell extension over the
+/// Frontmost backend talking to the Gearport GNOME Shell extension over the
 /// session bus.
 struct GnomeShellSource {
     conn: Option<Connection>,
@@ -71,10 +71,10 @@ impl GnomeShellSource {
     fn connect() -> Option<Self> {
         let conn = Self::connect_bus()?;
         // Probe reachability: a successful call (even an empty result) means the
-        // OpenLogi extension is installed and exporting the service. An error
+        // Gearport extension is installed and exporting the service. An error
         // means it is absent/disabled, so this backend must not be selected.
         Self::snapshot(&conn)
-            .map_err(|e| debug!("gnome-shell: OpenLogi extension not reachable: {e}"))
+            .map_err(|e| debug!("gnome-shell: Gearport extension not reachable: {e}"))
             .ok()?;
         Some(Self { conn: Some(conn) })
     }

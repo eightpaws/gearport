@@ -1,13 +1,13 @@
 {
     "KPlugin": {
-        "Id": "openlogi-frontmost",
-        "Name": "OpenLogi Frontmost Window",
-        "Description": "Tells OpenLogi which window is focused, so per-app mouse profiles work on Plasma Wayland.",
+        "Id": "gearport-frontmost",
+        "Name": "Gearport Frontmost Window",
+        "Description": "Tells Gearport which window is focused, so per-app mouse profiles work on Plasma Wayland.",
         "Icon": "input-mouse",
-        "Authors": [{ "Name": "OpenLogi" }],
+        "Authors": [{ "Name": "Gearport" }],
         "License": "MIT",
         "Version": "1.0",
-        "Website": "https://github.com/AprilNEA/OpenLogi"
+        "Website": "https://github.com/AprilNEA/Gearport"
     },
     "KPackageStructure": "KWin/Script",
     "X-Plasma-API-Minimum-Version": "6.0"

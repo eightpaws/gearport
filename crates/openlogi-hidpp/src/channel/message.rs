@@ -82,7 +82,7 @@ impl HidppMessage {
 
     /// The HID++ addressing header `(device_index, feature_index, function)` —
     /// the first three payload bytes, present on both report kinds. Used only
-    /// for wire tracing (OpenLogi-specific; not in upstream hidpp).
+    /// for wire tracing (Gearport-specific; not in upstream hidpp).
     pub(super) fn header(&self) -> (u8, u8, u8) {
         let payload: &[u8] = match self {
             Self::Short(payload) => payload,
@@ -97,7 +97,7 @@ impl HidppMessage {
     /// offsets in both widths, so the only change is the report id plus
     /// zero-padding the trailing payload. Used to send on a channel that
     /// exposes only the long HID++ report — see
-    /// [`HidppChannel::normalize_outgoing`](super::HidppChannel). (OpenLogi
+    /// [`HidppChannel::normalize_outgoing`](super::HidppChannel). (Gearport
     /// local addition.)
     #[must_use]
     pub(super) fn widened(self) -> Self {

@@ -4,7 +4,7 @@
 //! Logitech publishes no function table for it. The state event is
 //! reverse-engineered (Solaar's rule engine, checked on a G913): function `0`
 //! carries the held M-keys as a bit mask in its first byte, bit `n` being
-//! M`n+1`. The keyboard reports it whatever owns the keys, so OpenLogi only
+//! M`n+1`. The keyboard reports it whatever owns the keys, so Gearport only
 //! listens and calls no function.
 
 use crate::feature::DecodeEvent;

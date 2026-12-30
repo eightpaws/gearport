@@ -1,6 +1,6 @@
-# openlogi-hidpp
+# gearport-hidpp
 
-OpenLogi's vendored fork of the [`hidpp`](https://crates.io/crates/hidpp) crate —
+Gearport's vendored fork of the [`hidpp`](https://crates.io/crates/hidpp) crate —
 an implementation of the Logitech HID++ protocol.
 
 - **Upstream:** <https://github.com/lus/logy> (crate `hidpp`)
@@ -8,10 +8,10 @@ an implementation of the Logitech HID++ protocol.
 - **License:** 0BSD © Lukas Schulte Pelkum (see [`LICENSE`](./LICENSE))
 
 The library target is named `hidpp`, so dependents `use hidpp::…` unchanged.
-OpenLogi-specific changes live here; the source is otherwise kept close to
+Gearport-specific changes live here; the source is otherwise kept close to
 upstream to ease future syncs.
 
-The crate is versioned with the OpenLogi workspace (unified versioning), not
+The crate is versioned with the Gearport workspace (unified versioning), not
 upstream's `0.3.0` — that number is provenance, recorded above.
 
 ## Feature coverage
@@ -42,7 +42,7 @@ wire values rather than guessing, and is unit-tested against the published spec.
 
 ### Disable Keys integration
 
-`DisableKeys` (`0x4521`) is used beyond this protocol wrapper: OpenLogi's device
+`DisableKeys` (`0x4521`) is used beyond this protocol wrapper: Gearport's device
 layer reads the supported mask, preserves advertised unknown disabled bits, and
 confirms writes by reading them back. The agent serializes manual and lifecycle
 writes on the inventory-owned channel. The desktop's capability-gated Device

@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use hidpp::channel::RequestOutcome;
-use openlogi_fixture::{
+use gearport_fixture::{
     CassetteExchange, FIXTURE_SCHEMA_VERSION, HidCassette, RecordedRequestReports, ReportSupport,
     SyntheticIdentityKind, classify_synthetic_identity_bytes,
 };

@@ -4,7 +4,7 @@
 //! Unlike [`DisableKeys`](super::disable_keys) (`0x4521`), which toggles a fixed
 //! set of lock keys, this feature operates on any 8-bit keyboard HID usage.
 
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{
     feature::FeatureEndpoint,

@@ -28,16 +28,16 @@ use tokio::sync::Mutex;
 use tracing::{debug, warn};
 
 use crate::LOGITECH_VENDOR_ID;
-use openlogi_device::backend::{BackendError, NodeId, NodeInfo};
-use openlogi_device::host_lock;
-use openlogi_device::write::matches_litra;
-use openlogi_device::{DeviceIoGate, DeviceIoSignal, device_io_channel};
+use gearport_device::backend::{BackendError, NodeId, NodeInfo};
+use gearport_device::host_lock;
+use gearport_device::write::matches_litra;
+use gearport_device::{DeviceIoGate, DeviceIoSignal, device_io_channel};
 
 /// Collapses `async-hid`'s error taxonomy into the backend-agnostic
 /// [`BackendError`] every caller above this module sees.
 ///
 /// A named function, not a `From` impl: both types are foreign to this crate
-/// now that the contract lives in `openlogi-device`, which is the orphan rule
+/// now that the contract lives in `gearport-device`, which is the orphan rule
 /// saying out loud what the layering already did — an adapter belongs to the
 /// backend it adapts. `Disconnected` and `NotConnected` fold together; nothing
 /// above the transport acts on the distinction.
@@ -94,7 +94,7 @@ const GRANTED_OPEN_HINT: &str = "Input Monitoring is granted to this process —
 #[cfg(any(target_os = "macos", test))]
 fn missing_grant_hint(process_is_agent: bool) -> String {
     let target = if process_is_agent {
-        openlogi_core::brand::Helper::Agent.display_name()
+        gearport_core::brand::Helper::Agent.display_name()
     } else {
         "the app that launched this command (for example Terminal)"
     };
@@ -109,7 +109,7 @@ fn missing_grant_hint(process_is_agent: bool) -> String {
 fn process_is_agent() -> bool {
     std::env::current_exe().is_ok_and(|exe| {
         exe.file_name()
-            .is_some_and(|name| name == openlogi_core::brand::Helper::Agent.executable())
+            .is_some_and(|name| name == gearport_core::brand::Helper::Agent.executable())
     })
 }
 
@@ -150,8 +150,8 @@ fn node_info(info: &DeviceInfo) -> NodeInfo {
 /// kernel's replies reach every hidraw reader of the node. The driver runs
 /// its connect work — a root ping, root `getFeature` lookups, battery
 /// queries — on every `0x41` connection notification, including the ones a
-/// receiver sends when OpenLogi triggers device arrival, so its requests
-/// overlap OpenLogi's probe of the same device. It matches replies by header
+/// receiver sends when Gearport triggers device arrival, so its requests
+/// overlap Gearport's probe of the same device. It matches replies by header
 /// alone, as a channel does, and no lease can see it: a channel on this id
 /// and the kernel take each other's replies (#2376).
 ///
@@ -185,7 +185,7 @@ const LEASABLE_SW_IDS: RangeInclusive<u8> = LINUX_KERNEL_SW_ID + 1..=0x0f;
 /// not refuse an open on another. A lease is held two ways: an entry here,
 /// which arbitrates between channels of this process, and an exclusive OS
 /// lock on the id's file in the host lock directory, which arbitrates between
-/// OpenLogi processes — the agent and a CLI or GUI opening the node while it
+/// Gearport processes — the agent and a CLI or GUI opening the node while it
 /// runs. The OS drops a file lock with its holder, so a crashed process cannot
 /// strand an id. When the lock directory is unusable the lease is this entry
 /// alone, which is process-unique only.
@@ -351,7 +351,7 @@ pub(crate) async fn enumerate_devices() -> Result<Vec<async_hid::Device>, Backen
 
     // One-time visibility into what the OS actually reports for Logitech nodes,
     // so a transport that uses an unexpected vendor page (e.g. a new BLE mouse)
-    // can be diagnosed from `OPENLOGI_LOG=debug` without a rebuild.
+    // can be diagnosed from `GEARPORT_LOG=debug` without a rebuild.
     for d in all.iter().filter(|d| d.vendor_id == LOGITECH_VENDOR_ID) {
         debug!(
             name = %d.name,
@@ -458,7 +458,7 @@ fn sw_id_lock_name(node: &NodeId, id: u8) -> String {
 }
 
 /// Lease one software id in [`LEASABLE_SW_IDS`] on `node` that no channel of
-/// this process and no other OpenLogi process holds, or `None` if every one
+/// this process and no other Gearport process holds, or `None` if every one
 /// is taken.
 fn try_lease_sw_id(node: &NodeId) -> Option<SwIdLease> {
     let node_name = host_lock::node_lock_name(node);
@@ -478,7 +478,7 @@ fn try_lease_sw_id(node: &NodeId) -> Option<SwIdLease> {
                         dir = %host_lock::lock_dir().display(),
                         %error,
                         "HID++ software-id lock directory unusable — ids are unique to this process only, \
-                         so another OpenLogi process opening the same device may cross-match replies"
+                         so another Gearport process opening the same device may cross-match replies"
                     );
                 }
                 None
@@ -508,7 +508,7 @@ fn try_lease_sw_id(node: &NodeId) -> Option<SwIdLease> {
 fn configure_channel_sw_ids(channel: &mut HidppChannel, node: &NodeId) -> Result<(), BackendError> {
     let lease = try_lease_sw_id(node).ok_or_else(|| {
         BackendError::Backend(
-            "every leasable HID++ software id on this node is leased by this or other OpenLogi processes — refusing an open that would share one".into(),
+            "every leasable HID++ software id on this node is leased by this or other Gearport processes — refusing an open that would share one".into(),
         )
     })?;
     channel.set_sw_id_policy(SwIdPolicy::Leased {
@@ -606,8 +606,8 @@ pub(crate) async fn hidpp_channel_from_raw(
 mod sw_id_lease_tests {
     use std::fs::{File, TryLockError};
 
-    use openlogi_device::backend::NodeId;
-    use openlogi_device::host_lock;
+    use gearport_device::backend::NodeId;
+    use gearport_device::host_lock;
 
     use super::{LEASABLE_SW_IDS, SW_ID_LEASES, sw_id_lock_name, try_lease_sw_id};
 

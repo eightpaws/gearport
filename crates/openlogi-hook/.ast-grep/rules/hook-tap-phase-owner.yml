@@ -4,7 +4,7 @@ language: rust
 severity: error
 message: Move the tap phase with WatchdogSignals::publish (or the thread-exit guard). WatchdogSignals::advance is the phase cell's only writer, so a step out of order is refused instead of stored, and every progress-judged phase is published after fresh progress.
 files:
-  - crates/openlogi-hook/src/**/*.rs
+  - crates/gearport-hook/src/**/*.rs
 rule:
   all:
     - pattern: $SIGNALS.phase.$WRITE($$$ARGS)

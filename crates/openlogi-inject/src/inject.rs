@@ -1,4 +1,4 @@
-//! OS input-event synthesis for each [`Action`], split out of openlogi-core so
+//! OS input-event synthesis for each [`Action`], split out of gearport-core so
 //! the core schema stays platform- and IO-free.
 //!
 //! [`execute`] is the single entry point: it dispatches to the per-platform
@@ -12,12 +12,12 @@ use std::rc::Rc;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 use std::sync::{LazyLock, Mutex, PoisonError};
 
-use openlogi_core::binding::{Action, BareModifiers, HeldKeys, KeyCombo, MouseButton};
+use gearport_core::binding::{Action, BareModifiers, HeldKeys, KeyCombo, MouseButton};
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
-use openlogi_core::binding::{KeyboardUsage, Modifiers};
+use gearport_core::binding::{KeyboardUsage, Modifiers};
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
-use openlogi_core::binding::{Script, WorkflowStep};
-use openlogi_core::scroll::ScrollDelta;
+use gearport_core::binding::{Script, WorkflowStep};
+use gearport_core::scroll::ScrollDelta;
 
 #[cfg(target_os = "macos")]
 mod macos;
@@ -186,7 +186,7 @@ impl Owned {
 enum Press {
     /// The first hold posted its down edge, so the last one posts its up edge.
     Posted,
-    /// The key was already down outside OpenLogi when the first hold took it,
+    /// The key was already down outside Gearport when the first hold took it,
     /// as a modifier the user holds on the keyboard is. It gets neither edge:
     /// the up edge would release it while the user still holds it (#2417).
     AlreadyDown,
@@ -194,7 +194,7 @@ enum Press {
 
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 impl HeldOutput {
-    /// [`Self::transition_around`] with no key down outside OpenLogi.
+    /// [`Self::transition_around`] with no key down outside Gearport.
     #[cfg(any(target_os = "linux", target_os = "macos", test))]
     fn transition(
         &mut self,
@@ -205,7 +205,7 @@ impl HeldOutput {
     }
 
     /// The edges that release `released` and hold `pressed`, as one
-    /// transition, around the keys `already_down` outside OpenLogi.
+    /// transition, around the keys `already_down` outside Gearport.
     ///
     /// A key both chords hold stays down throughout and keeps who pressed it.
     /// A hold that takes a key in `already_down` from no owner gets no down
@@ -449,7 +449,7 @@ fn run_workflow(steps: &[WorkflowStep]) {
 ///
 /// For macOS Space switching, use the opt-in native test in a logged-in session
 /// with Accessibility granted to the test host and a right-hand adjacent Space:
-/// `cargo test -p openlogi-inject interactive_space_round_trip -- --ignored --nocapture`.
+/// `cargo test -p gearport-inject interactive_space_round_trip -- --ignored --nocapture`.
 /// This actually switches the pointer's display right, then left back to the
 /// original Space; a failure can leave it on the next Space.
 ///
@@ -1002,7 +1002,7 @@ fn quantize_axis(residual: &mut f64, input: f64, units_per_input: f64) -> i32 {
 /// place of a diverted wheel flips its own distance with this. `false` on
 /// Windows and Linux. Windows 11 24H2 added a mouse Scrolling direction
 /// setting; the hook backend carries it into the wheel deltas the agent
-/// replays (`openlogi-hook`, #2291), and whether Windows also applies it to
+/// replays (`gearport-hook`, #2291), and whether Windows also applies it to
 /// synthesised input is not established, so nothing is flipped here.
 #[must_use]
 pub fn natural_scrolling() -> bool {
@@ -1121,7 +1121,7 @@ pub fn action_device_path() -> Option<std::path::PathBuf> {
 }
 
 /// Stamped into the `EVENT_SOURCE_USER_DATA` field of every mouse event
-/// [`execute`] synthesizes on macOS, so OpenLogi's own `CGEventTap` can
+/// [`execute`] synthesizes on macOS, so Gearport's own `CGEventTap` can
 /// recognize and skip its own injections. Without it, a gesture/button action
 /// that posts a mouse button (e.g. a remapped `MiddleClick`) would re-enter the
 /// hook — and for a gesture button, be misread as a fresh hold, looping. The
@@ -1190,10 +1190,10 @@ fn hid_usage_to_windows(usage: u8) -> Option<u16> {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_core::scroll::ScrollDelta;
+    use gearport_core::scroll::ScrollDelta;
 
     #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
-    use openlogi_core::binding::{HeldKeys, KeyCombo};
+    use gearport_core::binding::{HeldKeys, KeyCombo};
 
     #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
     use super::{HeldChordKind, HeldKey, HeldOutput, HoldTransition};
@@ -1788,7 +1788,7 @@ mod tests {
     /// Windows backend drops the binding instead of pressing it.
     #[test]
     fn every_shortcut_usage_has_a_windows_virtual_key() {
-        use openlogi_core::binding::KeyboardUsage;
+        use gearport_core::binding::KeyboardUsage;
 
         use super::hid_usage_to_windows;
 
@@ -1809,7 +1809,7 @@ mod tests {
         let mut failing = std::process::Command::new("/bin/sh");
         failing.args(["-c", "exit 3"]);
         assert_eq!(super::finish(&mut failing).unwrap().code(), Some(3));
-        let mut missing = std::process::Command::new("/nonexistent/openlogi-test");
+        let mut missing = std::process::Command::new("/nonexistent/gearport-test");
         super::finish(&mut missing).unwrap_err();
     }
 

@@ -12,8 +12,8 @@ note: |
 files:
   - crates/**/*.rs
 ignores:
-  - crates/openlogi-hidpp/src/feature/illumination.rs
-  - crates/openlogi-hidpp/src/feature/illumination/**
+  - crates/gearport-hidpp/src/feature/illumination.rs
+  - crates/gearport-hidpp/src/feature/illumination/**
 rule:
   kind: identifier
   regex: '^HAS_DYNAMIC_MAXIMUM$'

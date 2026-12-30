@@ -6,19 +6,19 @@
 //! their decoded form so a device's actual behavior can be checked against the
 //! spec before trusting a field.
 //!
-//! Quit OpenLogi first: one HID node cannot serve two channels, and the agent
+//! Quit Gearport first: one HID node cannot serve two channels, and the agent
 //! holds one whenever it captures.
 //!
 //! ```sh
-//! cargo run -p openlogi-hid --example thumbwheel_trace -- <receiver-uid> <slot>
-//! # e.g. the receiver id and slot printed by `openlogi list`
+//! cargo run -p gearport-hid --example thumbwheel_trace -- <receiver-uid> <slot>
+//! # e.g. the receiver id and slot printed by `gearport list`
 //! ```
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use openlogi_hid::thumbwheel::{self, Thumbwheel, WheelDirection};
-use openlogi_hid::{ChannelPool, DeviceRoute, host};
+use gearport_hid::thumbwheel::{self, Thumbwheel, WheelDirection};
+use gearport_hid::{ChannelPool, DeviceRoute, host};
 
 /// Seconds the wheel stays diverted while reports are printed.
 const WATCH: Duration = Duration::from_secs(30);

@@ -50,7 +50,7 @@ use evdev::{
     AbsoluteAxisCode, AttributeSetRef, Device, EventSummary, EventType, InputEvent, KeyCode,
     PropType, RelativeAxisCode,
 };
-use openlogi_inject::uinput;
+use gearport_inject::uinput;
 use tracing::{debug, error, warn};
 use x11rb::protocol::xproto::ConnectionExt as _;
 
@@ -166,7 +166,7 @@ fn create_pipe() -> io::Result<(OwnedFd, OwnedFd)> {
 
 fn find_mouse_devices() -> Vec<(std::path::PathBuf, Device)> {
     evdev::enumerate()
-        // Only Logitech mice: the hook exists to remap devices OpenLogi
+        // Only Logitech mice: the hook exists to remap devices Gearport
         // manages, and grabbing an unrelated vendor's mouse would route its
         // events through the virtual device and apply foreign remaps to it.
         // `input_id().vendor()` is u16; crate::LOGITECH_VENDOR_ID is u32.
@@ -218,9 +218,9 @@ fn find_mouse_devices() -> Vec<(std::path::PathBuf, Device)> {
 /// events and kills the pointer. Pointing sticks are relative pointers but
 /// are excluded too: libinput derives their on-button scrolling from the
 /// `POINTING_STICK` input property, which a re-injected uinput stream loses,
-/// and built-in sticks are never OpenLogi's target hardware.
+/// and built-in sticks are never Gearport's target hardware.
 ///
-/// Only Logitech devices are grabbed: OpenLogi remaps Logitech mice, and an
+/// Only Logitech devices are grabbed: Gearport remaps Logitech mice, and an
 /// exclusive grab on any other vendor's pointer (or a misclassified built-in
 /// trackpad) would leave that device dead for the life of the agent (#484).
 fn is_hookable_mouse(
@@ -237,7 +237,7 @@ fn is_hookable_mouse(
     if name.is_some_and(uinput::is_own_device) {
         return false;
     }
-    // OpenLogi only remaps Logitech hardware — never grab foreign vendors.
+    // Gearport only remaps Logitech hardware — never grab foreign vendors.
     if vendor_id != LOGITECH_VENDOR_ID {
         return false;
     }
@@ -1178,7 +1178,7 @@ mod tests {
 
     #[test]
     fn own_virtual_devices_are_not_hookable() {
-        // Even with fully mouse-like capabilities, a uinput device OpenLogi
+        // Even with fully mouse-like capabilities, a uinput device Gearport
         // created must never be grabbed.
         for device in [
             uinput::Device::PassThroughMouse,

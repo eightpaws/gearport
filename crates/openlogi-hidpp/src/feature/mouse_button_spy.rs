@@ -2,7 +2,7 @@
 //!
 //! Reverse-engineered (libratbag, cvuchener/hidpp), checked on a G502 LIGHTSPEED.
 
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{
     feature::{DecodeEvent, EventSource, FeatureEndpoint},

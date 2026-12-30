@@ -1,22 +1,22 @@
 [package]
-name = "openlogi-hook"
+name = "gearport-hook"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "OS-level mouse-event hook for OpenLogi. macOS via CGEventTap; Linux via evdev+uinput; Windows via WH_MOUSE_LL."
+description = "OS-level mouse-event hook for Gearport. macOS via CGEventTap; Linux via evdev+uinput; Windows via WH_MOUSE_LL."
 
 [dependencies]
-openlogi-core = { path = "../openlogi-core", version = "0.1.0" }
+gearport-core = { path = "../gearport-core", version = "0.1.0" }
 thiserror = { workspace = true }
 tracing = { workspace = true }
 
 # Synthetic-event identification/zoom gestures the tap must not re-enter; the
 # Windows backend reads LLKHF_INJECTED flags instead and never links it.
 [target.'cfg(target_os = "linux")'.dependencies]
-openlogi-inject = { path = "../openlogi-inject", version = "0.1.0" }
+gearport-inject = { path = "../gearport-inject", version = "0.1.0" }
 evdev = { workspace = true }
 futures-lite = { workspace = true }
 libc = "0.2"
@@ -31,7 +31,7 @@ ctrlc = "3"
 # CGEventTap stays on core-graphics/core-foundation (the freeze-hazard run-loop
 # machinery). The frontmost-app read uses objc2 (NSWorkspace) so no raw `objc`.
 [target.'cfg(target_os = "macos")'.dependencies]
-openlogi-inject = { path = "../openlogi-inject", version = "0.1.0" }
+gearport-inject = { path = "../gearport-inject", version = "0.1.0" }
 axwatch = { workspace = true }
 block2 = { workspace = true }
 core-graphics = { workspace = true }

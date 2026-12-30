@@ -10,7 +10,7 @@ use hidpp::channel::{
     ChannelObservation, HidppChannel, HidppMessage, LONG_REPORT_LENGTH, RawHidChannel,
     RequestOutcome,
 };
-use openlogi_device::backend::{BackendError, NodeId, NodeInfo, RawWriter};
+use gearport_device::backend::{BackendError, NodeId, NodeInfo, RawWriter};
 use tokio::sync::{Mutex as AsyncMutex, mpsc};
 
 use super::*;

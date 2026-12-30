@@ -7,7 +7,7 @@ use objc2::AnyThread;
 use objc2::rc::autoreleasepool;
 use objc2_app_kit::{NSEvent, NSEventModifierFlags};
 use objc2_foundation::{NSUserDefaults, ns_string};
-use openlogi_core::scroll::ScrollDelta;
+use gearport_core::scroll::ScrollDelta;
 use std::sync::{LazyLock, Mutex};
 
 use super::tag_synthetic;

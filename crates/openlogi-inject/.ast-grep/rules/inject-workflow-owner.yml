@@ -1,4 +1,4 @@
-# Owner: openlogi_inject::inject — the script and workflow runners: how a
+# Owner: gearport_inject::inject — the script and workflow runners: how a
 # script is taken off the hook thread, and what each workflow step means. A
 # platform module supplies the four hooks they call (type_text, press_combo,
 # run_apple_script, run_shell_command) and nothing above them.
@@ -12,7 +12,7 @@ note: |
   functions, three times, drifting apart in what a TypeText step did. See
   "Single source of truth" in AGENTS.md.
 files:
-  - crates/openlogi-inject/src/inject/*.rs
+  - crates/gearport-inject/src/inject/*.rs
 rule:
   kind: function_item
   has:

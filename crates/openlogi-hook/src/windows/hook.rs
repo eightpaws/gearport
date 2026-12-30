@@ -32,7 +32,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WM_XBUTTONDOWN, WM_XBUTTONUP, XBUTTON1, XBUTTON2,
 };
 
-use openlogi_core::config::FunctionKey;
+use gearport_core::config::FunctionKey;
 
 use super::cursor::{MonitorDpi, PhysicalCursorPosition};
 use super::scroll_direction::ScrollDirection;
@@ -136,7 +136,7 @@ impl HookBackend for Backend {
         let worker = Arc::new(WorkerStatus::new());
         let thread_worker = Arc::clone(&worker);
         let join = thread::Builder::new()
-            .name("openlogi-windows-hook".into())
+            .name("gearport-windows-hook".into())
             .spawn(move || hook_thread(callback, ready_tx, &thread_worker))
             .map_err(|e| HookError::WindowsHook(format!("could not spawn hook thread: {e}")))?;
 

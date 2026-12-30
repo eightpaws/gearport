@@ -1,7 +1,7 @@
 //! Implements the `DeviceFriendlyName` feature (ID `0x0007`) that provides
 //! functionality to set and retrieve a custom device name.
 
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 use tracing::warn;
 
 use crate::{

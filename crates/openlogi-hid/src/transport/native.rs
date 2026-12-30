@@ -12,8 +12,8 @@ use futures_lite::StreamExt as _;
 use hidpp::async_trait;
 use hidpp::channel::HidppChannel;
 
-use openlogi_device::DeviceIoGate;
-use openlogi_device::backend::{
+use gearport_device::DeviceIoGate;
+use gearport_device::backend::{
     BackendError, HidBackend, HotplugEvent, HotplugStream, NodeId, NodeInfo, RawWriter,
 };
 
@@ -294,7 +294,7 @@ impl RawWriter for NativeRawWriter {
 mod tests {
     use super::*;
     use crate::recording::{NativeRecorder, RecordedChannelOpenOutcome};
-    use openlogi_device::device_io_channel;
+    use gearport_device::device_io_channel;
 
     #[test]
     fn node_handle_keys_preserve_collections_on_the_same_os_node() {

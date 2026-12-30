@@ -11,7 +11,7 @@ mod tests;
 use std::num::NonZeroU8;
 
 use num_enum::{IntoPrimitive, TryFromPrimitive};
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 pub use event::{ActivityState, ButtonState, CrownEvent, CrownGesture, CrownUpdate, RotationState};
 

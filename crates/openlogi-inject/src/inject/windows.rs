@@ -18,10 +18,10 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{XBUTTON1, XBUTTON2};
 
-use openlogi_core::binding::{
+use gearport_core::binding::{
     Action, Effect, KeyCombo, KeyboardUsage, MediaKey, MouseButton, NativeAction, Shortcut,
 };
-use openlogi_core::scroll::ScrollDelta;
+use gearport_core::scroll::ScrollDelta;
 
 use super::{HeldKey, HeldOutput, KeyPhase, ScrollQuantizer};
 
@@ -679,7 +679,7 @@ fn mouse_input(flags: u32, data: i32) -> INPUT {
 mod tests {
     use std::sync::Mutex;
 
-    use openlogi_core::binding::{KeyCombo, KeyboardUsage, Shortcut};
+    use gearport_core::binding::{KeyCombo, KeyboardUsage, Shortcut};
     use windows_sys::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyState;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -755,7 +755,7 @@ mod tests {
     /// does.
     #[test]
     fn shell_command_keeps_quotes_as_written() {
-        let dir = std::env::temp_dir().join(format!("openlogi run {}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gearport run {}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("temp dir must be writable");
         let marker = dir.join("marker.txt");
         let comspec = std::env::var("ComSpec").expect("Windows sets ComSpec");
@@ -774,7 +774,7 @@ mod tests {
     /// would strip them and stop the command at the first space.
     #[test]
     fn shell_command_runs_unquoted_path_with_spaces() {
-        let dir = std::env::temp_dir().join(format!("openlogi path {}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("gearport path {}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("temp dir must be writable");
         let root = std::env::var("SystemRoot").expect("Windows sets SystemRoot");
         let exe = dir.join("hostname.exe");

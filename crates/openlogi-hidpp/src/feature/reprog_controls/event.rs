@@ -69,7 +69,7 @@ pub enum ReprogControlsEvent {
     /// Another client changed how one control reports: the device's response
     /// to a `setCidReporting` (function `3`) request that this channel did
     /// not send. Another application (Logi Options+, for example) or another
-    /// OpenLogi channel to the same HID node sent it.
+    /// Gearport channel to the same HID node sent it.
     ///
     /// The echo carries only the settings that request changed; a `None`
     /// field kept its value. The feature defines no notification for such a

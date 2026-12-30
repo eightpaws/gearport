@@ -17,7 +17,7 @@ mod tests;
 
 use std::num::NonZeroU16;
 
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 pub use event::IlluminationEvent;
 pub use types::{

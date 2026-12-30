@@ -109,7 +109,7 @@ impl HookBackend for Backend {
         let thread = {
             let thread_signals = Arc::clone(&signals);
             match thread::Builder::new()
-                .name("openlogi-hook".into())
+                .name("gearport-hook".into())
                 .spawn(move || thread_main(cb, rl_tx, thread_signals))
             {
                 Ok(thread) => thread,
@@ -317,7 +317,7 @@ fn wheel_scroll_to_invert(event: &HookEvent) -> bool {
             && crate::source_is_remappable(device.as_ref())
             // A wheel the zoom gesture takes zooms the screen; reversing it
             // here would reverse the zoom too, which Options+ never does.
-            && !openlogi_inject::zoom_gesture_engaged()
+            && !gearport_inject::zoom_gesture_engaged()
     )
 }
 
@@ -413,7 +413,7 @@ fn spawn_callback_watchdog(
     callback_activity: Arc<CallbackActivity>,
 ) -> std::io::Result<()> {
     thread::Builder::new()
-        .name("openlogi-hook-watchdog".into())
+        .name("gearport-hook-watchdog".into())
         .spawn(move || {
             let mut watchdog =
                 CallbackWatchdog::watching_since(signals.now_millis(), power_epoch());
@@ -519,7 +519,7 @@ fn spawn_lifecycle_watchdog(
     signals: Arc<WatchdogSignals>,
 ) -> Result<thread::JoinHandle<()>, HookError> {
     thread::Builder::new()
-        .name("openlogi-hook-lifecycle-watchdog".into())
+        .name("gearport-hook-lifecycle-watchdog".into())
         .spawn(move || {
             let mut watchdog = LifecycleWatchdog::default();
             loop {

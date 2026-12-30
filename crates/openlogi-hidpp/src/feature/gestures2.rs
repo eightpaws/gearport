@@ -3,7 +3,7 @@
 //! MX Master 2S exposes its horizontal thumb wheel as gesture id 46 under
 //! `0x6501`, not through the newer dedicated `0x2150 Thumbwheel` feature.
 
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{feature::FeatureEndpoint, protocol::v20::Hidpp20Error};
 

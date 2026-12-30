@@ -88,7 +88,7 @@ pub(super) fn start(cb: Callback) -> Result<Running, HookError> {
     }
     let wake_tx = Arc::clone(&supervisor.wake_tx);
     let thread = thread::Builder::new()
-        .name("openlogi-hook:supervisor".to_owned())
+        .name("gearport-hook:supervisor".to_owned())
         .spawn(move || supervisor.run())
         .map_err(HookError::Linux)?;
     Ok(Running {
@@ -300,7 +300,7 @@ impl Supervisor {
         };
         let thread_path = path.clone();
         let thread = thread::Builder::new()
-            .name(format!("openlogi-hook:{}", path.display()))
+            .name(format!("gearport-hook:{}", path.display()))
             .spawn(move || {
                 // Dropped after `device_thread` returns, so after the device
                 // and its grab are released.

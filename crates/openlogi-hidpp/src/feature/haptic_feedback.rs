@@ -5,7 +5,7 @@
 //! so additions must be verified against hardware rather than guessed.
 
 use num_enum::{IntoPrimitive, TryFromPrimitive};
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{feature::FeatureEndpoint, protocol::v20::Hidpp20Error};
 

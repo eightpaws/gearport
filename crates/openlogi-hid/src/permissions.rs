@@ -1,6 +1,6 @@
 //! macOS Input Monitoring (TCC) status for the HID++ transport.
 //!
-//! `openlogi-hid` opens Logitech HID nodes through `IOHIDManager` (via
+//! `gearport-hid` opens Logitech HID nodes through `IOHIDManager` (via
 //! `async-hid`), which macOS gates behind the Input Monitoring privacy
 //! permission — without it, every `IOHIDDeviceOpen` is silently denied and no
 //! HID++ device ever appears, with no error surfaced beyond a debug log.

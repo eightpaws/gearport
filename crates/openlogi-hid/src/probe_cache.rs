@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use atomic_write_file::AtomicWriteFile;
 use tracing::warn;
 
-use openlogi_device::inventory::persist::{ProbeCacheError, ProbeCacheSnapshot, ProbeCacheStore};
+use gearport_device::inventory::persist::{ProbeCacheError, ProbeCacheSnapshot, ProbeCacheStore};
 
 /// Keeps the probe cache as JSON at a fixed path.
 pub struct FileProbeCacheStore {
@@ -27,7 +27,7 @@ impl FileProbeCacheStore {
     /// in which case the caller stays memory-only rather than guessing a path.
     #[must_use]
     pub fn in_data_dir() -> Option<Self> {
-        match openlogi_core::paths::data_dir() {
+        match gearport_core::paths::data_dir() {
             Ok(dir) => Some(Self::at(dir.join("probe-cache.json"))),
             Err(e) => {
                 warn!(error = %e, "no data dir — probe cache is memory-only");
@@ -77,7 +77,7 @@ impl FileProbeCacheStore {
 
 #[cfg(test)]
 mod tests {
-    use openlogi_device::inventory::persist::{ProbeCacheSnapshot, ProbeCacheStore as _};
+    use gearport_device::inventory::persist::{ProbeCacheSnapshot, ProbeCacheStore as _};
 
     use super::FileProbeCacheStore;
 

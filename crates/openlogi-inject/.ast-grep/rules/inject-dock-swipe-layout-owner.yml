@@ -4,7 +4,7 @@ language: rust
 severity: error
 message: Read inject::macos::spaces::DOCK_SWIPE_LAYOUT instead of re-deriving the Dock swipe layout from the macOS version.
 files:
-  - crates/openlogi-inject/src/**/*.rs
+  - crates/gearport-inject/src/**/*.rs
 rule:
   pattern: $RECV.operatingSystemVersion()
   not:

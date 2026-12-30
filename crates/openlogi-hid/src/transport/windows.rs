@@ -19,7 +19,7 @@ use tokio::sync::Mutex;
 use tracing::debug;
 
 #[cfg(target_os = "windows")]
-use openlogi_device::DeviceIoGate;
+use gearport_device::DeviceIoGate;
 
 #[cfg(target_os = "windows")]
 use super::windows_hid::{NativeHidWriter, ReportLengths};

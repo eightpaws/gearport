@@ -10,7 +10,7 @@
 //! What KWin *does* offer is scripting: a script sees
 //! `workspace.activeWindow.resourceClass` and can `callDBus` out. So the flow
 //! runs the opposite way from the GNOME backend — there the shell serves and
-//! OpenLogi polls; here **OpenLogi serves and the script pushes** on every
+//! Gearport polls; here **Gearport serves and the script pushes** on every
 //! activation, because a KWin script can call D-Bus but cannot export a
 //! service.
 //!
@@ -21,7 +21,7 @@
 //!
 //! - **A pushed value cannot be asked for again.** The script reports the
 //!   active window once at load and then only on change, so a script already
-//!   running when OpenLogi starts has *already* sent its only unprompted
+//!   running when Gearport starts has *already* sent its only unprompted
 //!   update, into a bus name nobody owned yet. Focus would then stay unknown
 //!   until the user next switched windows — possibly not for hours.
 //! - **A push-fed backend cannot tell "no companion" from "nothing focused
@@ -55,21 +55,21 @@ use zbus::{interface, proxy};
 use super::{FrontmostSource, PublishAppId, RECONNECT_DELAY, StopToken};
 
 /// Bus name and object path the companion script pushes to. Distinct from the
-/// GNOME extension's `org.openlogi.Frontmost`, which is a *served* interface
+/// GNOME extension's `org.gearport.Frontmost`, which is a *served* interface
 /// pointing the other way — sharing a name would let the two backends fight
 /// over ownership on a session that somehow had both.
-const DBUS_NAME: &str = "org.openlogi.KWinFrontmost";
-const DBUS_PATH: &str = "/org/openlogi/KWinFrontmost";
+const DBUS_NAME: &str = "org.gearport.KWinFrontmost";
+const DBUS_PATH: &str = "/org/gearport/KWinFrontmost";
 
 /// The script's plugin id, which is also the name KWin's scripting interface
 /// keys a loaded script by. Must match `KPlugin.Id` in the script's
 /// `metadata.json`.
-const SCRIPT_PLUGIN_ID: &str = "openlogi-frontmost";
+const SCRIPT_PLUGIN_ID: &str = "gearport-frontmost";
 
 /// Where the installed script sits inside an XDG data directory. KWin resolves
 /// its script packages the same way, so searching the same directories finds
 /// exactly what a System Settings install would have registered.
-const SCRIPT_SUBPATH: &str = "kwin/scripts/openlogi-frontmost/contents/code/main.js";
+const SCRIPT_SUBPATH: &str = "kwin/scripts/gearport-frontmost/contents/code/main.js";
 
 /// Cap on every call into KWin. Without it a stalled compositor would block
 /// the polling thread forever — the probe runs inside the `FRONTMOST_SOURCE`
@@ -239,7 +239,7 @@ struct Receiver {
     cached: Cached,
 }
 
-#[interface(name = "org.openlogi.KWinFrontmost")]
+#[interface(name = "org.gearport.KWinFrontmost")]
 impl Receiver {
     /// Record the newly activated window's `resourceClass`, and forward it to
     /// the observer worker's subscribers when one is watching.

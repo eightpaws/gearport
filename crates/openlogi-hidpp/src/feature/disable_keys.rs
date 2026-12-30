@@ -4,7 +4,7 @@
 //! For disabling arbitrary keys by HID usage, see
 //! [`DisableKeysByUsage`](super::disable_keys_by_usage) (`0x4522`).
 
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{feature::FeatureEndpoint, protocol::v20::Hidpp20Error};
 

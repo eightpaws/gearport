@@ -5,7 +5,7 @@
 mod tests;
 
 use num_enum::{FromPrimitive, IntoPrimitive};
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{feature::FeatureEndpoint, nibble::U4, protocol::v20::Hidpp20Error};
 

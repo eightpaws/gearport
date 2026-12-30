@@ -4,7 +4,7 @@
 //! Logitech publishes no function table for it. The state event is
 //! reverse-engineered (Solaar's rule engine, checked on a G913): function `0`
 //! carries a non-zero first byte while MR is held. The keyboard reports it
-//! whatever owns the key, so OpenLogi only listens and calls no function.
+//! whatever owns the key, so Gearport only listens and calls no function.
 
 use crate::feature::DecodeEvent;
 

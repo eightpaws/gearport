@@ -5,7 +5,7 @@
 //! `0x1001` and neither the legacy `0x1000` nor the unified `0x1004`, so
 //! without this feature the inventory probe finds no battery source for them
 //! at all. Unlike its siblings the feature reports no percentage — callers
-//! estimate one from the voltage (see `openlogi-hid`'s mappings).
+//! estimate one from the voltage (see `gearport-hid`'s mappings).
 //!
 //! Only `getBatteryInfo` (function `0`) is implemented. The device also
 //! broadcasts event `0` when its voltage or charging state changes;
@@ -21,7 +21,7 @@
 //! (`hidpp20_battery_map_status_voltage`), which reads three status bits and
 //! leaves values above `2` unknown.
 
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{feature::FeatureEndpoint, protocol::v20::Hidpp20Error};
 

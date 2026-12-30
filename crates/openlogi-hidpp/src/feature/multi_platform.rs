@@ -4,7 +4,7 @@
 mod tests;
 
 use num_enum::TryFromPrimitive;
-use openlogi_hidpp_derive::Feature;
+use gearport_hidpp_derive::Feature;
 
 use crate::{
     feature::{FeatureEndpoint, hosts_info::HostIndex},

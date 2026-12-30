@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import {ringFocusGuard} from '../openlogi-frontmost@openlogi.dev/ringFocus.js';
-import {RING_WM_CLASS} from '../openlogi-frontmost@openlogi.dev/ringWindow.js';
+import {ringFocusGuard} from '../gearport-frontmost@gearport.dev/ringFocus.js';
+import {RING_WM_CLASS} from '../gearport-frontmost@gearport.dev/ringWindow.js';
 
 function window(wmClass) {
     const win = {

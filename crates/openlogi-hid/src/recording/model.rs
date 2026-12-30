@@ -1,10 +1,10 @@
 use hidpp::channel::{ChannelObservation, ObservedReport, RequestOutcome};
-use openlogi_device::backend::NodeInfo;
+use gearport_device::backend::NodeInfo;
 use thiserror::Error;
 
 /// Largest standalone raw output report retained by the native recorder.
 ///
-/// OpenLogi's standalone Litra reports are 20 bytes and its very-long HID++
+/// Gearport's standalone Litra reports are 20 bytes and its very-long HID++
 /// lighting reports are 64 bytes. Reports larger than this still reach the
 /// underlying writer, but make capture finalization fail rather than allowing
 /// unbounded recorder memory.
