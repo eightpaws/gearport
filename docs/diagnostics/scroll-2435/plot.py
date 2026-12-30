@@ -59,7 +59,7 @@ axes[0].set_ylim(bottom=0)
 axes[0].legend(loc="upper right", frameon=False)
 axes[1].plot(time, column(rows, "page_px_per_s"), color=ORANGE, label="Chrome page movement")
 axes[1].plot(time, column(rows, "emitted_px_per_s"), color=GRAY, linestyle="--",
-             linewidth=1, alpha=0.8, label="OpenLogi emitted scroll")
+             linewidth=1, alpha=0.8, label="Gearport emitted scroll")
 axes[1].set_ylim(bottom=0)
 for lo, hi in [(5.2, 6.5), (7.7, 8.9)]:
     for axis in axes:
@@ -93,7 +93,7 @@ fig, axes = canvas("Live prototype: sustained scrolling in both directions",
 axes[0].plot(time, column(rows, "wheel_notches_per_s"), color=BLUE, linewidth=1)
 axes[1].plot(time, column(rows, "page_px_per_s"), color=BLUE, label="Chrome page movement")
 axes[1].plot(time, column(rows, "emitted_px_per_s"), color=ORANGE, linestyle="--",
-             linewidth=1, alpha=0.75, label="OpenLogi emitted scroll")
+             linewidth=1, alpha=0.75, label="Gearport emitted scroll")
 axes[1].legend(loc="lower left", frameon=False, ncol=2)
 save(fig, "wheel-driven-prototype-live.png",
      "Positive = down, negative = up. Turns/page edges account for sign changes and pauses. User feedback: 'feels good'.")

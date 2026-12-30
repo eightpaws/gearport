@@ -1,14 +1,14 @@
 # Configuration
 
-OpenLogi stores settings as plain TOML. The GUI and agent read the same file:
+Gearport stores settings as plain TOML. The GUI and agent read the same file:
 
-- macOS and Linux: `$XDG_CONFIG_HOME/openlogi/config.toml` (normally
-  `~/.config/openlogi/config.toml`)
-- Windows: `%USERPROFILE%\.config\openlogi\config.toml`
+- macOS and Linux: `$XDG_CONFIG_HOME/gearport/config.toml` (normally
+  `~/.config/gearport/config.toml`)
+- Windows: `%USERPROFILE%\.config\gearport\config.toml`
 
 The complete, tested example is [config.example.toml](config.example.toml).
 Copy only the sections you need and replace its example physical device keys
-with keys already written by OpenLogi for your devices.
+with keys already written by Gearport for your devices.
 
 ## Editing and recovery
 
@@ -24,7 +24,7 @@ the target so different links to the same file share the writer lock.
 The schema is strict: misspelled, obsolete, and out-of-range fields stop the
 config from loading instead of silently selecting a default or disappearing on
 the next save. The GUI then opens in read-only mode and shows the exact TOML
-error. Fix the file and relaunch OpenLogi.
+error. Fix the file and relaunch Gearport.
 
 If the file changes in an editor while the GUI is open, the next GUI save is
 refused rather than overwriting the external edit. Relaunch to load that
@@ -32,12 +32,12 @@ revision. Opening the GUI also tells the resident agent to reload the current
 file, so hand edits and runtime behavior converge immediately.
 
 On macOS, a change made from the menu-bar menu is saved by the agent, the way
-`openlogi api --save` saves: an online device takes the change first, so a
+`gearport api --save` saves: an online device takes the change first, so a
 value it refuses is never saved, and the file is saved only while it is still
 at the revision the agent read. When another writer saved in between, nothing
 is saved and the device's submenu says so; choose the change again. The agent
 then reloads the file, and an open GUI picks up the change without a relaunch.
-A sleeping mouse's DPI preset and wheel mode, and whether OpenLogi manages a
+A sleeping mouse's DPI preset and wheel mode, and whether Gearport manages a
 device, are saved and applied when the device reconnects; the other menu
 controls need the device online. The backlight and sidetone stay on the device
 and are not saved. The sidetone submenu offers fixed steps; a level the app set
@@ -65,7 +65,7 @@ optional physical device key.
 `[app_settings]` contains application-wide preferences:
 
 - startup, update, menu-bar / tray, input-capture, and asset-download toggles
-- `asset_source`: `automatic`, `openlogi`, `cloudflare`, or `fastly`
+- `asset_source`: `automatic`, `gearport`, `cloudflare`, or `fastly`
 - `language`, `appearance`, `device_view_mode` (`grid`, `list`, or `carousel`),
   optional theme names, and optional UI radius
 - `smooth_scroll` toggles finite animation for traditional mouse-wheel input. With it
@@ -106,11 +106,11 @@ optional physical device key.
   under the pointer; the desktop uses the global bindings. Keyboard profiles
   continue to follow the focused application. Pointer targeting is supported
   on macOS, Windows, and X11; unsupported sessions such as Wayland use the
-  focused application, and so does a pointer over a surface OpenLogi cannot
+  focused application, and so does a pointer over a surface Gearport cannot
   identify, such as a system overlay, or a lookup that fails. An unidentified
   surface uses the focused application's profile rather than the desktop's;
   with no focused application there is no such profile and the global bindings
-  apply, as in focused mode. OpenLogi never activates a background window to
+  apply, as in focused mode. Gearport never activates a background window to
   send a shortcut. Over an identified window or the desktop, a button that the
   focused application binds the same way produces its keystrokes or runs its
   workflow as focused mode does, in the focused application; a global hotkey
@@ -154,7 +154,7 @@ other generated keys. Do not substitute a model id such as `2b042`.
 Direct peripherals keyed as `unit:<hex>` or `serial:<s>` follow the usual
 schema-5 rule: the HID++ serial from `0x0003` wins when present. When it does
 not, a non-zero HID++ unit id keeps the `unit:` entry you already have.
-OpenLogi only copies the host transport's stable serial (Bluetooth address,
+Gearport only copies the host transport's stable serial (Bluetooth address,
 USB descriptor serial, and similar) into the inventory identity when the unit
 id is all zero, so reconnects that used to mint a new `unit:` key each time can
 settle on one `serial:` key instead. Moving settings between machines still
@@ -214,8 +214,8 @@ Common device fields are:
   shortcut) are not offered there, because a wheel turn has no release.
   Keyboard keys are named by their HID++ `0x1b04` control: a catalog name such
   as `KeyScreenCapture`, `KeyCalculator` or `KeyLock`, or `control:0x<cid>` for
-  any control `openlogi diag controls` reports as divertable. A bound key is
-  diverted to OpenLogi while the agent runs; an unbound key keeps its firmware
+  any control `gearport diag controls` reports as divertable. A bound key is
+  diverted to Gearport while the agent runs; an unbound key keeps its firmware
   function. An explicit `None` action instead diverts and suppresses the key;
   it is **not** the same as removing the entry. In the Keys panel, **Native
   function** removes the device-default assignment. **Use the default profile**
@@ -241,9 +241,9 @@ Common device fields are:
   across platforms (see [Application aliases](#application-aliases)). On Linux,
   X11, XWayland, GNOME, and KDE Plasma all report `WM_CLASS` (Plasma reads
   KWin's `resourceClass`). GNOME needs its
-  [companion extension](../crates/openlogi-hook/gnome-shell-extension/README.md).
+  [companion extension](../crates/gearport-hook/gnome-shell-extension/README.md).
   KDE Plasma needs the
-  [companion KWin script](../crates/openlogi-hook/kwin-script/README.md); without
+  [companion KWin script](../crates/gearport-hook/kwin-script/README.md); without
   it, and on any other Wayland compositor, only XWayland windows match and a
   native Wayland window has no per-app profile. wlroots compositors (sway,
   Hyprland) report the xdg-shell `app_id` instead, which does not match a
@@ -254,8 +254,8 @@ Common device fields are:
   a button in this layer runs its layer action; a button the layer leaves out
   keeps its normal binding
 - `onboard_memory` for G-series mice with HID++ `0x8100` onboard profiles:
-  `"off"` puts the mouse in host mode. When OpenLogi knows the mouse's button
-  layout, host mode hands OpenLogi its buttons, DPI and report rate. Without a
+  `"off"` puts the mouse in host mode. When Gearport knows the mouse's button
+  layout, host mode hands Gearport its buttons, DPI and report rate. Without a
   known layout, host mode sets only DPI and report rate; onboard profile and DPI
   buttons stay inactive. `{ profile = <n> }` selects onboard profile `<n>` (from 1), and
   the mouse uses the buttons and DPI levels stored in that profile. When the
@@ -277,7 +277,7 @@ Common device fields are:
   does not load. Without the table, or when the camera no longer offers that
   mode, the preview opens at the camera's default, the mode nearest 720p at
   30 fps.
-  It shapes only the stream OpenLogi's own preview opens — resolution and frame
+  It shapes only the stream Gearport's own preview opens — resolution and frame
   rate are negotiated per stream, so other applications are not affected — and
   profiles neither save nor apply it. The Camera tab offers it as **Resolution**
   and **Frame rate** dropdowns. A camera lists only the modes its USB link can
@@ -307,7 +307,7 @@ Common device fields are:
   its buttons or by another program also replaces the saved value while the
   agent runs, so a reconnect writes the new value back, as in Logi Options+.
   The agent publishes the change to clients and keeps it until a save or a
-  write from OpenLogi sets that control; a write that fails leaves it, unless
+  write from Gearport sets that control; a write that fails leaves it, unless
   a reload during the write replaced it. The desktop app saves the change
   as the light's setting. While one of its own
   writes to that light is in flight, it waits for the write to settle and
@@ -363,7 +363,7 @@ Common device fields are:
   Press force slider in the Haptic Sense Panel's inspector on the mouse page,
   which saves the force the device reads back
 - `g_key_owner` for G-series keyboards with HID++ `0x8010` G-keys:
-  `"openlogi"` hands the whole G1–G5 row to OpenLogi, so every G-key runs its
+  `"gearport"` hands the whole G1–G5 row to Gearport, so every G-key runs its
   binding and an unbound one does nothing; absent or `"keyboard"` leaves the
   keyboard's onboard actions. While it is on, `gaming_key_mode` says what the
   keys above the row do. `"profiles"` (the default) makes M1–M3 switch G1–G5
@@ -398,7 +398,7 @@ disabled_keys = ["caps_lock", "windows_command"]
 
 The other accepted names are `num_lock`, `scroll_lock`, and `insert`. Removing
 the field stops managing this setting; `disabled_keys = []` instead requests
-that every supported known key be enabled. OpenLogi preserves advertised
+that every supported known key be enabled. Gearport preserves advertised
 disabled bits it does not recognise, rather than clearing firmware settings
 outside these five controls.
 
@@ -558,12 +558,12 @@ The Flow window shows "Can't switch yet" when moving the pointer off an edge
 cannot switch from this computer. Other computers can still switch to it. The
 window names the reason:
 
-- This session does not let OpenLogi read the pointer, as on Wayland. Switch
+- This session does not let Gearport read the pointer, as on Wayland. Switch
   back with the device's Easy-Switch button.
 - `app_settings.capture_mouse_events` is `false`. Set it to `true`; it takes
   effect when the background agent restarts.
 - The OS mouse hook is not running. On macOS and Linux, check Permissions in
-  Settings. On Windows, quit OpenLogi from its icon in the taskbar notification
+  Settings. On Windows, quit Gearport from its icon in the taskbar notification
   area and open it again.
 
 The config stops loading when a peer name is empty, `self`, or has surrounding
@@ -572,7 +572,7 @@ layout entries use the same edge, a layout entry or `peer_channels` names a
 peer that `[[flow.peers]]` does not define, two device entries share a key, a
 device has no `self` slot, or two machines share one slot.
 
-Update OpenLogi on every computer that shares devices through Flow. A computer
+Update Gearport on every computer that shares devices through Flow. A computer
 on 0.9.0 still connects, but it refuses a handoff while its own device list
 wrongly shows the device as connected, so updating only the other one does not
 help.
@@ -589,7 +589,7 @@ Action names are the serialized Rust variant names, including `Copy`,
 On Linux, `PlayPause`, `NextTrack`, and `PrevTrack` go over D-Bus MPRIS to
 the player in use: the first one playing, else the only paused one, else the
 only player on the bus. When several players are paused or stopped, the bus
-cannot tell which one was used last, so OpenLogi presses the media key instead
+cannot tell which one was used last, so Gearport presses the media key instead
 and the desktop's media-key daemon picks the player. A player that does not
 report its status within 250 ms counts as unknown, and the D-Bus calls run on
 their own thread, so a hung player never delays other buttons.
@@ -609,7 +609,7 @@ with adjustable DPI, `CycleDpiPresets` keeps cycling the DPI presets.
 
 A mouse with a DPI LED (HID++ `0x1300`), such as the MX Ergo, shows the mode
 on that LED, as in Logi Options+. The LED lights when precision mode starts
-and goes dark when it ends. OpenLogi takes control of the LED from the
+and goes dark when it ends. Gearport takes control of the LED from the
 firmware the first time precision mode starts, and keeps it. A mouse that
 never uses precision mode keeps the LED behavior of its firmware.
 
@@ -710,7 +710,7 @@ digit is a different key from the top-row one: `Numpad0`–`Numpad9`,
 `Ctrl+Alt+Shift+NumpadMinus`. `NumpadEnter` stays distinct from `Enter`.
 Num Lock and Clear are not shortcut keys: HID usage `0x53` means Num Lock on
 PC keyboards and Clear on Mac keyboards, and the separate Keypad Clear usage
-`0xD8` has no portable mapping. OpenLogi does not toggle Num Lock to send a
+`0xD8` has no portable mapping. Gearport does not toggle Num Lock to send a
 keypad shortcut. As on a physical keypad, Linux and Windows may read a keypad
 digit as its navigation key while Num Lock is off. On Windows, `NumpadEquals`
 uses the OEM keypad-equals virtual key; support depends on the keyboard layout
@@ -776,12 +776,12 @@ turning the wheel fires `click`; a press that scrolled fires nothing else. It is
 off unless you bind it.
 
 The held scroll needs raw-wheel reporting on that button, which only some
-firmware offers, and the mouse hook, so OpenLogi can post the scroll (on macOS,
-the Accessibility permission). Without either, OpenLogi captures the button for
+firmware offers, and the mouse hook, so Gearport can post the scroll (on macOS,
+the Accessibility permission). Without either, Gearport captures the button for
 `click` alone, as it does a long-press pair, and the wheel scrolls as usual.
 With mouse capture turned off the button keeps its native function, like every
 other mouse binding. While the button is diverted the wheel scrolls only through
-OpenLogi, so OpenLogi hands both back to the firmware when the binding changes,
+Gearport, so Gearport hands both back to the firmware when the binding changes,
 the device disconnects, or the agent exits. It never sets the firmware's
 persistent flag, so the diversion does not outlive a device power cycle.
 
@@ -849,7 +849,7 @@ truth for the effective bindings. The mutating API (`set_named_profile`,
 
 ### Macros (0.2)
 
-`openlogi-core::macros` is a pure data model - `Macro`, `MacroStep`,
+`gearport-core::macros` is a pure data model - `Macro`, `MacroStep`,
 `MacroLibrary` - without a TOML section and without a GUI screen in 0.2:
 macros live in the library API, where `MacroLibrary::add` validates and
 guards against duplicate ids. Validation bounds: at most 1024 steps, no
@@ -868,7 +868,7 @@ finds the matching advice; there is no separate `--topic` flag.
 
 ### Battery health (0.2)
 
-`openlogi-core::battery_health` evaluates one rechargeable cell from the
+`gearport-core::battery_health` evaluates one rechargeable cell from the
 level, the voltage normalized against a caller-provided band
 (`CellBand { full_mv, empty_mv }`), and the discharge history, yielding
 `BatteryHealth { level_pct, voltage_mv, est_capacity_pct, est_cycles,
@@ -895,7 +895,7 @@ controls the agent's low-battery notice. Details:
   живут на vendor-канале `0x13`/`0x14`, не через фичу. Для конфига
   это устройство не создаёт ключей.
 - Граница: единственный владелец вердикта (категория, имя,
-  `illumination`/`dry-run`) - таблицы `openlogi-device-registry`
+  `illumination`/`dry-run`) - таблицы `gearport-device-registry`
   (`category::detect`); в `config.toml` и UI вердикт не дублируется -
   это данные реестра, не настройка (`docs/specs/litra-keypad-0.3.md`).
 
@@ -912,7 +912,7 @@ controls the agent's low-battery notice. Details:
   версионированный JSON-журнал (`%PROGRAMDATA%\Gearport\guard-journal.json`,
   поле `version`; журнал иной версии отклоняется). Журнал - не
   конфигурация и в `config.toml` не попадает.
-- `gearport g710` / `openlogi diag legacy` (0.3) работают с устройством
+- `gearport g710` / `gearport diag legacy` (0.3) работают с устройством
   или читают fixture-файл; конфигурации не касаются.
 - `gearport advice` (0.2, база расширена в 0.3) читает вкомпилированные
   данные репозитория; TOML-секции нет.
