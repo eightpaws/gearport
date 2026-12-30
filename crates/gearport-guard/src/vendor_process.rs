@@ -813,7 +813,7 @@ mod tests {
             vec![
                 VendorJournalEntry {
                     kind: "service".into(),
-                    key: service_registry_path("LGHUBUpdaterService").into(),
+                    key: service_registry_path("LGHUBUpdaterService"),
                     name: "LGHUBUpdaterService".into(),
                     previous: Some(RollbackValue::Dword(2)),
                 },
