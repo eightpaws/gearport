@@ -34,14 +34,15 @@ use tokio::sync::mpsc;
 use tokio::task::JoinError;
 
 use openlogi_device::DeviceRoute;
+use openlogi_device::pairing::heal as pairing_heal;
 use openlogi_device::pairing::unpair as pairing_unpair;
 use openlogi_device::pairing::{
     DiscoveredDevice, PairingCommand, PairingError, PairingEvent, PairingReceiver, PasskeyMethod,
     ReceiverSelector, list_pairing_receivers, run_pairing,
 };
 use openlogi_hid::{
-    BackendError, NodeInfo, ReceiverBrand, ReceiverDescriptor, ReceiverFamily, ReceiverSlot,
-    find_receiver,
+    BackendError, HealReport, NodeInfo, ReceiverBrand, ReceiverDescriptor, ReceiverFamily,
+    ReceiverSlot, find_receiver,
     host::backend,
     host_lock::RECEIVER_REGISTER_TIMEOUT,
     host_lock::lock_receiver_registers,
@@ -78,6 +79,10 @@ pub enum ReceiverCmd {
     /// Remove one device from a receiver's slot: preview the packet
     /// (`--dry-run`) or free the slot for real (`--confirm`).
     Unpair(UnpairArgs),
+    /// Release a stuck receiver slot: preview the confirmed packets
+    /// (`--dry-run`), or cancel a stuck phase, free the slot, rescan the
+    /// receiver and print the slot snapshot (`--confirm`).
+    Heal(HealArgs),
 }
 
 impl ReceiverCmd {
@@ -106,6 +111,13 @@ impl ReceiverCmd {
                     super::input_monitoring::request().await?;
                 }
                 unpair(&args).await
+            }
+            Self::Heal(args) => {
+                if args.confirm {
+                    #[cfg(target_os = "macos")]
+                    super::input_monitoring::request().await?;
+                }
+                heal(&args).await
             }
         }
     }
@@ -205,6 +217,30 @@ pub struct UnpairArgs {
     #[arg(value_enum)]
     pub family: FamilyArg,
     /// The slot to remove, `1..=MAX_SLOTS`.
+    #[arg(long)]
+    pub slot: u8,
+    /// Emit the result as one JSON document on stdout.
+    #[arg(long)]
+    pub json: bool,
+}
+
+/// Heal arguments: family, slot, and output mode (`--dry-run` preview or
+/// `--confirm` live session).
+#[derive(Debug, Args)]
+pub struct HealArgs {
+    /// Preview: print the packets without sending them. Nothing reaches the
+    /// device.
+    #[arg(long)]
+    pub dry_run: bool,
+    /// Live: release a stuck phase, free the stuck slot, rescan the receiver
+    /// and print the slot snapshot. The receiver's registers are written;
+    /// the radio state changes. Exclusive with `--dry-run`.
+    #[arg(long, conflicts_with = "dry_run")]
+    pub confirm: bool,
+    /// The receiver family to heal.
+    #[arg(value_enum)]
+    pub family: FamilyArg,
+    /// The stuck slot to free, `1..=MAX_SLOTS`.
     #[arg(long)]
     pub slot: u8,
     /// Emit the result as one JSON document on stdout.
@@ -628,6 +664,21 @@ fn unpair_packets(family: ReceiverFamily, slot: u8) -> Vec<(&'static str, Receiv
         ReceiverFamily::Unifying => ReceiverRequest::UnifyingUnpair { slot },
     };
     vec![("remove slot", request)]
+}
+
+/// The confirmed `receiver heal` packets in write order: the cancel of a
+/// stuck phase, then the slot removal. The rescan (`--confirm`) is a read
+/// and prints no packet.
+#[must_use]
+fn heal_packets(family: ReceiverFamily, slot: u8) -> Vec<(&'static str, ReceiverRequest)> {
+    let (cancel, unpair) = match family {
+        ReceiverFamily::Bolt => (ReceiverRequest::BoltCancel, ReceiverRequest::BoltUnpair { slot }),
+        ReceiverFamily::Unifying => (
+            ReceiverRequest::UnifyingLockClose,
+            ReceiverRequest::UnifyingUnpair { slot },
+        ),
+    };
+    vec![("снять блокировку", cancel), ("освободить слот", unpair)]
 }
 
 /// One encoded packet projected for stdout: the register it targets and
@@ -1083,6 +1134,132 @@ async fn unpair(args: &UnpairArgs) -> Result<ExitCode> {
     let packets = unpair_packets(family, args.slot);
     print_packets("unpair", family, &packets, args.json)?;
     Ok(ExitCode::SUCCESS)
+}
+
+/// `receiver heal`: a dry-run preview (`--dry-run`) or a live heal
+/// (`--confirm`); without a named mode the command refuses with a nonzero
+/// status. The dry run prints only the confirmed packets the live `heal`
+/// writes; the rescan (`--confirm` only) is a read and prints nothing.
+async fn heal(args: &HealArgs) -> Result<ExitCode> {
+    if !args.dry_run && !args.confirm {
+        bail!(
+            "`receiver heal` пишет в ресивер: передай --dry-run (предпросмотр) \
+             или --confirm (живая сессия)"
+        );
+    }
+    if args.confirm {
+        return live_heal(args).await;
+    }
+    if args.slot == 0 || args.slot > MAX_SLOTS {
+        bail!("--slot должен быть между 1 и {MAX_SLOTS}");
+    }
+    let family = args.family.receiver_family();
+    let packets = heal_packets(family, args.slot);
+    print_packets("heal", family, &packets, args.json)?;
+    Ok(ExitCode::SUCCESS)
+}
+
+/// `receiver heal --confirm`: release a stuck phase, free the stuck slot,
+/// rescan the receiver and print the slot snapshot. The snapshot's unit ids
+/// and names stay masked, like `receiver slots`.
+async fn live_heal(args: &HealArgs) -> Result<ExitCode> {
+    if args.slot == 0 || args.slot > MAX_SLOTS {
+        bail!("--slot должен быть между 1 и {MAX_SLOTS}");
+    }
+    let family = args.family.receiver_family();
+    let receiver = match find_pairing_receiver(family).await {
+        Ok(receiver) => receiver,
+        Err(error) => return Ok(live_failure(args.json, "heal", &error)),
+    };
+    let Some(uid) = receiver.uid.clone() else {
+        let error = PairingError::Register(
+            "ресивер: не удаётся прочитать ID - регистры держит другой процесс".to_string(),
+        );
+        return Ok(live_failure(args.json, "heal", &error));
+    };
+    let route = match family {
+        ReceiverFamily::Bolt => DeviceRoute::Bolt {
+            receiver_uid: uid,
+            slot: args.slot,
+        },
+        ReceiverFamily::Unifying => DeviceRoute::Unifying {
+            receiver_uid: uid,
+            slot: args.slot,
+        },
+    };
+    match pairing_heal(&*backend(), &route).await {
+        Ok(report) => {
+            let exit_code = if args.json {
+                print_heal_result(&report, family)
+            } else {
+                println!("слот {} освобождён", report.slot);
+                for slot in &report.slots {
+                    println!(
+                        "  {}: {}",
+                        slot.index,
+                        slot_detail(slot, SerialPolicy::Suppress)
+                    );
+                }
+                ExitCode::SUCCESS
+            };
+            Ok(exit_code)
+        }
+        Err(error) => Ok(live_failure(args.json, "heal", &error)),
+    }
+}
+
+/// The `receiver heal --json` document: the healed slot, its family, the
+/// rescan with masked slot fields, and the failure message (`null` on
+/// success). Field masking follows `receiver slots`.
+#[derive(Debug, Serialize)]
+struct HealJson {
+    /// `heal`.
+    action: &'static str,
+    /// The receiver family the heal addressed, lowercase.
+    family: &'static str,
+    /// The slot the heal freed.
+    slot: u8,
+    /// Every receiver slot after the heal, unit ids and names masked.
+    slots: Vec<serde_json::Value>,
+    /// The failure message, `null` on success.
+    error: Option<String>,
+}
+
+/// Prints one heal result as JSON and returns the exit status: a failure is
+/// a nonzero status with a named error, never a silent success.
+fn print_heal_result(report: &HealReport, family: ReceiverFamily) -> ExitCode {
+    let document = HealJson {
+        action: "heal",
+        family: family_label(family),
+        slot: report.slot,
+        slots: report
+            .slots
+            .iter()
+            .map(|slot| {
+                let value = match serde_json::to_value(SlotJson::from(slot)) {
+                    Ok(value) => value,
+                    Err(error) => {
+                        eprintln!("не удалось напечатать слот: {error}");
+                        return serde_json::Value::Null;
+                    }
+                };
+                project_private_fields(
+                    value,
+                    &SLOT_PRIVATE_FIELDS,
+                    SerialPolicy::Suppress,
+                )
+            })
+            .collect(),
+        error: None,
+    };
+    match serde_json::to_string_pretty(&document) {
+        Ok(rendered) => println!("{rendered}"),
+        Err(error) => {
+            eprintln!("не удалось напечатать результат хила: {error}");
+            return ExitCode::FAILURE;
+        }
+    }
+    ExitCode::SUCCESS
 }
 
 #[cfg(test)]
@@ -1860,5 +2037,81 @@ mod tests {
             command_rx.recv().await,
             Some(PairingCommand::Pair(delivered)) if delivered.address == [0xbb; 6]
         ));
+    }
+
+    /// `receiver heal` разбирает ту же форму, что `pair`/`unpair`:
+    /// обязательный `family`, `--dry-run`/`--confirm` (взаимно
+    /// исключающие), `--slot`, `--json`.
+    #[test]
+    fn heal_parses_family_slot_and_exclusive_modes() {
+        for args in [
+            vec!["receiver", "heal", "bolt", "--dry-run", "--slot", "2"],
+            vec!["receiver", "heal", "bolt", "--dry-run", "--slot", "3", "--json"],
+            vec!["receiver", "heal", "unifying", "--confirm", "--slot", "3"],
+            vec!["receiver", "heal", "unifying", "--confirm", "--slot", "6", "--json"],
+        ] {
+            receiver_command()
+                .try_get_matches_from(args)
+                .expect("heal-подкоманда обязана разбираться");
+        }
+        // Валидация `--slot` и `--json` отменяют режим, поэтому `--dry-run`
+        // и `--confirm` не могут сосуществовать.
+        let err = receiver_command()
+            .try_get_matches_from(["receiver", "heal", "bolt", "--dry-run", "--confirm", "--slot", "2"])
+            .expect_err("режимы исключают друг друга");
+        assert!(err.to_string().contains("cannot be used with"), "{err}");
+    }
+
+    /// `heal` отказывается без режима - так же, как `pair`/`unpair`: без
+    /// `--dry-run` и `--confirm` в ресивер ничего не уходит.
+    #[tokio::test]
+    async fn heal_refuses_without_a_named_mode() {
+        let args = HealArgs {
+            dry_run: false,
+            confirm: false,
+            family: FamilyArg::Bolt,
+            slot: 2,
+            json: false,
+        };
+        let error = heal(&args).await.unwrap_err();
+        assert!(error.to_string().contains("--confirm"), "{error}");
+        assert!(error.to_string().contains("--dry-run"), "{error}");
+    }
+
+    /// Диапазон слота тот же, что у `unpair`: `heal` не пишет в
+    /// невидимый слот.
+    #[tokio::test]
+    async fn heal_refuses_slots_outside_the_registry_capacity() {
+        for slot in [0, MAX_SLOTS + 1] {
+            let args = HealArgs {
+                dry_run: true,
+                confirm: false,
+                family: FamilyArg::Bolt,
+                slot,
+                json: false,
+            };
+            heal(&args).await.unwrap_err();
+        }
+    }
+
+    /// `heal_packets` даёт ровно две подтверждаемые команды в порядке
+    /// записи: отмена застрявшей фазы и удаление слота, адресованного
+    /// регистру семьи ресивера.
+    #[test]
+    fn heal_packets_walk_the_confirmed_registers_in_order() {
+        let bolt = heal_packets(ReceiverFamily::Bolt, 2);
+        assert_eq!(bolt.len(), 2);
+        assert!(matches!(bolt[0].1, ReceiverRequest::BoltCancel));
+        assert!(matches!(bolt[1].1, ReceiverRequest::BoltUnpair { slot: 2 }));
+        for (_, request) in &bolt {
+            assert_eq!(request.encode().register, 0xc1, "Bolt-регистр");
+        }
+        let unifying = heal_packets(ReceiverFamily::Unifying, 2);
+        assert_eq!(unifying.len(), 2);
+        assert!(matches!(unifying[0].1, ReceiverRequest::UnifyingLockClose));
+        assert!(matches!(unifying[1].1, ReceiverRequest::UnifyingUnpair { slot: 2 }));
+        for (_, request) in &unifying {
+            assert_eq!(request.encode().register, 0xb2, "Unifying-регистр");
+        }
     }
 }
