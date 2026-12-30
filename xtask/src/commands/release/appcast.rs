@@ -7,7 +7,7 @@
 //! file, so a signature made before it would not match what users download.
 //! The publish job uploads the record next to the release's artifacts, and
 //! `release channels` copies its items, unchanged, into the feeds the bundles
-//! read. Rendering and signing are `gpui-updater-release`'s; what OpenLogi's
+//! read. Rendering and signing are `gpui-updater-release`'s; what Gearport's
 //! feed says stays here.
 
 use std::path::{Path, PathBuf};
@@ -18,7 +18,7 @@ use gpui_updater_release::sparkle::{self, SparkleDelta};
 use gpui_updater_release::{
     Appcast, AppcastItem, Enclosure, ReleaseNotes, SparkleKey, ensure_sparkle_version,
 };
-use openlogi_core::update_feed::UpdateChannel;
+use gearport_core::update_feed::UpdateChannel;
 use strum::VariantArray as _;
 use time::{OffsetDateTime, format_description::well_known::Rfc2822};
 
@@ -28,7 +28,7 @@ use crate::support::update_feed::{self, MacArch};
 /// The base64 private key: the 32-byte seed Sparkle's `generate_keys -x`
 /// exports. Read only from the environment, so it never shows up in a
 /// process listing.
-const PRIVATE_KEY_ENV: &str = "OPENLOGI_SPARKLE_PRIVATE_ED_KEY";
+const PRIVATE_KEY_ENV: &str = "GEARPORT_SPARKLE_PRIVATE_ED_KEY";
 
 #[derive(Parser)]
 pub(crate) struct Args {
@@ -48,7 +48,7 @@ pub(crate) struct Args {
     /// the tag: `X.Y.Z` for a stable release, `B.N` for a beta.
     #[arg(long, env = BUILD_VERSION_ENV)]
     build_version: String,
-    /// Public update base URL, for example `https://updates.openlogi.org`.
+    /// Public update base URL, for example `https://updates.gearport.org`.
     #[arg(long, env = update_feed::BASE_URL_ENV)]
     base_url: String,
     /// The public key the bundles embed (`SUPublicEDKey`). Signing fails unless
@@ -264,7 +264,7 @@ fn release_deltas(dist: &Path, dmg: &str, bundle_version: &str) -> Result<Vec<Sp
 /// The appcast item for `release`, offering `enclosure`.
 fn item(release: &Release<'_>, enclosure: Enclosure) -> AppcastItem {
     let mut item = AppcastItem::new(release.bundle_version, enclosure)
-        .title(format!("OpenLogi {}", release.version))
+        .title(format!("Gearport {}", release.version))
         .pub_date(Some(release.pub_date.clone()))
         .short_version(release.version)
         .minimum_system_version(update_feed::MACOS_MINIMUM_OS_VERSION)
@@ -284,9 +284,9 @@ fn item(release: &Release<'_>, enclosure: Enclosure) -> AppcastItem {
 /// `release`'s feed record for `arch`, at `record_url`: an appcast with the
 /// one item.
 fn record(record_url: &str, release: &Release<'_>, arch: MacArch, item: AppcastItem) -> String {
-    Appcast::new("OpenLogi", record_url)
+    Appcast::new("Gearport", record_url)
         .description(format!(
-            "OpenLogi {} for {} (feed record)",
+            "Gearport {} for {} (feed record)",
             release.version,
             arch.as_str()
         ))

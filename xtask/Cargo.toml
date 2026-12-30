@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "OpenLogi repository maintenance tasks."
+description = "Gearport repository maintenance tasks."
 publish = false
 
 [dependencies]
@@ -32,7 +32,7 @@ liblzma = { version = "0.4.9", default-features = false, features = ["static"] }
 # For `brand`: the bundle-identifier family stamped into every Info.plist and
 # advertised by the update manifest. The app reads the same constants at
 # runtime, so what packaging builds and what the app claims cannot diverge.
-openlogi-core = { version = "0.1.0", path = "../crates/openlogi-core" }
+gearport-core = { version = "0.1.0", path = "../crates/gearport-core" }
 path-absolutize = "3.1.1"
 plist = "1.10.0"
 # For `lint sweep-allows`: parsing each `allow` attribute the lexical scan finds,

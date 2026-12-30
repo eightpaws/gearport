@@ -21,7 +21,7 @@ rule:
     - any:
         - kind: string_literal
         - kind: raw_string_literal
-    - regex: '\}/releases/|^r?#*"releases/|/OpenLogi/releases/tag'
+    - regex: '\}/releases/|^r?#*"releases/|/Gearport/releases/tag'
     - not:
         inside:
           kind: mod_item

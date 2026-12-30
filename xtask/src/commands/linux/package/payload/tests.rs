@@ -1,7 +1,7 @@
 use super::*;
 
 /// A tar-sized stand-in: the rewrite never looks inside the tar.
-const TAR: &[u8] = b"usr/bin/openlogi\0usr/bin/openlogi-agent\0usr/bin/openlogi-desktop\0";
+const TAR: &[u8] = b"usr/bin/gearport\0usr/bin/gearport-agent\0usr/bin/gearport-desktop\0";
 
 const CONTROL: &[u8] = b"control.tar.gz bytes, kept as they are";
 

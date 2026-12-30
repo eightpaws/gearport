@@ -10,7 +10,7 @@
 //! `release latest-json` and `release appcast` write it, and
 //! `release channels` composes the channel files from the records.
 
-use openlogi_core::update_feed::UpdateChannel;
+use gearport_core::update_feed::UpdateChannel;
 
 use crate::support::release_tag::ReleaseTag;
 
@@ -29,12 +29,12 @@ pub(crate) const RECORD_DIR_NAME: &str = "feed";
 
 /// The variable the update host is read from, by every command that builds
 /// or publishes a feed on it.
-pub(crate) const BASE_URL_ENV: &str = "OPENLOGI_UPDATE_BASE_URL";
+pub(crate) const BASE_URL_ENV: &str = "GEARPORT_UPDATE_BASE_URL";
 
 /// The variable Sparkle's base64 EdDSA public key (`SUPublicEDKey`) is read
 /// from — what Sparkle's `generate_keys` prints. Not a secret. Packaging
 /// embeds it; the appcast step checks its signing key against it.
-pub(crate) const SPARKLE_PUBLIC_KEY_ENV: &str = "OPENLOGI_SPARKLE_PUBLIC_ED_KEY";
+pub(crate) const SPARKLE_PUBLIC_KEY_ENV: &str = "GEARPORT_SPARKLE_PUBLIC_ED_KEY";
 
 /// `LSMinimumSystemVersion` of the shipped bundle: `macos package` stamps it
 /// (`support::info_plist`), `actool` targets it, and every feed advertises it.
@@ -121,7 +121,7 @@ pub(crate) fn record_url(base_url: &str, tag: &ReleaseTag) -> String {
 
 /// URL of `tag`'s GitHub Release page.
 pub(crate) fn release_page_url(tag: &ReleaseTag) -> String {
-    format!("https://github.com/AprilNEA/OpenLogi/releases/tag/{tag}")
+    format!("https://github.com/AprilNEA/Gearport/releases/tag/{tag}")
 }
 
 #[cfg(test)]
