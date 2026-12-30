@@ -282,7 +282,7 @@ fn detail_navigation(
         .when(
             AppState::try_read(cx)
                 .and_then(AppState::current_record)
-                .is_some_and(|record| super::reports_no_capabilities(record)),
+                .is_some_and(super::reports_no_capabilities),
             |rail| rail.child(capabilities_unavailable_row(pal)),
         )
 }

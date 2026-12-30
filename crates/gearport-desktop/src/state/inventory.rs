@@ -58,6 +58,12 @@ impl AppState {
     /// which is what lets every input tier — the agent snapshot, the camera
     /// scan, and the asset cache — share one rebuild path without any of them
     /// needing to announce which fields it might have touched.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "the refresh is one linear pipeline — adopt, rebuild, persist, \
+                  merge, compare — whose steps have load-bearing ordering; \
+                  extracting parts would only spread the state and the guards"
+    )]
     pub fn refresh_inventories(
         &mut self,
         inventories: &[DeviceInventory],

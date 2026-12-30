@@ -16,6 +16,7 @@
 //! that session's own answer. There is no rollback request, so the button
 //! that reads the pre-state is labelled as the snapshot it is.
 
+use std::fmt::Write as _;
 use gpui::{
     Context, IntoElement, ParentElement, Render, SharedString, Styled as _, Window, div,
 };
@@ -78,7 +79,7 @@ impl G710Panel {
             cx,
             move |panel: &mut Self, value, cx| {
                 panel.brightness = value;
-                let _ = panel.send(
+                let _ = Self::send(
                     G710Request::Backlight {
                         brightness: value,
                         confirm: true,
@@ -98,7 +99,7 @@ impl G710Panel {
 
     /// Send one request to the agent. The answer lands in
     /// [`Self::last_response`] once the reply arrives.
-    fn send(&mut self, request: G710Request, cx: &mut Context<Self>) -> Result<(), G710SendError> {
+    fn send(request: G710Request, cx: &mut Context<Self>) -> Result<(), G710SendError> {
         let sender = AppState::try_read(cx)
             .map(AppState::ipc_sender)
             .ok_or(G710SendError::NoAgent)?;
@@ -135,22 +136,22 @@ impl G710Panel {
     /// device's own state synced for the controls below it.
     fn finish(&mut self, response: &G710Response) {
         self.last_response = Some(response.clone());
-        if response.ok {
-            if let Some(report) = G710Report::parse(&response.json) {
-                if let Some(leds) = report.leds.as_deref() {
-                    let bit = u8::from_str_radix(leds.trim_start_matches("0x"), 16).ok();
-                    if let Some(bit) = bit {
-                        self.led_bits = (bit >> 4) & 0x0f;
-                    }
+        if response.ok
+            && let Some(report) = G710Report::parse(&response.json)
+        {
+            if let Some(leds) = report.leds.as_deref() {
+                let bit = u8::from_str_radix(leds.trim_start_matches("0x"), 16).ok();
+                if let Some(bit) = bit {
+                    self.led_bits = (bit >> 4) & 0x0f;
                 }
-                if let Some(mode) = report.game_mode.as_deref() {
-                    self.game_mode = mode.eq_ignore_ascii_case("on");
-                }
-                if let Some(raw) = report.backlight.as_deref() {
-                    let hex = raw.trim().trim_start_matches("0x").trim_start_matches("0X");
-                    if let Ok(value) = u8::from_str_radix(hex, 16) {
-                        self.brightness = value.min(15);
-                    }
+            }
+            if let Some(mode) = report.game_mode.as_deref() {
+                self.game_mode = mode.eq_ignore_ascii_case("on");
+            }
+            if let Some(raw) = report.backlight.as_deref() {
+                let hex = raw.trim().trim_start_matches("0x").trim_start_matches("0X");
+                if let Ok(value) = u8::from_str_radix(hex, 16) {
+                    self.brightness = value.min(15);
                 }
             }
         }
@@ -183,7 +184,7 @@ impl G710Panel {
             .label(label)
             .on_click(cx.listener(move |panel, _, _, cx| {
                 panel.led_bits ^= bit;
-                let _ = panel.send(G710Request::Leds { bits: panel.led_bits & 0x0f, confirm: true }, cx);
+                let _ = Self::send(G710Request::Leds { bits: panel.led_bits & 0x0f, confirm: true }, cx);
             }))
     }
 
@@ -259,8 +260,8 @@ fn send_button(
 ) -> impl IntoElement {
     control_button(id)
         .label(label)
-        .on_click(cx.listener(move |panel, _, _, cx| {
-            let _ = panel.send(request.clone(), cx);
+        .on_click(cx.listener(move |_panel, _, _, cx| {
+            let _ = G710Panel::send(request.clone(), cx);
         }))
 }
 
@@ -296,7 +297,8 @@ fn report_text(report: &G710Report) -> String {
         text.push_str(&m_keys_lit.to_string());
     }
     if report.rolled_back == Some(true) {
-        text.push_str(&format!(
+        let _ = write!(
+            text,
             " · rolled back ({} {})",
             report.rollback_steps.unwrap_or(0),
             if report.rollback_steps.unwrap_or(0) == 1 {
@@ -304,7 +306,7 @@ fn report_text(report: &G710Report) -> String {
             } else {
                 "steps"
             }
-        ));
+        );
     }
     if !report.notes.is_empty() {
         text.push_str(" · ");
