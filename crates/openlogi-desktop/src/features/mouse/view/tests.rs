@@ -1209,7 +1209,7 @@ fn a_shrunk_fallback_model_keeps_its_cards_apart() {
     let layout = model_layout(
         None,
         None,
-        size(MODEL_CONTENT_MAX_W, target_h),
+        size(MODEL_CARD_MAX_W, target_h),
         1200.,
         false,
         values(80.),
@@ -1592,4 +1592,64 @@ fn thumbwheel_picker_reaches_its_last_action_in_a_scaled_minimum_window(cx: &mut
     drop(view);
     cx.update(|window, _| window.remove_window());
     cx.run_until_parked();
+}
+
+/// The pure contain-fit helper centers the image and preserves its aspect in
+/// either axis-bound direction, and refuses a degenerate box.
+#[test]
+fn fit_image_rect_centers_and_preserves_aspect() {
+    use crate::features::mouse::geometry::fit_image_rect;
+    // Square box, square image: fills it.
+    let (x, y, w, h) = fit_image_rect(400., 400., 1.);
+    assert!(x.abs() < 0.01 && y.abs() < 0.01 && (w - 400.).abs() < 0.01 && (h - 400.).abs() < 0.01);
+    // Tall box, wide image: width-bound, vertically centered.
+    let (x, y, w, h) = fit_image_rect(400., 800., 2.);
+    assert!(x.abs() < 0.01 && (w - 400.).abs() < 0.01);
+    assert!((y - 300.).abs() < 0.01 && (h - 200.).abs() < 0.01);
+    // Wide box, tall image: height-bound, horizontally centered.
+    let (x, y, w, h) = fit_image_rect(800., 400., 0.5);
+    assert!((x - 300.).abs() < 0.01 && y.abs() < 0.01);
+    assert!((w - 200.).abs() < 0.01 && (h - 400.).abs() < 0.01);
+    // Degenerate boxes fit to nothing.
+    assert_eq!(fit_image_rect(0., 400., 1.), (0., 0., 0., 0.));
+    assert_eq!(fit_image_rect(400., 0., 1.), (0., 0., 0., 0.));
+}
+
+/// A maximized 1920×1080 window must grow the model past the old fixed
+/// ceiling: the room is the viewport less the chrome reserve, and the
+/// silhouette scales to fit it at its aspect instead of stranding the
+/// picture in margins.
+#[test]
+fn the_model_grows_to_fill_a_maximized_window() {
+    let viewport_w = 1920.;
+    let room = size(
+        viewport_w - MODEL_HORIZONTAL_RESERVE,
+        1080. - MODEL_VERTICAL_RESERVE,
+    );
+    let layout = model_layout(None, None, room, viewport_w, false, values(80.));
+    // The old layout capped the model at MOUSE_MODEL_SIZE.1 (560); the room
+    // is far taller, so the picture must now reach for it.
+    assert!(
+        layout.mouse_h > MOUSE_MODEL_SIZE.1,
+        "the model stayed at its fixed ceiling: {}",
+        layout.mouse_h
+    );
+    // Aspect preserved (fallback silhouette is 420×560) and the canvas is
+    // still fully inside the room — no margins of the old fixed layout.
+    let aspect = MOUSE_MODEL_SIZE.0 / MOUSE_MODEL_SIZE.1;
+    assert!(
+        (layout.mouse_w / layout.mouse_h - aspect).abs() < 0.01,
+        "aspect lost: {}×{}",
+        layout.mouse_w,
+        layout.mouse_h
+    );
+    assert!(
+        layout.canvas_w <= room.width + 0.01 && layout.canvas_h <= room.height + 0.01,
+        "canvas {}×{} runs past the room {}×{}",
+        layout.canvas_w,
+        layout.canvas_h,
+        room.width,
+        room.height
+    );
+    assert_cards_on_the_canvas(&layout);
 }

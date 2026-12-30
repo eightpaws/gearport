@@ -37,6 +37,40 @@ pub enum LabelDistribution {
     BothSides,
 }
 
+/// Contain-fit an `image_aspect` (width / height) image inside a
+/// `bounds_w × bounds_h` box, preserving the aspect and centering the
+/// result in the box.
+///
+/// Returns `(x, y, w, h)`: the offsets of the fitted rectangle's top-left
+/// corner relative to the box, and the fitted size. A degenerate box or
+/// aspect fits to nothing.
+#[must_use]
+pub fn fit_image_rect(bounds_w: f32, bounds_h: f32, image_aspect: f32) -> (f32, f32, f32, f32) {
+    if bounds_w <= 0. || bounds_h <= 0. || !image_aspect.is_finite() || image_aspect <= 0. {
+        return (0., 0., 0., 0.);
+    }
+    let (w, h) = if bounds_w / bounds_h > image_aspect {
+        (bounds_h * image_aspect, bounds_h)
+    } else {
+        (bounds_w, bounds_w / image_aspect)
+    };
+    ((bounds_w - w) / 2., (bounds_h - h) / 2., w, h)
+}
+
+/// The rendered aspect (width / height, side views included) of `asset`'s
+/// PNG, evaluated at its native pixel size.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "device images are < 4096 px on either axis — well within f32 mantissa"
+)]
+pub fn asset_image_aspect(asset: &ResolvedAsset) -> f32 {
+    let h = asset.png_height.max(1) as f32;
+    let side_w = asset.side_view.as_ref().map_or(0., |side| {
+        side.png_width as f32 * h / side.png_height.max(1) as f32
+    });
+    (asset.png_width as f32 + side_w) / h
+}
+
 /// Scale the device image to *fit inside* a `max_w` × `target_h` box while
 /// preserving the **actual PNG's** aspect ratio. A tall device (a mouse) is
 /// bound by the height; a wide one (a keyboard) is bound by the width — which
@@ -46,24 +80,12 @@ pub enum LabelDistribution {
 /// is typically narrower than the full image (Logi pads transparent strips on
 /// both sides); sizing by origin causes `ObjectFit::Contain` to letterbox
 /// vertically and pulls every hotspot off the rendered button.
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "device images are < 4096 px on either axis — well within f32 mantissa"
-)]
 pub fn asset_dimensions_for_png(asset: &ResolvedAsset, target_h: f32, max_w: f32) -> (f32, f32) {
     if asset.png_height == 0 {
         return MOUSE_MODEL_SIZE;
     }
-    let side_w = asset.side_view.as_ref().map_or(0., |side| {
-        side.png_width as f32 * asset.png_height as f32 / side.png_height.max(1) as f32
-    });
-    let aspect = (asset.png_width as f32 + side_w) / (asset.png_height as f32);
-    let w = target_h * aspect;
-    if w > max_w {
-        (max_w, max_w / aspect)
-    } else {
-        (w, target_h)
-    }
+    let (_, _, w, h) = fit_image_rect(max_w, target_h, asset_image_aspect(asset));
+    (w, h)
 }
 
 /// Whether the asset exposes any remappable button markers. Mice do (so the
