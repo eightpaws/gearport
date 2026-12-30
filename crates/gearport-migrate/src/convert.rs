@@ -20,6 +20,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::lgs_plan;
 use crate::plan::{MigrationPlan, parse_slot};
 
 /// Схема версия, которую объявляет сконвертированный конфиг.
@@ -195,6 +196,104 @@ pub fn convert(plan: &MigrationPlan) -> Result<ConvertedConfig, ConvertError> {
     })
 }
 
+/// LGS-версия [`convert`]: план LGS (`lgs_plan::Plan`) - в черновик
+/// конфига.
+///
+/// Правила те же, что и у G HUB-пути, но без карточек: у LGS нет
+/// `CardId`, а привязки помечены `contextid` (`G1`…`Button9`), а не
+/// `ButtonId::`. Поэтому:
+/// - ключом устройства служит файл профиля-источника (`{GUID}.xml`),
+///   нормализованный так же, как `modelId` в G HUB-пути;
+/// - ключом привязки - `contextid` из `target.path` (`bindings/g6`);
+/// - `card` всегда `None`;
+/// - макросы, DPI, подсветка, автозапуск и настройки не становятся
+///   привязками (в черновике конфига для них нет полей) и учитываются
+///   в `notes` счётчиками.
+///
+/// Пустой план (каталог LGS не найден, профилей нет) - ошибка
+/// [`ConvertError::PlanNotBuilt`]. Ничего не пишет.
+#[must_use = "результат нужно проверить или использовать"]
+pub fn convert_lgs(lgs: &lgs_plan::LgsPlan) -> Result<ConvertedConfig, ConvertError> {
+    if lgs.items.is_empty() {
+        return Err(ConvertError::PlanNotBuilt(vec![
+            "LGS-план пуст: каталог LGS не найден или не содержит профилей".to_string(),
+        ]));
+    }
+
+    let mut devices: BTreeMap<String, MigratedDevice> = BTreeMap::new();
+    let mut conflicts: Vec<String> = Vec::new();
+    // Сколько элементов каждого целевого вида не стало привязками.
+    let mut counts: BTreeMap<&'static str, usize> = BTreeMap::new();
+
+    for item in &lgs.items {
+        *counts.entry(item.target.kind).or_insert(0) += 1;
+        if item.target.kind != "gearport-binding" {
+            continue;
+        }
+        // `./{GUID}.xml:assignments/...` -> файл профиля.
+        let Some((artifact, _)) = item.source_ref.path.split_once(':') else {
+            continue;
+        };
+        let stem = std::path::Path::new(artifact)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or(artifact);
+        let key = device_slug(stem);
+        if key.is_empty() {
+            continue;
+        }
+        // `bindings/g6` -> ключ привязки.
+        let Some(binding) = item.target.path.strip_prefix("bindings/") else {
+            continue;
+        };
+        if binding.is_empty() {
+            continue;
+        }
+        let entry = devices.entry(key).or_insert_with(|| MigratedDevice {
+            model_id: artifact.to_string(),
+            kind: "unknown".to_string(),
+            bindings: BTreeMap::new(),
+        });
+        match entry.bindings.get(binding) {
+            // Один и тот же контекст из разных артефактов не молча
+            // затирается: первое значение остаётся, фиксация - в notes.
+            Some(existing) if existing.slot != item.source_ref.path => {
+                conflicts.push(format!(
+                    "конфликт {binding}: сохранено {} (источники {} и {})",
+                    existing.slot, existing.slot, item.source_ref.path
+                ));
+            }
+            _ => {
+                entry.bindings.insert(
+                    binding.to_string(),
+                    MigratedBinding {
+                        slot: item.source_ref.path.clone(),
+                        card: None,
+                    },
+                );
+            }
+        }
+    }
+
+    let mut notes = vec![
+        "принесены только LGS-привязки кнопок (target = gearport-binding)".to_string(),
+        "у LGS нет карточек: card у каждой привязки - None".to_string(),
+    ];
+    for (kind, n) in counts {
+        if kind != "gearport-binding" && n > 0 {
+            notes.push(format!("{kind}: {n} шт. не перенесены в привязки (см. план)"));
+        }
+    }
+    notes.extend(conflicts);
+
+    Ok(ConvertedConfig {
+        schema_version: CONVERT_SCHEMA_VERSION,
+        unmapped_assignments: Vec::new(),
+        notes,
+        devices,
+    })
+}
+
 /// Normalize a device/model identifier into a stable TOML table key:
 /// lowercase, `_`/` ` -> `-`, only `[a-z0-9-]` remain. This keeps the
 /// G HUB slot-id device (`g502x-lightspeed`) joined with the model id
@@ -240,7 +339,8 @@ mod slug_tests {
 mod tests {
     use std::path::PathBuf;
 
-    use super::{CONVERT_SCHEMA_VERSION, ConvertError, ConvertedConfig, convert};
+    use super::{CONVERT_SCHEMA_VERSION, ConvertError, ConvertedConfig, convert, convert_lgs};
+    use crate::lgs_plan;
     use crate::plan::{self, MigrationPlan};
     use crate::sqlite_ro::test_db;
 
@@ -498,5 +598,50 @@ mod tests {
             "конфликт молча съеден; notes: {}",
             converted.notes.join(" | ")
         );
+    }
+    fn lgs_plan_with(items: Vec<lgs_plan::PlanItem>) -> lgs_plan::LgsPlan {
+        lgs_plan::LgsPlan {
+            schema_version: 1,
+            kind: "gearport-migration-plan",
+            built_at: "2026-12-30T00:00:00Z".to_string(),
+            source: lgs_plan::LgsPlanSource { id: "lgs", version: None },
+            items,
+            backup: Vec::new(),
+            crosschecks: Vec::new(),
+        }
+    }
+
+    fn lgs_binding_item(id: &str, artifact: &str, binding: &str) -> lgs_plan::PlanItem {
+        lgs_plan::PlanItem {
+            id: id.to_string(),
+            source_ref: lgs_plan::SourceRef {
+                kind: "lgs-xml-path",
+                path: format!("{artifact}:assignments/{binding}"),
+            },
+            target: lgs_plan::TargetRef {
+                kind: "gearport-binding",
+                path: format!("bindings/{binding}"),
+            },
+            shift_states: None,
+            sha256: "0".repeat(64),
+        }
+    }
+
+    #[test]
+    fn convert_lgs_empty_plan_is_an_error() {
+        let plan = lgs_plan_with(Vec::new());
+        assert!(matches!(convert_lgs(&plan), Err(ConvertError::PlanNotBuilt(_))));
+    }
+
+    #[test]
+    fn convert_lgs_maps_bindings_and_reports_conflicts() {
+        let plan = lgs_plan_with(vec![
+            lgs_binding_item("i-1", "./mouse.xml", "G6"),
+            lgs_binding_item("i-2", "./other/mouse.xml", "G6"),
+        ]);
+        let converted = convert_lgs(&plan).expect("convert_lgs");
+        assert_eq!(converted.devices.len(), 1);
+        assert_eq!(converted.devices["mouse"].bindings["G6"].card, None);
+        assert!(converted.notes.iter().any(|n| n.contains("конфликт G6")));
     }
 }
