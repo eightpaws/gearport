@@ -1016,10 +1016,7 @@ fn device_tab(
         .is_some_and(|record| record.kind == DeviceKind::Keyboard);
     let g710_keyboard = AppState::try_read(cx)
         .and_then(AppState::current_record)
-        .is_some_and(|record| {
-            record.model_key.to_ascii_lowercase().contains("c24d")
-                || record.model_name.to_ascii_lowercase().contains("g710")
-        });
+        .is_some_and(crate::state::g710::is_g710_record);
     let host_switch_keyboard = AppState::try_read(cx)
         .and_then(AppState::current_record)
         .is_some_and(DeviceRecord::is_host_switch_keyboard);

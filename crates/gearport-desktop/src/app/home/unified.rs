@@ -100,9 +100,10 @@ pub(crate) struct UnifiedSection {
 
 /// Which section a `DeviceRecord` belongs to. Types win; a hid-only G710+
 /// keyboard that arrives as an unclassified record still lands in Keyboards by
-/// its model identity (`docs/reports/hw-g710-devices.md`). Lights and
-/// standalone number pads keep the dedicated sections the registry's category
-/// vocabulary names (`gearport-device-registry` `Category`).
+/// its snapshot identity (`state::g710::is_g710_record`,
+/// `docs/reports/hw-g710-devices.md`). Lights and standalone number pads keep
+/// the dedicated sections the registry's category vocabulary names
+/// (`gearport-device-registry` `Category`).
 pub(crate) fn group_for_record(record: &DeviceRecord) -> DeviceGroup {
     match record.kind {
         DeviceKind::Mouse | DeviceKind::Trackball => DeviceGroup::Mouse,
@@ -111,15 +112,9 @@ pub(crate) fn group_for_record(record: &DeviceRecord) -> DeviceGroup {
         DeviceKind::Light => DeviceGroup::Light,
         DeviceKind::Camera => DeviceGroup::Camera,
         DeviceKind::Headset => DeviceGroup::Headset,
-        _ if is_g710_record(record) => DeviceGroup::Keyboard,
+        _ if crate::state::g710::is_g710_record(record) => DeviceGroup::Keyboard,
         _ => DeviceGroup::Other,
     }
-}
-
-fn is_g710_record(record: &DeviceRecord) -> bool {
-    let name = record.model_name.to_ascii_lowercase();
-    let key = record.model_key.to_ascii_lowercase();
-    name.contains("g710") || key.contains("c24d")
 }
 
 /// Project the whole unified list from the current snapshot.
@@ -297,7 +292,7 @@ mod tests {
             online: true,
             capabilities: None,
             light_capabilities: None,
-            driver_id: "g710".to_string(),
+            driver_id: gearport_device_registry::g710::G710_DRIVER_ID.to_string(),
             registry_model_id: None,
         }
     }
@@ -483,6 +478,8 @@ mod tests {
         );
     }
 
+    /// An unclassified G710+ record still groups as a keyboard by its
+    /// snapshot driver identity, and any other record falls to `Other`.
     #[test]
     fn an_unclassified_g710_record_still_groups_as_a_keyboard() {
         let state = fixture();
@@ -495,6 +492,7 @@ mod tests {
         assert_eq!(group_for_record(&record), DeviceGroup::Keyboard);
         record.kind = DeviceKind::Unknown;
         assert_eq!(group_for_record(&record), DeviceGroup::Keyboard);
+        record.driver_id = None;
         record.model_name = "Unknown Keyboard".to_string();
         record.model_key = "raw:ffff".to_string();
         assert_eq!(group_for_record(&record), DeviceGroup::Other);
