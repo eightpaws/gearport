@@ -16,6 +16,7 @@ openlogi-core = { path = "../openlogi-core", features = ["worker"] }
 openlogi-flow = { path = "../openlogi-flow" }
 gearport-legacy = { path = "../gearport-legacy" }
 gearport-migrate = { path = "../gearport-migrate" }
+gearport-guard = { path = "../gearport-guard" }
 serde_json = { workspace = true }
 openlogi-inject = { path = "../openlogi-inject" }
 openlogi-hid = { path = "../openlogi-hid" }
