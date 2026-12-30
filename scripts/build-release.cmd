@@ -27,6 +27,10 @@ rem  The manifest carries no machine-local data (hostname, checkout paths):
 rem  it is meant to travel with the binaries outward, not disclose the build
 rem  host (wave19-review MEDIUM-1).
 rem
+rem  The smoke test runs the staged GUI under OPENLOGI_PROFILE=dev from a
+rem  bare scratch copy, so a running installed Gearport (production profile,
+rem  its own lock directory) can never end it (wave55 W6).
+rem
 rem  dist\ is build output, not source, and stays out of git.
 rem
 rem  Exit codes: 0 = released artifacts staged and smoke-tested,
@@ -72,23 +76,46 @@ if "!FAIL!"=="1" exit /b 1
 
 echo [3/4] smoke test: openlogi-desktop.exe (start, wait 8 s, must stay alive)
 rem The release GUI binary must not ship untested: wave 18 saw a stack
-rem overflow on a plain launch (72h-H-w1). Start the STAGED copy, give it
-rem 8 seconds, fail if the process died. Only our own smoke process is
-rem terminated afterwards; nothing on the system is touched otherwise.
+rem overflow on a plain launch (72h-H-w1). The smoke must also survive an
+rem installed Gearport that is already running (wave55 W6). Two isolations
+rem make that true:
+rem   - OPENLOGI_PROFILE=dev moves the GUI's single-instance lock and config
+rem     under ~/.config/openlogi-dev, away from the production app's
+rem     ~/.config/gearport, so the running installed Gearport cannot end the
+rem     smoke;
+rem   - the staged exe is copied to a bare scratch directory, so the GUI
+rem     finds no openlogi-agent.exe beside it and cannot spawn a dev agent
+rem     that would contend with the installed one.
+rem Only the smoke process is terminated; nothing else on the system is
+rem touched.
 set "SMOKE_EXE=%CD%\%DIST%\openlogi-desktop.exe"
+if not exist "%SMOKE_EXE%" (
+    echo build-release FAILED: %SMOKE_EXE% is missing.
+    exit /b 1
+)
 tasklist /nh /fi "imagename eq openlogi-desktop.exe" 2>nul | findstr /i "openlogi-desktop" >nul
 if not errorlevel 1 (
     echo build-release FAILED: openlogi-desktop.exe is already running;
-    echo the single-instance guard would make the smoke exit immediately.
+    echo another instance would hold the single-instance lock the smoke needs.
     exit /b 1
 )
+set "SMOKE_DIR=%TEMP%\gearport-smoke"
+if exist "%SMOKE_DIR%" rmdir /s /q "%SMOKE_DIR%"
+mkdir "%SMOKE_DIR%" >nul
+copy /y "%SMOKE_EXE%" "%SMOKE_DIR%\" >nul
+if errorlevel 1 (
+    echo build-release FAILED: cannot stage the smoke copy in %SMOKE_DIR%.
+    exit /b 1
+)
+set "SMOKE_RUN=%SMOKE_DIR%\openlogi-desktop.exe"
 set "SMOKE=undefined"
-for /f "usebackq tokens=* delims=" %%S in (`powershell -NoProfile -NoLogo -Command "$ErrorActionPreference='Stop'; $p = Start-Process -FilePath $env:SMOKE_EXE -PassThru; if ($p.WaitForExit(8000)) { Write-Output ('CRASHED code=' + $p.ExitCode) } else { Write-Output 'ALIVE' }; Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue"`) do set "SMOKE=%%S"
+for /f "usebackq tokens=* delims=" %%S in (`powershell -NoProfile -NoLogo -Command "$ErrorActionPreference='Stop'; $env:OPENLOGI_PROFILE='dev'; $p = Start-Process -FilePath $env:SMOKE_RUN -PassThru; if ($p.WaitForExit(8000)) { Write-Output ('CRASHED code=' + $p.ExitCode) } else { Write-Output 'ALIVE' }; Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue"`) do set "SMOKE=%%S"
+rmdir /s /q "%SMOKE_DIR%" >nul 2>&1
 if not "!SMOKE!"=="ALIVE" (
     echo build-release FAILED: smoke test: !SMOKE!
     exit /b 1
 )
-echo       smoke OK: process alive after 8 s, terminated.
+echo       smoke OK: process alive after 8 s under the dev profile, terminated.
 
 echo [4/4] writing %MANIFEST%
 set "STAMP=unknown"
@@ -97,6 +124,9 @@ set "COMMIT=unknown"
 for /f "usebackq tokens=* delims=" %%C in (`git rev-parse --short HEAD`) do set "COMMIT=%%C"
 set "BRANCH=unknown"
 for /f "usebackq tokens=* delims=" %%B in (`git rev-parse --abbrev-ref HEAD`) do set "BRANCH=%%B"
+rem Backticked commands inside for /f need usebackq; without it the quoted
+rem wrapper path fails to launch and the manifest loses its toolchain line
+rem (wave55 W6: the tokens=3 spelling regressed away from the proven one).
 set "TOOLCHAIN=unknown"
 for /f "usebackq tokens=* delims=" %%T in (`"%MSVC%" --version`) do set "TOOLCHAIN=%%T"
 set "VERSION=n/a"
