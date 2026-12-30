@@ -17,10 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   зависимости); `Cargo.lock` обновлён
 - добавлен `NOTICE` с атрибуцией OpenLogi и перечнем изменений форка
 
-## [0.1.1-alpha] - 2026-12-30
+## [0.1.1] - 2026-12-30
 
-Сводка волн 54 и 55 поверх 0.1.0-alpha (`ae3c24d4`); состав по
-`git log --no-merges ae3c24d4..develop`.
+Финальный релиз 0.1.1: версия `0.1.1` в `Cargo.toml` (bump - волна 56,
+w2). Сводка волн 54-56 поверх 0.1.0-alpha (`ae3c24d4`); состав по
+`git log --no-merges ae3c24d4..HEAD`.
 
 ### Added
 
@@ -42,9 +43,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Logitech, валидация, тестовый бэкенд (`3e4a84e6`).
 - *(test)* `scripts/acceptance-0.1.1.ps1` - проверка установленной
   версии и процессов (`6ce8a7f6`).
+- *(gui)* G710+: реальные контролы (статус, подсветка, игровой режим,
+  M-светодиоды, бэкап) с подтверждением и i18n (`c95dac44`).
+- *(gui)* Управление яркостью G710+ в диапазоне 0..15: на текущем
+  хеде - кнопки шага; слайдер с записью по отпусканию добавляется
+  в волне 56 (w1).
+- *(guard)* `guard vendor` и `guard vendor-rollback` в CLI: план и
+  живая остановка служб/процессов Logitech, EXACT-откат по журналу
+  (`0a173a17`); IPC-слой `GuardRequest`/`GuardResponse`,
+  `Agent::run_guard`, протокол v51 (`f717a3af`). Страница настроек
+  и доработка бэкенда - волна 56 (w10, w15).
+- *(gui)* Ресиверы: действия Подключить/Отвязать для слотов
+  (`97d4887c`).
+- *(migrate)* LGS 9.04: `lgs_plan::plan_lgs` и API `convert_lgs`
+  (`d88f1735`); CLI-обвязка LGS-конвертации - волна 56 (w12).
+- *(gui)* Мастер импорта: Коммит проверенной песочницы в рабочий
+  конфиг (`62f3cfa4`, `65668600`).
+- *(gui)* Полоса быстрых действий панели кнопок мыши (`95d1a77e`).
 
 ### Changed
 
+- *(cli)* `mic list --json`: стабильная JSON-схема списка эндпоинтов
+  (`schema_version`, `count`, `private_suppressed`, `endpoints[]` с
+  `name`, `id`, `default`, `volume_pct`, `muted`, `state`); приватные
+  `name`/`id` маскируются той же `SerialPolicy`, что и text-режим
+  (`e3100374`).
+- *(cli)* `guard status`: справка уточнена - у `status` нет
+  `--dry-run` (только чтение); `dry-run`/`--confirm` относятся к
+  `apply`/`rollback`.
 - *(gui)* Кэш изображений ограничен по байтам (`9b78792e`).
 - *(gui)* Состояния приёмников: подписи слотов (`57557951`) и
   самолечение при первом запуске (`86f99da5`); метки и диагностика
@@ -62,15 +88,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(windows)* Установка `0.1.0` поверх `0.9.2`: `AllowDowngrades`
   вместо `AllowSameVersionUpgrades` (`5024df91`).
 
+### Notes
+
+- Релиз 0.1.1 режется скриптом `scripts/publish-release.cmd`: по
+  умолчанию - только сборка, MSI и локальный тег, ничего не
+  пушится; публикация на GitHub - только с явным `--push`
+  (`8430e750`).
+- Тег `v0.1.1` создаётся локально скриптом и пушится вместе с
+  `develop` и GitHub-релизом; старый удалённый тег `v0.1.0`
+  (апстримный `4df7e37e`) не трогается и не переписывается.
+- Секция `[Unreleased]` пуста на момент 0.1.1: всё содержимое волн
+  54-56 вошло в этот релиз.
+
 ## [Unreleased]
 
-- *(cli)* `mic list --json`: стабильная JSON-схема списка эндпоинтов
-  (`schema_version`, `count`, `private_suppressed`, `endpoints[]` с
-  `name`, `id`, `default`, `volume_pct`, `muted`, `state`); приватные
-  `name`/`id` маскируются той же `SerialPolicy`, что и text-режим
-- *(cli)* `guard status`: справка уточнена - у `status` нет
-  `--dry-run` (только чтение); `dry-run`/`--confirm` относятся к
-  `apply`/`rollback`
+Пусто: всё из волны 56 вошло в 0.1.1.
 
 ## [0.4.0-alpha] - 2026-12-29
 
