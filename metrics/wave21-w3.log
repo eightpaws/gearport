@@ -1,0 +1,13 @@
+Готово.
+
+Что сделано:
+- Прочитал `docs/reports/camera-inventory-review.md`. Его единственная содержательная ошибка (COM-апартамент не входился для MMDevice-энумерации, `CO_E_NOTINITIALIZED` глотался `.ok()`) уже исправлена и находится в HEAD через мёрж `wave20/w9` (коммит `49a440a5`): `win::audio_endpoints` берёт `ComApartment::enter()`, guard живёт до освобождения всех COM-интерфейсов, чужой апартмент заимствуется без double `CoUninitialize`. Проверил это по коду и по соседним файлам (`com_windows.rs`, `usb_link.rs`, `uvc_windows.rs`, `capture_windows.rs`): новых паник, фильтров-ловушек и утечек не нашёл.
+- Добавил тест `repeated_audio_enumeration_keeps_the_apartment_balanced` в `inventory.rs::tests` (Windows): на голом потоке трижды вызывает `list_microphones`/`list_headsets`, проверяет стабильность набора `id`/`kind` между проходами и `managed == false` — отслеживает именно сценарий заимствования/повторного входа.
+
+Проверка:
+- `D:\work\gearport\cargo-msvc.cmd test -p openlogi-camera` → 82 passed, 0 failed.
+- `D:\work\gearport\cargo-msvc.cmd clippy -p openlogi-camera --all-targets -- -D warnings` → чисто.
+
+Отчёт: `D:\work\gearport-wt\w3\docs\reports\72h-C-w3k.md`.
+
+Коммит: `500877f2 wave21: camera-review-fixes` на `wave21/w3`. Отклонение от инструкции: вместо `git add -A` добавил только `inventory.rs` и отчёт — в рабочем дереве есть чужой untracked файл `crates/openlogi-device/src/pairing/plan.rs` вне моей зоны, и команда `git add -A` захватила бы его в коммит. Отчёт об этом зафиксирован в файле.

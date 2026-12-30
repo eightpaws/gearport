@@ -1,0 +1,16 @@
+Готово.
+
+**Что сделано:**
+- `crates/openlogi-ipc/tests/wire_format.rs`: новый тест `migrate_requests_and_responses` — байтовые golden-якоря на `MigrateSource` (00/01), все 7 вариантов `MigrateRequest` (включая обе комбинации `Apply` с `force` и оба источника), `MigrateResponse` (успех и `exit_code: 4` с ошибкой) и RPC-обёртки `AgentRequest::RunMigrate` (`3a01`) / `AgentResponse::RunMigrate` (метод последний → вариант 0x3a). Дополнительные `use` в импорте крейта.
+- `docs/reports/0.1-ipc-migrate-golden.md`: отчёт.
+- `PROTOCOL_VERSION` (48) и пин версии не тронуты — по правилам `openlogi-ipc/AGENTS.md` изменение присоединяется к unreleased-версии.
+
+**Чем проверено (через `D:\work\gearport\cargo-msvc.cmd`):**
+- Временный пробник вывел фактические байты из настоящего кодера (тот же `bincode::DefaultOptions`, что и `wire_bytes`) — золотые не угадывались, а фиксируют реальный сериализатор.
+- `test -p openlogi-ipc --test wire_format` — 39/39 зелёные (38 существующих не задеты, `assert_wire` гоняет ещё и round-trip).
+- `clippy -p openlogi-ipc --all-targets -- -D warnings` — чисто.
+- `fmt --all -- --check` — RC 0.
+
+**Коммит:** `7badb94e wave30: ipc-migrate-golden` (ветка `wave30/w1`, не пушил; в комменте 2 файла, +185/-4, заголовок без AI-атрибуции).
+
+Из хвостов (не блокер, вне зоны): round-trip `MigrateRequest` через настоящий тарпк (`in_memory_agent`) не покрыт — упомянут в `ui-import-review.md` как кандидат на фоллоу-тест.

@@ -1,0 +1,14 @@
+Готово.
+
+Что сделано
+- Крейт `crates/gearport-migrate` (lib + bin, 13 файлов), добавлен в `members` корневого `Cargo.toml`.
+- `detect`: G HUB — `%LOCALAPPDATA%\LGHUB\settings.db` (+ `-wal`/`-shm`): размер, SHA-256, заголовок SQLite без SQLite-стека (магия, page_size, db_pages, user_version; офсеты проверены офлайн на тестовой БД и на реальной). LGS 9.04 — Program Files + `HKCU\Software\Logitech\Logitech Gaming Software` (белый список `Analytics`/`AnalyticsFirstTime`/`maxUpscaleResolution`, остальное только имена), версия из HKLM + фallback на Uninstall (как в `tools/lgs_probe.py`), `profiles\*.xml`, `ghubDevices.json`-маркер.
+- `backup`: байт-в-байт копия `settings.db`+`-wal`+`-shm` в явный каталог, SHA-256 за один проход по источнику + пересчёт копии (`verified`), `backup-manifest.json`. Источники строго read-only, запись только в назначение.
+-Secreti: чёрный список — Rust-двойник `tools/probe_common.py`; в JSON только пути/размеры/хэши/версии/флаги, значения из `data.file` не читаются (WP7: заголовок + бэкап; план — следующий этап). Коды выхода по контракту §7 (0/2/6).
+
+Чем проверено
+- `cargo-msvc.cmd test -p gearport-migrate`: 34/34; `clippy --all-targets -- -D warnings` и `fmt --check` — чисто.
+- Живой хост: `detect --json` (exit 0) совпал со спеками (90112 Б, 22 страницы, user_version 0, LGS 9.04.49, conflict=true); `backup` — 3 файла verified, хэши независимо сверены python (исходник == копия == манифест), повторный `detect` — SHA источника не изменился; grep на секрет-подстроки — 0 утечек; демо-бэкап удалён.
+
+Отчёт: `D:\work\gearport-wt\w2\docs\reports\72h-D-w2.md`
+Коммит: `49ece5ba` `wave5: wp7-migrate-detect` (16 файлов, без трейлеров, рабочее дерево чистое). Ветку не менял, не пушил.

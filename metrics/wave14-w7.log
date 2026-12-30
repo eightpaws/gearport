@@ -1,0 +1,24 @@
+<sub>28.12 19:47</sub>
+
+Аудит завершён, отчёт закоммичен.
+
+Что сделано:
+- Прочитаны все модули трёх зон: `gearport-migrate` (sandbox, plan, detect, ghub/lgs, backup, sqlite, secrets), `gearport-legacy` (writer, session), `openlogi-cli` (cmd/migrate, cmd/devices, agent).
+- Отчёт: `D:\work\gearport-wt\w7\docs\reports\security-audit.md` (147 строк).
+
+Чем проверено:
+- `cargo test -p gearport-migrate` — 80/80 OK (включая тесты песочницы и маскировки секретов)
+- `cargo test -p openlogi-cli` — 262/262 OK
+- `cargo test -p gearport-legacy` — OK
+- Всё через `D:\work\gearport\cargo-msvc.cmd`.
+
+Итог по находкам (критических нет):
+1. MEDIUM — `ensure_sandbox` (sandbox.rs:613): проверка пересечения с реальными конфиг-каталогами односторонняя (`dir.starts_with(cfg)`, родитель конфиг-каталога не отклоняется) и сравнивает неканонизированный путь — обходится регистром/`..`/джамкшенами.
+2. LOW — `resolve_target` не резолвит симлинки (запись внутри песочницы может уйти наружу через подложенный симлинк).
+3. LOW — `sha256_prefix` даёт 48-битный отпечаток секретных значений в JSON-плане (офлайн-перебор догадок).
+4. LOW — `backup --dest` молча перезаписывает существующие файлы.
+5-7. INFO — эхо имён значений реестра, `--include-private` печатает серийники (по контракту), доверие `LOCALAPPDATA`/`TEMP`.
+
+Секреты: `secrets::name_is_secret` и маскировка в `plan` работают, тесты на это есть; `gearport-legacy` — только dry-run, HID не трогает.
+
+Коммит: `1142d353 wave14: security-audit` (1 файл, +147). Ветка `wave14/w7`, не пушилась, код не менялся.

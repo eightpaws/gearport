@@ -1,0 +1,15 @@
+Готово.
+
+Что сделано:
+- Причина падения найдена: тест офлайнит только `snapshot.inventory[].paired[]`, а единственная фикстура `g710-001` не имеет `inventories` — её запись идёт через `standalone` (`online: true`), поэтому G710 оставался онлайн и ловил `assert!(... !record.is_online())` на строке 71. Та же находка уже была описана как H1 в `docs/reports/wave26-review.md`.
+- Правка: `crates/openlogi-desktop/src/app/tests/corpus.rs:69-73` — додатково офлайнится `snapshot.standalone[]`. Production-код не менялся (поведение проекции корректно).
+- Отчёт: `docs/reports/0.1-desktop-gates.md`.
+
+Проверено (всё через `D:\work\gearport\cargo-msvc.cmd`):
+- целевой тест: 1 passed;
+- `fmt -p openlogi-desktop` прогнан, `-- --check` чисто (затронуты 8 файлов только реформатом внутри зоны);
+- `clippy -p openlogi-desktop --all-targets -- -D warnings`: exit 0, только пред-существующие манифест-варнинги;
+- полный прогон: 962 passed, 0 failed;
+- smoke-launch: `cargo run -p openlogi-desktop` — GUI стартует и работает без агента (штатное предупреждение "agent not reachable"), процесс жив, затем завершён.
+
+Коммит: `7ed6fb70 wave28: desktop-corpus-gates` (10 файлов, 228+ / 176-), ветка `wave28/w2`, не пушился.

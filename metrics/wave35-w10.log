@@ -1,0 +1,14 @@
+Готово.
+
+**Что сделано:**
+- Ревью волны 34 (6 коммитов: guard-review-fixes, msi-winget, wp9, advice-base, battery-cli, review-wave33) в `D:\work\gearport-wt\w10`, ветка `wave35/w10`.
+- Отчёт: `docs/reports/wave34-review.md`.
+
+**Итог ревью:**
+- Critical/High: не найдено. Guard-allowlist (`0x046d` отклоняется до реестра), валидация журнала при `load`, идемпотентный `remove`, JSON `null` для `previous` - всё подтверждено тестами.
+- Medium: M1 - `JournalFile::load` не сверяет `version` с `JOURNAL_VERSION`; M2 - в `EightPaws.Gearport.installer.yaml` плейсхолдер `InstallerSha256` (64 нуля) и URL ведёт на апстрим-имена, `/passive` вместо `/quiet` (отчёт сам это помечает).
+- Расхождения отчётов: существенных нет; счётчик тестов `openlogi-cli (399)` устарел относительно текущих 411 - рост в более поздних коммитах, не баг.
+
+**Чем проверено:** `cargo-msvc.cmd` - `check -p openlogi-cli --all-targets` зелёный; `test -p gearport-guard` 17/17; `test -p gearport-advice` 16/16; `test -p openlogi-cli` 411/411; `test -p openlogi-agent` 40/40. Важное: `read_file` вернул контент, не соответствующий `cmd/battery.rs` на диске - все выводы сверены чтением файлов через терминал и прогонами. Код не менялся.
+
+**Коммит:** `a3913e5c` `wave35: review-wave34` (1 файл, +108), в `wave35/w10`, не пушено.

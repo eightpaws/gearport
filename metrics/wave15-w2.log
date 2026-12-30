@@ -1,0 +1,13 @@
+Готово. Отчёт по задаче:
+
+**Что сделано** (зона `crates/openlogi-cli/src/cmd/migrate.rs`):
+- `PlanArgs` \| `PlanSource` (`Ghub | Lgs`, дефолт `ghub`) — новый флаг `migrate plan --source ghub|lgs`; `both` для `plan` не принимается (в отличие от `detect`).
+- `plan_cmd` — диспетчер: `ghub` → `plan::plan` (прежнее поведение), `lgs` → `lgs_plan::plan_lgs` над `%LOCALAPPDATA%\Logitech\Logitech Gaming Software`; `--db` переиспользован как путь к источнику. Коды выхода по §7: 0 — план построен, 2 — каталог/БД не найдены.
+- `render_lgs_plan` — человекочитаемая сводка (версия, разбивка `items[]`, ошибки) и `--json` — форма §3 как есть; диагностика в JSON-режиме дублируется в stderr.
+
+**Чем проверено:**
+- `cargo-msvc.cmd test -p openlogi-cli` — 278/278, включая 8 новых тестов (дефолт `ghub`, `--source lgs` разбор, отказ `--source both`/`nope`, `--help`, end-to-end LGS на минимальном валидном каталоге с `sandbox::validate_plan` = 0 ошибок, код 2 на отсутствующий каталог).
+- Реальный прогон: `gearport migrate plan --source lgs` — LGS 9.04.49, 122 элемента, код 0; отсутствующий каталог — код 2; дефолт ghub — код 0.
+- `rustfmt` — `migrate.rs` чист; `clippy -p openlogi-cli` — 0 ошибок (предсуществующие ошибки `gearport-migrate` подтверждены на чистом дереве через `git stash`, вне зоны).
+
+**Коммит:** `3250d887 wave15: cli-migrate-source` на `wave15/w2` (2 файла, +303/−13), не запушен, не смержен. Отчёт: `docs/reports/72h-D-w2c.md`.

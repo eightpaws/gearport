@@ -1,0 +1,22 @@
+Готово. Коммит `d87331ab`, ветка `wave44/w5`, дерево чистое (не пушил, не мержил).
+
+Что сделано (0.4, советник CLI):
+- `crates/gearport-advice/src/search.rs`: слово-поиск у владельца логики — `split_words`, `item_has_words`, `by_words` (файл проходит, если в одном пункте есть все слова запроса).
+- `crates/openlogi-cli/src/cmd/advice.rs`:
+  - `--topic <тема>` — фильтр по теме (регистр не важен, подстрока), работает вместе с запросом и сам по себе;
+  - `query` стал необязательным (пустой запрос + тема = листание корпуса);
+  - слово-поиск печатает только пункты со всеми словами (не весь файл), `hits` — слова самого пункта;
+  - JSON-схема v2: `query`, `count`, `matched_devices`, `private_suppressed`, `topic_filter`, `items[]`; поля `q`/`a` → `question`/`answer` (UI читает базу напрямую, не этот JSON, так что безопасно);
+  - help-текст перечисляет все 6 устройств, `--topic` и примеры.
+
+Чем проверено (только через `D:\work\gearport\cargo-msvc.cmd`):
+- `test -p openlogi-cli -p gearport-advice` → 441 + 19 passed, 0 failed;
+- `clippy -p openlogi-cli -p gearport-advice --all-targets -- -D warnings` → чисто;
+- `fmt` / `fmt --check` → чисто (тронуты только два файла зоны);
+- живой прогон `gearport.exe`: `--help`, `g710 --json` (schema 2, count 20), `g502x --topic battery`, `изменить dpi` (ровно 1 пункт), `колесо` (2 пункта), `--topic battery` (6 устройств), `046d:c547`, `mифтэкаст` (код 1), алиас `help` — всё соответствует базе.
+- Гейт «20+ на устройство» подтверждён тестом `advice_count_matches_the_base_for_every_device` (сверка с базой, ≥20) и `content_coverage_gate` крейта.
+
+Зона: изменены только `advice.rs`, `search.rs` и отчёт; крейты не переименовывал, секреты не выводил, ветку не трогал.
+
+Отчёт: `D:\work\gearport-wt\w5\docs\reports\0.4-advice-cli.md`
+Коммит: `d87331ab` — `wave44: advice-cli-polish` (3 файла, +540/−69)

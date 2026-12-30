@@ -1,0 +1,58 @@
+[
+  {
+    "worker": "w3",
+    "profile": "code-local",
+    "exit": 0,
+    "seconds": 2802.0,
+    "log": "D:\\work\\gearport\\metrics\\wave35-w3.log"
+  },
+  {
+    "worker": "w4",
+    "profile": "code-local2",
+    "exit": 2,
+    "seconds": 3470.5,
+    "log": "D:\\work\\gearport\\metrics\\wave35-w4.log"
+  },
+  {
+    "worker": "w5",
+    "profile": "code-cloud",
+    "exit": 0,
+    "seconds": 3470.4,
+    "log": "D:\\work\\gearport\\metrics\\wave35-w5.log"
+  },
+  {
+    "worker": "w6",
+    "profile": "code-cloud2",
+    "exit": 0,
+    "seconds": 3470.4,
+    "log": "D:\\work\\gearport\\metrics\\wave35-w6.log"
+  },
+  {
+    "worker": "w7",
+    "profile": "code-local",
+    "exit": 2,
+    "seconds": 3470.9,
+    "log": "D:\\work\\gearport\\metrics\\wave35-w7.log"
+  },
+  {
+    "worker": "w8",
+    "profile": "code-cloud",
+    "exit": 0,
+    "seconds": 4141.9,
+    "log": "D:\\work\\gearport\\metrics\\wave35-w8.log"
+  },
+  {
+    "worker": "w9",
+    "profile": "code-cloud2",
+    "exit": 2,
+    "seconds": 4141.8,
+    "log": "D:\\work\\gearport\\metrics\\wave35-w9.log"
+  },
+  {
+    "worker": "w10",
+    "profile": "review-local",
+    "exit": 0,
+    "seconds": 4141.8,
+    "log": "D:\\work\\gearport\\metrics\\wave35-w10.log"
+  }
+]

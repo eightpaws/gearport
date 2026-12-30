@@ -1,0 +1,13 @@
+Готово.
+
+**Что сделано (WP0.1):**
+- `crates/openlogi-core/src/brand.rs`: `APP_ID` → `org.gearport.gearport`, `APP_NAME` → `Gearport`. Потребители (`is_openlogi_foreground_id`, `dev_id`, тесты) читают константы, поэтому следуют автоматически. `AGENT_ID`/`OVERLAY_ID`/`AGENT_SERVICE_LABEL` не тронуты (замороженные TCC/launchd-метки).
+- `crates/openlogi-core/src/paths.rs`: production-каталог `openlogi` → `gearport`; `config_path()` теперь через `pick_config_path` — если в новом каталоге нет `config.toml`, читается старый `openlogi/` (миграция без потери настроек), новый каталог создаётся при первом сохранении. `data`/`state`/`runtime` фолбэк не имеют (намеренно).
+- Тесты: 3 новых на `pick_config_path` (приоритет нового, фолбэк на старый при пустом новом, дефолт при отсутствии обоих) + обновлён тест named-профиля (`gearport/agent.sock`).
+- Отчёт: `docs/reports/72h-B-w2b.md` — зафиксированы follow-up вне зоны (`.desktop` StartupWMClass, `identifier` в `openlogi-desktop/Cargo.toml`, xtask-тесты с `org.openlogi.openlogi-dev`, docs).
+
+**Чем проверено:** `cargo-msvc.cmd test -p openlogi-core` — 519/519 OK; `clippy -p openlogi-core --all-targets -D warnings` — OK; `fmt --check` — OK.
+
+**Путь отчёта:** `D:\work\gearport-wt\w2\docs\reports\72h-B-w2b.md`
+
+**Коммит:** `ada25b1f` `wave3: wp0-paths` (ветка `wave3/w2`, не пушил, не мержил).

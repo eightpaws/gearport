@@ -1,0 +1,13 @@
+Готово. Итог:
+
+**Сделано**
+- `scripts/package-release-0.3-alpha.cmd` - по образцу 0.2.1, `VERSION=0.3.0-alpha`, полный пайплайн build -> stage -> SHA256SUMS -> zip -> verify -> smoke -> leak-check.
+- `scripts/build-release.cmd` отработал: `cargo build --release` (cli+desktop+agent, 10m 08s) + overlay (3m 46s), манифест чистый (`commit: b9da9769 (wave41/w1)`, `version: 0.9.0`, toolchain прочитан из обёртки).
+- `dist/gearport-0.3.0-alpha.zip` - 35 251 312 байт, SHA-256 `0EDDF789...DACAB5B6`, сайдкар `...zip.sha256` записан; внутри 7 записей (`bin/gearport.exe`, `OpenLogi.exe`, agent, overlay, `MANIFEST.txt`, `openlogi-installation.json`, `SHA256SUMS.txt`).
+- Смоук из `dist`: GUI - ALIVE через 8 s (два прогона скрипта) + контрольный прогон с `MainWindowTitle = «Gearport»`; `gearport.exe devices --json` - RC=0, `count: 4`, `source: agent`, серийники не печатались. Leak-проверка (MANIFEST/SHA256SUMS/сайдкар) - чисто.
+- `docs/reports/0.3-release.md` - фактические размеры/SHA всех артефактов, состав, проверки и честные границы: legacy - только G600 подтверждён (остальные `[hypothesis]`, отказ на неизвестных кадрах), Litra - вердикт по скриптовому свету (живого захвата нет), Keypad - detect/категория без новых write-путей, советы 20+ (20/20/20/21/21/20 по файлам), только Windows x64 (MSI не собран, winget - плейсхолдеры), 2 красных бинарника тестов воркспейса - предшествующие, тег не создавался.
+- `docs/reports/0.3-release-verify.md` - порядок выполнения с таймингами, таблица хешей, независимый пересчёт (Python `hashlib`/`zipfile`) - расхождений нет, происхождение агента (`w1\dist\openlogi-agent.exe`, PID 123312, из этого же чекаута).
+
+**Чем проверено**: RC=0 всего пайплайна, распаковка+сверка хешей внутри скрипта, независимый пересчёт хешей, зависимости по `git log`/отчётам волн, счётчики советов из JSON-файлов.
+
+**Коммит**: `258465c7` `wave41: release-0.3-alpha` (3 файла, +478), ветка `wave41/w1`, не пушился, не мержился. Мусорный `nul`-файл в корне удалён до коммита.

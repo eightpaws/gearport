@@ -1,0 +1,19 @@
+Готово. Отчёт коротко:
+
+**Что сделано**
+- `docs/reports/acceptance.md` — переписан под текущий HEAD `0d0f1132` (ветка `wave28/w9`): таблица 8 критериев 0.1 (план §1), матрица железа §10, статус UI (инспектор, список, мастер импорта), сводка гейтов и тестов, 8 открытых пунктов, вердикт.
+- `docs/reports/0.1-release.md` — обновлён: объём 0.1, артефакты (честная оговорка: `dist\` застейжен на `121565fa`, не пересобран под `0d0f1132`), тесты/гейты на `0d0f1132`, матрица железа, UI-таблица с готовым мастером импорта (`9334c1b2`), открытые пункты, ручные шаги.
+- Код не менялся; ветку не переключал, не пушил.
+
+**Чем проверено (свежие прогоны, `D:\work\gearport\cargo-msvc.cmd`)**
+- `test` 8 крейтов: 2140 passed / 0 failed / 3 ignored (core 530, qa 35, migrate 103, legacy 86, cli 368, camera 84, device 907, guard 10) — числа задания совпали, кроме `core`: факт 530, в задании 529 (устаревшее число волн 21/22), в отчёте зафиксировано.
+- `fmt --all -- --check`: красный, 44 блока (в задании «в работе»; на `121565fa` было 27 — прирост дали `import_wizard.rs` 14, `g710.rs` 6, `openlogi-agent*` 4).
+- `clippy` 8 крейтов приёмки: RC 0, чисто; `clippy -p openlogi-desktop`: RC 101, 11 ошибок (было 5 на `121565fa`) — рас.ADDRESSED в отчёте.
+- `check --workspace`: RC 0.
+- Живьём на `0d0f1132`: `devices --json` (RC=0, 4 устройства, `private_suppressed: true`), `receiver slots --json` (RC=0, `count: 0`, слот-чтение блокирует `lghub_agent`), `g710 status` (RC=0, LED `0x02`, `backlight 0x00`, `game mode: not read`, `feature 5: 8 bytes`).
+- Корпус-тест `openlogi-desktop`: `contributed_corpus_projects_identity_battery_capabilities_and_detail_tabs` `FAILED` (`961/1`), воспроизводится на чистом дереве — зафиксирован как открытый пункт, вне 8 крейтов приёмки.
+- Скриншоты: 0 файлов `docs/reports/*.png` — зафиксировано как ручной шаг.
+- `dist\MANIFEST.txt`/`gearport-0.1.zip` (хэши `B1E201E4`/`90EBFD75`, `29DE1BDF`), `OpenLogi.wxs` — `gearport.exe` на строке 167.
+
+**Коммит**
+`57c725e2 wave28: acceptance-final` (2 файла, +249/−279), дерево чистое; первичный коммит `293227eb` дополнен двумя правками markdown (опечатки/артефакт строки) через `--amend`.

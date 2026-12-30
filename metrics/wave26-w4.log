@@ -1,0 +1,13 @@
+Готово.
+
+**Что сделано:**
+- Собрал и прогнал живьём read-only `gearport devices --json` (RC=0, `count: 4`) и `gearport receiver slots --json` (RC=0, `count: 0`) через `D:\work\gearport\cargo-msvc.cmd`.
+- Проверил матрицу §10: G710+ (`046d:c24d`, `standalone/keyboard`, живой `g710: leds 0x02, m_keys_lit 1`), G502 X LS (`paired`, `046d:409f`, мышь спит - `battery/firmware` честно `null`), C547 (`lightspeed`, слот 1), C310 камера (`uvc`, 10 UVC-контролов) и C310 микрофон (`active`, `is_default`, 76%, через `--include-private`); виртуальных c231/c232 в инвентаре нет (подтвердил и PnP: они существуют только как `LGHUBDEVICE\...`).
+- Баг в `devices.rs` (wave24-review H1): `enrich_firmware()` безусловно открывал устройства прямым `0x0003`-зондом даже при инвентаре от агента, который держит HID++-сеанс. Добавил гейт `host_owns_firmware_reads(source)` + тест. Плюс закрыл 8 форматных блоков `devices.rs` (волны 24-25) - `fmt --check` зелёный.
+- Отчёт: `D:\work\gearport-wt\w4\docs\reports\hw-matrix-status.md` - каждая строка матрицы §10 с фактом, проверкой и статусом.
+
+**Чем проверено:** `cargo-msvc.cmd test -p openlogi-cli` - 357 passed / 0 failed (было 356, +1 новый тест); `clippy -p openlogi-cli --all-targets -- -D warnings` - чисто; `fmt --check` - чисто; живые прогоны команд - выше. Live-фал `receiver slots` на C547 - задокументированное поведение при запущенном G HUB (те же выводы в `72h-C-w3g.md`, `72h-final-demo.md`), не регрессия; для живого 0xB5-прогона G HUB надо остановить (ручной шаг).
+
+**Итог по матрице:** закрыты C310+микрофон и строка «виртуальные не физические»; частично G502 X LS (`diag`-чек-лист ручной, мышь спит), G710+ (запись - 0.2), C547 (живой 0xB5 блокируется G HUB).
+
+**Коммит:** `ab111955 wave26: hw-matrix-verify` на `wave26/w4` (3 файла, +178/-19; без пуша/мержа, дерево чистое).

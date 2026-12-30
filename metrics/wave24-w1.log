@@ -1,0 +1,15 @@
+Готово.
+
+Что сделано:
+- `crates/gearport-legacy/src/live.rs` — живой read-only транспорт G710+: `probe_g710_live()` открывает устройство по `(046d:c24d, usage 0xff00)` через `async-hid`, GET-ит только feature 6 (LED M1-M3/M-R), 8 (подсветка) и 5 (`0x0305` игровой режим), закрывает handle по дропу; записи на устройство нет по построению (только `IOCTL_HID_GET_FEATURE`), FFI в крейте нет. Ошибки чтения — в `notes`, сырые фреймы — в `frames`; на не-Windows платформах `G710LiveError::Unsupported`. Декод — через штатный `record::decode_record`.
+- `examples/g710_live.rs`, `tests/g710_live.rs` (ignored), минимальные правки `lib.rs`/`Cargo.toml`, `Cargo.lock` +2 строки (ребра зависимостей). `openlogi-cli` и `openlogi-hid` не тронуты.
+
+Чем проверено (только `cargo-msvc.cmd`):
+- `check`/`clippy -p gearport-legacy --all-targets -- -D warnings` — чисто;
+- `test -p gearport-legacy` — 82 passed / 0 failed (включая 6 новых `live::tests::*`);
+- живой прогон `run -p gearport-legacy --example g710_live`: `Logitech G710 Keyboard (G710+), M1-M3/M-R LEDs: 0x02 (1 of 4 lit), backlight 0x00 (дефолт), game mode: not read — "feature 5: expected 7 bytes, got 8"`; интеграционный тест `--ignored` на клавиатуре — 1 passed. Инвариант «только ids 5/6/8» в тесте.
+
+Факт с железа: game-mode кадр приходит 8-байтовым (`05 01 19 49 51 ff ff ff`) — подтверждение 8-токенной гипотезы; декодер не правил (длина — предмет USBPcap-захвата, записано в `notes` и отчёт).
+
+Отчёт: `D:\work\gearport-wt\w1\docs\reports\hw-g710-live.md`
+Коммит: `7a0044b4 wave24: g710-live-backend` (ветка `wave24/w1`, не пушил, не мержил; автор — антикон).

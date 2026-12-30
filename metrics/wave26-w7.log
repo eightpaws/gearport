@@ -1,0 +1,20 @@
+Готово. Фоновая сборка тестов подтвердила результат; я амэнднул отчёт, чтобы финальный текст совпадал с фактическим прогоном.
+
+Что сделано
+- Ревью UI-инспектора (f203ea97, crates/openlogi-desktop) по пяти осям: чтение/запись состояния, IO-граница, i18n, паники, тесты. Код не менял, ветку не пушил.
+
+Вердикт
+- IO-граница соблюдена: в `openlogi-desktop` нет `openlogi-hid` (проверено `git grep`), `CameraAudio::scan()` только в `background_executor`.
+- Чтение состояния: только из `AppState`/`current_record()`/`receivers()`, `show_inspector` чисто презентационный (не пишет конфиг). `set_camera_audio` возвращает `CameraChanged` только при реальном изменении.
+- Паники: в `inspector.rs` нет `.unwrap()`/`.expect(`/`panic!` (git grep), `vid_pid::from_str_radix().ok()` и `mask_serial` паник-безопасны.
+- i18n: секция `[inspector]` — 31 ключ в 24 каталогах; паритет по ключам/порядку/плейсхолдерам подтверждён скриптом (`set_ok`, `order_ok`, `_ph_ok` – все True). В `0.1-ui-inspector.md` ошибочно «30 ключей» — мелкое расхождение, код не затронут.
+- Замечания: сырые capability-имена не локализованы (осознанный выбор), `vid_pid` собирается по-разному в ветвях, тест жёстко завязан на фикстуру `046d:b023`.
+
+Чем проверено
+- `cargo-msvc.cmd test -p openlogi-ui --test catalog_parity` — 1 passed.
+- `cargo-msvc.cmd test -p openlogi-desktop --bins features::inspector` — 5 passed; 0 failed (подтверждено фоновым прогоном).
+- `git grep` по паник-точкам и `openlogi-hid`.
+
+Отчёт: D:\work\gearport-wt\w7\docs\reports\ui-inspector-review.md
+
+Коммит: a0ab0eda `wave26: ui-inspector-review` (амэнд, ветка непушнута, мерж не делал).

@@ -1,0 +1,19 @@
+<sub>28.12 02:52</sub>
+
+Готово. Кратко:
+
+**Что сделано**
+- `openlogi diag mouse-buttons --slots` — статическая ПЕРЕЧЕНЬ-таблица kнопок/слотов G502 X (11 слотов: индекс, G-номер `g{n+1}`, имя кнопки, `native`/`host mode`), строго из `binding::gaming::G502_X_LIGHTSPEED`. Без `select_device`, без `agent::exclude`, без устройства и записи в него.
+- Флаг `--slots` конфликтует с `--device` (живой спай не смешивается).
+- Тесты: `the_slot_table_marks_the_host_silent_slots`, `the_slot_table_numbers_each_slot_plus_one`, `mouse_buttons_slots_is_read_only_and_excludes_the_device_filter`.
+
+**Чем проверено** (только `D:\work\gearport\cargo-msvc.cmd`)
+- `test -p openlogi-cli`: 220/220 прошло, 0 провалено.
+- `clippy -p openlogi-cli --all-targets -D warnings`: EXIT 0 (единственный warning — предсуществующий `workspace.package.description`, не от правок).
+- `run -p openlogi -- diag mouse-buttons --slots`: реальный запуск на машине без мыши, код 0, таблица напечатана (см. вывод в отчёте).
+
+**Файлы** (3): `crates/openlogi-cli/src/cmd/diag/mouse_buttons.rs`, `crates/openlogi-cli/src/lib.rs`, `docs/reports/72h-C-w7-1.md`.
+
+**Предложение по гайденсу** (вне зоны WP4, не правил): добавить строку в `docs/USAGE.md` про `--slots` — вместо `openlogi diag mouse-buttons` для просмотра раскладки G502 X.
+
+**Коммит**: `e950d7d7` `wave7: wp4-diag-buttons` (ветка `wave6/w1`, не пушил, не мержил).

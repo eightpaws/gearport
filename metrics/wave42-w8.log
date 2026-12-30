@@ -1,0 +1,8 @@
+Готово.
+
+Что сделано:
+- Запустил `cargo-msvc.cmd test -p openlogi-cli -p gearport-advice -p gearport-legacy -p openlogi-desktop` — exit 0: 1608 passed, 0 failed, 2 ignored (по таргетам: advice 17, legacy 140 из 6 файлов + 2 ignored, cli 431 + 1020, desktop 0, док-тесты чисты).
+- Запустил `cargo-msvc.cmd clippy -p openlogi-cli -p gearport-advice -p gearport-legacy --all-targets -- -D warnings` — exit 101, повторил для проверки воспроизводимости: те же 3 ошибки. Все в `openlogi-cli (lib test)`, линт `assertions_on_result_states`, `crates/openlogi-cli/src/cmd/light.rs:601-603`, внесены коммитом 14b500ac.
+- Реальные счётчики и статус записал в `D:\work\gearport-wt\w8\docs\reports\0.3-verification-final.md` + список открытых ограничений (красный clippy-гейт из-за тестов из 14b500ac — правка кода в этой задаче запрещена, отложено в отдельный wave; предупреждение `unused dependency openlogi-device` в манифесте desktop; 2 ignored live-теста; тулчейн stable = 1.101.0).
+
+Коммит: `946df597 wave42: verification-0.3-final` (1 файл, +74), дерево чистое, ветка и кодовая база не тронуты.

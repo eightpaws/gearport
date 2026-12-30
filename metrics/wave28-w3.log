@@ -1,0 +1,20 @@
+Готово.
+
+**Что сделано**
+- Живой обратимый прогон на подключённой G710+ (046d:c24d) через `target/debug/gearport.exe`:
+  1. `g710 status` / `g710 backup` — RC=0, pre-state: LED `0x20` (M2), подсветка `0x00`, игровая не читается (8 байт на GET при декодере на 7).
+  2. `g710 leds 0x10 --yes` — RC=0, `Verified` (read-back `[10]`), `status` подтвердил смену ниббла `0x02 → 0x01`.
+  3. `g710 leds 0x20 --yes` — RC=0, `Verified` (read-back `[20]`), финальный `backup` идентичен исходному — состояние возвращено.
+  4. `g710 backlight 3 --yes` / `0 --yes` — RC=0, `NotTrusted` (GET фичи 8 всегда даёт дефолт прошивки, авторитет — кэш хоста).
+  5. Негатив: `g710 leds 0x30` без `--yes` — RC=1, отказ до транспорта.
+- Правки кода не потребовались — все зоны прошли с первого прогона, файлы не менял.
+
+**Чем проверено**
+- `cargo-msvc.cmd build -p openlogi-cli --bin gearport` — OK.
+- `test -q -p gearport-legacy` — 86+5+3+2(ignored) PASS; `test -q -p openlogi-cli g710` — 15 PASS.
+- Живые ignored-тесты `--test g710_live` и `--test g710_control -- --ignored` — оба 1 passed.
+- `clippy -p gearport-legacy -p openlogi-cli --all-targets -- -D warnings` — OK.
+
+**Отчёт**: `D:\work\gearport-wt\w3\docs\reports\hw-g710-live-proof.md`
+
+**Коммит**: `69997df8 wave28: g710-live-proof` на `wave28/w3` (1 файл, +114). Не пушил, не мержил, ветку не трогал.

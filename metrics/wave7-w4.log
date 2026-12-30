@@ -1,0 +1,16 @@
+Готово. Кратко по задаче:
+
+Что сделано
+- `tools/migrate_plan.py`: добавлен разбор LGS 9.04 - `lgs_parse_xml()` (макросы по типам, привязки по contextid, pointers/dpitable, backlight, скрипт только как длина), белый список `settings.json` по контракту `docs/specs/migrate-contract.md` §4.2, версия LGS из HKLM, вывод в форме `MigrationPlan` §3 (валидируется `sandbox_apply.validate_plan`); `shift_states` ограничен контрактом (1/2/3), G-кнопки с shiftstate=4 помечаются в notes; CLI `--lgs` добавлен, путь G HUB не тронут.
+- `tools/tests/test_migrate_plan.py`: 17 тестов ( парсинг, валидность плана, отсутствие секретов, детерминизм, невмешательство по sha256, CLI e2e, регрессия G HUB).
+
+Чем проверено
+- `python tools/tests/test_migrate_plan.py` - 17/17 OK; `test_sandbox_apply.py` - 22/22 OK.
+- Реальный прогон на этом ПК: LGS 9.04.49, план 122 элемента (65 macro, 38 binding, 10 profile, 6 dpi, 2 backlight, 1 autostart), `validate_plan` - 0 ошибок; секретных подстрок в JSON - 0.
+- Невмешательство: sha256 `settings.json`, `profiles\*.xml`, `Applets\*\logi.cfg` до/после - идентичны (3 файла, 0 изменений).
+- Rust не затрагивался, `cargo-msvc.cmd` не требовался (чисто Python-инструмент; тесты прогнаны интерпретатором).
+- Одна поправка: в отчёте сужена формулировка проверки секретов до фактически проверенного (`analytics` покрыт тестом, а не прогоном на реальном плане); amend-коммит с тем же сообщением.
+
+Отчёт: `D:\work\gearport-wt\w4\docs\reports\72h-D-w4d.md`
+
+Коммит: `79d26be8 wave7: wp7-lgs-plan` (3 файла, +705/-16), ветка `wave6/w4`, не пушился, не мерджен.

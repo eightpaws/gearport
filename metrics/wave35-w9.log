@@ -1,0 +1,4 @@
+The disk holding D:\Programs\hermes\profiles\code-cloud2 is full, so this reply was not saved to the session history. Free some disk space before you send another message.
+⚠️ No reply: Hermes couldn't save this conversation to disk, so it stopped rather than lose your messages. The disk is probably full: free some space (or fix the permissions on D:\Programs\hermes\profiles\code-cloud2/state.db), then send your message again. Some tools may have run. Check what happened before repeating any action.
+
+This turn did not complete. Some actions may already have run; verify their effects before resending.

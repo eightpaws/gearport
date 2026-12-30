@@ -1,0 +1,227 @@
+[1/4] cargo build --release -p openlogi-cli -p openlogi-desktop -p openlogi-agent
+      in D:\work\gearport
+warning: unused field `description` in `workspace.package`
+  --> Cargo.toml:48:1
+   |
+48 | description = "Lightweight, local-first alternative to Logitech Options+ for HID++ devices"
+   | ^^^^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.description`
+warning: workspace (manifest) generated 1 warning
+   Compiling windows-sys v0.61.2
+   Compiling num-traits v0.2.19
+   Compiling subtle v2.6.1
+   Compiling regex-automata v0.4.14
+   Compiling once_cell v1.21.4
+   Compiling displaydoc v0.2.5
+   Compiling windows v0.62.2
+   Compiling bytes v1.11.1
+   Compiling anyhow v1.0.103
+   Compiling thiserror v2.0.18
+   Compiling powerfmt v0.2.0
+   Compiling num-conv v0.2.2
+   Compiling time-core v0.1.8
+   Compiling itertools v0.14.0
+   Compiling winapi v0.3.9
+   Compiling fnv v1.0.7
+   Compiling windows-sys v0.59.0
+   Compiling foldhash v0.1.5
+   Compiling simdutf8 v0.1.5
+   Compiling ntapi v0.4.3
+   Compiling miette-derive v7.6.0
+   Compiling unicode-width v0.1.14
+   Compiling prettyplease v0.2.37
+   Compiling minimal-lexical v0.2.1
+   Compiling getrandom v0.4.2
+   Compiling cfg_aliases v0.2.2
+   Compiling asn1-rs-derive v0.6.0
+   Compiling asn1-rs-impl v0.2.0
+   Compiling fastrand v2.4.1
+   Compiling oid-registry v0.8.1
+   Compiling digest v0.10.7
+   Compiling ahash v0.8.12
+   Compiling rustls v0.23.46
+   Compiling deranged v0.5.8
+   Compiling time-macros v0.2.27
+   Compiling rand_pcg v0.10.2
+   Compiling hashbrown v0.15.5
+   Compiling smoothutf8 v0.2.3
+   Compiling quinn-udp v0.5.14
+   Compiling nom v7.1.3
+   Compiling quinn v0.11.9
+   Compiling lru-slab v0.1.2
+   Compiling data-encoding v2.11.1
+   Compiling sha2 v0.10.9
+   Compiling serde-saphyr v0.0.29
+   Compiling hmac v0.12.1
+   Compiling openlogi-agent v0.9.0 (D:\work\gearport\crates\openlogi-agent)
+   Compiling crossbeam-channel v0.5.16
+   Compiling gethostname v1.1.0
+   Compiling tinystr v0.8.3
+   Compiling zerotrie v0.2.4
+   Compiling icu_collections v2.1.1
+   Compiling tinystr v0.7.6
+   Compiling hkdf v0.12.4
+   Compiling symlink v0.1.0
+   Compiling axwatch v0.1.0
+   Compiling buffa v0.9.1
+   Compiling icu_locale_core v2.1.1
+   Compiling icu_locid v1.5.0
+   Compiling tempfile v3.27.0
+   Compiling miette v7.6.0
+   Compiling prost-derive v0.14.4
+   Compiling time v0.3.47
+   Compiling fluent-langneg v0.14.2
+   Compiling euclid v0.22.14
+   Compiling chrono v0.4.44
+   Compiling moxcms v0.8.1
+   Compiling num-integer v0.1.46
+   Compiling buffa-descriptor v0.9.1
+   Compiling icu_provider v2.1.1
+   Compiling num-bigint v0.4.6
+   Compiling rusticata-macros v4.1.0
+   Compiling icu_properties v2.1.2
+   Compiling icu_normalizer v2.1.1
+   Compiling globset v0.4.18
+   Compiling regex v1.12.3
+   Compiling logos-codegen v0.16.1
+   Compiling lyon_geom v1.0.19
+   Compiling etagere v0.2.15
+   Compiling prost v0.14.4
+   Compiling ignore v0.4.25
+   Compiling rust-embed-utils v8.11.0
+   Compiling buffa-codegen v0.9.1
+   Compiling gpui-pre-scheduler v0.3.10
+   Compiling winstructs v0.3.2
+   Compiling prost-types v0.14.4
+   Compiling rust-embed-impl v8.11.0
+   Compiling lyon_path v1.0.19
+   Compiling asn1-rs v0.7.2
+   Compiling yasna v0.6.0
+   Compiling tracing-appender v0.2.5
+   Compiling idna_adapter v1.2.1
+   Compiling lnk v0.6.4
+   Compiling idna v1.1.0
+   Compiling globwalk v0.8.1
+   Compiling winreg v0.55.0
+   Compiling lyon_algorithms v1.0.20
+   Compiling lyon_tessellation v1.0.20
+   Compiling rust-i18n-support v4.2.1
+   Compiling logos-derive v0.16.1
+   Compiling rust-i18n v4.2.1
+   Compiling rcgen v0.14.10
+   Compiling url v2.5.8
+   Compiling logos v0.16.1
+   Compiling lyon v1.0.19
+   Compiling protox-parse v0.10.0
+   Compiling prost-reflect v0.16.5
+   Compiling rust-i18n-macro v4.2.1
+   Compiling quinn-proto v0.11.16
+   Compiling gpui-pre-http-client v0.3.10
+   Compiling der-parser v10.0.0
+   Compiling x509-parser v0.18.1
+   Compiling image v0.25.10
+   Compiling protox v0.10.0
+   Compiling buffa-build v0.9.1
+   Compiling openlogi-flow v0.9.0 (D:\work\gearport\crates\openlogi-flow)
+   Compiling socket2 v0.6.4
+   Compiling mio v1.2.0
+   Compiling etcetera v0.11.0
+   Compiling winapi-util v0.1.11
+   Compiling anstyle-query v1.1.5
+   Compiling anstyle-wincon v3.0.11
+   Compiling errno v0.3.14
+   Compiling dirs-sys v0.5.0
+   Compiling polling v3.11.0
+   Compiling rustls-platform-verifier v0.6.2
+   Compiling normpath v1.5.1
+   Compiling if-addrs v0.15.0
+   Compiling known-folders v1.4.2
+   Compiling dirs v6.0.0
+   Compiling same-file v1.0.6
+   Compiling rustix v1.1.4
+   Compiling shellexpand v3.1.2
+   Compiling anstream v1.0.0
+   Compiling walkdir v2.5.0
+   Compiling ureq v3.3.0
+   Compiling opener v0.8.5
+   Compiling socket-pktinfo v0.4.1
+   Compiling notify v8.2.1
+   Compiling appcatalog v0.1.1
+   Compiling clap_builder v4.6.0
+   Compiling tokio v1.53.3
+   Compiling mdns-sd v0.21.5
+   Compiling rust-embed v8.11.0
+   Compiling async-io v2.6.0
+   Compiling async-process v2.5.0
+   Compiling async-net v2.0.0
+   Compiling smol v2.0.2
+   Compiling gpui-updater-core v0.2.0
+   Compiling openlogi-assets v0.9.0 (D:\work\gearport\crates\openlogi-assets)
+   Compiling gpui-updater-sparkle v0.2.0
+   Compiling clap v4.6.1
+   Compiling gearport-migrate v0.9.0 (D:\work\gearport\crates\gearport-migrate)
+   Compiling openlogi-core v0.9.0 (D:\work\gearport\crates\openlogi-core)
+   Compiling tokio-util v0.7.18
+   Compiling interprocess v2.4.2
+   Compiling swr-core v0.1.0
+   Compiling tarpc v0.38.0
+   Compiling openlogi-fixture v0.9.0 (D:\work\gearport\crates\openlogi-fixture)
+   Compiling openlogi-inject v0.9.0 (D:\work\gearport\crates\openlogi-inject)
+   Compiling openlogi-hook v0.9.0 (D:\work\gearport\crates\openlogi-hook)
+   Compiling openlogi-device v0.9.0 (D:\work\gearport\crates\openlogi-device)
+   Compiling openlogi-hid v0.9.0 (D:\work\gearport\crates\openlogi-hid)
+   Compiling gpui-pre v0.3.10
+   Compiling sysinfo v0.38.4
+   Compiling accesskit_windows v0.34.0
+   Compiling succession v0.2.0
+   Compiling openlogi-ipc v0.9.0 (D:\work\gearport\crates\openlogi-ipc)
+   Compiling openlogi-cli v0.9.0 (D:\work\gearport\crates\openlogi-cli)
+   Compiling openlogi-ui v0.9.0 (D:\work\gearport\crates\openlogi-ui)
+   Compiling gpui-pre-windows v0.3.10
+   Compiling gpui-base v0.8.1 (https://github.com/longbridge/gpui-kit?tag=v0.8.1#99576db5)
+   Compiling gpui-kit-assets v0.8.1 (https://github.com/longbridge/gpui-kit?tag=v0.8.1#99576db5)
+   Compiling gpui-updater-pre v0.2.0
+   Compiling swr-gpui-pre v0.1.0
+   Compiling openlogi-agent-core v0.9.0 (D:\work\gearport\crates\openlogi-agent-core)
+   Compiling gpui-pre-platform v0.3.10
+   Compiling gpui-component v0.8.1 (https://github.com/longbridge/gpui-kit?tag=v0.8.1#99576db5)
+   Compiling gpui-kit v0.8.1 (https://github.com/longbridge/gpui-kit?tag=v0.8.1#99576db5)
+   Compiling openlogi-desktop v0.9.0 (D:\work\gearport\crates\openlogi-desktop)
+warning: method `surface` is never used
+   --> crates\openlogi-desktop\src\ui\carousel.rs:111:12
+    |
+ 61 | impl Carousel {
+    | ------------- method in this implementation
+...
+111 |     pub fn surface(mut self, color: impl Into<Hsla>) -> Self {
+    |            ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `value_entry` is never used
+  --> crates\openlogi-desktop\src\ui\slider_row.rs:94:19
+   |
+44 | impl SliderRow {
+   | -------------- method in this implementation
+...
+94 |     pub(crate) fn value_entry(
+   |                   ^^^^^^^^^^^
+
+warning: `openlogi-desktop` (bin "openlogi-desktop") generated 2 warnings
+warning: unused dependency `openlogi-permissions`
+  --> crates\openlogi-desktop\Cargo.toml:26:1
+   |
+26 | openlogi-permissions = { path = "../openlogi-permissions" }
+   | ^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `openlogi-permissions`
+warning: `openlogi-desktop` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 9m 50s
+[2/4] staging artifacts in dist\
+      staged gearport.exe
+      staged openlogi-desktop.exe
+      staged openlogi-agent.exe
+[3/4] smoke test: openlogi-desktop.exe (start, wait 8 s, must stay alive)

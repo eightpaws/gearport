@@ -1,0 +1,17 @@
+Готово. Итог:
+
+**Что сделано**
+- `crates/openlogi-cli/src/cmd/receiver.rs` (новый, 351 строка): подкоманда `openlogi receiver slots [--json]` — read-only список слотов ресивера через `openlogi_device::list_receiver_slots` (живое чтение `0xB5/0x5N` + имени слота), фильтр по реестру (`find_receiver`), чтение под `lock_receiver_registers` ( фаза 10 с, чужой фазы не ломает), JSON `schema_version: 1` с `capacity` из `pairing_slots()` (Bolt/Unifying=6, Nano/Lightspeed=null) и слотами; табличный вывод по умолчанию; на macOS — `input_monitoring::request()` перед чтением.
+- `cmd.rs`: ровно 5 строк (модуль, вариант `Receiver`, диспетч). `devices.rs` не тронут (проверено: статус и диф). Обa бинаря (`openlogi`, `gearport`) получают подкоманду из общей либы.
+
+**Чем проверено** (только `D:\work\gearport\cargo-msvc.cmd`)
+- `test -p openlogi-cli`: 288 passed, 0 failed (6 новых тестов: парсинг `--json`/отказ лишних аргументов, C547→`capacity: null`, C548→`6`, бренды всего реестра, ID).
+- `clippy --no-deps -D warnings`: мои файлы чистые; остаются 3 предшествующих `expect()` в `devices.rs` (волна 16, вне зоны) и клиппи-борг `gearport-migrate` (известный, `72h-итог`).
+- Живой прогон на C547: узел найден, фаза взята, `0xB5` не ответил («no pairing slot could be read») — ожидаемо при запущенном G HUB (риск §7 `receiver-slots.md`); команда отчиталась честно, код 0.
+- `receiver slots --help` — только справка, без побочных эффектов.
+
+**Отчёт**: `D:\work\gearport-wt\w3\docs\reports\72h-C-w3g.md` (с SHA-256 артефактов).
+
+**Коммит**: `42790e12` `wave17: cli-receiver-slots` (3 файла, +437), на `wave17/w3`; не пушил, не мержил.
+
+Известные ограничения записаны в отчёте: полноценное живое чтение слотов на этой машине невозможно (G HUB в конфликте) — проверено тестами проекции и поведением на живом железе.

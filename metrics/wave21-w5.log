@@ -1,0 +1,20 @@
+Готово.
+
+Что сделано:
+- Ревью волны 20 (`0def98f7`…`f05adf59`, 10 коммитов): guard-crate, cli diag legacy, camera-inventory, отчёты 72h-итог/demo-review/next-steps/wave18-19 + мержи w2-w9.
+- Код не менял; единственный новый файл - `docs/reports/wave20-review.md`.
+
+Находки (кратко):
+- Critical: нет.
+- High 1: fmt-гейт красный - 112 блоков на HEAD, из них 13 добавил новый крейт `gearport-guard`; волна 20 гейт не гоняла (в `72h-C-w2g` заявлены только тесты и clippy).
+- High 2: `clippy -p gearport-migrate -D warnings` красный (11 ошибок, долг волн 11-16), и он блокирует clippy всего `openlogi-cli` как зависимости - проверено, упал.
+- Medium: `gearport-guard/apply` - `apply_policy` теряет частичный журнал при ошибке (контракт не позволяет откат); `policy::default_policy` валидирует `deny_device_ids` но не кодирует HWID, а пишет фиксированный `DWORD 1`.
+- Low: `c0de5825` тащит чужой старый отчёт 72h-E-w4; мелочи в `legacy.rs`.
+
+Чем проверено (только `cargo-msvc.cmd`):
+- `test -p gearport-guard` 10/10, `test -p openlogi-cli` все зелёные, `test -p openlogi-camera` 81/81 (включая регресс COM-апартаментов).
+- `clippy -p gearport-guard -p openlogi-camera --all-targets -D warnings` чисто; `check --workspace` прошёл.
+- Живой прогон `openlogi diag legacy --fixture fixtures/raw-hid/g710-001/records.json`: 19 шагов, все совпали с ожиданиями.
+- `fmt --all -- --check`: 112 блоков, 13 в `gearport-guard`.
+
+Коммит: `1a59e2a2 wave21: review-wave20`, рабочее дерево чистое. Не пушил, не мержил, ветку не менял.

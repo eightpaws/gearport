@@ -1,0 +1,14 @@
+Готово.
+
+Что сделано:
+- Собрал CLI через `D:\work\gearport\cargo-msvc.cmd build -p openlogi --bin openlogi` из `D:\work\gearport-wt\w4` — `Finished dev profile ... in 21.67s`, без ошибок (чекбокс 8 §8 закрыт).
+- Прогнал на подключённой G502 X LS: `diag features` (RC=0, `no online HID++ devices found`), `diag battery` и `diag mouse-buttons` базовый `--duration 5` и дословно из §2 `--device G502 --duration 120` (оба RC=1, `Error: no online HID++ device found — is a Logi device paired and awake?` — совпадает с ожидаемым отказом §6). `diag dpi` не трогал, записей в устройство не было, хост-режим не ставился.
+- Причина: мышь в спячке (`openlogi list`: `slot 1 ○ G502 X LS (mouse, wpid=409f, battery=—)`, `devices --json`: `online: false`, `battery: null`). Повторные `list` (по 4 попытки опроса за проход) сон не сняли — G502 X с C547 физическим пробником не будится, нужен клик; плюс G HUB запущен (`lghub_agent` и др.) — по чек-листу он для `mouse-buttons` мешает.
+
+Чем проверено: `git log`/`git status` (дерево чистое до отчёта), вывод команд дословно в отчёте, сверка с чек-листом §8 — 1 из 8 чекбоксов закрыт, остальные не проверяемы по указанной причине.
+
+Файл отчёта: `D:\work\gearport-wt\w4\docs\reports\hw-g502-live-check.md` — факты окружения, вывод каждой команды с RC, таблица расхождений с §8 по всем 8 критериям, что нужно сделать для продолжения (закрыть G HUB, разбудить мышью кликом, повторить).
+
+Отчёт: ветка `wave25/w4`, один файл, 141 строка; изменения только в внутрь worktree, код и файлы вне зоны не тронуты.
+
+Коммит: `034b5e72` `wave25: g502-live-check` (не пушил, не мержил).

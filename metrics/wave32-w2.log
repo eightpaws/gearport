@@ -1,0 +1,22 @@
+Готово. Отчёт:
+
+Что сделано
+- `crates/openlogi-cli/src/cmd/guard.rs` (707 строк): подкоманда `gearport guard` с ветками `status` / `apply` / `rollback`.
+  - `status`: политика (`default_policy`: WU-драйверы, Device Metadata, DenyDeviceIDs/Retroactive) + текущие значения HKLM.
+  - `apply`: план и текущие значения всегда; запись в реестр только с `--confirm` (по умолчанию dry-run). Живой бэкенд (`winreg`, HKLM, `KEY_WOW64_64KEY`) только под `cfg(windows)`; на других ОС `--confirm` честно отказывает.
+  - `rollback`: EXACT-возврат по журналу (обратный порядок, `previous: None` удаляет).
+  - `--deny <HWID>`: `policy::blocked_ids` отклоняет любой `VID_046D` до записи с указанием HWID и причины.
+  - Журнал `guard-journal.json` в `%PROGRAMDATA%\Gearport\` (или `%LOCALAPPDATA%`), JSON-формат (`version`, `created_unix`, `deny_ids`, `entries`).
+- Регистрация: `cmd.rs` (`Guard(guard::GuardArgs)` + `mod guard` + диспетчер), `Cargo.toml` (`gearport-guard`, `winreg` под `cfg(windows)`).
+- Тесты (+7, только парсинг, JSON и `MemoryBackend` - живых записей в реестр нет): разбор аргументов всех трёх веток, отказ Logitech HWID, форма JSON (включая `null`), формат журнала, кандидаты путей, полный цикл apply/rollback.
+- Отчёт: `docs/reports/0.2-guard-cli.md`.
+
+Проверки (фактические)
+- `cargo-msvc.cmd test -p openlogi-cli`: 384 теста, 0 провалов.
+- `cargo-msvc.cmd clippy -p openlogi-cli --all-targets -- -D warnings`: 0 ошибок; `fmt` применён.
+- `cargo-msvc.cmd check -p openlogi` (обёртка): OK.
+- Живой прогон (чтение): `gearport guard status --json` - политика показана, `previous: null` на всех каналах (не применено); `apply --deny USB\VID_046D&...` - отказ RC 1 с упоминанием `0x046d`; `apply --deny <чужой HWID>` - dry-run RC 0, «запись не выполнена».
+- `apply --confirm` на живой машине не выполнялся - проверки на чистой ВМ (§10 спеки) вне объёма волны, отмечено в отчёте.
+
+Коммит
+- `083380eb wave32: guard-cli` на `wave32/w2`, рабочее дерево чистое. Ветка не менялась, не пушилась, не мержилась; файлы вне зоны (кроме `Cargo.lock`/`Cargo.toml` от добавления зависимости - неизбежно) не тронуты, крейты не переименовывались, секреты не выводились.

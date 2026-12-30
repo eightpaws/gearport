@@ -1,0 +1,12 @@
+Готово.
+
+**Что сделано (волна 41, `D:\work\gearport-wt\w5`, ветка `wave41/w5`):**
+
+1. `docs/reports/0.3-docs-light-legacy.md` — новый отчёт: что изменено, чем проверено, честные границы.
+2. `README-GEARPORT.md` — новая секция `### gearport light (0.3)` (полная поверхность: `list`, `detect`, `status`, `on/off`, `brightness`, `temperature`, `--device`), секция `### Legacy-устройства (0.3, каркас)` (подтверждён только G600; G602 - только ресивер; G110/G500/G700 - без сущностей; CLI нет), строка в `devices`, обновлены `UI` и `Ограничения` (запись Litra не подтверждена на живом железе; `dry-run` для Keypad; размеры проверяет драйвер), дополнены «Ссылки».
+3. `docs/USAGE.md` — секция `## Standalone lights (Litra) and MX Creative Keypad (0.3)`: команды, разбор `--vid/--pid` (взаимно обязательны), вердикты из `category::detect` (`illumination` / `dry-run`), `--device` (подстрока, двусмысленность - ошибка), честная оговорка «запись не подтверждена».
+4. `docs/CONFIGURATION.md` — секция `### Litra и MX Creative Keypad (0.3)`: TOML-секции нет, `config.toml` не пишется, границы вердикта.
+
+**Чем проверено:** сверка с `crates/openlogi-cli/src/cmd.rs` и `cmd/light.rs` (подкоманды, флаги, конфликты), тесты `detect_lines_carry_the_registry_verdict_and_nothing_invented` (Litra `illumination`, Keypad `dry-run`, неизвестная пара - «вердикта нет»), `keypad_vendor.rs` (`0x13`/`0x14`). Код не менялся, сборка не требовалась.
+
+**Коммит:** `cd242f32 wave41: litra-keypad-ui-docs` (4 файла, +263/-3), ветка `wave41/w5`, не запушен.

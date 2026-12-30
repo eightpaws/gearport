@@ -1,0 +1,14 @@
+Готово.
+
+Что сделано:
+- `crates/openlogi-device/src/slots.rs` — новый публичный модуль: `ReceiverSlot { index, paired, device_id, name }`, `list_receiver_slots(&HidppChannel)` (обход `0xB5/0x50|slot` для 1..=6, best-effort чтение имени), чистые парсеры ответов `parse_pairing_reply` / `parse_bolt_codename` / `parse_unifying_codename` (обрезанный ответ деградирует в пустой слот, длина clampится, не-UTF8 → `None`), `SlotsError`.
+- `lib.rs` — `pub mod slots;` + реэкспорт `ReceiverSlot`, `SlotsError`, `list_receiver_slots`.
+- 11 юнит-тестов на синтетических байтах (пустой/паренный слот, двухчанковый Bolt-ном с эхо-проверкой, clamping, utf8, согласованность `MAX_SLOTS` с `BOLT_PAIRING_SLOTS`).
+
+Чем проверено:
+- `cargo-msvc.cmd test -p openlogi-device` — 884 passed, 0 failed (скрипт сначала не стартовал из-за конверсии аргументов в MSYS; заработал с `MSYS_NO_PATHCONV`).
+- `cargo clippy -p openlogi-device --all-targets -- -D warnings` — чисто; `cargo fmt` применён.
+
+Отчёт: `D:\work\gearport-wt\w4\docs\reports\72h-C-w4b.md`.
+
+Коммит: `6a1ef4a0 wave13: receiver-api` на `wave13/w4` (3 файла, +382; без AI-атрибуции, дерево чистое). Не пушил, не мержил.

@@ -1,0 +1,17 @@
+Готово.
+
+**Что сделано:** Ревью 7 коммитов волны 21 (f05adf59..9b69985a): lgs-plan-fix, receiver-pair-plan, camera-review-fixes, demo-script-fix, release-script-fix, acceptance-honest, review-wave20. отчёт `docs/reports/wave21-review.md`.
+
+**Вердикт:** критических и новых высокорисковых находок нет. Волна - фиксы и документация; закрыта находка 1 (дубли `#game-applets` в `lgs_plan`).
+
+**Чем проверено** (только `D:\work\gearport\cargo-msvc.cmd`):
+- `test -p gearport-migrate --lib` 103/103
+- `test -p openlogi-device pairing::plan` 16/16
+- `test -p openlogi-camera repeated_audio` 1/1
+- `clippy -p openlogi-device` чист; красные 17 ошибок - все в старых файлах `gearport-migrate`, в файлы волны 0
+- `fmt --check lgs_plan.rs`: до волны 17 «Diff in», после 16 - не регрессия
+- `demo-dry-run.log`: маскировка `C:\Users\` и `USB\` сработала
+
+**Коммит:** `3d8ebb0d wave22: review-wave21` (1 файл, +95), ветка `wave22/w5`, не пушил, не мержил.
+
+Замечание в отчёте: модуль `pairing::plan` пока никем не потребляется (только реэкспорт и тесты) - кандидат связать с `run_pairing` в следующей волне.

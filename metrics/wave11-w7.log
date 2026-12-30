@@ -1,0 +1,7 @@
+Шаблон готов: `D:\work\gearport-wt\w7\docs\specs\legacy-devices.md` · `D:\work\gearport-wt\w7\docs\reports\72h-C-w7c.md`.
+
+Что делаю: список старых устройств Logitech (G600/G710+/MX Revolution и ранние G-серии), статус в репозитории, требования к HID++ 1.0 и приоритеты. Все утверждения — по факту из дерева: `openlogi-device-registry` (g600.rs 046d:c24a, поддержка приёмников C51A/C534/.../C548), `gearport-legacy` (только чтение/запись для G710+, цикл подтверждения через USBPcap), `probe_hidpp10` и `presumed_for_hidpp10` (только кнопки, регистры не пишутся). Для G15/G13/G510/G700 в реестре записей нет — зафиксировано явно, без домыслов.
+
+Чем проверено: чтение исходников крейтов и спеки (`g710-protocol.md`, `g710-hidpp10-ids.md`, `receiver-slots.md`, `GEARPORT-CODE-MAP.md`); код не менялся, сборка через `cargo-msvc.cmd` не требовалась (только `docs/`).
+
+Коммит: `b238a980 wave11: legacy-devices-spec` — 2 файла, 152 строки, рабочее дерево чисто.

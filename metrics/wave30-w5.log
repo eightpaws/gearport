@@ -1,0 +1,13 @@
+Готово.
+
+Что сделано: ревю волны 29 (8 коммитов, `55c981aa..b9cb5262`, 17 файлов +1077/−190). Код волны чист — 7 файлов это формат/линты, безвредно (аудит в отчёте). Найдено:
+
+- CRITICAL: нет.
+- HIGH-1 (новая): `0.1-final-gates.md` записал `test -p openlogi-agent` зелёным (42), фактически на HEAD — 91 passed / 4 FAILED в `tray_model::tests::controls::*`; глубина: `en.toml` переименован в «Gearport» ещё в `b93d9976` (волна 2), тесты ждут «OpenLogi». Та же ошибка, что HIGH-1 ревю wave28.
+- HIGH-2/3 (переносы из wave28, не исправлены): `hw-g710-live-proof.md:4` ссылается на несуществующий `0d1811f7`; `0.1-desktop-gates.md:38` «Clippy exit 0» — для своего коммита ложно (код-то теперь зелёный, проверил).
+- HIGH-4 (процессный): серийник приёмника и `%TEMP%`-путь в трекаемых файлах; на remote не ушли (`git branch -r --contains` → 0), но любой пуш унесёт их в публичный `eightpaws/gearport` — пуш волн блокировать до решения F17.
+
+Чем проверено (только `D:\work\gearport\cargo-msvc.cmd`, на `b9cb5262`): `check --workspace` RC 0; `fmt --all --check` RC 0; `clippy --workspace --all-targets -- -D warnings` RC 0 (подтверждает фикс `5bf77391`); тесты: `openlogi-agent-core` 961/0, `openlogi-desktop` 962/0, `openlogi-agent` 91/4 (красный); ссылки/версии в README сверил; git-проверки на remote-состояние.
+
+Отчёт: `D:\work\gearport-wt\w5\docs\reports\wave29-review.md` (171 строка).
+Коммит: `e857f4ac` `wave30: review-wave29` на `wave30/w5`, не запушен, ничего не мержил.

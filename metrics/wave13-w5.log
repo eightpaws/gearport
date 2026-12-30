@@ -1,0 +1,18 @@
+Готово.
+
+Сделано
+- Ревью 7 коммитов волны 12 (2e45598a usbpcap-tests, 983f98e6 gshift-dpi, b5582a5c receiver-slots, d8c8e620 migrate-convert, 411dfeb2 g710-dryrun-writer, 8a7bb2a4 desktop-brand-wire, 895b952d review-wave11) по `git show` и чтению изменённых файлов.
+- Отчёт: D:\work\gearport-wt\w5\docs\reports\wave12-review.md.
+
+Чем проверено (только через D:\work\gearport\cargo-msvc.cmd, дерево чистое до отчёта)
+- `cargo test -p gearport-migrate convert` — 7 passed; `-p openlogi-core gaming` — 26; `-p gearport-legacy` — 54; `-p openlogi-cli devices` — 34; `-p openlogi-desktop brand` — 1.
+- `python -m unittest tests.test_usbpcap_g710_parse` (из tools/) — 34 OK.
+
+Итог ревью
+- Critical/High: не найдено.
+- Утечек секретов нет: `convert` берёт данные из плана с уже замаскированными секретами (тест `output_never_leaks_secret_values`), `devices.rs` по умолчанию скрывает серийник (`SerialPolicy::Suppress`, три политики покрыты тестами), Python-парсер отдаёт только гекс отчётов.
+- Medium (2): `CONVERT_SCHEMA_VERSION` — зеркало `openlogi_core::config::SCHEMA_VERSION` вместо импорта; `slot_device_id` режет `&device_id[4..]` без проверки длины (в текушем вызове защита есть, но API хрупкое).
+- Low (4): молчаливый `None` при выходе `default_dpi_index` за пределы пресетов; `SimulatedDevice::get_report` не модель реального ридбэка; ключ локали `about_openlogi` не переименовывался (косметика); усечённый хвост pcap отдаётся без пометки.
+
+Коммит
+- 38e65a13 `wave13: review-wave12` на wave13/w5 (только файл отчёта, ветка не менялась, ничего не пушилось и не мержилось).

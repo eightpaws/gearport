@@ -1,0 +1,20 @@
+Готово. Ревью волны 42 написано, закоммичено, ветка не тронута.
+
+**Что сделано (ревью, код не менялся)**
+
+Зона: `git diff 14b500ac..821c60fa` — 14 файлов, код только в `openlogi-cli/src/cmd/light.rs` (+294, `plan`/`--confirm`-гейт) и `gearport-legacy` (+109, только тесты).
+
+**Итог: Critical — 0, High — 0.** H-1 волны 41 внутри же волны закрыт: на хеде `clippy -p openlogi-cli -p gearport-advice -p gearport-legacy --all-targets -- -D warnings` — exit 0 (перепроверено прогоном), `fmt` чист, паник и регрессий нет.
+
+**Medium (4):**
+- M-1 `0.3-verification-final.md`: строка «openlogi-cli main = 1020 passed» ложна (main-таргет = 0 тестов, у крейта нет `tests/`; 1020 — цифра `openlogi-desktop` из `acceptance-0.3.md`/`wave40-review.md`, сам отчёт снизу пишет «desktop = 0»); итог 1608 завышен на чужие 1020; вердикт «клippy красный» верен только для базы `14b500ac`, на хеде волны — зелёный.
+- M-2 `72h-progress.md`: тег `0.3-alpha` фактически указывает на `821c60fa` (тэггер 14:35:32), а не на `14b500ac` (14:15), как в таблице отчёта; клетка «14b500ac: clippy 8/8 (gates-final)» противоречит прямому замеру wave41-review (exit 101 на том же коммите); зип-цифры (35 251 312 / 0EDDF789) устарели — та же волна переписала их на 35 254 656 / 1D9BC0D3, что лежит на диске; артефакт (сборка 14b500ac) и тег (821c60fa) — разные деревья: в зипе нет `plan`/`--confirm`.
+- M-3 `CHANGELOG.md`: пример «`--vid 461`» ложен (461 = 0x01CD ≠ 0x046d = 1133; живой прогон: «не опознано»); плюс `[0.3.0-alpha]` не упоминает `plan`/`--confirm`, хотя тег ведёт на дерево с гейтом.
+- M-4 `light.rs:85`: help-текст «Without it the command prints the dry-run plan **and touches the light**» — потеряно отрицание; справка гейта утверждает обратное поведению (поведение верное). Правка — одно слово, требует касания кода, в этой волне не делал.
+
+**Low (3):** L-1 — `0.3-litra-write.md` приписывает `encode_command` крейту `openlogi-hidpp` (владелец — `openlogi-device`, ре-экспорт `openlogi_hid::write::encode_litra_command`), битая doc-ссылка, обещанный «вердикт» в выводе `plan` не выводится; L-2 — `0.3-light-detect-verify.md` прислоняется к опровергнутому «advice в CLI нет» (M-1 wave41), хотя сам вывод верен; L-3 — unused-dep `openlogi-device` в `openlogi-desktop` (факт, не фатально, дёшево не воспроизвести).
+
+**Чем проверено (всё через `D:\work\gearport\cargo-msvc.cmd`, хед `821c60fa`):** тесты `openlogi-cli` 433/0 (lib; main 0), `gearport-legacy` 123+5+6+6+3 + 2 ignored, `gearport-advice` 17, `gearport-qa` 35+3+3+3+4+5+5; клippy -D warnings зелёный; живой прогон (`detect` 0x/hex/decimal, `plan --device ghost` RC 1, `on` без `--confirm` RC 1, `advice battery --json` count 122); артефакты `w1\dist` — зип 35 254 656 / 1D9BC0D3 сходится с сайдкаром, внутренние 6/6 хешей, `installation.json` 38 байт A192A5B3, MANIFEST 14b500ac/14:20:22, agent/desktop/overlay побайтово равны хешам b9da9769; теги `0.2`/`0.2.1` подтверждены, короткие теги не на origin; данные advice 20-21 на файл; `Keypad 046d:c354 = DryRun`.
+
+**Отчёт:** D:\work\gearport-wt\w4\docs\reports\wave42-review.md (302 строки).
+**Коммит:** `42f3589e` на `wave43/w4` — «wave43: review-wave42», рабочее дерево чистое, не запушено.

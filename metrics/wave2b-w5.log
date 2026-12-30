@@ -1,0 +1,16 @@
+Готово.
+
+Что сделано:
+- Провёл ревью волны 1 (`174c53ec..828c3fbf`): код w4 (PR #2230, G502 X LIGHTSPEED) и четыре ветки только с документацией (w5 g710-protocol, w6 ghub-settings-schema + `.gitignore`, w7 lgs-settings, w8 fixtures-replay).
+- Перезапустил все заявленные тесты через `D:\work\gearport\cargo-msvc.cmd` из своего ворк-дерева: `openlogi-core` 516/0, `openlogi-agent-core` 957/0, `openlogi-fixture` 33/0, `openlogi-device` (replay) 83/0, 790 filtered — все сходятся с отчётами волн.
+- Секреты: в документах волны реальных значений нет (serial/hostId маскированы). AI-атрибуции в коммитах отсутствуют.
+
+Находки (9 штук: 0 critical, 0 high, 5 medium, 4 low), ключевые:
+- w8-отчёт ссылается на несуществующий в ветке хеш `255d0d5c` (фактический — `9b8bd6f6`) и описывает каталог `g512-001-g502`, которого нет.
+- `fixtures-replay.md` §3.5/§4.2 описывает API, которого нет в коде (`ReplayRawWriter { write_oids, allow_writes }`, `"writes disabled"` — всего этого в крейтах нет; реально `written`/`connected` + `RawWriter::write_output_report`).
+- g710-спека §8: пример `manifest.json` не проходит схему проекта (структура `cases`/`identity_ledger`) — как есть, не десериализуется.
+- В `fixtures-replay.md` §5.2 и g710-спеке §9-10 есть артефакты генерации (даты в примерах, «нубл», «квенится», обрывы фраз).
+- `GEARPORT-CODE-MAP.md` содержит устаревший статус «PR #2230 не влит».
+
+Путь отчёта: D:\work\gearport-wt\w5\docs\reports\wave1-review.md
+Коммит: 76430c7f `wave2: review-wave1` (ветка wave2/w5, не пушил, код не менял).

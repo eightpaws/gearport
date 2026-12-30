@@ -1,0 +1,13 @@
+Готово, коммит 1d5d4bf5 (без AI-трейлеров).
+
+Что сделано
+- Волна 15/W3, ветка не менялась; затронуты только зона задачи: `tools/usbpcap_g710_parse.py`, `tools/tests/test_usbpcap_g710_parse.py`, `docs/reports/72h-E-w3b.md`.
+- Добавлен режим `--fixture PATH`: сборка `records.json` (schema 1, `specimen=g710-001`) из USBPcap-захвата. Шаги - INT-репорты DUT (адрес по `--device` или дескриптору) плюс фичи 6/8/9 из CTRL-данных по wValue. `expect`-типы выведены 1-в-1 из контракта `g710_replay.rs` (g-key/m-key/record-start, game-mode с полным 7-байтовым кадром, leds, backlight, gkey-mapping/mirror-disabled, 12 нулей - маппинг, не зеркало). Неизвестный код/длина/репорт - ошибка (код 3), а не тихий пропуск; перезапись существующего файла - только с `--force` (иначе код 2).
+- Ключевой риск закрыт: поведение по умолчанию (markdown/JSON) и закоммиченная фикстура не тронуты - `g710_replay.rs` привязан к 4 кейсам/19 шагам и жёстко.
+
+Чем проверено
+- `python tools/tests/test_usbpcap_g710_parse.py` - 52/52 OK (22 новых: все ветки expect, полный синтетический пкреасоно, ошибки, интероп с `differential_runner.load_raw_records`, три CLI e2e).
+- Регрессия: `test_differential_runner` 27/27, `test_migrate_plan` 17/17, `test_sandbox_apply` 22/22.
+- `D:\work\gearport\cargo-msvc.cmd test -p gearport-qa --test g710_replay` - 2/2 OK, фикстура валидна.
+
+Отчёт: `docs/reports/72h-E-w3b.md`. Коммит: `1d5d4bf5 wave15: usbpcap-to-fixture`. Не запушено, в develop не мерджено.

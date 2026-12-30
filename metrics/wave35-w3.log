@@ -1,0 +1,12 @@
+Готово.
+
+Что сделано (все правки в `wave35/w3`, только зона `gearport-migrate` + справка `migrate.rs` + отчёт):
+- HIGH-1: `apply_live` → обёртка над `apply_live_inner(..., forbidden)`, вместо `create_dir_all` — `sandbox::ensure_sandbox(dir, forbidden)`: пересечение с реальными конфиг-каталогами отклоняется `SandboxError::Overlap` (код 2) до записи. Тест `live_rejects_real_config_dir_before_writes`.
+- HIGH-2: в `rollback_manifest` фильтр больше не пропускает `failed`-записи с бэкапом; в `live::write_live_items` бэкап/was_absent больше не теряются в `failed`-состояние. Тест `rollback_restores_failed_entries_with_backup_only`.
+- MEDIUM-1: `unique_backup_path` — при коллизии метки (секунды) счётчик `-2`, `-3`; тест `live_backup_name_collisions_get_counter_suffix`.
+- MEDIUM-2: доки `live.rs` (§0.4), `apply_live` и справка `Live` в `migrate.rs` — идемпотентный повтор не перепроверяет диск, сверка — `verify`.
+- LOW: артефакт `奶奶` заменён, дубль докстринга `epoch_to_iso8601` удалён; «пишет/не пишет» в текущем HEAD уже корректно.
+
+Проверка: `cargo-msvc.cmd test -p gearport-migrate` — 122/0; `test -p openlogi-cli` — 411/0; `clippy -p gearport-migrate --all-targets -D warnings` — чисто. Отчёт: `D:\work\gearport-wt\w3\docs\reports\0.2-migrate-review-fixes.md`.
+
+Коммит: `6edd8170 wave35: migrate-review-fixes` (5 файлов, +241/-21), ветка не менялась, не пушилось.

@@ -1,0 +1,16 @@
+Готово.
+
+**Что сделано** (зона `crates/gearport-qa/**`):
+- `Cargo.toml`: фичи `default = ["corpus"]` / `corpus = ["openlogi-fixture/fs"]` — без `corpus` крейт собирается без файлового ввода-вывода (ка Розанов... то есть как в самом `openlogi-fixture`); dev-зависимости `proptest = "1.12"` + `serde_json` (обе уже в `Cargo.lock`, сети и новых крейтов не потребовали, лок +2 строки).
+- `lib.rs`: `replay_cassette` теперь принимает `&HidCassette` (чистое ядро), корпус-часть под `#[cfg(feature = "corpus")]`.
+- Replay g512-001: `loads_and_replays_the_g512_fixture` + `g512_cassettes_declare_long_only_hidpp20_exchanges` (7 кассет, `long_only`, `hidpp20`, 20-байтные `0x11`) + 4 корпус-независимых реплей-теста на синтетическом кассете.
+- 5 property-тестов парсера фикстур на `proptest` с `TestRunner::deterministic()` (фиксированный ГСЧ, 256 кейсов, без `cargo-fuzz`): round-trip hex `CassetteExchange`, отклонение неканоничного hex, нормализация `Hidpp20`-ключа (только низкий ниббл `byte[3]`, идемпотентность), ширины отчётов по ID (`0x10`→7/`0x11`→20/`0x12`→64 + классы ошибок), round-trip `FixtureManifest` + отказ неизвестных полей.
+
+**Чем проверено** (из `D:\work\gearport-wt\w1` через `D:\work\gearport\cargo-msvc.cmd`):
+- `test -p gearport-qa` — 17/17 зелёные;
+- `test -p gearport-qa --no-default-features` — 9/9 (доказательство, что фичи не фиктивны);
+- `clippy -p gearport-qa --all-targets -D warnings` — exit 0 в обоих конфигурациях.
+
+**Отчёт**: `D:\work\gearport-wt\w1\docs\reports\72h-C-w1b.md` (включая честный список промежуточных красных прогонов и фиксов).
+
+**Коммит**: `f4dc870f` `wave5: wp1-qa2`, автор `Anton <anton@korovin.info>`, без трейлеров; дерево чистое, ветка `wave5/w1` не менялась, ничего не запушено и не смержено. Секреты не трогал.

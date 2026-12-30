@@ -1,0 +1,15 @@
+Готово.
+
+**Что сделано:**
+- `crates/gearport-qa/src/differential.rs` (новый, ~430 строк) — Rust-прототип дифференциального раннера: `Trace::from_cassettes` строит трассу исходящих записей фикстуры (ключи через владельца `RequestMatch::request_key`, ширины кадров через `ReportSupport::validate_report`), `diff_traces` сравнивает две трассы по кейсам и выдаёт `DiffReport`: LEFT-ONLY/RIGHT-ONLY по избытку мультимножеств, ORDER DIFFERS, BYTE DIVERGENCE с тегом `sw_id` (спека 5.3 — байтовый A/B, не по `&0xF0`), пометка CROSS-DEVICE (5.2.4), вердикт CONVERGED/DIVERGENCE.
+- `lib.rs`: подключён `pub mod differential;` (rustfmt заодно выровнял существующий код — только движок форматтера).
+- `docs/reports/72h-C-w1c.md` — отчёт.
+
+**Чем проверено** (всё через `D:\work\gearport\cargo-msvc.cmd`):
+- `test -p gearport-qa` — 26/26 PASS, 9 новых тестов, включая живой корпус (g502: 63 записи, g512: 46, `issues` пусты; sw_id-ловушка `10010010000000`/`10010011000000`; маскирование `10ff83b5…` → `10ff83b0…`).
+- `clippy -p gearport-qa --all-targets -- -D warnings` — 0 ошибок.
+- `fmt -p gearport-qa -- --check` — чисто.
+
+**Отчёт:** `D:\work\gearport-wt\w1\docs\reports\72h-C-w1c.md` — с описанием открытый точек прототипа (нет живого `written_reports()`, нет проекции и JSON) — там же.
+
+**Коммит:** `d42eec74` `wave6: wp1-diff-rust` в `wave6/w1`, 3 файла, +525/-10. Не пушил, ветку не менял, ничего вне зоны не тронуто.

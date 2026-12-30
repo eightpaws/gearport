@@ -1,0 +1,13 @@
+Готово.
+
+Сделано:
+- crates/gearport-guard/src/windows.rs — `WindowsRegistryBackend` (winreg 0.55, `[target.'cfg(windows)'.dependencies]`): `get` (DWORD, отсутствует → `Ok(None)`), `set` (создание подразделов через `create_subkey_with_flags`, `KEY_WRITE|KEY_WOW64_64KEY`), `remove` (идемпотентный откат); allowlist строго из `default_policy`, только `HKLM\`-пути, отказ до первого системного вызова; ошибки `SetValueError` с путём/именем, без секретов. `default_backend()` — фабрика: Windows → реестр, остальное → `MemoryBackend`. Модуль `#[cfg(windows)]` в lib.rs.
+- Отчёт: docs/reports/0.2-guard-registry.md
+
+Проверено (через D:\work\gearport\cargo-msvc.cmd):
+- `test -p gearport-guard` — 15/15 ok, 4 новых теста: маппинг PolicyValue→путь/имя через allowlist, отказ пути/имени вне политики до реестра, `NotFound`→`None` vs `PermissionDenied`→ошибка. Живой реестр не трогается.
+- `clippy -p gearport-guard --all-targets -- -D warnings` — чисто; `fmt --check` — чисто.
+
+Коммит: a6e8c3b3 `wave32: guard-registry-backend` (5 файлов, +287), ветка wave32/w1, не пушал.
+
+Ограничение волны: бэкенд пока не подключён к агенту/CLI — потребители дальше вызывают `default_policy` сами; подключение хоста — следующая волна.

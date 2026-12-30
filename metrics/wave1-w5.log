@@ -1,0 +1,14 @@
+Готово.
+
+**Что сделано**
+- `docs/specs/g710-protocol.md` — спецификация G710+ (046D:C24D): структура USB, репорты 1/2/3 ( события G/M), 6 (M-LED), 8 (подсветка, баг GET_REPORT), 9 (маппинг G-клавиш), план USBPcap, формат фикстуры `g710-001` (RawHid), план интеграции `gearport-legacy` + `matches_g710`.
+- `docs/reports/72h-B-w5.md` — отчёт WP5.
+
+**Чем проверено**
+- LGS 9.04 (`Device_Manifest.xml`, `LU_1/*.xml`, `SDK/G-key`, драйверы), `reg query HKCU\Software` (только чтение), `USBPcapCMD --help`.
+- Внешние драйеры: `Wattos/logitech-g710-linux-driver`, `jk8978/logitech-g710-macos`, `K900/g710` — в спеке помечено, что не подтверждено захватом.
+- Живого G710+ нет; спека фиксирует это и план захвата.
+
+**Путь отчёта:** `D:\work\gearport-wt\w5\docs\reports\72h-B-w5.md`
+
+**Коммит:** `2f151bfc` `wave1: wp5-g710-spec` (2 файла, +239 строк).

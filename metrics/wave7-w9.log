@@ -1,0 +1,14 @@
+Готово.
+
+Что сделано (WP2):
+- Прочитал docs/reports/devinfo-live.md, подтвердил выводы против кода и заново прогнал живую команду. Дефектов `crates/openlogi-cli/src/cmd/devices.rs` в отчёте не было — и проверка это подтвердила: обложка `schema_version: 1`, `serial: null`, `firmware: null`, `private_suppressed: true`, exit 0. Правки в продовый код не потребовались.
+- Добавил 5 тестов-страж в `devices.rs` (покрытые только пробелы): ветка «нет wpid/codename» (`"????"`, "Unknown device"), строка standalone с пустым/именованным `driver`, строка камеры (C310, данные как в живом прогоне), строка `hid-only` (G710+, 046d:c24d), порядок строк.
+- Фиксации из отчёта, выходящие за зону задачи (не правил, зафиксировано в отчёте): `unused field description` в корневом `Cargo.toml`; `openlogi-cli` — библиотека, исполняемый бинарь — `openlogi`.
+- Отчёт: D:\work\gearport-wt\w9\docs\reports\72h-C-w9.md.
+
+Чем проверено:
+- `cargo-msvc.cmd test -p openlogi-cli devices` — 28 passed, 0 failed (включая 5 новых).
+- `cargo-msvc.cmd test -p openlogi-cli` — 231 passed, 0 failed, exit 0.
+- `cargo-msvc.cmd run -p openlogi -- devices --json` — exit 0, 3 устройства, JSON-обложка как в отчёте (отличие: G502 X сейчас отвечает**), не отвечает на зондирование**` — состояние устройства (в w7 он был активен: battery 25%, equad, 6 фич), не регресс кода.
+
+Коммит: 2d4a4885 `wave7: wp2-devinfo-fix` (2 файла, +219/-1: `devices.rs`, отчёт). Ветка `wave7/w9`, не пушил, не мержил.

@@ -1,0 +1,11 @@
+Готово.
+
+**Что сделано:** обследована установка LGS 9.04.49 (программный каталог, `%LOCALAPPDATA%`, реестр, только чтение), написана спека `docs/specs/lgs-settings-sample.md`: состав файлов/веток реестра, структура `profiles\{GUID}.xml` (макросы: keystroke/modifier, mousefunction/hotkeys/function-task, natural, multikey; `<assignments>` по `devicecategory`/`contextid`/`shiftstate`; `<pointers>` с `reportrate`/`powermode`/`dpitable`/`movement`; `<backlight>`; `<script>`), `settings.json`, `ghubDevices.json`, таблица «что можно импортировать» (Lua-скрипты — не переносимы).
+
+**Ключевой вывод:** все настройки живут в файлах `%LOCALAPPDATA%\Logitech\Logitech Gaming Software\`, реестр — только установка/локаль/флаги логирования.
+
+**Чем проверено:** `reg query HKLM/HKCU /s`, чтение `settings.json`, профиля (65 макросов, 201 assignment, 3 dpitable, 2 backlight, 1 script — счёт по тегам), `logi.cfg`, `ghubDevices.json`.
+
+**Отчёт:** D:\work\gearport-wt\w6\docs\reports\72h-D-w6.md
+
+**Коммит:** e60fa95f `wave4: lgs-settings-sample` (2 файла, +231). Дерево чистое, ветка `wave4/w6`, не пушил.

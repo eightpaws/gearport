@@ -2505,6 +2505,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "gearport"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "gearport-cli",
+ "tokio",
+]
+
+[[package]]
 name = "gearport-advice"
 version = "0.1.0"
 dependencies = [
@@ -2514,12 +2523,409 @@ dependencies = [
 ]
 
 [[package]]
+name = "gearport-agent"
+version = "0.1.0"
+dependencies = [
+ "block2 0.6.2",
+ "dispatch2",
+ "embed-resource",
+ "futures",
+ "gearport-agent-core",
+ "gearport-camera",
+ "gearport-core",
+ "gearport-device",
+ "gearport-fixture",
+ "gearport-hid",
+ "gearport-hook",
+ "gearport-inject",
+ "gearport-ipc",
+ "gearport-permissions",
+ "interprocess",
+ "libc",
+ "objc2 0.6.4",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation 0.3.2",
+ "objc2-io-kit",
+ "objc2-security",
+ "opener",
+ "rust-i18n",
+ "serde_json",
+ "succession",
+ "sysinfo 0.38.4",
+ "tarpc",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+ "windows-sys 0.61.2",
+ "winreg",
+ "zbus",
+]
+
+[[package]]
+name = "gearport-agent-core"
+version = "0.1.0"
+dependencies = [
+ "axwatch",
+ "backon",
+ "futures-lite",
+ "gearport-core",
+ "gearport-device",
+ "gearport-device-registry",
+ "gearport-fixture",
+ "gearport-flow",
+ "gearport-guard",
+ "gearport-hid",
+ "gearport-hook",
+ "gearport-inject",
+ "gearport-ipc",
+ "gearport-legacy",
+ "gearport-migrate",
+ "gearport-ui",
+ "gethostname",
+ "image",
+ "objc2-core-media-io",
+ "resvg 0.46.0",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "gearport-assets"
+version = "0.1.0"
+dependencies = [
+ "atomic-write-file",
+ "backon",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tracing",
+ "ureq",
+]
+
+[[package]]
+name = "gearport-camera"
+version = "0.1.0"
+dependencies = [
+ "block2 0.6.2",
+ "dispatch2",
+ "gearport-device-registry",
+ "objc2 0.6.4",
+ "objc2-av-foundation",
+ "objc2-core-foundation",
+ "objc2-core-media",
+ "objc2-core-video",
+ "objc2-foundation 0.3.2",
+ "objc2-io-kit",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "tracing",
+ "v4l",
+ "windows 0.61.3",
+ "zune-core 0.5.1",
+ "zune-jpeg 0.5.15",
+]
+
+[[package]]
+name = "gearport-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "atomic-write-file",
+ "clap",
+ "futures",
+ "gearport-advice",
+ "gearport-assets",
+ "gearport-camera",
+ "gearport-core",
+ "gearport-device",
+ "gearport-device-registry",
+ "gearport-fixture",
+ "gearport-guard",
+ "gearport-hid",
+ "gearport-ipc",
+ "gearport-legacy",
+ "gearport-migrate",
+ "png 0.17.16",
+ "serde",
+ "serde_json",
+ "tarpc",
+ "tempfile",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "gearport-core"
+version = "0.1.0"
+dependencies = [
+ "atomic-write-file",
+ "az",
+ "bitflags 2.13.1",
+ "etcetera",
+ "fluent-langneg",
+ "gearport-device-registry",
+ "num_enum",
+ "nutype",
+ "percent-encoding",
+ "plist",
+ "rust-i18n",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "strum 0.27.2",
+ "sys-locale",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "toml 0.8.23",
+ "toml_edit 0.22.27",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "gearport-desktop"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "appcatalog",
+ "appicon",
+ "derive_more",
+ "disclaim",
+ "embed-resource",
+ "gearport-advice",
+ "gearport-assets",
+ "gearport-camera",
+ "gearport-core",
+ "gearport-device",
+ "gearport-device-registry",
+ "gearport-fixture",
+ "gearport-hook",
+ "gearport-ipc",
+ "gearport-permissions",
+ "gearport-ui",
+ "gpui-kit",
+ "gpui-tcc",
+ "gpui-updater-pre",
+ "gpui-updater-sparkle",
+ "image",
+ "objc2 0.6.4",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "objc2-service-management",
+ "opener",
+ "rust-i18n",
+ "serde",
+ "serde_json",
+ "swr-core",
+ "swr-gpui-pre",
+ "sys-locale",
+ "tarpc",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "url",
+ "walkdir",
+ "windows-sys 0.61.2",
+ "winreg",
+]
+
+[[package]]
+name = "gearport-device"
+version = "0.1.0"
+dependencies = [
+ "futures-concurrency",
+ "futures-lite",
+ "gearport-core",
+ "gearport-device-registry",
+ "gearport-fixture",
+ "gearport-hidpp",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "gearport-device-registry"
+version = "0.1.0"
+
+[[package]]
+name = "gearport-fixture"
+version = "0.1.0"
+dependencies = [
+ "gearport-core",
+ "serde",
+ "serde_ignored",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.18",
+]
+
+[[package]]
+name = "gearport-flow"
+version = "0.1.0"
+dependencies = [
+ "buffa",
+ "buffa-build",
+ "hkdf",
+ "mdns-sd",
+ "protox",
+ "quinn",
+ "rcgen",
+ "rustls",
+ "sha2 0.10.9",
+ "socket2",
+ "subtle",
+ "thiserror 2.0.18",
+ "tokio",
+ "x509-parser",
+]
+
+[[package]]
 name = "gearport-guard"
 version = "0.1.0"
 dependencies = [
- "openlogi-device-registry",
+ "gearport-device-registry",
  "serde",
  "winreg",
+]
+
+[[package]]
+name = "gearport-hid"
+version = "0.1.0"
+dependencies = [
+ "atomic-write-file",
+ "futures-concurrency",
+ "futures-lite",
+ "gearport-core",
+ "gearport-device",
+ "gearport-fixture",
+ "gearport-hidpp",
+ "image",
+ "objc2-io-kit",
+ "openlogi-async-hid",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tokio",
+ "tracing",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "gearport-hidpp"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "async-trait",
+ "bitflags 2.13.1",
+ "derive_more",
+ "futures",
+ "futures-timer",
+ "gearport-device-registry",
+ "gearport-hidpp-derive",
+ "hex",
+ "hidreport",
+ "num_enum",
+ "serde",
+ "thiserror 2.0.18",
+ "tracing",
+]
+
+[[package]]
+name = "gearport-hidpp-derive"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.3",
+]
+
+[[package]]
+name = "gearport-hook"
+version = "0.1.0"
+dependencies = [
+ "axwatch",
+ "block2 0.6.2",
+ "core-foundation 0.10.0",
+ "core-graphics 0.25.0",
+ "ctrlc",
+ "dispatch2",
+ "evdev",
+ "foreign-types-shared",
+ "futures-lite",
+ "gearport-core",
+ "gearport-inject",
+ "libc",
+ "objc2 0.6.4",
+ "objc2-app-kit 0.3.2",
+ "objc2-application-services",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation 0.3.2",
+ "thiserror 2.0.18",
+ "tracing",
+ "wayland-client",
+ "wayland-protocols-wlr",
+ "windows-sys 0.61.2",
+ "x11rb",
+ "zbus",
+]
+
+[[package]]
+name = "gearport-inject"
+version = "0.1.0"
+dependencies = [
+ "block2 0.6.2",
+ "core-foundation 0.10.0",
+ "core-graphics 0.25.0",
+ "dispatch2",
+ "evdev",
+ "gearport-core",
+ "mach2 0.5.0",
+ "objc2 0.6.4",
+ "objc2-app-kit 0.3.2",
+ "objc2-application-services",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation 0.3.2",
+ "objc2-io-kit",
+ "opener",
+ "serde",
+ "shellexpand",
+ "tracing",
+ "tracing-subscriber",
+ "windows-sys 0.61.2",
+ "zbus",
+]
+
+[[package]]
+name = "gearport-ipc"
+version = "0.1.0"
+dependencies = [
+ "bincode",
+ "futures-lite",
+ "gearport-core",
+ "interprocess",
+ "serde",
+ "succession",
+ "tarpc",
+ "thiserror 2.0.18",
+ "tokio",
 ]
 
 [[package]]
@@ -2527,8 +2933,8 @@ name = "gearport-legacy"
 version = "0.1.0"
 dependencies = [
  "futures-lite",
+ "gearport-device-registry",
  "openlogi-async-hid",
- "openlogi-device-registry",
  "serde_json",
  "thiserror 2.0.18",
 ]
@@ -2549,16 +2955,64 @@ dependencies = [
 ]
 
 [[package]]
+name = "gearport-overlay"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "block2 0.6.2",
+ "core-graphics 0.25.0",
+ "embed-resource",
+ "gearport-core",
+ "gearport-hook",
+ "gearport-ipc",
+ "gearport-ui",
+ "gpui-pre",
+ "gpui-pre-platform",
+ "objc2 0.6.4",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "raw-window-handle",
+ "rust-i18n",
+ "succession",
+ "tarpc",
+ "tokio",
+ "tracing",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "gearport-permissions"
+version = "0.1.0"
+dependencies = [
+ "gearport-camera",
+ "gearport-core",
+ "objc2 0.6.4",
+ "objc2-io-kit",
+ "opener",
+ "tempfile",
+ "thiserror 2.0.18",
+ "tracing",
+]
+
+[[package]]
 name = "gearport-qa"
 version = "0.1.0"
 dependencies = [
+ "gearport-core",
+ "gearport-device-registry",
+ "gearport-fixture",
  "gearport-legacy",
- "openlogi-core",
- "openlogi-device-registry",
- "openlogi-fixture",
  "proptest",
  "serde_json",
  "toml 0.8.23",
+]
+
+[[package]]
+name = "gearport-ui"
+version = "0.1.0"
+dependencies = [
+ "gearport-core",
+ "gpui-pre",
 ]
 
 [[package]]
@@ -6054,104 +6508,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "openlogi"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "openlogi-cli",
- "tokio",
-]
-
-[[package]]
-name = "openlogi-agent"
-version = "0.1.0"
-dependencies = [
- "block2 0.6.2",
- "dispatch2",
- "embed-resource",
- "futures",
- "interprocess",
- "libc",
- "objc2 0.6.4",
- "objc2-app-kit 0.3.2",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-foundation 0.3.2",
- "objc2-io-kit",
- "objc2-security",
- "opener",
- "openlogi-agent-core",
- "openlogi-camera",
- "openlogi-core",
- "openlogi-device",
- "openlogi-fixture",
- "openlogi-hid",
- "openlogi-hook",
- "openlogi-inject",
- "openlogi-ipc",
- "openlogi-permissions",
- "rust-i18n",
- "serde_json",
- "succession",
- "sysinfo 0.38.4",
- "tarpc",
- "tempfile",
- "tokio",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "windows-sys 0.61.2",
- "winreg",
- "zbus",
-]
-
-[[package]]
-name = "openlogi-agent-core"
-version = "0.1.0"
-dependencies = [
- "axwatch",
- "backon",
- "futures-lite",
- "gearport-guard",
- "gearport-legacy",
- "gearport-migrate",
- "gethostname",
- "image",
- "objc2-core-media-io",
- "openlogi-core",
- "openlogi-device",
- "openlogi-device-registry",
- "openlogi-fixture",
- "openlogi-flow",
- "openlogi-hid",
- "openlogi-hook",
- "openlogi-inject",
- "openlogi-ipc",
- "openlogi-ui",
- "resvg 0.46.0",
- "serde_json",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "openlogi-assets"
-version = "0.1.0"
-dependencies = [
- "atomic-write-file",
- "backon",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.18",
- "tracing",
- "ureq",
-]
-
-[[package]]
 name = "openlogi-async-hid"
 version = "0.5.3-openlogi.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6169,362 +6525,6 @@ dependencies = [
  "objc2-io-kit",
  "static_assertions",
  "windows 0.61.3",
-]
-
-[[package]]
-name = "openlogi-camera"
-version = "0.1.0"
-dependencies = [
- "block2 0.6.2",
- "dispatch2",
- "objc2 0.6.4",
- "objc2-av-foundation",
- "objc2-core-foundation",
- "objc2-core-media",
- "objc2-core-video",
- "objc2-foundation 0.3.2",
- "objc2-io-kit",
- "openlogi-device-registry",
- "serde",
- "serde_json",
- "thiserror 2.0.18",
- "tracing",
- "v4l",
- "windows 0.61.3",
- "zune-core 0.5.1",
- "zune-jpeg 0.5.15",
-]
-
-[[package]]
-name = "openlogi-cli"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "atomic-write-file",
- "clap",
- "futures",
- "gearport-advice",
- "gearport-guard",
- "gearport-legacy",
- "gearport-migrate",
- "openlogi-assets",
- "openlogi-camera",
- "openlogi-core",
- "openlogi-device",
- "openlogi-device-registry",
- "openlogi-fixture",
- "openlogi-hid",
- "openlogi-ipc",
- "png 0.17.16",
- "serde",
- "serde_json",
- "tarpc",
- "tempfile",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "openlogi-core"
-version = "0.1.0"
-dependencies = [
- "atomic-write-file",
- "az",
- "bitflags 2.13.1",
- "etcetera",
- "fluent-langneg",
- "num_enum",
- "nutype",
- "openlogi-device-registry",
- "percent-encoding",
- "plist",
- "rust-i18n",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "strum 0.27.2",
- "sys-locale",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "toml 0.8.23",
- "toml_edit 0.22.27",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "openlogi-desktop"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "appcatalog",
- "appicon",
- "derive_more",
- "disclaim",
- "embed-resource",
- "gearport-advice",
- "gpui-kit",
- "gpui-tcc",
- "gpui-updater-pre",
- "gpui-updater-sparkle",
- "image",
- "objc2 0.6.4",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "objc2-service-management",
- "opener",
- "openlogi-assets",
- "openlogi-camera",
- "openlogi-core",
- "openlogi-device",
- "openlogi-device-registry",
- "openlogi-fixture",
- "openlogi-hook",
- "openlogi-ipc",
- "openlogi-permissions",
- "openlogi-ui",
- "rust-i18n",
- "serde",
- "serde_json",
- "swr-core",
- "swr-gpui-pre",
- "sys-locale",
- "tarpc",
- "tempfile",
- "tokio",
- "tracing",
- "url",
- "walkdir",
- "windows-sys 0.61.2",
- "winreg",
-]
-
-[[package]]
-name = "openlogi-device"
-version = "0.1.0"
-dependencies = [
- "futures-concurrency",
- "futures-lite",
- "openlogi-core",
- "openlogi-device-registry",
- "openlogi-fixture",
- "openlogi-hidpp",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "openlogi-device-registry"
-version = "0.1.0"
-
-[[package]]
-name = "openlogi-fixture"
-version = "0.1.0"
-dependencies = [
- "openlogi-core",
- "serde",
- "serde_ignored",
- "serde_json",
- "tempfile",
- "thiserror 2.0.18",
-]
-
-[[package]]
-name = "openlogi-flow"
-version = "0.1.0"
-dependencies = [
- "buffa",
- "buffa-build",
- "hkdf",
- "mdns-sd",
- "protox",
- "quinn",
- "rcgen",
- "rustls",
- "sha2 0.10.9",
- "socket2",
- "subtle",
- "thiserror 2.0.18",
- "tokio",
- "x509-parser",
-]
-
-[[package]]
-name = "openlogi-hid"
-version = "0.1.0"
-dependencies = [
- "atomic-write-file",
- "futures-concurrency",
- "futures-lite",
- "image",
- "objc2-io-kit",
- "openlogi-async-hid",
- "openlogi-core",
- "openlogi-device",
- "openlogi-fixture",
- "openlogi-hidpp",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.18",
- "tokio",
- "tracing",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "openlogi-hidpp"
-version = "0.1.0"
-dependencies = [
- "async-channel",
- "async-trait",
- "bitflags 2.13.1",
- "derive_more",
- "futures",
- "futures-timer",
- "hex",
- "hidreport",
- "num_enum",
- "openlogi-device-registry",
- "openlogi-hidpp-derive",
- "serde",
- "thiserror 2.0.18",
- "tracing",
-]
-
-[[package]]
-name = "openlogi-hidpp-derive"
-version = "0.1.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 3.0.3",
-]
-
-[[package]]
-name = "openlogi-hook"
-version = "0.1.0"
-dependencies = [
- "axwatch",
- "block2 0.6.2",
- "core-foundation 0.10.0",
- "core-graphics 0.25.0",
- "ctrlc",
- "dispatch2",
- "evdev",
- "foreign-types-shared",
- "futures-lite",
- "libc",
- "objc2 0.6.4",
- "objc2-app-kit 0.3.2",
- "objc2-application-services",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-foundation 0.3.2",
- "openlogi-core",
- "openlogi-inject",
- "thiserror 2.0.18",
- "tracing",
- "wayland-client",
- "wayland-protocols-wlr",
- "windows-sys 0.61.2",
- "x11rb",
- "zbus",
-]
-
-[[package]]
-name = "openlogi-inject"
-version = "0.1.0"
-dependencies = [
- "block2 0.6.2",
- "core-foundation 0.10.0",
- "core-graphics 0.25.0",
- "dispatch2",
- "evdev",
- "mach2 0.5.0",
- "objc2 0.6.4",
- "objc2-app-kit 0.3.2",
- "objc2-application-services",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-foundation 0.3.2",
- "objc2-io-kit",
- "opener",
- "openlogi-core",
- "serde",
- "shellexpand",
- "tracing",
- "tracing-subscriber",
- "windows-sys 0.61.2",
- "zbus",
-]
-
-[[package]]
-name = "openlogi-ipc"
-version = "0.1.0"
-dependencies = [
- "bincode",
- "futures-lite",
- "interprocess",
- "openlogi-core",
- "serde",
- "succession",
- "tarpc",
- "thiserror 2.0.18",
- "tokio",
-]
-
-[[package]]
-name = "openlogi-overlay"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "block2 0.6.2",
- "core-graphics 0.25.0",
- "embed-resource",
- "gpui-pre",
- "gpui-pre-platform",
- "objc2 0.6.4",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "openlogi-core",
- "openlogi-hook",
- "openlogi-ipc",
- "openlogi-ui",
- "raw-window-handle",
- "rust-i18n",
- "succession",
- "tarpc",
- "tokio",
- "tracing",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "openlogi-permissions"
-version = "0.1.0"
-dependencies = [
- "objc2 0.6.4",
- "objc2-io-kit",
- "opener",
- "openlogi-camera",
- "openlogi-core",
- "tempfile",
- "thiserror 2.0.18",
- "tracing",
-]
-
-[[package]]
-name = "openlogi-ui"
-version = "0.1.0"
-dependencies = [
- "gpui-pre",
- "openlogi-core",
 ]
 
 [[package]]
@@ -11159,9 +11159,9 @@ dependencies = [
  "comfy-table",
  "flate2",
  "fs-err",
+ "gearport-core",
  "gpui-updater-release",
  "liblzma",
- "openlogi-core",
  "path-absolutize",
  "plist",
  "quote",

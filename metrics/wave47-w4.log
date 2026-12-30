@@ -1,0 +1,9 @@
+Готово.
+
+**Что исправлено:**
+- F-2: `bolt_address` (`crates/openlogi-cli/src/cmd/receiver.rs:784`) — паника на 12-байтном не-ASCII вводе (байтовый срез внутри символа). Добавлена проверка `is_ascii() && is_ascii_hexdigit()` до срезов: вместо паники — именованная ошибка `--address не является корректным hex` / о длине. Валидный ввод (hex, с `:`/` `) не изменился.
+- F-3: `light list` больше не печатает серийник (`address.identity`): по умолчанию `(private)`, плюс `--include-private` / `--redact-serial` (`<redacted>`) на общем `SerialPolicy` из `devices`. Ана логичные места проверены: `receiver slots` уже под политикой; `select()` матчит по identity как ввод (в вывод не попадает); `detect`/`status`/`plan` приватных значений не печатают.
+
+**Тесты:** `cargo-msvc.cmd test -p openlogi-cli` — 446/446 зелёные (включая 5 новых: воспроизводитель F-2 со смешанным 12-байтовым вводом, ошибки/длины/кириллица, маскировка + конфликт флагов в `light`; обновлён парс-тест `list`). Clippy (`--all-targets -D warnings`) и `fmt --check` чистые.
+
+**Коммит:** `25bd6ff5 wave47: fix-cli-receiver-light` (3 файла, ветка `wave47/w4`, не пушил). Отчёт: `docs/reports/wave47-fix-cli-receiver-light.md`.

@@ -1,0 +1,14 @@
+<sub>28.12 00:15</sub>
+
+Готово. Коммит `7019dcdd` в `wave10/w7` (не пушил, не мержил), сообщение ровно `wave10: spec-consistency`.
+
+Что сделано (правлены только 4 спеки + отчёт):
+
+- **fixtures-replay.md** — исправлено по предыдущему списку (сессия wave9/w7, найденная через session_search и перепроверенная на текущем HEAD): 21 каталог фикстур вместо 20 (`g710-001`, `cases: []`); убраны несуществующие `inventory[]`/`crystal-1`/`region_lock`/`privacy_domain`/`host_hidpp` — реальный состав `FixtureManifest` и `IdentityRepresentation` описан по коду; нормализация `normalized[3] &= 0xf0` и ребинд `rebind_software_id` (байт 3/4) приведены к факту; `ReplayMismatch` = только `{actual, normalized}`; `ReplayRawWriter` без `write_oids`/`allow_writes`; `required` — обязательное поле, `response` — опциональный; §5 помечен: дельта-раннер уже в `gearport-qa/src/differential.rs`, `ReplaySession` не существует.
+- **lgs-settings.md** — HKCU\Software\Logitech: 5 подветок вместо одной (проверено `reg query`); ключ HKLM Uninstall LGS существует (9.04.49) — добавлена §1.4 вместо «не обнаружен»; `contextid` G1..G29 + Button1..9 (перепроверено на живом профиле); `%LOCALAPPDATA%\Logitech` содержит только LGS, данные G HUB — в `%LOCALAPPDATA%\LGHUB`, не пуст.
+- **g502x-live-checklist.md** — противоречий с кодом не нашлось (все строки вывода, 11 слотов, `model_keys`, пресеты подтверждены в `gaming.rs`/`diag/*`); добавлена пометка о перепроверке, чтобы аудит не повторяли.
+- **g710-hidpp10-ids.md** — добавлена пометка: константы `g600.rs` подтверждены, 0xc24d только в тестах, фикстура `g710-001` уже существует, `usage_id: 0` — placeholder до USBPcap-захвата.
+
+Чем проверено: код (чтение) — `manifest.rs`, `schema.rs`, `replay/channel.rs`, `route.rs`, `gaming.rs`, `g600.rs`, `hid_only.rs`, `differential.rs`; живая система (только чтение) — `reg query`, `%LOCALAPPDATA%`, LGS-профиль, кассеты. Сборка/тесты не запускались: изменения только в `*.md`, `cargo-msvc.cmd` не потребовался.
+
+Отчёт: `D:\work\gearport-wt\w7\docs\reports\72h-C-w7b.md`.

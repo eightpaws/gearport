@@ -1,0 +1,18 @@
+Готово.
+
+**Что сделано**
+Ревью волны 4 (`fadb91ed..767a7cdd`). Код не менял - только отчёт. Итог: один HIGH (утечка секрета) и один MEDIUM (дрейф контракта), критичных багов в коде нет.
+
+**Находки**
+1. HIGH - `docs/reports/72h-C-w2.md:68` (коммит `1a554dc1`) содержит настоящий серийник приёмника `9F136DFE`. Прямое нарушение `devinfo-contract.md` §4 («реальные серийники трасса не проходит», `ReceiverInfo.unique_id` не выводится) и внутреннее противоречие с `72h-D-w4.md` (там тот же серийник помечен `[SECRET]`). В `origin` не ушёл (ветки `wave4/*`/`wave5/*` не запушены), но при пуше утечёт. Правка: плейсхолдер вместо значения + не пускать в публичный репозиторий.
+2. MEDIUM - `devices --json` печатает плоский конверт `{schema_version, source, count, private_suppressed, devices}`, а `devinfo-contract.md` §1 требует `{schema_version, ok, data}`, и уже есть владелец `api/output.rs::envelope()` (`pub(super)`, из `devices.rs` не зовётся). Волна 4 починила приватность (по умолчанию `serial: null`, `--include-private`, `--redact-serial`, `private_suppressed`), но форму конверта оставила третьей, ни на что не похожей. Это незакрытая половина `wave3-review.md` HIGH-2.
+3. LOW - `count`/`source` в конверте не из контракта (усиливают п.2); `gearport-legacy` пока никем не подключён (скамфолдинг, не баг).
+
+**Чем проверено** (реальный запуск `D:\work\gearport\cargo-msvc.cmd`)
+`gearport-legacy` 31/31, `openlogi-cli devices` 23/23, `binding::gaming` 22/22, полный `openlogi-cli` 217/217, `openlogi-core` 527/527, `clippy` на всех трёх крейтах чист (кроме пред-существующего `workspace.package.description`).
+
+**Отчёт**
+`D:\work\gearport-wt\w5\docs\reports\wave4-review.md`
+
+**Коммит**
+`d4790d8c` `wave5: review-wave4` на `wave5/w5`, автор `Anton <anton@korovin.info>`, без трейлеров, не запушен, не смержен.

@@ -1,0 +1,19 @@
+Готово. Итог:
+
+Сделано
+1. WiX на ПК не найден: где candle/light/wix, Program Files, dotnet (только рантайм, SDK нет), nuget-кэш, winget - пусто. MSI не собирался, факт зафиксирован в отчёте (установка тулчейна - изменение системы, вне задачи).
+2. Статически проверен OpenLogi.wxs (Python, без сети): все $(var.*) покрыты, состав - OpenLogi.exe, openlogi-agent.exe, openlogi-overlay.exe, gearport.exe (bin\, PATH в HKCU), коллизий имён нет; цель CliExeFile существует (14 017 024 байта, sha256 2D3580E8...).
+3. packaging/winget/: два манифеста - EightPaws.Gearport.yaml (installer, схема 1.6.0: msi, Scope user, elevationProhibited, x64/arm64, /passive) и EightPaws.Gearport.locale.en-US.yaml (publisher, лицензия, описание). SHA256 - плейсхолдер (64 нуля), URL по конвенции build.yml (тег v0.2.0 существует). Оба файла распарсены и сверены с официальными схемами (скачаны aka.ms).
+4. scripts/package-release-0.2.cmd: сборка dist\gearport-0.2.0.zip (staging по контракту WXS/CI, MANIFEST как есть, SHA256SUMS + сайдкар, верификация распаковкой, --dry-run, коды 0/1/2, без хоста/путей пользователя).
+
+Чем проверено
+- dry-run: OK/MISSING по файлам, exit 0; --bogus -> exit 2; неполный набор -> exit 1.
+- Полный прогон: пересобрал через D:\work\gearport\cargo-msvc.cmd (cli/desktop/agent + overlay, 3м51с), свежий MANIFEST (544379ee), zip 34 941 612 байт, 7 записей, сайдкар EA4C085E... - независимо пересчитан (hashlib), совпадает.
+- Побочная находка: LF-переводы строк в .cmd вызывали у cmd.exe «превышение стека при рекурсии» - конвертировал в CRLF (как в существующих скриптах).
+- Манифесты: две правки кавычек (": " в значениях) - исправлены, перепарлены.
+
+Отчёт: D:\work\gearport-wt\w4\docs\reports\0.2-package.md
+
+Коммит: cb81b00b «wave34: msi-winget», ветка wave34/w4, 4 файла, дерево чистое, без пуша и мержа.
+
+Не сделано (нужен следующий шаг): сам MSI - для этого требуется установка WiX 6.0.2 + расширений (команды в 0.1-msi.md), затем замена плейсхолдеров InstallerSha256 на реальные хеши.

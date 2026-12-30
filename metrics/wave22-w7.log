@@ -1,0 +1,21 @@
+Готово.
+
+Что сделано
+- Аудит итоговых кодов `openlogi-cli` (devices, receiver, diag, migrate), `openlogi-camera`, `gearport-migrate` на приватность и read-only. Код не менялся.
+- Отчёт: `D:\work\gearport-wt\w7\docs\reports\privacy-audit-final.md` (117 строк).
+
+Итог: HIGH - нет. Четыре MEDIUM:
+1. `receiver slots` печатает `device_id` (unit id) и имена слотов без маскировки - отступление от контракта `devinfo-contract.md` §4 ( receiver.rs:161-181, 300-310).
+2. `openlogi camera` (дефолтный `get`) печатает `unique_id` камеры как есть, без `SerialPolicy` (cmd/camera.rs:37-49; `devices` маскирует).
+3. `migrate convert --force` перезаписывает `--out` без пре-копии (migrate.rs:317-346); без `--force` и в реальные конфиг-каталоги отказ.
+4. `diag dpi` не восстанавливает DPI на путях ошибки - устройство остаётся с целевым значением (dpi.rs:63-96).
+
+Чисто подтверждено: `SerialPolicy` в `devices`, `backup` (только чтение источников, отказ без `--force`, sha256-верификация), `apply_sandbox` (бэкап каждого файла или `.absent`, пересечение с реальными конфигами отклоняется, запись строго в песочницу), `serialNumber` не читается (whitelist), в логах только имена/слоты, файлового логов и сети в зоне нет.
+
+Чем проверено
+- Чтение и скан дерева (`grep` по writes/serial/paths) + целевые прогоны через `D:\work\gearport\cargo-msvc.cmd`:
+  - `gearport-migrate --lib`: 103/103 OK
+  - `openlogi-cli devices`: 29/29 OK
+  - `openlogi-cli receiver`: 16/16 OK
+
+Коммит: `0e89549a wave22: privacy-audit-final` (1 файл, +117), ветка `wave22/w7`, дерево чистое.

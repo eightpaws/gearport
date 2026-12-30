@@ -1,0 +1,17 @@
+Готово.
+
+Что сделано (0.3 Litra/Keypad, каркас detect+категория):
+- Новый модуль `openlogi-device-registry::category`: `Category` (`Light`/"light", `Keypad`/"keypad"), `Detected { category, name }`, `detect(vendor_id, product_id)` - lookup в существующие таблицы `LITRA_DEVICES`/`KEYPADS` (046d:c900/c901 -> light, 046d:c354 -> keypad), не параллельная таблица; без драйверов и записи.
+- `LitraModel::name()` - имена для инвентаря.
+- Потребители: `HidOnlyProduct.kind: Option<DeviceKind>` (Litra без vendor-коллекции -> `Light`, #2188-форма), `hid_only_row` в `devices --json` берёт kind из него; `map_device_type`: `IlluminationLight` (16) -> `DeviceKind::Light`, `ProgrammableController` (17) намеренно `Unknown` (нет продукта в репозитории - не выдумываю).
+- Фикстура `fixtures/raw-hid/litra-keypad-0.3/records.json`: 3 confirmed-identity (Glow, Beam, MX Creative Keypad) + `[hypothesis]`-заглушка консоли (identity/category null). Новых путей записи нет.
+- Тесты: 5 в `category.rs`, `a_listed_litra_carries_the_light_kind` (device + cli), `an_illumination_light_is_the_light_kind` (mappings), 4 в `gearport-qa/tests/litra_keypad_skeleton.rs` (фикстура против таблиц).
+
+Чем проверено (`D:\work\gearport\cargo-msvc.cmd`):
+- test: registry 35, device 909, cli 412, qa 52, hid 70 - все ok.
+- clippy (registry/device/cli/qa, `--all-targets -D warnings`) - 0; `check --workspace` - ok; fmt `--check` - ok.
+- `xtask ci ast-grep` - skip (аст-грип не в PATH, нужен devenv); в отчёте названо как not run. IPC/golden не затронуты.
+
+Отчёт: D:\work\gearport-wt\w6\docs\reports\0.3-litra-keypad.md (плюс спека D:\work\gearport-wt\w6\docs\specs\litra-keypad-0.3.md).
+
+Коммит: `9e168ad9 wave37: litra-keypad-detect` (13 файлов, +690/-5), ветка `wave37/w6`, не пушил, дерево чистое.

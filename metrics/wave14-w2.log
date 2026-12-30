@@ -1,0 +1,13 @@
+Готово.
+
+**Что сделано** (зона `crates/gearport-legacy/**`):
+- `writer.rs`: `DeviceSnapshot` + `SimulatedDevice::snapshot()/restore()` — снимок latched/primed-состояния и откат; `StepVerdict::Failed` — вердикт провалившегося шага.
+- `session.rs`: `G710Session::snapshot()/restore()` и переписанный `apply` — полный протокол: снимок до прогона → запись → ответ устройства (read-back) → верификация; при рассогласовании — откат к снимку + запись `Failed` в лог сессии, ретраев нет; при успехе — как раньше.
+- `lib.rs`: экспорт `G710Snapshot`.
+- Тесты: откат (`a_mismatched_readback_rolls_the_session_back`, `a_failed_run_restores_the_device_to_its_snapshot` — включая таймаут чтения после отката), успех (`a_successful_run_keeps_the_device_at_the_new_state`).
+
+**Чем проверено**: `D:\work\gearport\cargo-msvc.cmd test -p gearport-legacy` — 68/68 lib + 3/3 replay, зелёно; `cargo-msvc.cmd clippy -p gearport-legacy --all-targets -- -D warnings` — чисто.
+
+**Отчёт**: `docs/reports/72h-E-w2b.md` (в коммите).
+
+**Коммит**: `85dc9cb6` `wave14: g710-session-proto` в `wave14/w2`. Не пушил, не мержил.

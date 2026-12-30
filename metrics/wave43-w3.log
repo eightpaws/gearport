@@ -1,0 +1,15 @@
+Готово.
+
+Что сделано
+- Гейт `--confirm` в `light.rs` уже существовал (волна 0.3-3): `set_power`/`set_brightness`/`set_temperature` без `--confirm` печатают dry-run план и не пишут; `apply` (единственный путь в железо, `openlogi_hid::apply_litra`) достижим только с `--confirm`; `plan` не пишет никогда. Обходных путей записи света в CLI нет.
+- Найден и исправлен дефект видимой стороны гейта: справке `light on --help` (через doc-комментарий `ConfirmDeviceArgs::confirm`) буквальноGL говорит "...prints the dry-run plan and touches the light". Заменено на "writes nothing"/"touch no light", логика не тронута.
+- Добавлены два теста: `light_writes_default_to_dry_run_and_confirm_is_opt_in` (все четыре write-команды по умолчанию `confirm: false`, `--confirm` открывает запись) и `light_write_help_never_promises_a_write_without_confirm` (справка называет `--confirm` и dry-run, но никогда не обещает запись без него).
+
+Чем проверено (только `D:\work\gearport\cargo-msvc.cmd`)
+- `test -p openlogi-cli`: RC 0, 435 passed / 0 failed (было 433).
+- `fmt -p openlogi-cli -- --check`: RC 0; `clippy -p openlogi-cli --all-targets -- -D warnings`: RC 0.
+- Рантайм: `light on --help` показывает корректный текст; `light on` и `light plan on` без железа падают с "no supported standalone light found", в устройство ничего не отправлено.
+
+Отчёт: `D:\work\gearport-wt\w3\docs\reports\0.3-light-write-gate.md`
+
+Коммит: `1210c1db wave43: light-write-gate` на `wave43/w3` (2 файла, +146/-2), не запушен, не смержен.

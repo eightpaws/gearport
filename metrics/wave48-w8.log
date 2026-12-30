@@ -1,0 +1,9 @@
+Готово.
+
+**Исправлено:**
+- `fmt --all -- --check`: 8 расхождений в 2 файлах — `crates/gearport-guard/src/apply.rs` и `crates/openlogi-cli/src/cmd/guard.rs` (чисто перенос аргументов в тестах, поведение не менялось). Применено `fmt -p openlogi-cli -p gearport-guard`, файлы вне зоны не тронуты.
+- `clippy … -p openlogi-cli -p gearport-migrate -p gearport-legacy -p gearport-guard -p gearport-advice -p openlogi-desktop -p openlogi-core --all-targets -- -D warnings`: 0 предупреждений, 0 ошибок, правки не потребовались (новые файлы уже проходят строгий набор линтов).
+
+**Проверки:** повторный `fmt --all -- --check` — зелёный (exit 0); clippy — зелёный (exit 0, все 7 крейтов и зависимости проверены, --all-targets). Сборка только через `D:\work\gearport\cargo-msvc.cmd`.
+
+**Коммит:** `198984bf wave48: gates-post46` в `wave48/w8` (3 файла: два форматированных + отчёт `docs/reports/wave47-gates.md`). Ветка не пушилась и не мержилась, рабочее дерево чистое.

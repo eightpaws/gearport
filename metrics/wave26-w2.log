@@ -1,0 +1,14 @@
+Готово.
+
+Что сделано:
+- WiX проверен: `where wix/candle/light` - ничего, dotnet без SDK (установить wix локально нельзя). MSI не собираем - по плану (0.1-release §5 п.6) сделан zip-пакет.
+- Новый `scripts/package-release.cmd`: проверка `dist\gearport.exe` + `openlogi-desktop.exe` + `MANIFEST.txt`, `Compress-Archive` -> `dist\gearport-0.1.zip` (плюс `MANIFEST.txt` и свежий `SHA256SUMS.txt`), верификация распаковкой с ре-хешем каждой записи, сайдекар `gearport-0.1.zip.sha256`. Ничего не собирает сам - сборка только через `D:\work\gearport\cargo-msvc.cmd` (через `build-release.cmd`).
+- Бонус-находка по ходу: первый прогон упал на баге верификатора (требовал хеш для самого `SHA256SUMS.txt`) - починил, описано в отчёте.
+
+Результат прогона:
+- Сборка: `gearport.exe` 13 324 800 B (CDFD8C7D...DB6ED5), `openlogi-desktop.exe` 43 299 328 B (BF5B3DDC...AD90B), smoke-тест GUI OK.
+- Пакет: `dist\gearport-0.1.zip`, 20 231 414 B, SHA-256 `6C93166CDEDD568B8954A767A547C9C365A5D74F5280AA0206069A600AC01839` - хеш независимо пересчитан извне, совпал с сайдекаром; состав: 4 записи.
+
+Отчёт: `D:\work\gearport-wt\w2\docs\reports\0.1-package.md`.
+
+Коммит: `b4d2a416 wave26: package-release` (2 файла, +195; ветка `wave26/w2`, дерево чистое, без трейлеров). Не пушил и не мержил.

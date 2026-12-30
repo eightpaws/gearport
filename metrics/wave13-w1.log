@@ -1,0 +1,27 @@
+Вот честный лог того, что происходит и что я установил в этом дереве:
+
+## Что я делаю сейчас
+
+Я нахожусь в `D:\work\gearport-wt\w1` (ветка `wave13/w1` — этот проект — логи LogiOptions на Rust), в этой сессии отвечаю на «что ты делаешь сейчас». Мои инструменты: `terminal`, `read_file`, `search_files`, `web_*`, `cronjob`, `execute_code` и т.д.
+
+## Что проверено фактически
+
+1. **История ветки (git log):** есть коммиты `wave13: camera-audio-review`, `wave13: code-map-v4`, `wave13: receiver-api`, `wave13: g710-session`. Последний коммит `wave13/w1` — `da0b afd merge wave12: wave12/w8`.
+2. **Отчёт `docs/reports/spec-impl-review.md`** (коммит `8e5e0b22`) — это ревью реализуемости спек `camera-audio-info.md` и `vendor-modularity.md`: оно подтверждает, что MMDevice/WMI/`IAudioEndpointVolume`/`IAudioClient` в проекте **отсутствуют** и вводятся впервые (задача №1 в его §4: «`camera_audio` выводится только на Windows; на macOS/Linux — пустой объект или `null`»).
+3. **Спека `docs/specs/camera-audio-info.md`** присутствует в дереве: описывает сбор сведений о подключённых вебках/микрофонах/гарнитурах через SetupAPI/CM, WMI и MMDevice (JSON: `data.camera_audio` с колонками `wmi_unavailable`, `mmdevice_unavailable`, `cameras[]`, `audio_endpoints[]`, `headsets[]`).
+4. **Незакоммиченная правка** `crates/openlogi-camera/Cargo.toml`: включены `windows`-фичи **`Win32_Devices_Properties`, `Win32_Media_Audio`, `Win32_Media_Audio_Endpoints`, `Win32_UI_Shell_PropertiesSystem`** — то есть кто-то уже начал подготавливать MMDevice-стек для гарантии, но код модуля не написан.
+5. `.zed/tasks.json` содержит только одну задачу — «Run OpenLogi GUI».
+
+## Чего я НЕ нашёл
+
+**Точного технического задания** — в этом дереве нет ни файла с формулировкой задачи «end-to-end логистика аудио (ММ-устройство, USB-устройство)», ни контакта)||(
+какой именно критерий приёмки (какие структуры, какие тесты, на какой линии), ни файла активити. Из контекста про `D:\work\gearport-wt\w1` и ветку `wave13/w1` + `camera-audio-review` понятно *о чём* речь (аудио-стек Windows: MMDevice + USB, по спекам `camera-audio-info.md` и `vendor-modularity.md`), но точная граница задачи не подтверждена.
+
+##发掘 Итого / следующий(Wanted)
+
+- Основное рабочее дерево, история и незакоммиченная подготовка MMDevice-зависимостей — подтверждены.
+- Точное ТЗ (какая структура должна получиться, какие тесты) — не найдено в репозитории.
+
+Пожалуйста, уточните:
+1. Дайте сам текст задачи (или файл ТЗ) — если он должен лежать в этом дереве, скажите, где;
+2. Или подтвердите, что я должен действовать по спеке `docs/specs/camera-audio-info.md` + выводы ревью `spec-impl-review.md`за TT и реали(MMDevice + USB end-to-end, с тестами) — и я сразу продолжу кодить.

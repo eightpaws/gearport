@@ -1,0 +1,37 @@
+Работа не завершена: собраны все факты для правок, но сами правки и коммит не сделаны — итерации закончились. Ниже честный статус.
+
+Что сделано (только чтение, без правок):
+
+1. Окружение: ветка `wave9/w7` (HEAD `69b52821`), артефакт `nul` удалён до продолжения.
+2. Сверены спеки с кодом и живой системой; подтверждённые противоречия:
+
+fixtures-replay.md (главный объект):
+- «20 каталогов» в `fixtures/devices/` — фактически 21 (добавлен `g710-001`, у него `cases: []`, только профиль);
+- `inventory[]`/`region_lock`/`privacy_domain`/`crystal-1` — полей `FixtureManifest` нет (`{schema_version, id, profile_id, cases, identity_ledger}`, `deny_unknown_fields`);
+- `host_hidpp` — не существует; реальные `IdentityRepresentation`: `BoltReceiverUid`, `UnifyingReceiverSerial`, `DeviceUnitId`, `DeviceSerialNumber`, `RawHidProfileIdentity`;
+- `ReplaySession` — нет; `ReplayRawWriter` без `write_oids`/`allow_writes`, `ReplayMismatch` только `{actual, normalized}` (нет `request_index/candidates/matching_keys`);
+- `required` — обязательное поле, без дефолта; `response` — опциональный (`Option<Vec<u8>>`);
+- `report_support` — это не «журналидля записи»; тип `ReplayError` — `Fixture|InvalidState{..}|UnmatchedRequest|UnconsumedExchanges|UnknownNode`, без «writes disabled»;
+- нормализация hia: `normalize_hidpp20` делает `normalized[3] &= 0xf0`; ребанд — `response[3] & 0xf0 | (actual[3] & 0x0f)` (при `response[2]==0xff` — `response[4]`).
+
+lgs-settings.md:
+- «HKCU\Software\Logitech содержит только ветку Logitech Gaming Software» — реально 5 подключей (+ `DriverInstaller`, `Gaming Profile 7 Updater`, `Gaming Software 7 Updater`, `LGHUB`);
+- «GHUB(к) пуст» — проблемы по HKCU/HKLM сверены, но ключ `-HKLM\Uninstall` отсутствует: проверено `HKLM\...\Uninstall\Logitech Gaming Software` (установлен 9.04.49);
+- `contextid` в живом профиле — G1..G29 + Button1..9 (в спеке G27);
+- `Applets\<hash>\logi.cfg` — энергетические LED-ключи (`NEW_MENTION`, `AUTHORIZE_REQUEST`, `OUTGOING_SPEAKING`, `SELF_SPEAKING` и др.); происхождение хэша каталога не подтверждено — не выносить в факт.
+
+g502x-live-checklist.md (верифицируемая часть):
+- строки `spy stopped, onboard mode restored`, `no online HID++ device found`, `reading hardware directly`, `DPI round-trip OK`, `select_named_device` — совпадают с кодом ✓; `gshift_bindings` в `config/device.rs` ✓; G502_X-Lightspeed: 11 слотов, `model_keys ["0409f","1409f"]`, `slots: 11`, преесеты 800/1200/1600/2400/3200 (снайпер — слот 4, «вперёд» — слот 5) ✓;
+- «0x8110»/«1409» в спеке не подтверждаются кодом на打牌ном уровне — проверить перед правкой;
+- фактчек `openlogi-list`/`-devices` ставлю под сомнение в части формата вывода (см. `docs/QUICKREF.md`).
+
+g710-hidpp10-ids.md: `g600.rs` — `G600_USAGE_PAGE=0xff80`, `G600_USAGE_ID=0x0080`, `matches_g600(vendor, pid, usage_page, usage_id)`; в `hid_only.rs` тесты содержат `0xc24d`; `g710-001/manifest.json` — `usage_id: 0`, `route: raw_hid {1133, 49741, 65280, usage_id: 0}`; `logi.cfg` — LED-ключи выше.
+
+g710-usbpcap-plan.md: `tools/lgs_probe.py`/`ghub_probe.py` существуют; Python 3.14.9; ветка-ссылка на `wave6/w6` (метаданные, не ошибка).
+
+Что осталось (не сделано):
+- точечные правки 4 документов (fixtures-replay, lgs-settings, g502x-live-checklist, g710-hidpp10-ids) по списку выше;
+- отчёт `docs/reports/72h-C-w7b.md`;
+- `git add -A && git commit -m 'wave9: spec-consistency'` в `wave9/w7` (без пуша и мержа в `develop`).
+
+Проверка будет через `D:\work\gearport\cargo-msvc.cmd` только если правки затронут что-то компилируемое; для чисто доковых правок достаточно `git diff` + перечитывания. Готов продолжить с этого места по комманде.

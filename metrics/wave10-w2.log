@@ -1,0 +1,18 @@
+Готово.
+
+**Что сделано** (зона: `crates/openlogi-cli/src/cmd/devices.rs`, `diag/features.rs`):
+
+1. **`devices.rs:245`** — `paired_row` копировал `paired.battery` в обход `online`. Контракт §3 требует `online: false ⇒ battery: null` (и сам `DeviceRow::battery` это документирует); кэш последнего-хорошего зонда мог показать спящей мыши устаревший заряд как живой. Теперь `battery: paired.online.then(...)`.
+2. **`diag/features.rs:71`** — `sections()` при `for_slot() == None` строил `Direct`-маршрут на *приёмник* вместо пропуска: зонд читал бы не то устройство. Исправлено на пропуск + `tracing::warn!`, вбил в логику `online_candidates` из `diag.rs` (тот же источник истины).
+3. **`devices.rs` `print_rows`** — таблица печатала `battery=Good` (`{:?}`) вместо `good` (JSON и `list` — строчные). Вынес `battery_note()` со `to_lowercase`.
+4. **+5 тестов** (3 в `devices.rs`, 2 в `features.rs`) на все три дефекта.
+
+**Чем проверено:**
+- `cargo-msvc.cmd test -p openlogi-cli` — 246 passed, 0 failed (было 241);
+- `cargo-msvc.cmd clippy -p openlogi-cli --all-targets` — 0 ошибок/предупреждений в зоне (падение `-D warnings` на чистом дереве даёт `gearport-migrate`, вне зоны; проверено `git stash`);
+- `cargo-msvc.cmd run -p openlogi -- devices` / `devices --json` / `diag mouse-buttons --slots` — exit 0, C547 + офлайн G502 (`battery: null`) + C310, `private_suppressed: true`, `slot 1..g11`;
+- Претензии отчётов подтверждены: `72h-F-live` — `select_device` корректен по контракту; `72h-C-w9` — замечание про корневой `Cargo.toml` вне зоны.
+
+**Отчёт:** `D:\work\gearport-wt\w2\docs\reports\72h-C-w2c.md`.
+
+**Коммит:** `099476d9 wave10: devinfo-live-fixes` (3 файла, ветка `wave10/w2`, не пушил, не мержил).

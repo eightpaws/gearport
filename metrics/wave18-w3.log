@@ -1,0 +1,16 @@
+Готово. Итог:
+
+**Что сделано**
+- `crates/openlogi-cli/src/cmd/receiver.rs`: подкоманды `receiver pair` и `receiver unpair` - чистый dry-run-предпросмотр. Семья (`bolt`/`unifying`) - обязательный позиционный аргумент, `--dry-run` обязателен (без него отказ с объяснением), `--json` опционален. Печатать байты идёт только через `ReceiverRequest::encode()` из `openlogi-device`: Bolt - 4 пакета (0xC0 discovery start → 0xC1 pair → 0xC1 cancel → 0xC0 stop), Unifying - lock open/close (0xB2), unpair - один пакет слота с проверкой `1..=MAX_SLOTS`.
+- `crates/openlogi-device/src/pairing.rs`: `pub(crate) mod requests` → `pub mod` - одна строка видимости + комментарий. Без этого энкадеры из `pub(crate)` CLI физически не достанет; изменение аддитивное, поведение не меняется. Отмечено как отклонение от зоны в отчёте.
+- `cmd.rs`: только doc-комментарий варианта `Receiver`.
+- `devices.rs` не тронут, живые пути не реализованы (сессия - задача агента).
+
+**Чем проверено**
+- `D:\work\gearport\cargo-msvc.cmd test -p openlogi-cli` - 299 passed, 0 failed (+11 тестов: парсинг, обязательность семьи/`--dry-run`, валидация слота, последовательности регистров, проекция пакета и JSON).
+- `cargo-msvc.cmd clippy -p openlogi-cli -p openlogi-device --all-targets` - в зоне задачи ноль замечаний.
+- Живой прогон бинаря (устройство не открывается): все ветчи таблицы/JSON/ошибок отработали как в отчёте.
+
+**Отчёт**: `D:\work\gearport-wt\w3\docs\reports\72h-C-w3h.md` (включая обоснование единственной строки вне зоны).
+
+**Коммит**: `a80bfe1c` `wave18: receiver pair/unpair dry-run` на `wave18/w3` (4 файла, +553/-21). Не пушил, не мержил - по инструкции.

@@ -1,0 +1,13 @@
+Готово: два roundtrip-теста для G502 X + G710 добавлены, две потери исправлены, ветка `wave15/w4` закоммичена, не пушилась.
+
+Что сделано (зона `crates/gearport-migrate/**`):
+- Тест `dual_device_roundtrip_keeps_every_field` (`convert.rs`): синтетическая БД с G502 X (MOUSE) и G710 (KEYBOARD), `plan()` -> `convert()` -> `to_toml()` -> `from_toml()` -> побатевая сверка всех полей (класс, модель, карточки, `None`-карточка, `unmapped`, заметки).
+- Тест `verified_binding_conflict_is_reported_not_dropped`: одна и та же G6 в двух профилях с разными картами не теряется молча.
+-_fix1_ `plan.rs`: `plan_type` больше не схлопывал неверные `type` в `"unknown"` — G710 приехал как " неизвестно"; классы теперь дословно.
+- _fix2_ `convert.rs`: конфликтные привязки фиксируются заметкой в `notes`, а не молча перезаписываются.
+
+Проверка: `cargo-msvc.cmd test -p gearport-migrate` — 90/90, 0 провалов (модуль `convert` и `plan` включены, док-тесты тоже).
+
+Отчёт: `docs/reports/72h-D-w4h.md` (вкреплён в коммит).
+
+Коммит: `6210a884 wave15: migrate-roundtrip` (3 файла, +205/-8), ветка `wave15/w4`, ничего не пушилось.

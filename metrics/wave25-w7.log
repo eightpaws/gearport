@@ -1,0 +1,18 @@
+Готово.
+
+**Что сделано**
+- Собрал `gearport` через `cargo-msvc.cmd build -p openlogi-cli --bin gearport` (успех).
+- Прогнал живой `gearport devices --json` (дефолт и `--include-private`), источник — `direct` (агент не запущен).
+- Багов в `openlogi-camera` не обнаружил: живой вывод полностью соответствует контракту `camera-audio-info.md`/`devinfo-contract.md`, правки не потребовались.
+
+**Проверено**
+- C310 камера: в `devices[]` (046d:081b, uvc) и в `camera_audio.cameras` — 10 контролов, `usb_link` 480 Мбит.
+- C310 микрофон: в `camera_audio.microphones` — `USB\VID_046D&PID_081B&MI_02`, `active`, `is_default: true`, громкость 76%.
+- C547: `receiver`, `lightspeed`, слот 1 «G502 X LS» (устройство сейчас офлайн/спит — `online: false`, `battery/firmware: null`, как зафиксировано в волне 24).
+- G502 X: `paired`, 046d:409f, тоже офлайн — штатное состояние.
+- Виртуальные c231/c232: **нет** — проверено JSON (обе политики), `Get-PnpDevice -PresentOnly`, `HKL>\...\Enum\USB`, и кодовой базой (в реестре/ git-истории не встречаются; единственное старое упоминание `PID_C232` — чужой ПК из отчёта 72h-E-w4).
+- Тесты `cargo-msvc.cmd test -p openlogi-camera`: **84/84 зелёные**, включая живые тесты на этом железе.
+
+**Отчёт:** `D:\work\gearport-wt\w7\docs\reports\hw-live-audio-verify.md` (+ снимки `hw-live-devices.json`, `hw-live-devices-priv.json`).
+
+**Коммит:** `0f7ff614 wave25: live-audio-verify` на `wave25/w7`. Не пушил, не мержил, дерево чистое.

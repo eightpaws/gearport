@@ -1,0 +1,16 @@
+Готово.
+
+**Что сделано**
+- `docs/GEARPORT-CODE-MAP.md` → v3 (после волн 1-8, хвост `69b52821`): 
+  - таблица 24 крейтов + xtask с фактическими LOC и тест-атрибутами: `gearport-migrate` 5 086/73, `gearport-legacy` 1 597/46 (+ `encode.rs`), `gearport-qa` 1 457/35 (+ `differential.rs`, `fuzz.rs`);
+  - `tools/`: 6 Python-модулей + 3 тест-файла (`migrate_plan` 706/17, `sandbox_apply` 630/22, `differential_runner` 859);
+  - фикстуры: 21 каталог `fixtures/devices/` + `fixtures/raw-hid/g710-001`;
+  - раздел 5.1 — WP-статусы (WP0.1 частично, WP1/WP2/WP4 есть, WP5/WP7 частично, WP8+ нет);
+  - статусы волн 5-8 с хешами и мерж-коммитами.
+- Отчёт `docs/reports/72h-B-w8b.md`.
+
+**Проверка** (только `D:\work\gearport\cargo-msvc.cmd`)
+- `test -p openlogi-core` 527/527, `openlogi-cli` 241/241, `gearport-migrate` 73/73, `gearport-legacy` 43+3/46, `gearport-qa` 35/35, `openlogi-flow` 86 — все зелёные.
+- LOC/тест-атрибуты: `find`/`grep` по дереву (402 023 строки, 5 540 атрибутов, `#[gpui::test]` учтён).
+
+**Коммит**: `c0df21cb wave9: code-map-v3` (2 файла, +283/-111), ветка `wave9/w8`, дерево чистое, не пушено.

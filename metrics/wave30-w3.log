@@ -1,0 +1,20 @@
+Готово.
+
+<sub>28.12 17:45</sub>
+
+**Что сделано**
+
+F8 (`redact_home` → `USERPROFILE`): в `crates/openlogi-desktop/src/services/diagnostics.rs` `redact_home` теперь перебирает `USERPROFILE` (Windows) и `HOME` (Unix); чистое ядро вынесено в `redact_prefix`, с защитой от частичного совпадения префикса (`C:\Users\ant` не маскирует `C:\Users\anton`).
+
+F15 (`gearport list` и серийник): в `crates/openlogi-cli/src/cmd/list.rs` добавлены `--include-private` / `--redact-serial` (взаимный конфликт, как в `receiver slots`/`camera`/`devices`); политика `SerialPolicy` — из существующего `SerialPolicy` (единый владелец решения), маскируются `ReceiverInfo::unique_id`, `DeviceModelInfo::serial_number` и `Camera::unique_id`; по умолчанию `(private)`, `<redacted>` при `--redact-serial`, реальные значения только под `--include-private`.
+
+Тесты: 5 новых в `openlogi-cli` (парсинг флагов, маппинг политики, маскировка `SN123`), 6 новых в `openlogi-desktop` (включая `redact_home_uses_userprofile_on_windows` на реальный `USERPROFILE` хоста); обновлён конструктор `ListArgs::default()` в `lib.rs`.
+
+**Чем проверено**
+
+- `D:\work\gearport\cargo-msvc.cmd test -p openlogi-desktop -p openlogi-cli` — `openlogi-cli` 372/372, `openlogi-desktop` 968/968, все новые тесты исполнялись и прошли.
+- `cargo-msvc.cmd clippy -p openlogi-cli -p openlogi-desktop --all-targets -- -D warnings` — чистый (после одного `or_fun_call` в `lib.rs`, исправлен).
+
+**Отчёт**: `D:\work\gearport-wt\w3\docs\reports\0.1-privacy-open.md`
+
+**Коммит**: `85a9ca8b wave30: privacy-open-fixes` на `wave30/w3` (не пушено, не мержено).

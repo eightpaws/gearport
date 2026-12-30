@@ -1,0 +1,14 @@
+Готово.
+
+Что сделано:
+- `.github/workflows/windows-x64.yml` — новый автономный CI-воркфлоу для Windows x64: три задачи `fmt`, `clippy --workspace --all-targets -- -D warnings`, `test --workspace --exclude openlogi-desktop` на `windows-latest`, без Namespace-раннеров, без подписи, без публикации. Триггеры: push на master/main, PR, workflow_dispatch.
+- `docs/reports/0.3-arm64-ci.md` — отчёт.
+
+Чем проверено (всё через `D:\work\gearport\cargo-msvc.cmd`):
+- `rustup target list --installed`: x86_64-pc-windows-gnu, x86_64-unknown-linux-gnu; тулчейны — gnu (дефолт) и msvc. **aarch64-pc-windows-msvc не установлен.**
+- Реальный прогон `cargo-msvc.cmd check --workspace --target aarch64-pc-windows-msvc` упал: `error[E0463]: can't find crate for std ... target may not be installed`. Не фикцию — реальный вывод.add-таргета не делал; команда добавления зафиксирована в отчёте.
+- Контроль x64: `check -p openlogi-core` — успех (7.35 с); `clippy --workspace --all-targets -- -D warnings` — успех, 2 мин 18 с, exit 0.
+- `fmt --all -- --check` — exit 1: предсуществующий дрейф в `crates/openlogi-cli/src/cmd/{light,receiver}.rs` (вне зоны, не трогал, зафиксировано).
+- ARM64 в `OpenLogi.wxs`: раздельные `UpgradeCode` по `BUILDARCH` (строки 27-36) и `Wix4ShellExec_$(sys.BUILDARCHSHORT)`; сборка aarch64 уже есть в пайплайне (`build.yml` 458-469). YAML-воркфлоу проверен `yaml.safe_load`; дрифт-тесты `xtask` читают только `ci.yml`, `.ast-grep` на `workflows/` не влияет.
+
+Коммит: `2994e3e9` на `wave39/w1` — «wave39: arm64-ci», 2 файла, +198 строк. Ветка не пушилась и не мержилась.

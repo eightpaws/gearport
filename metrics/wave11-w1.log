@@ -1,0 +1,10 @@
+Готово.
+
+Что сделано:
+- `crates/openlogi-cli/Cargo.toml`: добавлен `[[bin]] name = "gearport", path = "src/main.rs"`, крейт `openlogi-cli` (lib) сохранён.
+- `crates/openlogi-cli/src/main.rs`: тонкая обёртка `#[tokio::main]` -> `openlogi_cli::run()` (та же схема, что у `crates/openlogi`).
+- Отчёт: `D:\work\gearport-wt\w1\docs\reports\72h-B-w1.md`.
+
+Проверка: `D:\work\gearport\cargo-msvc.cmd run -p openlogi-cli --bin gearport -- --help` — EXIT 0, сборка из worktree (`Compiling openlogi-cli ... D:\work\gearport-wt\w1\crates\openlogi-cli`), `target\debug\gearport.exe` напечатал `Usage: gearport.exe [COMMAND]` со всеми подкомандами. Замечание: `cargo-msvc.cmd` внутри worktree содержит `cd /d D:\work\gearport` и перенаправляет сборку в основной каталог — использовал основной скрипт из каталога worktree, это зафиксировано в отчёте.
+
+Коммит: `ae5f06f4 wave11: gearport-bin` (3 файла, ветка `wave11/w1`, не пушил).

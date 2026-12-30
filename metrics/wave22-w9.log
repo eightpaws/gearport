@@ -1,0 +1,11 @@
+Готово.
+
+Что сделано:
+- Инвентаризация показала, что оба набора тестов уже существовали и были полными (реестр, службы, авторан, задачи, `--plan` с EXACT-откатами; синтетический USBPcap LE/BE/nano, декодеры репортов 3/5/6/8/9, фикстуры, интероп с `differential_runner`, CLI).
+- Добавлены 2 недостающих теста в `tools/tests/test_vendor_autostart_audit.py`: `test_plan_writes_json_file` (запись `--plan OUT.json` в файл) и `test_collect_errors_become_plan_notes` (ошибки сбора не валят `--plan`, а фиксируются заметкой «план неполон» в JSON).
+- Отчёт: `D:\work\gearport-wt\w9\docs\reports\72h-C-w9e.md`.
+
+Чем проверено:
+- `python -m pytest` недоступен в этом окружении (нет модуля), прогнал через `python -m unittest discover -s tools/tests`: 153 теста, OK (35 vaa, 52 usbpcap, 27+17+22 прочие). Первый прогон выявил мою ошибку (забыл `import tempfile` в новом тесте) - исправил, повторный прогон зелёный. Продакшн-код и крейты не трогал, Rust-сборка не требовалась (`cargo-msvc.cmd` не использовался).
+
+Коммит: `802fcc30 wave22: tools-tests` на `wave22/w9` (2 файла, +93). Не пушил, не мержил.

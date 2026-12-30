@@ -1,0 +1,16 @@
+<sub>28.12.25:05</sub>Готово.
+
+Что сделано
+- `docs/GEARPORT-CODE-MAP.md`: v5 → v6 (после волн 1-16, хвост `179ea8c0`, ветка `wave17/w8`).
+  - §1 таблица крейтов: `openlogi-device` 60 121 строк/891 атрибута (891/891), `openlogi-cli` 15 828/284 (282/284, 2 под `#[cfg(unix)]`), `gearport-migrate` 7 454/100 (100/100), `openlogi-camera` 9 130/140 (80/80), `gearport-legacy` 2 944/71, `gearport-qa` 1 907/40.
+  - Новый §1.4 «после v5» - волны 15 (`inventory.rs` MMDevice, `--source ghub|lgs`, `--fixture`, `convert` с детектом конфликтов, `security-fixes`) и 16 (камера/микрофоны/гарнитуры в `devices --json` - WP6; `pairing::requests` - WP3; `rollback_manifest` - WP7; `vendor_autostart_audit.py` - 21 тест; спека `camera-audio-cli.md`).
+  - §5.1 WP: WP3 «есть (волна 16)» (ноль I/O, единый владелец байтов, `slot_read`); WP6 «есть (волна 16)» - было «нет данных в дереве» (`details`/`AgentSnapshot` - не v1); WP2/WP7/WP14 дополнены.
+  - §7 - хеши волн 15/16; §8 - свежие прогоны и сводка: 1 273 зелёных Rust + Python 139/139; всего 3 054 имени прогонов, 3 053 зелёных (единственное падение - `openlogi-desktop`, не волновое).
+
+Чем проверено
+- `D:\work\gearport\cargo-msvc.cmd test`: `openlogi-cli` 282/282, `openlogi-device` 891/891, `gearport-migrate` 100/100; `python -m unittest discover -s tools/tests` 139/139.
+- Статика по `git grep` на `ad9b0ff2`/`HEAD`: атрибуты 5 636 → 5 672 (+36: cli +9, device +7, migrate +12); 409 094 строк Rust; дифф кода волн 15-16 только в 4 крейтах - цифры карты соотнесены с прогонами, не с памятью.
+
+Отчёт: D:\work\gearport-wt\w8\docs\reports\72h-B-w8f.md (включён в коммит).
+
+Коммит: `e3f3005e` `wave17: code-map-v6` (2 файла, +259/-52), дерево чистое, ветка не менялась, не пушилось.

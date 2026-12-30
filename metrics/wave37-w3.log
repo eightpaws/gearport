@@ -1,0 +1,12 @@
+Готово.
+
+Сделано (crates/openlogi-cli/src/cmd/receiver.rs, ветка wave37/w3, только worktree):
+- `discover_receivers()` возвращает `(Vec<ReceiverReport>, Vec<ReceiverProblem>)`: каждый пропущенный узел (не открылся / регистры держит другой процесс) либо слоты не ответили фиксируется как проблема с `kind: "busy"` или `"unreadable"`.
+- JSON (`slots_json()`): новое поле `problems: [{name, product_id, kind, hint}]` и сводный `hint` на документ - для занятого ресивера: «ресивер занят другим процессом - останови Logi G HUB (lghub) и повтори команду»; для прочих ошибок - общее «не удалось прочитать слоты ресивера - проверь, что ресивер подключён...». `count: 0` больше не выглядит как «нет ресиверов» - рядом идут проблемы.
+- Табличный режим: проблемы на stderr; «No Logitech receiver found.» только когда проблем нет.
+- Тесты: `problems_hint_formats_busy_and_generic_messages`, `slots_json_reports_problems_and_hints`, обновлён `a_receiver_that_fails_to_open_is_skipped_not_fatal`.
+
+Проверено: `cargo-msvc.cmd test -p openlogi-cli` - 413 passed, 0 failed; `clippy -p openlogi-cli --all-targets -D warnings` - чисто; `cargo fmt -p openlogi-cli` применён, тесты после fmt зелёные. Живое железо не трогал.
+
+Отчёт: D:\work\gearport-wt\w3\docs\reports\0.2-receiver-slots-hint.md
+Коммит: 184c9b46 `wave37: receiver-slots-hint` (2 файла, +276/-35).

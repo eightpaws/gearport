@@ -1,0 +1,18 @@
+Сделано:
+- Инспектор: вкладки «Обзор» / «Советы» (`InspectorTab` в `state.rs`, переключатель `segment` в `inspector.rs`, событие `InspectorChanged`).
+- Вкладка «Советы» (`features/advice.rs`): база `gearport-advice` грузится один раз (`OnceLock`), поиск по устройству через `gearport_advice::search` (`vid:pid`, имена, codename, model_key), карточки с темой, вопросом, ответом, шагами, источником и датой; состояния «пусто» и «база недоступна».
+- Здоровье батареи (`features/battery_health.rs`): вердикт из `openlogi_core::battery_health`, блок в «Обзоре» с Good/Fair/Degraded/Unknown, тоном и инструкцией при Degraded; без чтения батареи блок скрыт.
+- Общий владелец решения: `battery_health::from_reading` в `openlogi-core`, на него переведён и CLI (`cmd/battery.rs`), плюс ast-grep сторож `core-battery-health-reading-owner.yml`.
+- 14 новых ключей `[inspector]` во всех 24 локалях (en/ru переведены, остальные - английская заполняшка).
+
+Проверено:
+- `cargo-msvc.cmd check -p openlogi-desktop` - чисто.
+- `cargo-msvc.cmd test -p openlogi-desktop` - 987/987 (на Windows нужен `RUST_MIN_STACK=16777216`: существующий gpui-тест backlight иначе переполняет 2 МБ стек тестового потока).
+- Точечно: `features::advice` 5/5, `features::battery_health` 4/4, `features::inspector` 7/7.
+- `test -p openlogi-core battery_health` - 12/12; `test -p openlogi-ui locale` - parity ok; `test -p openlogi-cli cmd::battery` - 8/8.
+- `clippy --all-targets -- -D warnings` по desktop, core, cli - чисто; `fmt --check` - чисто.
+
+Открыто: бинаря ast-grep локально нет, поэтому `cargo xtask ci ast-grep` не запускался; живое чтение батареи пока честно даёт Unknown (в инвентаре нет напряжения и истории разряда); текстового поиска на вкладке «Советы» нет.
+
+Отчёт: `docs/reports/0.2-ui-advice.md`.
+Коммит: `7ea6ac34 wave35b: ui-advice-battery` (35 файлов, рабочее дерево чистое).

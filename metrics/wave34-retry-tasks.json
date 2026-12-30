@@ -1,0 +1,16 @@
+[
+  {
+    "worker": "w1",
+    "profile": "code-local",
+    "exit": 2,
+    "seconds": 3045.8,
+    "log": "D:\\work\\gearport\\metrics\\wave34-w1-retry.log"
+  },
+  {
+    "worker": "w2",
+    "profile": "code-local2",
+    "exit": 2,
+    "seconds": 3529.7,
+    "log": "D:\\work\\gearport\\metrics\\wave34-w2-retry.log"
+  }
+]

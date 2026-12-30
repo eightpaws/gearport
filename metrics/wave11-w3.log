@@ -1,0 +1,14 @@
+Готово.
+
+Что сделано:
+- WP0: прогнал `cargo-msvc.cmd check --workspace --all-targets` в worktree w3 (ветка wave11/w3). Результат — чистый, **EXIT=0**, ошибок компиляции нет.
+- `gearport-qa`, `gearport-legacy`, `gearport-migrate` — ошибок нет, правки не потребовались, код в зоне не менял.
+- Зафиксировал в отчёте 4 манифест-предупреждения вне зоны правки (не блокируют):
+  - `openlogi-desktop/Cargo.toml:26` — неиспользуемый `openlogi-permissions`
+  - `openlogi-hook/Cargo.toml:13` — неиспользуемый `openlogi-inject`
+  - `openlogi-overlay/Cargo.toml:19` — неиспользуемый `openlogi-hook`
+  - корневой `workspace.package` — неиспользуемое поле `description`
+
+Отчёт: D:\work\gearport-wt\w3\docs\reports\72h-B-w3.md
+
+Коммит: 844744d0 `wave11: workspace-check` (1 файл, +37 строк).

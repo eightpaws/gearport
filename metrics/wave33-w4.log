@@ -1,0 +1,20 @@
+Готово.
+
+**Что сделано** (`crates/openlogi-desktop/src/windows/import_wizard.rs`):
+- Модель `EditPlan`/`EditItem`/`ItemState`/`PlanCounts` в UI-модели: строки плана с ключом, контейнером, целью, уверенностью и состоянием; снапшот исходного плана для сброса.
+- Исключение/возврат строки (`Exclude`/`Restore`), ретаргет цели через инлайн `InputState` (`Change target` + `Set`/`Cancel`) - только для mapped-строк с контракным `target.kind` (GHUB `gearport_control`/`cardId`, LGS 6.kind из §3); пустой target, unmapped и исключённые строки отклоняются.
+- Живой пересчёт сводки `Mapped/Unmapped/Excluded` в карточке, кнопка `Reset plan` (активна при наличии правок).
+- Парсер `parse_edit_plan` (GHUB + LGS) вместо `PlanSummary`/`parse_plan`; `plan_json` и `PlanSummary` удалены. Apply не тронут - план по-прежнему строится в агенте, в конфиг ничего не пишется (отмечено подсказкой в UI).
+- Локали: 11 новых ключей `[import_wizard]` во всех 24 каталогах (ru переведён, остальные - английский для паритета).
+
+**Проверено:**
+- `cargo-msvc.cmd check -p openlogi-desktop` - ok, новых предупреждений нет.
+- `cargo-msvc.cmd test -p openlogi-desktop` - `976 passed; 0 failed`, модуль `windows::import_wizard`: 9/9 (7 новых/обновлённых тестов модели: парсинг GHUB/LGS, исключение, ретаргет-гейты, сброс).
+- `cargo test -p openlogi-ui --test catalog_parity` - 1 passed (ключи/порядок во всех 24 каталогах).
+- `rustfmt --edition 2024` только для `import_wizard.rs` - чисто (crate-формат не гонял: он трогает чужие файлы).
+
+**Отчёт:** `D:\work\gearport-wt\w4\docs\reports\0.2-import-edit.md`
+
+**Коммит:** `889979ed wave33: import-wizard-edit` на `wave33/w4`, 26 файлов, +930/-156; не пушил, не мержил.
+
+Из ограничений: правки пока не уходят в `Apply` (контракт `MigrateRequest::Apply` не принимает кастомный план - подключение исключений/ретаргетов это отдельная задача с append-only расширением IPC).

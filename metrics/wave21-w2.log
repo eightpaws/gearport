@@ -1,0 +1,17 @@
+Готово.
+
+**Что сделано**
+- Причина в `crates/gearport-migrate/src/lgs_plan.rs`: `plan_lgs` строил пункты с не-уникальными `target.path` - все `gameApplets` получали одну цель `profile.json#game-applets`, а все `<mode>` одного `<pointer>` деляли `dpi/{model}/reportrate`/`levels`. `sandbox::apply` правомерно отклоняет две цели на один файл (`DuplicateTarget`, код 2) - потому реальный LGS-план был неприменим, и e2e волны 19 падал на демо-план.
+- Правка: каждая арлета - своя цель `profile.json#game-applets/<sha8-ключа>` (тот же тег, что в `id`); каждый режим - своя `dpi/{model}/<shiftstate>/reportrate|levels`. Плюс страховка класса: `build()` пишет ошибку «дублирующиеся цели» в `diagnostics` - дефект виден до применения.
+- Тест `real_lgs_shape_has_unique_targets_and_applies`: форма реальных данных из `e2e-migrate.log` (6 арлет + 3 режима G600) - проверка уникальности целей/id, `validate_plan` (контракт §3) и реального `apply_sandbox` без дублей.
+
+**Чем проверено**
+- `cargo-msvc.cmd test -p gearport-migrate` - 103/103 OK (новый тест зелёный).
+- `test -p openlogi-cli migrate` - OK, потребитель `plan_lgs` не сломан.
+- `clippy -p gearport-migrate --all-targets` - 19 ошибок, все предсуществующие (convert/plan/sqlite_ro); новых 0.
+- `fmt --check` - 65 блоков, все предсуществующие (волна 18/19); новый код в fmt-чистоте.
+- Живой прогон на реальном LGS-каталоге не делал (нет LGS на машине); форма данных взята из `docs/reports/e2e-migrate.log`.
+
+**Отчёт**: `D:\work\gearport-wt\w2\docs\reports\72h-D-w2d.md`
+
+**Коммит**: `9fee639c wave21: lgs-plan-fix` (ветка `wave21/w2`, без пуша). Форматирование и крейты не тронуты, секреты не фигурируют.

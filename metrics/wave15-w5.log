@@ -1,0 +1,16 @@
+Готово.
+
+**Что сделано:** ревью волны 14 (8 topic-коммитов до `ad9b0ff2`, 20 файлов, +2706/−137). Итог: 0 critical, 0 high, утечек нет. Найдено 2 Medium и 3 Low:
+- **4.1 (Medium):** новый `gearport-qa/tests/fixture_manifests.rs` (`b5c49435`) — 3 `#[test]` вне `#[cfg(test)]` и без `#![expect(clippy::tests_outside_test_module)]`, который уже есть в сестринском `g710_replay.rs:11-17`; с `-D warnings` (гейт CI) — 3 ошибки, воспроизведено локально.
+- **4.3 (Medium):** `SimulatedDevice::snapshot()` (`writer.rs:435`) публичный, а `DeviceSnapshot` не реэкспортирован (`writer` приватный) — тип нельзя назвать во внешнем API.
+- **4.4 (Low):** откат `G710Session` реализован (`session.rs:210/220`), но регресс-тест сценария из волны 13 (`[Backlight, не-сводящийся шаг]` → `!cache().set_seen()`) отсутствует — оба теста идут через `Remap` (ранг 0), кэш не затрагивают.
+- 4.5 (Low): `lgs_plan` не подключён (`Command::Plan` бина `gearport-migrate` — только `--db/--json`).
+- 4.6 (Low): единственная кириллица в `gearport-legacy` — `writer.rs:355-356,432-433`.
+
+Спеки волны 14 (`a2260ad8`, `db8068ba`) проверил по якорям — `LOGITECH_VENDOR_ID:22`, `DeviceRoute:42`, HKCU Run `windows.rs:11-13` — сходятся. Секретов в диффе нет (только защитные механизмы и плейсхолдер `{SECRET-GUID-VALUE}` в тесте).
+
+**Чем проверено (только `D:\work\gearport\cargo-msvc.cmd`):** `test -p gearport-migrate` 88/88 (было 80 → +8 в `lgs_plan`); `test -p gearport-legacy --lib` 68/68; `test -p gearport-qa --test fixture_manifests` 3/3 + `g710_replay` 2/2; `clippy -p gearport-migrate -- -D warnings` красный, но 10+6 предупреждений — весь долг `plan.rs`/`sqlite_ro.rs` (сходится с задокументированным «10+6=16»), `lgs_plan.rs` чист; `clippy -p gearport-legacy` зелёный; `clippy -p gearport-qa` красный (3 ошибки, сдаёт 4.1); `fmt --all -- --check` красный, файлы волны в списке (`lgs_plan.rs`, `fixture_manifests.rs`) — без CI-логов не различить «гейт уже красный» и «дрейф rustfmt», в отчёте отмечено.
+
+**Отчёт:** `D:\work\gearport-wt\w5\docs\reports\wave14-review.md` (159 строк).
+
+**Коммит:** `d45782af wave15: review-wave14` на `wave15/w5`, дерево чистое. Не пушил, не мержил, код не менял.

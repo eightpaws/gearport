@@ -1,0 +1,22 @@
+<sub>28.12 12:05</sub>
+
+Готово.
+
+**Что сделано:**
+- `docs/specs/receiver-pairing-protocol.md` — новый раздел 5 «Чистый план и симулятор (`pairing/plan.rs`)»:
+  - модель (`ReceiverPairingPlan`, `PlanStep`, единый энкодер через `pairing::requests`);
+  - шаги — таблица всех шести конструкторов с метками;
+  - пакеты — байты как в разделе 1.1, адресация по семье, пример `bolt_pair`;
+  - проверки — `ReceiverSimulator`: таблица всех условий отказа (`WrongFamily`/`Rejected`), реплей `verify_with`, `PlanError` с индексом шага, границы (план не заменяет сессию, симулятор не моделирует нотификации);
+  - тесты — все 16 `pairing::plan::tests` описаны поимённо.
+- Шапка/область обновлены под `wave23/w3` и код `d8f27873`; разделы 5-8 перенумерованы в 6-9; в «Источники» добавлен `plan.rs`. Код не менялся.
+- Проверено, что единственное изменение крейта после написания спеки — сам `plan.rs` (`git log 7f3e0ce2..HEAD`), а `bbedf57b` в `cmd/receiver.rs` — только форматирование, так что CLI-раздел спеки не устарел.
+
+**Отчёт:** `D:\work\gearport-wt\w3\docs\reports\72h-C-w3l.md`
+
+**Чем проверено (только `D:\work\gearport\cargo-msvc.cmd`):**
+- `test -p openlogi-device pairing::plan` — 16 passed, 0 failed;
+- `test -p openlogi-device` — 907 passed, 0 failed;
+- константы спеки сверены с кодом (0xff, 90/30/2/10 с, `MAX_SLOTS = 6`).
+
+**Коммит:** `42a21ed2 wave23: receiver-spec-update` — спека + отчёт, дерево чистое. Ветка не переключалась, не пушилась, не мержилась.

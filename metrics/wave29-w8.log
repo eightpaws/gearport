@@ -1,0 +1,14 @@
+Готово.
+
+Что сделано:
+- Собрал `gearport` через `D:\work\gearport\cargo-msvc.cmd` (release, `build --release -p openlogi-cli --bin gearport`, 3m13s, из w8).
+- Прогнал все четыре read-only команды, зафиксировал выводы в `docs/reports/hw-final-live.md`:
+  - `gearport devices --json` — RC=0, `count: 4`, `source: direct`: c547 (receiver, слот 1 G502 X LS), 409f (G502 X LS, mouse), 081b (C310, 10 UVC-контролов), c24d (G710+, `g710: {leds: "0x02", m_keys_lit: 1}`); `microphones` — 13 эндпоинтов (разрыв `microphones: []` из §10 закрыт).
+  - `gearport receiver slots --json` — RC=0, `count: 0`, stderr `slot read failed: no pairing slot` — то же поведение, что в волнах 18/25 (запущен `lghub_agent`, конфликт 0xB5-чтений; слот 1 при этом виден в инвентаре).
+  - `gearport g710 status` — RC=0: `M1-M3/M-R LEDs: 0x02`, `backlight 0x00`, `game mode: not read` (`feature 5: expected 7 bytes, got 8`, известный 8-байтовый кадр).
+  - `gearport migrate detect --json` — RC=0: G HUB (90112 байт, `header_ok`), LGS 9.04.49, `conflict_ghub_lgs: true`, `secret_values_ignored: 0`.
+- Сверил с матрицей §10 (план); статусы: C310/виртуальные — ЗАКРЫТО в объёме 0.1; G502 (G HUB/LGS) — ЧАСТИЧНО (ручной чек-лист `diag`, мышь спит, поля честны); G710 — ЧАСТИЧНО (запись 0.2); слоты — ЧАСТИЧНО (блокируются G HUB). Вывод команд унижен по контракту (`serial: null`, `private_suppressed: true`), секретов в отчёте нет.
+
+Проверено: сборка RC=0, все четыре команды RC=0, `git status` чист. Правки кода не потребовались — добавлен только отчёт.
+
+Коммит: `00cca9ce wave29: live-final` (1 файл, +99 строк), ветка `wave29/w8`, не пушился.

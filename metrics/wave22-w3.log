@@ -1,0 +1,16 @@
+Готово.
+
+**Что сделано**
+- `cargo fmt -p openlogi-cli -p gearport-migrate` — отформатированы 8 файлов зоны (`receiver.rs` + 7 файлов `gearport-migrate`); `fmt --check` чист.
+- `clippy --all-targets -D warnings` — исправлено 18 диagnostics в `gearport-migrate` (и `main.rs` бина): `too_many_lines` в `plan()` (178 строк) разделён на `device_plans()`/`profile_plans()`; `single_match_else`×2 → `let-else`/`if-let`; 5× `collapsible_if` → let-цепочки (edition 2024); `manual_let_else`; `map_unwrap_or` → `map_or_default`; `assigning_clones`; `ptr_arg` (`&PathBuf`→`&Path` в тестах); `unnecessary_to_owned`.
+- 5× `cast_possible_truncation` в тестовом b-tree-билдере (`build_table_page`/`build_db`) подавлены через `#[expect(..., reason = ...)]` — `#[allow]` запрещён воркспейс-линами `allow_attributes*`.
+
+**Чем проверено**
+- `cargo test -p gearport-migrate -p openlogi-cli` — 103 + 311 тестов, 0 failed.
+- `gearport-migrate` (lib, lib-test, bin) компилируется под `-D warnings` чисто; в `receiver.rs` ошибок нет.
+
+**Отчёт**: `D:\work\gearport-wt\w3\docs\reports\72h-D-w3b.md`
+
+**Коммит**: `bbedf57b wave22: cli-fmt-clippy` (10 файлов, +449/−348), ветка `wave22/w3`, не пушился.
+
+Одно замечание: `openlogi-cli` целиком под `-D warnings` всё ещё красный из-за 3× `expect_used` в `crates/openlogi-cli/src/cmd/devices.rs:154,161,168` — это вне зоны задачи (`cmd/receiver*.rs`), поэтому не трогал. `$Id: Саша Люмин$`.

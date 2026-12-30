@@ -1,0 +1,17 @@
+Готово.
+
+Что сделано
+- `docs/reports/acceptance.md` (115 строк): таблица из 7 критериев `plan-72h.md` §«Критерии готовности» (строки 121-129) против факта, разделы «что закрыто», «что осталось», «ручные проверки», вердикт, откат.
+
+Чем проверено (все прогоны свежие, HEAD 179ea8c0, только через `D:\work\gearport\cargo-msvc.cmd`)
+- Крит. 1: `check --workspace` EXIT 0 (1 м 21 с, только манифест-варнинги); `test -p openlogi-core` 529/529.
+- Крит. 2: `gearport`-бинарь собрался (EXIT 0); карта кода v5; `test -p gearport-qa` 40/40 (35+3+2); `differential.rs`, `fuzz.rs`, `tools/differential_runner.py` на месте.
+- Крит. 3: `gearport devices --json` живьём - 3 устройства (C547, G502 X LS, C310), `private_suppressed: true`, `source: direct`, G710 не подключён (зафиксировано).
+- Крит. 4: PR #2230 перебазирован (`dbc4c77b`), `test -p openlogi-cli` 282/282; чек-лист `g502x-live-checklist.md` §8 - все чекбоксы пустые, живая проверка не выполнена.
+- Крит. 5: `fixtures/devices/g710-001` + `raw-hid/g710-001`; `gearport-legacy` 68+3; запись на живое устройство по-прежнему запрещена.
+- Крит. 6: `migrate detect --json` - G HUB + LGS 9.04.49 + реестр инженер (`registry_key_present: true`, `secret_values_ignored: 0`); `migrate plan --source ghub --json` - 14 189 байт, 0 совпадений по secret|token|password; `conflict_ghub_lgs: true`.
+- Крит. 7: `fmt --all -- --check` красный (76 блоков, 15 файлов, против 79 на 06c5acdc - борг слегка сократился, но гейт красный); `clippy` по 4 волновым крейтам красный: `gearport-migrate` 11+17 ошибок, остальные зелёные; отчёты `72h-G*`/`72h-I*` не заведены.
+
+Отчёт: `D:\work\gearport-wt\w6\docs\reports\acceptance.md`
+
+Коммит: `df6450b8` «wave17: acceptance-map» в ветке `wave17/w6` (1 файл). Код не менялся, ветки/мержи/пуш не трогал.

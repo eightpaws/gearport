@@ -1,0 +1,17 @@
+Итог сессии: код не менял, ветку не трогал, тесты гонял (1024/1024 OK). Отчёт и коммит в этот вызов не успел записать — инструменты остановлены по лимиту итераций. Ниже готовое содержимое отчёта, которое останется только записать в `docs/reports/bugs-wave46-5-desktop.md` и закоммитить.
+
+Находок: 5 (2 подтверждённых баги + 1 кандидат + 2 низких).
+
+1. LOW — crates/openlogi-desktop/src/features/inspector.rs, ~354-373 (`battery_label`): уровни заряда зашиты английскими строками ("Critical", "Low", "Good", "Full", "Unknown"), хотя локализованные ключи `inspector.battery_health_good/fair/degraded/unknown` есть в каталогах en/ru. Воспроизведение: русская локаль, Инспектор, карточка батареи — слова уровня остаются английскими.
+
+2. LOW — crates/openlogi-desktop/src/features/inspector.rs, ~298-320 (`mask_serial`): сравнение `visible.len()` (байты) с `trimmed.chars().count()` (символы). Для не-ASCII серий ≤4 символов (напр. "тест") получает "…тест" вместо "тест" — ложный маркер усечения. Воспроизведение: юнит-вызов `mask_serial("тест")`.
+
+3. MEDIUM (кандидат, строки не подтверждены в сессии) — windows/import_wizard.rs: в `start()` при недоступном AppState/канале кладётся `last_error = "import_wizard.status_agent_unavailable"` (полный ключ), а футер матчит значение `"agent_unavailable"`; при промахе surowa-строка ключа уходит в UI как есть. Требует повторной сверки строк перед записью в отчёт.
+
+4. LOW — windows/settings/general.rs:142: `unreachable!("mouse profile target has exactly two choices")` в продакшн-колбэке `RadioGroup::on_change`; латентная паника при индексе вне 0..=1 (сейчас компонент даёт только 0/1).
+
+5. INFO — app/detail/backlight.rs:242: `expect` в не-тестовом коде; прикрыт фиксированной таблицей шагов и тестом `every_step_the_panel_shows_is_a_valid_timer`, паника теоретически возможна при правке таблицы.
+
+Что проверено и чисто: паники вне тестов по всему крейту (кроме пунктов 4-5); утечки `DeviceStore.sessions` (есть `retain`/`remove`), `pending_dpi_writes` (удаляется по `newest`), `refused_*` (remove при успехе); валидация `Macro::new` (MAX_DELAY_MS/MAX_REPEAT), `checked_profile_name`, дубликаты профилей; `tr!`-ключи против 24 локалей — пропусков нет; `pick_initial_device` — `unwrap_or(0)` безопасен (вызовы через `.get`).
+
+Состояние: файл отчёта НЕ создан, коммит НЕ сделан. Сохранить это как готовый черновик в чате; следующий шаг по твоему подтверждению — записать отчёт и выполнить `git add -A && git commit -m 'wave46: bugs-desktop'` на `wave46/w5`.

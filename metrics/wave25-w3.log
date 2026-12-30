@@ -1,0 +1,12 @@
+Готово.
+
+**Что сделано:**
+1. **`receiver slots`** (`cmd/receiver.rs`) — слоты больше не отдают `device_id` (unit id) и имя устройства в abierto: по умолчанию `SerialPolicy::Suppress` (в JSON `null`, в таблице `(private)`/`empty`), `--include-private` печатает как есть, `--redact-serial` — `<redacted>`. Маскировка переиспользует `SerialPolicy`/`mask_serial`/`project_private_fields` из `cmd/devices.rs`; в JSON-обложку добавлен `private_suppressed`.
+2. **`camera get`** (`cmd/camera.rs`) — `unique_id` в заголовке маскируется тем же триплетом (`--include-private` / `--redact-serial`); выбор камеры по `--camera <id>` не затронут, `set` не печатает id.
+3. **`diag dpi`** (`cmd/diag/dpi.rs`) — восстановление `set_dpi(before)` теперь на всех путях после попытки записи: и на успехе, и на любой ошибке (`write DPI`, `read DPI after write`, `judge_round_trip`); сбой восстановления не подменяет исходную ошибку. Логика вердикта вынесена в чистую `judge_round_trip` для тестов.
+
+**Чем проверено:** `D:\work\gearport\cargo-msvc.cmd test -p openlogi-cli` — 337/337 зелёные (9 новых тестов: парсинг и конфликт флагов, маппинг в политику, маскировка таблицы/JSON/заголовка, вердикт раунд-трипа). `cargo clippy -p openlogi-cli --all-targets -- -D warnings` — чисто ( после правки `expect`→`?` и `assert!.is_ok()`→`unwrap()` по правилам линтов). Ветки не менял, не пушил, не мержил.
+
+**Отчёт:** `docs/reports/0.1-privacy-fixes.md` (в коммите).
+
+**Коммит:** `a22ed25a` `wave25: privacy-medium-fixes` (4 файла: 3 в зоне + отчёт), ветка `wave25/w3`.

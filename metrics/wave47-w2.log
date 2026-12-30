@@ -1,0 +1,9 @@
+Готово.
+
+Исправлено: `decode_gkey_mapping` (crates/gearport-legacy/src/mapping.rs:65-76) - ключ записи теперь `u8::try_from(index).ok().and_then(|k| k.checked_add(1))`; при index=255 возвращается `LegacyError::BadLength` вместо паники (debug) и `key=0` (release). Путь `remap_table_from_usages` (CLI `g710 remap`, IPC-запрос) получает чистый отказ. Соседняя арифметика (`events.rs:52-53`, `led.rs:37`, `encode.rs:81`, `control.rs:623`) проверена - переполнений нет.
+
+Тесты: +3 (`rejects_at_index_255_instead_of_overflowing_the_key`, `accepts_index_254_with_key_255`, `remap_table_from_usages_rejects_more_than_255_usages`). `cargo-msvc.cmd test -p gearport-legacy` - 126 + 5 + 6 + 6 + 3 = все прошли, 0 failed; clippy `--all-targets -D warnings` чисто.
+
+Отчёт: D:\work\gearport-wt\w2\docs\reports\wave47-fix-legacy-overflow.md
+
+Коммит: 98b4ce5e `wave47: fix-legacy-overflow` (ветка wave47/w2, не пушился, не мержился), рабочее дерево чистое.

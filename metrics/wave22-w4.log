@@ -1,0 +1,17 @@
+Готово.
+
+**Что сделано**
+- Собран CLI: `cargo-msvc.cmd build -p openlogi-cli --bin gearport` (17.40s, без ошибок).
+- Живой прогон `gearport diag legacy --fixture fixtures/raw-hid/g710-001/records.json`: 4 кейса (m1-m3 5/5, g-keys 8/8, backlight 4/4, game-mode 2/2), все 19 шагов декодированы и совпали с `expect.kind`, `summary: 19 steps, all decoded and matched`, exit 0.
+- В `crates/openlogi-cli/src/cmd/diag/legacy.rs` добавлено 7 тестов: `run_accepts_the_repository_fixture` (полный путь команды на репозиторной фикстуре), `empty_specimen_is_an_error`, `empty_case_name_is_an_error`, `invalid_hex_bytes_are_reported_per_step`, `extra_expect_fields_beyond_kind_are_not_checked_here` (контракт: сверяется только `expect.kind`), `decoded_descriptions_match_the_reviewed_types` (золотые описания всех 8 типов записей), `run_counts_failures_against_the_whole_fixture`.
+- При сверке с живым выводом поймал и исправил свою ошибку в золотом тесте: payload `30` (report 6) декодируется в `LEDs 0x03`, а не `0x30`.
+
+**Чем проверено**
+- `cargo-msvc.cmd test -p openlogi-cli`: 318 passed, 0 failed (база была 311, +7 новых); фокус `diag::legacy` - 19/19.
+- `clippy -p openlogi-cli --all-targets -- -D warnings`: сам крейт чист; падение из-за предсуществующей задолженности `gearport-migrate` (11 ошибок в `convert.rs`/`plan.rs`/`sqlite_ro.rs`) - файлы вне зоны, не трогал.
+- `fmt -p openlogi-cli -- --check`: `legacy.rs` чист; расхождения только в `cmd/receiver.rs` (существующие).
+- Железо не использовалось; ветка `wave22/w4`, без пуша и мержа.
+
+**Отчёт**: `D:\work\gearport-wt\w4\docs\reports\72h-E-w4b.md` (перезаписан под волну 22; прежняя версия волны 10 - в истории, коммит `00da9911`).
+
+**Коммит**: `6f91fdf4 wave22: diag-legacy-live` (2 файла, +185/-58), автор `Anton <anton@korovin.info>`, без AI-атрибуции.

@@ -1,0 +1,16 @@
+Готово.
+
+Что сделано:
+- Новая команда `gearport battery health [--json] [--device NAME]` в `openlogi-cli` (`crates/openlogi-cli/src/cmd/battery.rs` + поля в `cmd.rs`): читает уровень заряда из инвентаря запущенного агента (путь `agent::connect` → `AgentSnapshot`, фолбэк — `openlogi_hid::enumerate`), передаёт в `openlogi_core::battery_health::evaluate` с `voltage: None`, пустой историей и полосой без ширины — вердикт честный `Unknown`, код возврата 0 и в тексте, и в `--json`. Тишина: без записей, без живых чтений напряжения (его нет в типизированном инвентаре; `0.2-battery-health.md` §3 фиксирует это как открытый шаг).
+- `--device`: подстрочное совпадение, точное имя побеждает, несколько совпадений — ошибка со списком (правило `diag`), нет совпадений — `Unknown`-отчёт, не ошибка.
+- 9 юнит-тестов: форматирование текста, форма JSON (`verdict: "unknown"`, `battery: null`, `voltage_mv: null`), `Unknown`-путы, выбор устройства, парсинг CLI.
+
+Чем проверено (только `cargo-msvc.cmd`):
+- `test -p openlogi-cli`: 407 passed, 0 failed (включая 8 тестов `cmd::battery` + парсинг в `lib.rs`).
+- `clippy -p openlogi-cli --all-targets -- -D warnings`: чисто.
+- Живой прогон без железа: `battery health` и `--json` → `Unknown`, rc=0; `--help` рендерится.
+- `cargo fmt -p openlogi-cli` применён; попутчо переформатированный `migrate.rs` откачен (вне зоны).
+
+Отчёт: `D:\work\gearport-wt\w7\docs\reports\0.2-battery-cli.md`.
+
+Коммит: `214786e6 wave34: battery-cli` (ветка `wave34/w7`, 4 файла, не пушился, не мержился).

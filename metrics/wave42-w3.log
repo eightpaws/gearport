@@ -1,0 +1,15 @@
+Готово. Коммит `9b145844` (wave42: review-wave41), только `docs/reports/wave41-review.md`, код не тронут, ветка не пушилась.
+
+Что сделано и чем проверено (всё через `D:\work\gearport\cargo-msvc.cmd`):
+- diff `b9da9769..HEAD` (17 файлов; код только в `openlogi-cli`: `cmd.rs`, `advice.rs`, `light.rs`, `lib.rs`);
+- `test -p openlogi-cli`: 431/0; `test -p gearport-advice`: 17/0; `fmt --all -- --check`: 0;
+- живой прогон `target/debug/gearport.exe` (только чтение): `advice`/`help`-алиас, JSON (`c310` count 21, `046d:c547`→c547, `common` 20), ошибки RC=1/2, `light detect --vid 0x046d --pid 0xc900`, `--vid 1133 --pid 51456`, `c901`→Litra Beam, `c354`→Keypad dry-run, неизвестная пара — «вердикта нет», `--vid` без `--pid` → RC=2;
+- независимый подсчёт данных базы (20/21/20/20/21/20 — сходится), `PROTOCOL_VERSION=49`, плейсхолдеры winget.
+
+Находки (в отчёте):
+- **H-1 (высокий):** сам коммит, закрывавший ревью волны 40 (`14b500ac`), сломал клippy-гейт — 3× `clippy::assertions_on_result_states` в тестах `light.rs:601-603`; `clippy -p openlogi-cli --all-targets -D warnings` и `clippy --workspace ...` сейчас EXIT 101, т.е. CI-джобы `clippy`/`clippy (windows)` на хеде волны красные. Функционально фикс верен (тесты и живой прогон зелёные); лечится тремя `unwrap_err()`.
+- **M-1:** `0.3-verification.md` («Итоговая матрица») утверждает, что команд `advice` и `light detect` в CLI нет — ложно и на хеде волны, и на его собственной базе (`Detect` там уже был с волны 40; `advice` вьехал в волну 41 до мержа w7). Та же ошибка, что M-1 в wave40-review, воспроизведена.
+- **M-2:** `0.3-pr-draft.md` — битый текст («нарезка на Adapter PR», `CLIsrc/lib.rs`, `де ArgumentOutOfRangeException` в середине фразы).
+- L-1..L-4: мёртвый флаг `advice --redact-serial` (хелп обещает несуществующее), расхождение 67/68 бинарников между отчётами, `gearport help` в docs как основная команда без упоминания `advice`, перезапись `dist\` волной 42 (хеши 0.3-alpha уже не воспроизводимы по диску).
+
+Отчёт: `D:\work\gearport-wt\w3\docs\reports\wave41-review.md`. Коммит: `9b145844`, 1 файл, +233.

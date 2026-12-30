@@ -1,0 +1,16 @@
+<sub>28.12.26 12:10</sub>
+
+**Что сделано**
+- Собрал CLI через `D:\work\gearport\cargo-msvc.cmd build -p openlogi` (17.67s, exit 0). Бинарь — `openlogi.exe` (crate не переименовывал; в отчёте отметил, что `gearport` в задании = тот же CLI).
+- Запустил read-only: `openlogi devices --json` (exit 0): C547 Lightspeed Receiver (046d/c547), спаренная G502 X LS (046d/409f, **офлайн**, `battery: null`), камера C310; `serial: null`, `private_suppressed: true`, `source: direct` (агента на ПК нет).
+- `openlogi diag mouse-buttons` существует: `--slots` выдал полную таблицу 0x8110 (11 слотов, 6 в host mode); живые прогоны (`--duration 3`, `--device G502`) честно упали — `no online HID++ device` (мышь спит / не отвечает), в устройства ничего не писано.
+- G710: **отсутствует в инвентаре** — зафиксировать вывод по нему нечем; G710+ в форке — отдельный `gearport-legacy` (raw-HID LGS, 046d:c24d).
+- Код не менялся.
+
+**Чем проверено:** `cargo test -p openlogi-cli mouse_buttons` — 6/6 OK; отчёт вычитан на битые символы и опечатки; `git status` чист.
+
+**Отчёт:** D:\work\gearport-wt\w3\docs\reports\72h-F-live.md
+
+**Коммит:** `9c7cce40 wave9: live-readonly` (ветка `wave9/w3`, не пушил, не мержил).
+
+Нюанс для WP4: чтобы снять живой вывод G502 X, мышь нужно разбудить (или проверить приёмник) — текущий инвентарь стабильно показывает её офлайн.

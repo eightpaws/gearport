@@ -1,0 +1,16 @@
+Сделано:
+- Слой состояния `state/named_profiles.rs`: `named_profiles`, `named_profile_assignments`, commit-методы create/rename/remove/assign/unassign поверх `NamedProfile` и `Config` из `openlogi-core`, с валидацией, дубликатами, переносом назначений при переименовании, откатом при ошибке записи и событием `DeviceConfigChanged`.
+- UI-карточка «Именованные профили» на вкладке Device (`features/named_profiles.rs`): список профилей, создание, переименование, удаление с подтверждением, привязка приложения через поле ключа и недавние приложения, список назначений со снятием. `features/profiles.rs` не изменён.
+- 23 новых ключа локализации в `[profiles]` всех 24 каталогов, для `ru.toml` русские значения.
+- 9 новых тестов: 5 состояния и 4 UI-логики (модель представления, пустая модель, тексты ошибок, gpui-рендер строк).
+
+Проверено через `D:\work\gearport\cargo-msvc.cmd`:
+- `check -p openlogi-desktop` - чисто
+- `clippy -p openlogi-desktop --all-targets -- -D warnings` - чисто
+- `fmt --check -p openlogi-desktop` - чисто
+- `test -p openlogi-ui locale` - 1 passed (parity каталогов)
+- `test -p openlogi-desktop named_profile` - 10 passed
+- `RUST_MIN_STACK=8388608 test -p openlogi-desktop` - 985 passed, 0 failed. Голый запуск на этом Windows-хосте падает на существующем тесте `app::detail::backlight::tests::a_keyboard_offering_only_on_off_gets_only_that_row` из-за стека тестового потока (`0xC00000FD`), с `RUST_MIN_STACK=8388608` проходит всё.
+
+Отчёт: `D:\work\gearport-wt\w2\docs\reports\0.2-ui-profiles.md`
+Коммит: `cfe6a47d wave35b: ui-profiles`

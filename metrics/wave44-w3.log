@@ -1,0 +1,16 @@
+Готово.
+
+**Что сделано**
+- Зафиксировал исходную ошибку: `E0463: can't find crate for core/std` - `rust-std` для `aarch64-pc-windows-msvc` не стоял ни в одном тулчейне.
+- Установил таргет: `rustup target add aarch64-pc-windows-msvc --toolchain stable-x86_64-pc-windows-msvc` (сеть до rustup CDN доступна, скачалось без прокси). Важная деталь: первый запуск без `--toolchain` поставил таргет в gnu-тулчейн (активный через `rust-toolchain.toml`), т.е. не туда - зафиксировано в отчёте.
+- После установки таргета полный `check --workspace --target aarch64-pc-windows-msvc` падает дальше, на `ring v0.17.14`: build script через `cc-rs` требует `clang` (кросс-компиляция aarch64 на x64-хосте), а локально нет ни `clang.exe`, ни MSVC ARM64-кросстолкита (`Hostx64` содержит только x64/x86; `vcvarsall arm64` не даёт `cl`). pipes-обход без установки компилятора не нашлся - чинится только сетевой установкой (MSVC ARM64 toolset или LLVM), это задокументировано как инструкция.
+- Вычислил все цепочки, тянущие `ring` (через `cargo metadata`): `openlogi→cli→assets→ureq`, `agent→agent-core→flow→rustls`, `desktop→gpui-updater-*→ureq`, `xtask→gpui-updater-release→ureq` - поэтому даже частичные прогоны падали, пока в выборке оставался `xtask`.
+
+**Чем проверено**
+- `cargo-msvc.cmd check --target aarch64-pc-windows-msvc` по 19 крейтам без ring-цепочек: `Finished ... 45.11s`, exit 0 - весь чистый Rust-слой выборки компилируется под aarch64.
+- Нативный x64 не сломан: `cargo-msvc.cmd check -p openlogi-core -p openlogi-ipc` - `Finished ... 8.42s`, exit 0.
+- Дерево не менялось, кроме отчёта (git status чист до коммита).
+
+**Отчёт:** D:\work\gearport-wt\w3\docs\reports\0.4-arm64-check.md (ошибка, причина, цепочки ring, частичная проверка, инструкция для полного aarch64, откат).
+
+**Коммит:** `26dd969f wave44: arm64-check` (1 file, +155), ветка `wave44/w3`, без пуша.

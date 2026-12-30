@@ -1,0 +1,20 @@
+Готово.
+
+**Что сделано:** ревью пяти коммитов волны 24 (msi-gearport-exe, review-wave23, g710-live-backend, g502-device-fields, c310-microphone-fix) в диапазоне 69473ea0..e566fac0. Код не менял.
+
+**Находки:**
+- Critical — нет.
+- High-1: `enrich_firmware` (openlogi-cli) открывает HIDустройство напрямую и без учёта `source` — при запущенном агенте это второй открытый хэндл к тому же устройству; сценарий «агент запущен» в отчёте hw-g502-fields не покрыт.
+- High-2: `probe_g710_live` — windows-gated, тест `#[ignore]`, в CI не исполняется; юнит-тесты декодера чистые, но путь на живом железе не проверен.
+- Medium: CI (build.yml:812) по-прежнему кладёт в MSI `openlogi.exe` под именем `gearport.exe`; документация (USAGE.md: 0 «gearport» / 51 «openlogi») переименование не отражает. В отчёте 0.1-msi это признано отложенной работой.
+- Утечки: секретов в диффе нет (прогон по токенам/ключам/PEM/DSN — чисто). `4F4C5201` — существующий фикс-приёмник из спецификации. В тестах C310 зафиксирован реальный_usb_instance_path (`VID_046D&PID_081B...7&17733897`) — публичный VID/PID, не секрет, но это продакшн-железо мейнтейнера в тестах.
+
+**Чем проверено (через `D:\work\gearport\cargo-msvc.cmd`):**
+- `cargo test -p gearport-legacy` — OK, 0 failed
+- `cargo test -p openlogi-cli` — 325 passed, 0 failed
+- `cargo test -p openlogi-camera` — 84 passed, 1 ignored
+- `cargo clippy -p gearport-legacy -p openlogi-cli -p openlogi-camera --all-targets -- -D warnings` — exit 0, warnings от кода нет
+
+**Отчёт:** `D:\work\gearport-wt\w5\docs\reports\wave24-review.md`
+
+**Коммит:** `2423d76b wave25: review-wave24` (ветка `wave25/w5`, не пушился, дерево чистое).

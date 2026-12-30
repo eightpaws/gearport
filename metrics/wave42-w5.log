@@ -1,0 +1,16 @@
+Готово.
+
+**Что сделано**
+- Сводная таблица устройств G110/G500/G600/G602/G700 в `docs/reports/0.3-legacy-final.md`: detect (только G600 через реестр `046d:c24a`), parse (G600 `0xf0`/`0xf3`-`0xf5`, 154 байта; остальные - отказ `UnconfirmedDevice`), encode (нет ни у кого), подтверждено/гипотеза, ключевые тесты.
+- Три новых юнит-теста на границы в `crates/gearport-legacy/src/legacy/`:
+  - `parse_frame_g600_errors_propagate_through_the_gate` (mod.rs) - неизвестный `0xf1` при пустом/8/154 байтах, `0xf3` пустой и `0xf4` 153 байта через публичный гейт, `0xf0` до 64 КиБ (куча);
+  - `from_id_refuses_every_form_but_the_exact_lowercase` (mod.rs) - регистр/пробелы/около-ид Са не угадываются;
+  - `payload_contents_never_change_the_interpretation` (g600.rs) - битый payload, перевёрнутый бит, чужой report id внутри кадра не меняют вердикт.
+- Существующие свипы (полное 8-битное пространство id, длины 0/1/153/155/308) не дублированы.
+
+**Чем проверено**
+- `cargo-msvc.cmd test -p gearport-legacy -p gearport-qa`: 201 прошли, 0 упавших, 2 игнора (g710 hardware). Lib-тесты 123 (+3).
+- `clippy -p gearport-legacy --all-targets -- -D warnings` - 0 (первый прогон поймал `large_stack_arrays` на моём 64-КиБ массиве, перенёс в кучу), `fmt --check` - чисто.
+- `git status` чистый после коммита.
+
+**Коммит**: `c79001f3 wave42: legacy-final-0.3` (3 файла, +208), ветка `wave42/w5`, не пушился.

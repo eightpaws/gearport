@@ -1,0 +1,14 @@
+Готово.
+
+**Что сделано**
+- В отчёте `privacy-readonly-review.md` градации high/critical нет — он сам пишет «Критических или серьёзных утечек нет». Проверил по коду все три открытых риска §6: два (§6.1 `redact_home`, §6.2 ключи конфига) вне заданной зоны (`openlogi-desktop`, `openlogi-core`) — не трогал; единственный внутри зоны, §6.3 (имена аудиоточек не подавляются), закрыл в `crates/openlogi-cli/src/cmd/devices.rs`: `ENDPOINT_PRIVATE_FIELDS` расширено полем `name` (имя микрофона с хоста может нести имя человека). Имена камер и гарнитур не трогал — они из реестра/USB-строк, не PII. `openlogi-camera` не менялся.
+- Тесты обновлены под три политики (`Suppress`/`Redact`/`Include`).
+
+**Чем проверено**
+- `cargo-msvc.cmd test -p openlogi-cli -p openlogi-camera` — exit 0: 289 + 80 passed, 0 failed.
+- `fmt --check`: `devices.rs` чист; 5 диффов в `receiver.rs` — предсуществующие, файл не мой.
+- `clippy -p openlogi-cli`: падает на 11 ошибках `gearport-migrate` (lib) —Known красный гейт из `acceptance.md`, не моя зона; сам `openlogi-cli` компилируется.
+
+**Отчёт**: `D:\work\gearport-wt\w7\docs\reports\72h-C-w7d.md`
+
+**Коммит**: `b478d5d2 wave18: privacy-fixes` (2 файла, +96/-3), ветка `wave18/w7`, не пушил, не мержил.

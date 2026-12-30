@@ -1,0 +1,12 @@
+Готово.
+
+Что сделано:
+- `scripts/e2e-migrate.cmd` переписан на реальный CLI: `detect` → `plan --source ghub` → `plan --source lgs` → `apply` в свежий %TEMP%-песочницу → `migrate verify --sandbox` → `migrate rollback --sandbox` → SHA-256 `settings.db` до/после. Python-двойник (`tools\sandbox_apply.py`) и поиск Python из конвейера удалены полностью.
+- Попутно найден и учтён баг хэш-помощника: прямой `Get-FileHash`/`certutil` на живом `settings.db` отбиваются sharing-локом G HUB (проверено: 0x80070020). :sha_file теперь хэширует через временную копию в песочнице; результат сверен с эталонным хэшем Python — совпадает.
+
+Чем проверено:
+- Полный прогон на этом ПК через `D:\work\gearport\cargo-msvc.cmd`: все 9 шагов зелёные. `verify` — ok=true, checked=122, mismatches=[]; `rollback` — ok=true. SHA-256 `settings.db` до и после: 9F9741C9…567C5C6 — идентичны, источник не изменялся (read-only доказан). Лог: `docs/reports/e2e-migrate.log` (3305 строк).
+
+Отчёт: `docs/reports/0.1-e2e-real.md` (создан, с таблицей прогонов и ограничениями зоны).
+
+Коммит: `2b00ac7e wave26: e2e-real-cli` на `wave26/w1` (3 файла: скрипт, лог, отчёт), дерево чистое, не пушил, ветку не менял.

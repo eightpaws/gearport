@@ -1,0 +1,6 @@
+[{
+  "error": {
+    "code": 404,
+    "message": "Publisher model `google/gemini-3-pro-preview` was not found or has no URL configured in the request."
+  }
+}]

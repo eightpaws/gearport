@@ -1,0 +1,20 @@
+Готово. Коммит `f8135babe` в ветке `wave32/w3`, дерево чистое.
+
+**Что сделано**
+- `game_mode.rs`: `GAME_MODE_REPORT_LEN = 8`, суффикс `49 51 ff ff ff`; декодер сначала проверяет длину, потом префикс `05 .. 19`, потом суффикс. 
+- `encode.rs`: `encode_game_mode` печатает 8-байтный кадр из тех же констант.
+- `control.rs`: вердикт `0x0305` - 8-байтный read-back декодируется, при совпадении состояния `Verified`; недекодируемый read-back по-прежнему note, не failure.
+- Фикстура `fixtures/raw-hid/g710-001/records.json`: кадры `0501194951ffffff` / `0500194951ffffff`, note дополнен источником подтверждения.
+- Тесты обновлены: `gearport-legacy` (game_mode, encode, record, live, session, writer, decode_corrupt), `gearport-qa/g710_replay` (corrupt-таблица), `openlogi-cli` (diag/g710/devices).
+
+**Решение по 7-байтному кадру (явное)**: не принимается. Живое железо ответило 8 байт, строка 7 спеки перечисляет 8 токенов - прав текст "7 bytes". Отклонение закреплено тестами `rejects_the_seven_byte_frame` и QA-кейсом `BadLength { expected: 8, got: 7 }`. 7-байтный кадр в фикстурах остался только как намеренно отклоняемый. Спеки и Python-инструменты не трогал (вне зоны) - отмечено в отчёте как отдельная правка.
+
+**Чем проверено** (только `D:\work\gearport\cargo-msvc.cmd`)
+- `test -p gearport-legacy -p openlogi-cli`: 87 + 5 + 3 + 373 passed, 0 failed (2 ignore - живая клавиатура).
+- `test -p gearport-qa`: 44 passed, 0 failed (фикстура и QA-тесты тронуты).
+- `clippy ... --all-targets -- -D warnings`: OK (единственный warning - предсуществующий в workspace-манифесте).
+- `fmt -- --check`: OK.
+
+**Отчёт**: `D:\work\gearport-wt\w3\docs\reports\0.2-g710-game-mode.md`
+
+**Коммит**: `f8135babe wave32: g710-game-mode-8b` (14 файлов, +231/-79), без пуша и мержа.

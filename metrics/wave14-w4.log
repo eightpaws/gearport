@@ -1,0 +1,14 @@
+Готово.
+
+**Что сделано (WP7):**
+- `crates/gearport-migrate/src/lgs_plan.rs` (новый, 1228 строк) — `plan_lgs(lgs_dir)`: read-only Rust-двойник `tools/migrate_plan.py::lgs_plan` по контракту §3/§4.2. Читает `settings.json` (только белый список: `current_profile_id`, `profiler.defaultProfile/lastProfile`, `mainapp.autostart`, `mainwindow.lastUsedDevice`, `gameApplets[*].launch.type`), `profiles\*.xml` (макросы, привязки по `contextid`, pointers/dpitable/movement, backlight, длина скрипта как данные), версию из HKCU/HKLM через существующий `lgs::detect()`. Diagnostics (errors/notes) вынесены из плана — `additionalProperties: false` §3 соблюдён, `sandbox::validate_plan` проходит. Секреты не читались и не попадают в план (есть тест).
+- `lib.rs`: `pub mod lgs_plan;`; `Cargo.toml`: `quick-xml = "0.41"` (уже в lock), +1 строка в `Cargo.lock`.
+- Отчёт: `docs/reports/72h-D-w4g.md`.
+
+**Чем проверено:**
+- `cargo-msvc.cmd test -p gearport-migrate`: 88/88 зелёные (8 новых в `lgs_plan::tests`: валидность плана по `validate_plan`, состав items, 64-hex sha, фильтр shiftstate=4 + заметка, отсутствие секретов, битый XML → ошибка без паники, парсер по белому списку, реестр read-only).
+- `cargo-msvc.cmd clippy -p gearport-migrate --all-targets -- -D warnings`: 0 ошибок в `lgs_plan.rs`; оставшиеся 16 — предсуществующие (`plan.rs`, `sqlite_ro.rs`, проверено на чистом дереве до правок).
+- Реальный прогон на хосте (LGS 9.04.49): 122 элемента (65 macro, 38 binding, 10 profile, 6 dpi, 2 backlight, 1 autostart), validate 0 ошибок; временный интеграционный тест удалён (зависел бы от хоста).
+- Невмешательство: файлы только на чтение; ничего вне зоны `crates/gearport-migrate/**` (+ неизбежный `Cargo.lock` и отчёт) не тронуто.
+
+**Коммит:** `3ebec2be wave14: migrate-lgs-plan` (5 файлов, +1309), ветка `wave14/w4`, не пушился.

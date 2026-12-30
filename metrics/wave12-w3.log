@@ -1,0 +1,18 @@
+Готово.
+
+Что сделано (зона `crates/openlogi-core/src/binding/gaming.rs`):
+- `GamingLayout` получил поле `default_dpi_index: usize` — единственный владелец дефолтной ступени DPI (план 3.1.1 спеки).
+- Значения: `G502_X_LIGHTSPEED` = 2 (1600 из ROM-профиля 1), `G502_LIGHTSPEED`/`G903`/`STANDARD_BUTTONS` = 0.
+- Метод `GamingLayout::default_dpi() -> Option<u16>`, читает ступень через индекс.
+- Два новых теста: `every_dumped_layout_boots_on_a_rung_of_its_own_ladder` и `g502x_boots_on_its_third_dpi_level`.
+- G-Shift в стоковые слоты намеренно не вводится (план 3.1.2) - существующий тест это уже фиксирует.
+
+Чем проверено (только `cargo-msvc.cmd`):
+- `test -p openlogi-core`: 529 passed, 0 failed (24 в `binding::gaming`).
+- `clippy -p openlogi-core --all-targets -- -D warnings`: чисто.
+- `check -p openlogi-agent-core`: потребители `GamingLayout` компилируются; литералы раскладок существуют только в `gaming.rs`.
+
+Границы зоны соблюдены: агентский `rebuild_dpi_cycles`, UI-бар G-Shift и фикстуры `g502-x-lightspeed-001` - вне зоны этой задачи, перечислены в отчёте как отдельные задачи.
+
+Отчёт: `D:\work\gearport-wt\w3\docs\reports\72h-C-w3e.md`.
+Коммит: `983f98e6 wave12: gshift-dpi-impl` (2 файла, +110), ветка `wave12/w3`, не пушился.

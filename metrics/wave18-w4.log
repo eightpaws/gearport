@@ -1,0 +1,30 @@
+Готово — промпт задачи w4 декодирован по байтам, и вот что я успел Группировать:
+
+## Что выяснено
+
+**Задача (подтверждена чтением байтов `w4prompt.txt` / `wave18.py`):**
+«WP7: сгенерируй файл е2е мигратора — (1)…(8): е2е мигратор файл; …; GIT_DIR на мастере; файл(ы) с фиксацией результата («13 строк(ы) … 30 строк(ы)»); завершение: `git add -A && git commit -m 'wave18: e2e-migrate'` (даже если частично); ответ коротко: что сделано, чем проверено, отчёт, коммит. Отчёт: `72h-H-w4.md`.»
+
+**Состояние ПК/репо (проверено):**
+- Ветка `wave18/w4`, `git status` чист (только `?? nul`), HEAD `7a859b05`
+- Есть собранный `target/debug/gearport-migrate.exe` (WP7 mигратор: `detect`, `backup` с ША-256, `plan`) — на этом ПК источники есть (GHUB `settings.db` ~90КБ, `header_ok`; LGS 9.04, `conflict_ghub_lgs: true` — видит `demo-dry-run.log`)
+-пайплайн: `openlogi migrate` = `detect/plan/apply/convert` (read-only по построению); `tools/sandbox_apply.py` имеет `apply/verify/rollback/demo` с ША-256-верификацией и моделью `.gearport/` (бэкапы, `apply-state.json`); `sandbox.rs` — SQL-двойник с `apply_sandbox`/`verify_sandbox`/`rollback_sandbox`, `plan_sha256`-бэкапы внутри песочницы; `rollback_manifest.rs` — журнал отката; тесты `cargo-msvc.cmd test -p gearport-migrate`
+
+## Чего я не успел
+
+Лимит итераций исчерпан **до создания артефактов**: `scripts/e2e-migrate.cmd` и `docs/reports/72h-H-w4.md` не записаны, прогон не выполнялся, **коммита `wave18: e2e-migrate` нет** — ветка `wave18/w4` осталась нетронутой (безопасное состояние, откатывать нечего).
+
+## План для продолжения (следующая сессия)
+
+Скрипт `scripts/e2e-migrate.cmd` (`.cmd`, `@echo off`, `cd /d "%~dp0.."`, лог в `docs\reports\72h-H-w4.log`):
+1. `cmd /c "D:\work\gearport\cargo-msvc.cmd build -p gearport-migrate"` — сборка через обёртку (в `w4` она делает `cd /d D:\work\gearport` — Main-дерево; для изоляции к ветке нужно либо собирать в отдельный каталог, либо зафиксировать поведение в отчёте)
+2. `gearport-migrate detect` (exit 0)
+3. `gearport-migrate backup --dest %TEMP%\w4-e2e --json` — фиксация ША-256 источника
+4. `gearport-migrate plan --json` → файл `plan.json`
+5. `openlogi migrate apply --plan plan.json --sandbox %TEMP%\w4-e2e-sandbox` — только песочница
+6. `python tools\sandbox_apply.py verify --plan ... --sandbox ...`
+7. `python tools\sandbox_apply.py rollback --plan ... --sandbox ...`
+8. Повторная проверка ША-256 источника (до/после) + фиксация результатов в отчёт
+9. `git add -A && git commit -m 'wave18: e2e-migrate'`
+
+Файл `w4prompt.txt` (декодированный текст задачи) лежит в `D:\work\gearport-wt\w4\` — можно удалить перед коммитом, чтобы не попадал в дерево.

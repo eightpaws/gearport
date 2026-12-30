@@ -1,0 +1,14 @@
+Готово.
+
+Что сделано:
+- Создан черновик `docs/reports/72h-итог.md` (106 строк) по факту: инвентарь волн 10-12 с хэшами коммитов (usbpcap-parser, gshift-dpi-impl, devices-receiver-slots, migrate-convert, g710-dryrun-writer, desktop-brand-wire, demo-dry-run), таблица тестов, инвентарь 68 отчётов 72h-* и 18 спеков, разделы «осталось» и «риски».
+- Код не менял, ветку не трогал, никуда не пушил.
+
+Чем проверено (все прогоны через D:\work\gearport\cargo-msvc.cmd, 28.12.2026, свежие, не из старых отчётов):
+- openlogi-core 529, openlogi-cli 262 (+29 по фильтру `migrate`), gearport-qa 35+2, gearport-migrate 80, gearport-legacy 54+3 doc, agent-core 957, device 873, fixture 33, hook 37+1, ipc 11+38 - все 0 failed.
+- Python-тесты tools/tests (4 файла) - все OK.
+- `cargo fmt --all -- --check` - красный (61 дифф), зафиксировано в «рисках».
+
+Важное расхождение: число «72» из твоего списка в отчётах и прогонах не подтвердилось (в старых отчётах было 73 в migrate, сейчас 80; 527->529, 259->262, 35 и 43 совпадают по источникам). В черновике оно помечено как «уточнить источник», как факт не включал.
+
+Коммит: aed885e0 `wave13: 72h-summary-draft` на ветке wave13/w6 (pre-commit хук отработал, чисто).

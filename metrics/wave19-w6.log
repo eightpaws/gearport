@@ -1,0 +1,18 @@
+Готово.
+
+Что сделано
+- docs/reports/acceptance.md - переписан под HEAD `bacb76d7` (после merge волны 18): таблица критериев с окончаниями, разделы «закрыто / осталось», ручные проверки, вердикт.
+- docs/reports/72h-итог.md - шапка и база на волну 18, добавлен раздел «Волна 18» по 8 коммитам (desktop-build, ui-inspector-plan, receiver pair/unpair dry-run, review-wave17, итог, privacy-fixes, final-demo), обновлены тесты, WP-статусы, инвентарь отчётов, открытые находки и риски.
+- Код не менялся; изменены только два отчёта.
+
+Чем проверено (все прогоны 28.12.2026 через D:\work\gearport\cargo-msvc.cmd, на `bacb76d7`)
+- Тесты: core 529, qa 35+3+2=40, migrate 102, legacy 68+3=71, cli 299 (+10 от pair/unpair), camera 80, device 891 - все 0 failed, итого 2012.
+- Сборка GUI: `build -p openlogi-desktop` - EXIT 0, 1 м 29 с, одно предупреждение (unused `openlogi-permissions`).
+- `check --workspace` - EXIT 0; живой `gearport devices --json` и `migrate detect --json` - коды 0, сериалы подавлены, `secret_values_ignored: 0`.
+- Гейты зафиксированы как красные: `fmt` - 98 блоков (93 + 5 новых из `receiver.rs`), `clippy` - 28 ошибок `gearport-migrate` (борг волн 11-16).
+
+Отчёт
+- Критерии 1, 2, 3, 5, 6 - закрыты; 4 и 7 - частично (живая проверка G502 X - 0/8 чекбоксов, гейты fmt/clippy красные, отчёты 72h-G/I не заведены). Ключевые открытые риски перечислены в 72h-итог §5-6.
+
+Коммит
+- `f32c757f wave19: acceptance-update` на ветке `wave19/w6` (не пушил, не мержил).

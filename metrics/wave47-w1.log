@@ -1,0 +1,11 @@
+Готово.
+
+**Что исправлено (F-1 HIGH):** `migrate convert --out` сравнивал путь с реальными конфиг-каталогами побайтовым `Path::starts_with` - обходился через `..`-ходы, другой регистр и 8.3-форму на Windows. Теперь `run_convert` использует новую публичную `sandbox::path_escapes_real_config_dirs()`: канонизация самого глубокого существующего предка + хвост, снятие `\\?\`-префикс, нижний регистр, пересечение в обе стороны (тот же механизм, что у `ensure_sandbox`, - единый источник решения). Шов `forbidden: Option<&[PathBuf]>` для юнит-тестов по образцу `ensure_sandbox`.
+
+**Тесты (новые, все зелёные):**
+- `gearport-migrate`: `path_check_catches_dotdot_and_missing_ancestor` (`..` + путь через несуществующий каталог), `path_check_is_case_insensitive_on_windows` (регистр), `path_check_catches_symlink_escape` (симлинк-обход; пропускается без прав).
+- `openlogi-cli`: `convert_run_rejects_out_path_names_real_config_dir` - отказ кода 2 для внутреннего пути, `..`-хи, регистр-варианта; внешний путь проходит и код 0.
+
+**Прогон:** `cargo-msvc.cmd test -p openlogi-cli -p gearport-migrate` - 442 + 128 + 5, 0 провалов; `clippy --all-targets -D warnings` и `fmt --check` чистые.
+
+**Коммит:** `3c8f5e44 wave47: fix-migrate-sandbox` на `wave47/w1` (3 файла, +265/-10). Отчёт: `docs/reports/wave47-fix-migrate-sandbox.md`. В develop не мержил, не пушил.

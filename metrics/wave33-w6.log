@@ -1,0 +1,15 @@
+<sub>29.12.2026</sub>
+
+Готово. Коммит `b612141f` `wave33: microphone-volume-set` (5 файлов, ветка `wave33/w6`, не пушил, не мержил).
+
+Что сделано:
+- `crates/openlogi-camera/src/inventory.rs`: `AudioControlError` (EndpointNotFound/Failed/Unsupported), `set_audio_endpoint_volume(id, percent)` и `set_audio_endpoint_mute(id, mute)` — Windows: `IMMDeviceEnumerator::GetDevice` → `Activate::<IAudioEndpointVolume>` → `SetMasterVolumeLevelScalar`/`SetMute`, апартман MMDevice входится внутри (контракт как у `audio_endpoints`, работает с голого CLI-потока); не-Windows — `Unsupported`. Реюз существующих `windows`-фич (`Win32_Media_Audio_Endpoints`), новых зависимостей нет.
+- `crates/openlogi-cli/src/cmd/mic.rs` + подключение в `cmd.rs`: новая комманда `mic` — `mic list`, `mic volume <0..=100> [--uid ...] [--confirm]`, `mic mute <on|off> [--uid ...] [--confirm]`. Запись только под `--confirm`; `--uid` — точное совпадение по `id`, иначе подстрок `id`/`device_path`; приватность имени/`id` через существующий `SerialPolicy` (`--include-private`/`--redact-serial`), как у `camera`/`devices`.
+- Отчёт: `D:\work\gearport-wt\w6\docs\reports\0.2-mic-set.md`.
+
+Чем проверено (всё через `D:\work\gearport\cargo-msvc.cmd`, MSVC):
+- `test -p openlogi-camera -p openlogi-cli` — RC 0, 474 passed / 0 failed (включая новые: round-trip `volume_pct(scalar_for(p))==p` для 0..=100 под cfg(windows); парсеры `parse_percent`/`parse_mute_state`; выбор `pick`; конфликты приватных флагов через реальный clap-парсер).
+- `clippy -p openlogi-camera -p openlogi-cli --all-targets -- -D warnings` — RC 0.
+- fmt: изменённые файлы прогнаны rustfmt'ом; `guard.rs` случайно переоформился рекурсией rustfmt по `cmd.rs` — откачен, в коммит не попал (предсуществующий fmt-diff в нём зафиксирован в отчёте).
+
+Живые вызовы сеттеров на железе в тесты не тащил (по условию) — проверка на реальном микрофоне следующий шаг: `mic volume/mute --confirm`.

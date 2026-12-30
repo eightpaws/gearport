@@ -1,0 +1,15 @@
+Готово.
+
+Сделано:
+- Сборка `D:\work\gearport\cargo-msvc.cmd build -p openlogi-desktop` — успешно с первого раза, ошибок в crates/openlogi-desktop/** нет, правки не потребовались.
+- Единственное замечание: warning `unused dependency openlogi-permissions` (crates/openlogi-desktop/Cargo.toml:26) — не ошибка, не трогал.
+- Бинарь: D:\work\gearport-wt\w1\target\debug\openlogi-desktop.exe, 83,623,936 байт (~79.7 МиБ).
+- Время сборки: 100 с (1m 38s), dev-профиль.
+
+Чем проверено:
+- exit code сборки = 0, лог: D:\work\gearport-wt\w1\target\build-w1.log
+- Бинарь присутствует и запускается; при прямом запуске из консоли наблюдает stack overflow в main + предупреждение "agent not reachable" — отмечено в отчёте как тема для отдельной диагностики, в рамках задачи сборки не исправлялось.
+
+Отчёт: D:\work\gearport-wt\w1\docs\reports\72h-H-w1.md
+
+Коммит: b93952f2 `wave18: desktop-build` (1 файл, отчёт), ветка wave18/w1, не пушилось, не мержилось.

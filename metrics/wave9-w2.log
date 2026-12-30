@@ -1,0 +1,15 @@
+Готово. Короткий отчёт:
+
+**Что сделано**
+- `crates/gearport-qa/tests/g710_replay.rs` — интеграционный тест: грузит `fixtures/raw-hid/g710-001/records.json` (19 шагов, 4 кейса: m1-m3, g-keys, backlight, game-mode) и реплеит каждый через `gearport-legacy` — `decode_record` по payload и `decode_report` по конверту (id + payload), со сверкой `expect`-блоков всех видов (m-key, g-key, record-start, leds, backlight, gkey-mapping с порядком ключей и usage, mirror-disabled, game-mode).
+- Битые данные (13 мутаций): обрыв/хвост длины, гэпы кодов событий 0x00/0x07/0x14, битый префикс/суффикс 0x0305, пустые/нечётные payloads, неизвестный id 0x42, пустой конверт — каждая обязан падать с точной `LegacyError` (`BadLength`/`UnknownCode`).
+- `gearport-legacy` в `dev-dependencies` `gearport-qa` (+ запись в `Cargo.lock`); QA-крейт своей логики декодирования не держит, фикстура и `gearport-legacy` не тронуты.
+
+**Чем проверено** (`D:\work\gearport\cargo-msvc.cmd`, MSVC, rust 1.101):
+- `test -p gearport-qa`: 37/37 зелёные (35 юнит + 2 интеграционных),
+- `clippy -p gearport-qa --all-targets -- -D warnings`: чисто,
+- `fmt --check`: чисто.
+
+**Отчёт**: `D:\work\gearport-wt\w2\docs\reports\72h-C-w2b.md`.
+
+**Коммит**: `71bdba65 wave9: qa-g710-replay` на `wave9/w2` (4 файла, +442). Не пушил и не мержил — как заказано.

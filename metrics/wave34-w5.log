@@ -1,0 +1,16 @@
+Готово. Коммит `334ca3ab` на `wave34/w5` (не пушил, ветку не менял).
+
+Что сделано по 7 багам (отчёт: `D:\work\gearport-wt\w5\docs\reports\0.2-wp9.md`):
+
+Исправлено локально (2):
+- #2863 (паника мio на Windows 26300): `[patch.crates-io]` для mio → `GlenDC/mio@aa2fb046` (голова PR tokio-rs/mio#2058, mio 1.2.5) + запись в `allow-git` в `.cargo/deny.toml`. Проверено вживую на этой машине (ровно build 26300.10251, где баг проявляется): mock-agent + `openlogi list` — IPC через именованный канал работает. В оригинале PR #2058 не смержен, релиза с фиксом нет - это стоп-гейп из текста issue.
+- #2701 (M720: пер-ап ring открывает Task View): гард `pointer_is_over_the_ring` в `openlogi-agent/src/lifecycle.rs` теперь ловит и Windows-случай - окно ring-хелпера резолвится в обычное окно процесса, а не `Unavailable`. Владелец решения `is_overlay` сделан `pub` в `watchers/pointer.rs` (single source of truth), + 2 новых юнит-теста.
+
+Документировано / RCA без живого устройства (5, с инструкциями в отчёте):
+- #2777 (Smooth Wheel + elevated-окна): UIPI - `SendInput` не доходит до окон с высоким integrity; честный фикс - UIAccess-манифест (подпись, не локальная правка). Добавил заметку в `docs/CONFIGURATION.md` + инструкцию проверки.
+- #2642 (гибернация теряет конфиг): лестница форс-реплея ~8 с корит BT-возврат ~20 с; фикс требует обратной связи о результатах записи + живой BT-узел и S4-цикл.
+- #2837 (M720 откатывается к mission control): `restore_result` - одна попытка без ретрая; без живого M720 не отличить "запись не дошла" от "прошивка не приняла".
+- #2911 (K380 новый ID после ребута): фикс живёт в апстрим PR #2902 (открыт, не смержен), нужен живой K380.
+- #2915 (x64 MSI на ARM64): CI и апдейтер уже пер-арх (проверил по `gh release view` и коду); реальный трейн - x64 под эмуляцией на ARM64; нужен ARM64-узел.
+
+Проверка: `cargo clippy -p openlogi-agent -p openlogi-agent-core --all-targets -- -D warnings` чисто; `cargo test -p openlogi-agent-core --lib` 969 passed; `cargo test -p openlogi-agent` 97 passed (2 новых - поимённо); `cargo check --workspace` с патчем мio - ok; fmt - расхождения только в предменующихся файлах, мои правки чистые.

@@ -1,0 +1,14 @@
+Готово.
+
+Что сделано:
+- `scripts/demo-dry-run.cmd` — строит `openlogi` из этого worktree через `D:\work\gearport\cargo-msvc.cmd` (MSVC-тулчейн), затем прогоняет три read-only команды: `devices --json`, `migrate detect --json`, `migrate plan --json`. Пи-пути (`migrate apply`) намеренно исключены. Всё в `docs/reports/demo-dry-run.log`: команда, код выхода, stdout/stderr. Коды 0 и 2 (migrate-contract §7) — успех, прочее — провал скрипта.
+- `docs/reports/demo-dry-run.log` — артефакт прогона (527 строк).
+- `docs/reports/72h-H-w2.md` — отчёт.
+
+Чем проверено:
+- Скрипт запущен целиком: сборка `cargo build -p openlogi --bin openlogi` зелёная (7.02s), все три команды с exit 0.
+- Фактический результат: 3 устройства (Lightspeed Receiver 046d:c547, G502 X LS 046d:409f, C310 HD 081b), `serial: null` везде (devinfo-contract §4, `private_suppressed: true`); G HUB `settings.db` и LGS 9.04.49 найдены, `conflict_ghub_lgs: true`; план `ok: true`, `errors: []`, G502 X-слоты смэплены на `ButtonId::G6..G9` verified, `unmapped_assignments: []`.
+- Секретов нет: `serial` только `null`, 0 вхождений password/token; `secret_values_ignored: 0` в детекте.
+- В новых файлах 0 длинных тире (проверено grep), китайских вкраплений нет.
+
+Коммит: `ffbfe62d wave11: demo-dry-run` (3 файла, +659), ветка `wave11/w2`, не пушилось, не мержилось. Хук на коммите сказал: тестов в репозитории нет, проверка пропущена — это его штатное поведение.

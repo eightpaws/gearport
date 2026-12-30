@@ -1,0 +1,18 @@
+Готово.
+
+Что сделано
+- Прогонял все 4 гейта на HEAD `121565fa` через `D:\work\gearport\cargo-msvc.cmd` (MSVC):
+  - `fmt --all -- --check` — FAIL (RC 1): 27 diff-блоков в `gearport-legacy` (8) и `openlogi-desktop` (19).
+  - `clippy` по 8 крейтам `--all-targets -- -D warnings` — FAIL (RC 101): 5 ошибок, все в `openlogi-desktop` (`too_many_lines` 106/100 views.rs:484, два `needless_pass_by_value` views.rs:488/606, `match_same_arms` app.rs:404, `unnested_or_patterns` inspector.rs:122). Контрольный прогон тех же 7 крейтов без desktop — RC 0, чисто.
+  - `test` по 8 крейтам — FAIL (RC 101): 16 сьютов, 1646 passed / 1 failed / 3 ignored; падает `app::tests::corpus::contributed_corpus_projects_identity_battery_capabilities_and_detail_tabs` (corpus.rs:71, `assertion failed: ...all(|record| !record.is_online())`).
+  - `check --workspace` — PASS (RC 0, только manifest-предупреждения).
+- Код не менял.
+
+Чем проверено
+- Каждый гейт — реальный прогон с логом в `%TMPDIR%\gate-logs\`; итоги и тайминги пересчитаны программно (сумма 1646, дельты времён). Результат клампирован по ожиданиям процессов, не по памяти.
+
+Отчёт
+- `D:\work\gearport-wt\w1\docs\reports\0.1-gates.md` — сводная таблица, разбивка по файлам/сьютам, все 5 clippy-ошибок с локациями, детали падения теста, Приложение A: первые 20 fmt-блоков.
+
+Коммит
+- `a7239735 wave27: gates-status` на `wave27/w1` (1 файл, +390), дерево чистое. Не пушил, не мержил.

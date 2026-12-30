@@ -1,0 +1,12 @@
+Готово.
+
+Что сделано:
+- fmt: `fmt -p <8 крейтов>` — на текущем HEAD (`0d0f1132`) дельта только одна: `crates/openlogi-cli/src/cmd/g710.rs` (64+/31-, чистое форматирование: переносы, сортировка `use`). Диффы `gearport-legacy` из старого отчёта уже закрыты предыдущими мержами.
+- clippy: `clippy -p openlogi-core -p gearport-qa -p gearport-migrate -p gearport-legacy -p openlogi-cli -p openlogi-camera -p openlogi-device -p gearport-guard --all-targets -- -D warnings` — RC 0, чисто, ничего не подавлял (единственное предупреждение — манифест `unused field description`, не от clippy).
+- Тесты этих 8 крейтов: RC 0, 17 сьютов, 2140 passed / 0 failed / 3 ignored.
+- Контроль: `check --workspace` — RC 0.
+- Отчёт: D:\work\gearport-wt\w1\docs\reports\0.1-gates-fix.md.
+
+Зона соблюдена: изменены только `crates/openlogi-cli/src/cmd/g710.rs` и новый отчёт; `openlogi-desktop`, `openlogi-agent(-core)` не тронуты (их fmt-диффы остались для владельцев), ветку не менял, не пушил.
+
+Коммит: `1a08dfd8 wave28: gates-fix-non-desktop` (2 файла, +157/-31), дерево чистое.

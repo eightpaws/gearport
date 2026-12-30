@@ -1,0 +1,22 @@
+Готово.
+
+Сделано:
+- Новый крейт `crates/gearport-legacy` - read-only декодер сырых LGS-репортов G710+ (046d:c24d, usage page 0xff00; по `g710-hidpp10-ids.md` G710+ не отвечает на HID++, поэтому это сырые репорты, не HID++ 1.0):
+  - `events.rs` - report 3, 4 байта: G1-G6 (0x01-0x06), M1-M3 (0x11-0x13), M-R (0x21), неизвестные коды - ошибка;
+  - `led.rs` - feature 6, `leds << 4` -> `LedBits`/`MKeyState`;
+  - `backlight.rs` - `BacklightCache`: кэш яркости на стороне хоста, т.к. GET по спеке всегда отдаёт дефолт;
+  - `mapping.rs` - feature 9, 2 байта/клавишу, 13 нулей - выкл. зеркалирования;
+  - `game_mode.rs` - репорт 0x0305, 7 байт (расхождение «7 байт» vs перечисление в спеке помечено в коде);
+  - `error.rs` - `LegacyError` (thiserror, `BadLength`/`UnknownCode`), `#[non_exhaustive]`.
+- Никакого I/O и записи в устройство: только чистый разбор байтов, единственная зависимость - thiserror.
+- Корневой `Cargo.toml`: добавлен член `crates/gearport-legacy` (единственное изменениевне крейта и отчёта).
+
+Проверено (из своего worktree, через `D:\work\gearport\cargo-msvc.cmd`):
+- `check -p gearport-legacy` - OK;
+- `test -p gearport-legacy` - 31 passed, 0 failed;
+- `clippy -p gearport-legacy --all-targets -- -D warnings` - чисто (единственное предупреждение - пресуществующее `workspace.package.description`).
+
+Отчёт: `D:\work\gearport-wt\w3\docs\reports\72h-C-w3b.md`
+Коммит: `2b053fba wave4: wp5-legacy` (11 файлов, 844 вставки; без AI-атрибуции, ветка не переключалась, не пушилось).
+
+Известные ограничения: битовые раскладки report 3/LED и длина 0x0305 не подтверждены USBPcap-захватом - помечены `[гипотеза]` в доках и коде; `matches_g710` в реестре не трогал (чужая зона волны).

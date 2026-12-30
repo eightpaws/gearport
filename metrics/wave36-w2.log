@@ -1,0 +1,19 @@
+Готово.
+
+Что сделано
+- Собрал актуальный CLI: `D:\work\gearport\cargo-msvc.cmd build -p openlogi-cli` → `target\debug\gearport.exe` (Finished dev profile, 1m 03s).
+- Выполнил все 8 живых read-only команд на этом ПК, записи в железо/реестр/конфиг не было.
+- Отчёт: D:\work\gearport-wt\w2\docs\reports\0.2-live-read.md (серийники/приватные ID не фигурируют, `private_suppressed: true` в источниках).
+
+Ключевые выводы
+- Devices (source=agent, 4 устройства): Lightspeed Receiver 046d/c547 (ресивер), G502 X LS 046d/409f (спарена), Logi C310 HD WebCam 046d/081b (UVC, живые контролы), Logitech G710 046d/c24d (standalone, raw; game_mode=off, leds=0x02, m_keys_lit=1 — живое чтение).
+- battery health --json: `battery: null`, `verdict: unknown` — живой батареи в инвентаре нет.
+- help g502x / help g710: БД советов отвечает по обоим.
+- guard status --dry-run: ошибка «unexpected argument» — у status нет флага --dry-run (и сам статус только чтение). Фактически прочитан `guard status --json`: 3 записи политик, `journal: null`, политика не применена.
+- migrate detect --json: G HUB (settings.db 90112 B) + LGS 9.04.49 оба найдены, CONFLICT, нужен --source.
+- mic list: 13 эндпоинтов, 1 активный по умолчанию (76%), имена/ID приватны; флага --json у команды нет → вывод текстом.
+- receiver slots --json: `count: 0`, «no pairing slot could be read» — при том, что `devices` показывает c547 со слотом 1 (online=false). Расхождение двух срезов зафиксировано в отчёте как кандидат на отдельный разбор.
+
+Чем проверено: реальный запуск собранного `gearport.exe`, вывод всех команд сохранён и сверен (текст + JSON); в отчёте маскировка (sha256 урезан, серийники/имена не выводятся).
+
+Коммит: 0e1e375e `wave36: live-read-checks` на ветке wave36/w2 (1 файл, +46 строк). Не пушил, не мержил.

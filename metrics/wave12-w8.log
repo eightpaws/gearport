@@ -1,0 +1,14 @@
+Готово. Коммит `8a7bb2a4` создан в ветке `wave12/w8`.
+
+**Что сделано (WP0.1, зона `crates/openlogi-desktop/src/**`):**
+
+Выявил состояние мигрировано — сделано минимально:
+- **Путь конфига:** миграция старого пути уже живёт в `core::paths::config_path()`/`pick_config_path()` (старый `~/.config/openlogi` читается, новый `~/.config/gearport` — при первом сохранении). `openlogi-desktop` и `openlogi-agent` уже потребляют `paths::config_dir()/config_path()` — правок не потребовалось.
+- **`brand::APP_ID`:** уже подключён (`windows.rs`, `main_window.rs`, `gallery.rs`, `agent/tray.rs`).
+- **`brand::APP_NAME`:** нигде не использовался — `"Gearport"` был захардкожен в 10 литералах `openlogi-desktop`. Перевёл их все на `brand::APP_NAME` (`app.rs`, `app/menu.rs`, `app/widgets.rs`, `ui/caption.rs`, `windows/main_window.rs`, `windows/settings.rs`, `windows/settings/about.rs`, `windows/update_consent.rs`) — теперь имя продукта имеет единственный источник.
+
+**Тест:** добавлен `windows/main_window.rs::tests::the_main_window_advertises_the_shared_brand_identity` (`#[gpui::test]`) — утверждает `app_id == brand::APP_ID` и `titlebar.title == brand::APP_NAME`, ловит регресс «вписали литерал обратно».
+
+**Проверка:** `cargo-msvc.cmd check -p openlogi-desktop` — OK; тест-страховка `'PASS'`; `clippy --all-targets -D warnings` — чисто (остались только дореформенные предупреждения манифест-зависимостей, не в зоне). `cargo-msvc.cmd test -p openlogi-desktop` — 945/946; единственное падение `contributed_corpus_…` воспроизводится на чистом `HEAD` (проверено через `git stash`) — чужой предсуществующий сбой, не трогал.
+
+Отчёт: `D:\work\gearport-wt\w8\docs\reports\72h-B-w8c.md`.

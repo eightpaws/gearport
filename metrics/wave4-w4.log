@@ -1,0 +1,18 @@
+<sub>28.12 01:17</sub>
+
+Готово.
+
+**Что сделано**
+- `tools/probe_common.py` — общий чёрный список секретных имён и обход структуры «только ключи/типы».
+- `tools/ghub_probe.py` — read-only пробер `LGHUB\settings.db` (`mode=ro` + `query_only`): белый список таблиц `data`/`snapshots`, для BLOB — формат, магические байты, SHA-256; JSON-блоб (73 КБ, 1 строка) разбирается в дерево ключей; `serialNumber`, `signature`, `hostId` и т.п. маскируются; учтены `-wal`/`-shm`.
+- `tools/lgs_probe.py` — пробер LGS 9.04.49: реестр HKCU (белый список: Analytics=0, AnalyticsFirstTime=0, maxUpscaleResolution=800; вложенные ключи `Audio Devices`, `Log` — пустые), `%LOCALAPPDATA%\...\Logitech Gaming Software` (settings.json — структура + GPU-идентификаторы, ghubDevices.json — 38 product id, профиль G710: 9 режимов / 65 макросов / 201 assignment + хэш, logi.cfg), версия из HKLM Uninstall.
+
+**Чем проверено**
+- Утечек нет: реальные `serialNumber`/`signature`/`hostId`/значение из реестра LGHUB поиском не встречаются в выводах и исходниках.
+- Невмешательство: хэши `settings.db`, `-shm`, `-wal` до и после повторного запуска идентичны.
+- Краевые тесты (синтетика, удалена): лишние таблицы, не-JSON и мусорная БД, отсутствующий каталог, секретные значения в JSON и `<signature>` — маркеры не утекли, трейсбеков нет; `--json` валиден.
+- Rust не затронут, `cargo-msvc.cmd` не требовался.
+
+**Отчёт:** `D:\work\gearport-wt\w4\docs\reports\72h-D-w4.md`
+
+**Коммит:** `30d0719f wave4: wp7-probes` (4 файла, +817), ветка `wave4/w4`, не пушено.

@@ -1,0 +1,14 @@
+Готово.
+
+Что сделано:
+- Ревью wave33 по 8 направлениям (macros, profiles, options_plus, import edit, mic set, battery health, migrate live apply, receiver pair) — код не менял.
+- Отчёт записан: D:\work\gearport-wt\w8\docs\reports\wave33-review.md (161 строка).
+- Коммит: fdea0a6f `wave34: review-wave33` на ветке wave34/w8, не пушил.
+
+Находки (2 HIGH):
+1. `migrate live` не отклоняет реальные конфиг-каталоги, хотя справка `LiveArgs::dir` и шапка модуля (migrate.rs:17, 126-130) это обещают — `apply_live` не вызывает `ensure_sandbox`, опечатка в `--dir` пишет прямо в G HUB/LGS-конфиг.
+2. Откат пропускает цели со статусом `failed` (rollback_manifest.rs:231-234): файл, записанный но не прошедший sha-верификацию, не восстанавливается, хотя бэкап есть.
+
+Плюс MEDIUM: метка бэкапа с точностью до секунды (перезапись при повторном `live` в ту же секунду); идемпотентный `live` не перепроверяет содержимое на диске. Мелочи: битый символ «奶奶» в live.rs:7, байтовый лимит текста с ошибкой «символов», публичные поля `Macro` (невалидированный `total_delay_ms` — debug-паник).
+
+Чем проверено: прогон через D:\work\gearport\cargo-msvc.cmd — core 561, gearport-migrate 110, cli 398, camera 85, desktop 976 — все зелёные; отчёты 0.2-*.md сверены, расхождений по тестам нет, кроме ложного обещания в справке `migrate live`.

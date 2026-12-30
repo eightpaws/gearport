@@ -1,0 +1,13 @@
+Готово.
+
+**Что сделано**
+- Новый `crates/openlogi-device/src/pairing/requests.rs`: чистые энкодеры `ReceiverRequest` (Bolt discovery open/stop, Bolt pair/cancel/unpair, Unifying lock open/close/unpair) + `slot_read` для листинга слотов (`0xB5/0x5N`). `EncodedRequest` отдаёт регистр и `Short([u8;3])/Long([u8;16])`; ноль I/O.
+- Подключил сессию к энкодерам (единый владелец байтов): все четыре пути записи в `pairing.rs` шлют через `registers::send_request`; `slots.rs` берёт саб-регистр из `slot_read`, дубликат `0x50` удалён. Поведение байт-в-байт то же.
+
+**Проверка (D:\work\gearport\cargo-msvc.cmd)**
+- `test -p openlogi-device`: 891 passed, 0 failed, включая 7 новых тестов `pairing::requests` (байты каждого запроса, соответствие регистров, окно слотов `1..=MAX_SLOTS`).
+- `fmt -- --check` — чисто; `clippy --all-targets -D warnings` — чисто.
+
+**Отчёт**: `D:\work\gearport-wt\w3\docs\reports\72h-C-w3f.md`.
+
+**Коммит**: `aa62d58b` `wave16: receiver-encoders` в `wave16/w3` (6 файлов, +432/−31). Не пушил, не мержил.

@@ -1,0 +1,14 @@
+Готово.
+
+**Что сделано**
+- `crates/gearport-migrate/src/convert.rs` — `convert(&MigrationPlan) -> Result<ConvertedConfig, ConvertError>`: формат выбран по существующему конфигу `openlogi-core` — **TOML** (`toml` 0.8 из workspace, sippy/JSON не нужны). Конвертируются только `verified`-привязки с целью `ButtonId::G6..G9`; `inferred`/`unmapped`/`unparsed` не становятся привязками, а фиксируются в `unmapped_assignments`/`notes`; `schema_version = 11` — зеркало `openlogi_core::config::SCHEMA_VERSION`; `ConvertError::PlanNotBuilt` при непостроенном плане. Секреты не переносятся: `convert` читает только `modelId`/`type`/`slotId`/`cardId`/`gearportControl` (в плане они уже замаскированы), ничего не пишет.
+- `lib.rs`: `pub mod convert;`; `Cargo.toml`: `toml = { workspace = true }` (+1 строка в `Cargo.lock`).
+
+**Чем проверено**
+- `cargo-msvc.cmd test -p gearport-migrate` — 80/80 зелёные, 8 новых тестов: только-verified привязки, отсутствие inferred/unmapped в привязках, TOML round-trip (`to_toml`→`from_toml`), отсутствие утечки секретов, отказ на непостроенном плане, нормализация слагов (`g502x_lightspeed` == `g502x-lightspeed`).
+- `clippy -p gearport-migrate --all-targets` — 0 предупреждений по `convert.rs`; предсуществующие 17+ ошибок `-D warnings` в `sqlite_ro`-тестах (есть и на чистом HEAD) не тронуты.
+- rustfmt применён только к `convert.rs`, отформатированные попутно чужие файлы откатаны.
+
+**Отчёт**: `docs/reports/72h-D-w4f.md`.
+
+**Коммит**: `d8c8e620 wave12: migrate-convert` (5 файлов, +435). Не пушил, ветку не менял.

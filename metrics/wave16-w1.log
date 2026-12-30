@@ -1,0 +1,10 @@
+Готово.
+
+Сделано:
+- crates/openlogi-cli/src/cmd/devices.rs: в `devices --json` добавлена секция `camera_audio` с тремя списками (`cameras`, `microphones`, `headsets`) из `openlogi_camera::{list_cameras, list_microphones, list_headsets}`; приватные поля (`unique_id`, `serial`, `id`, `device_path`) маскируются по `SerialPolicy` (дефолт — `null`, `--redact-serial` — `"<redacted>"`, `--include-private` — как есть); пустые секции — пустые массивы. Зависимость `openlogi-camera` в Cargo.toml уже была, не добавлялась.
+- Тесты: +4 (состав секций, маскировка по трём политикам, пустые списки).
+- Отчёт: D:\work\gearport-wt\w1\docs\reports\72h-C-w1f.md.
+
+Проверка: `D:\work\gearport\cargo-msvc.cmd test -p openlogi-cli` — 282 passed, 0 failed; `cargo fmt --check` чисто.
+
+Коммит: 20699ef4 `wave16: devices-camera-audio` (включает также 3 предсуществующих изменённых файла в зоне CLI — lib.rs, main.rs, diag/mouse_buttons.rs — они попали в коммит через `git add -A` по инструкции; ветку не пушил, не мержил).

@@ -1,0 +1,14 @@
+Готово.
+
+Что сделано:
+- Вердикт по заданию: протокол Litra **подтверждён** существующими крейтами — `openlogi-device-registry/src/litra.rs` (идентичности 046d:c900/c901, usage ff43:0202), `openlogi-device/src/write/litra.rs` + `illumination.rs` (HID++ `0x1990` + raw-фолбэк), `openlogi-core/src/hid/light.rs` (`LightCommand`), DECISIONS.md 2026-10. Поэтому управление не «план/dry-run», а проверенный путь: `openlogi light on/off/brightness/temperature/status/list` уже подключён в `cmd.rs` и полностью реализован в крейтах.
+- Реальный дефицит был в покрытии: у `openlogi light` не было ни одного теста парсинга. Добавил в `crates/openlogi-cli/src/cmd/light.rs` два теста: `light_control_surface_parses_into_commands` (list/on/off/status/temperature через настоящий `Cli::try_parse_from`) и `light_brightness_accepts_one_scale_and_rejects_the_other` (percent/lumens, конфликт шкал, >100% — отказ; голый `brightness` парсится, а отвергается построителем команд — зафиксировано как фактическое поведение).
+- Крейты device/hid/registry не трогал, ветку не менял.
+
+Чем проверено:
+- `cargo-msvc.cmd test -p openlogi-device-registry -p openlogi-cli` — 35 + 420 passed, 0 failed.
+- `cargo-msvc.cmd clippy -p openlogi-cli --all-targets -- -D warnings` — чисто (после фикса `similar_names`).
+
+Отчёт: `D:\work\gearport-wt\w3\docs\reports\0.3-litra-control.md` (включая честные границы: USB-захвата Litra в репозитории нет, `0x1990` проверена только на скриптованных фонарях).
+
+Коммит: `72f735cc wave38: litra-control` на `wave38/w3`, 2 файла, +158/−1, без AI-атрибуции.

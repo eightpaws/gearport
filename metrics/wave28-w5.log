@@ -1,0 +1,16 @@
+Готово.
+
+Что сделано:
+- Ревью диапазона `121565fa..0d0f1132` (17 коммитов, 56 файлов): флаш-слияние `ui-import-panel` (`9334c1b2`/`3c9e0229`), разрешение g710-конфликта в `bf3c64c3` (232 хунка), `wave27/w1..w9`.
+- Отчёт записан: `D:\work\gearport-wt\w5\docs\reports\wave27-review.md`, код не менялся.
+
+Находки: 0 CRITICAL, 1 HIGH — новые wire-типы `MigrateSource/MigrateRequest/MigrateResponse` и `PROTOCOL_VERSION` 47→48 в `ipc.rs` не покрыты golden-тестами в `wire_format.rs` (0 упоминаний `Migrate*`), контрактный пробел; рекомендуется закрыть сериализационными тестами до мержа в `develop`. Ниже — 3 MEDIUM (порядок интеграции флаша, `Apply{force}` не валидируется отдельно, отчёты волн не сверены с фактическими гейтами).
+
+Чем проверено (всё через `D:\work\gearport\cargo-msvc.cmd`, ветка не менялась, ничего не пушалось):
+- `test -p openlogi-ipc --test wire_format` — 38/38;
+- `test -p openlogi-agent-core migrate` — 3/3;
+- `test -p openlogi-cli g710` — 15/15;
+- `check -p openlogi-agent --quiet` — 0 ошибок;
+- i18n: `i18n!` в `main.rs:44`, ключ `[import_wizard]` во всех 24 локалях.
+
+Коммит: `3ef88c5e wave28: review-wave27`, дерево чистое.

@@ -1,0 +1,20 @@
+Готово.
+
+**Что сделано:**
+- `docs/specs/receiver-pairing-protocol.md` (297 строк) — спека по коду `openlogi-device`:
+  - регистры и байты запросов (`0xb2`/`0xc0`/`0xc1`, все 8 действий `ReceiverRequest::encode`, авто-слот `0x00`, порядок полей Bolt vs Unifying);
+  - чтение слотов `0xB5/0x5N`, `parse_pairing_reply` (нулевой unit id → пустой слот), чтение имён (Bolt два чанка 13/14, Unifying один; `CODENAME_TIMEOUT` 250 мс);
+  - нотификации `0x41`/`0x4a`/`0x4d`/`0x4f`/`0x53`/`0x54` с байтовыми офсетами из `parse_notification`;
+  - таймауты: `SESSION_TIMEOUT` 90 с, `DISCOVERY_TIMEOUT` 30 с, `LOCK_CONFIRMATION_TIMEOUT` 2 с, `RECEIVER_REGISTER_TIMEOUT` 10 с, `CODENAME_TIMEOUT` 250 мс;
+  - сессия, `SessionState`, флаги `0x00` (PAIRING_NOTIFICATIONS + best-effort восстановление), фазокректный `cancel`, ловушки с ссылками на тесты;
+  - выбор ресивера (`ReceiverSelector`, `ReceiverIdentityCache`) и CLI dry-run: `receiver pair|unpair` печатают байты ровно энкодеров, без `--dry-run` падают, правила парсинга, JSON-форма, фактический вывод;
+  - ограничения и источники.
+- `docs/reports/72h-C-w3i.md` — отчёт.
+
+**Чем проверено:** только `D:\work\gearport\cargo-msvc.cmd`:
+- `cargo test -p openlogi-device pairing` — 49/0; `slots` — 29/0; `host_lock` — 4/0;
+- `cargo test -p openlogi-cli receiver::tests` — 16/0;
+- живой прогон `receiver pair bolt|unifying --dry-run [--json]`, `receiver unpair … --dry-run --slot N` — вывод совпал со спекой;
+- код не менялся, `git status` чист.
+
+**Коммит:** `7f3e0ce2` `wave19: receiver-pairing-spec` (2 файла, +373). Ветки не менял, не пушил, не мержил.

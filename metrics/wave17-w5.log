@@ -1,0 +1,22 @@
+Готово.
+
+**Что сделано**
+- Ревью зоны `06c5acdc..179ea8c0` (волна 16, 8 рабочих коммитов, 23 файла): receiver-encoders, migrate-rollback, devices camera/audio, vendor_autostart_audit, спека, CI-отчёт и два волн-ревью.
+- Написан `D:\work\gearport-wt\w5\docs\reports\wave16-review.md`. Код не менял, ветку/зону не трогал.
+
+**Итог: critical/high нет, утечек нет**
+- Поиск по диффу на `AKIA/password/token/secret/api_key/BEGIN PRIVATE` — совпадения только в тексте отчётов, значений нет.
+- `vendor_autostart_audit.py` — только чтение (KEY_READ, `schtasks /query`), без сети и исполнения; тесты на моках.
+- `devices.rs` — приватные поля по умолчанию `null`, баг-гейт `online→battery` соответствует контракту.
+- Байты кодировщиков совпадают со старыми `write_register` 1:1 (зафиксировано тестами).
+
+**Находки (medium/low, вне правок — вынесены в отчёт и задачи волны 18)**
+1. [medium] `rollback_manifest.rs:238`: сбойный откат (нет бэкапа) всё равно пишется в состояние `rolled_back`, а второй `rollback` вернёт пустой успех — потеря молчит; `STATUS_PARTIAL` мёртвая константа.
+2. [low] `vendor_autostart_audit.py`: обещанный exit-код 2 при ошибках сбора данных не выдаётся (только 0/1 по находкам).
+3. [low] Спека `camera-audio-cli.md` §2 расходится с фактической обложкой `devices.rs` (`data.`-обёртка).
+
+**Проверено (через `D:\work\gearport\cargo-msvc.cmd`)**
+- `cargo check -p openlogi-device -p gearport-migrate -p openlogi-cli --tests` — GREEN.
+- `cargo test` тех же крейтов — 1273 теста, 0 падений.
+
+**Коммит**: `23a72286 wave17: review-wave16` (ветка `wave17/w5`, 1 файл, +98; дерево чистое, не пушено).

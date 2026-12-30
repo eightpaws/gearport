@@ -1,0 +1,13 @@
+Готово.
+
+**Что сделано**
+- `README-GEARPORT.md` (корень): что такое форк (апстрим `fe60c43f`, `eightpaws/gearport`; имена крейтов `openlogi-*` сохранены; `Logitech` упомянуто только как производитель), сборка на Windows через `D:\work\gearport\cargo-msvc.cmd` (VS Build Tools + `stable-x86_64-pc-windows-msvc`, примеры build/test/run, мок-агент), команды `gearport devices/migrate/receiver/diag` с фактическими субкомандами и флагами, ограничения 0.1 (неполное переименование/MSI, dry-run-паринг, запрет записи G710, песочница миграции, Windows-only аудио, открытые находки ревью), ссылки на `docs/specs/` и `docs/reports/`. Без логотипов и бейджей, бренд только Gearport.
+- Отчёт перезаписан по указанному пути; прежняя версия WP0-отчёта сохранена в истории git (отмечено в файле).
+
+**Чем проверено**
+- `D:\work\gearport\cargo-msvc.cmd build --bin gearport -p openlogi-cli` — OK (28.47 s).
+- `--help` всех четырёх команд и вложенных (`migrate apply/convert`, `receiver pair/unpair`) — сверено построчно.
+- Живой `gearport devices`: 3 устройства (046d/c547, 409f, 081b), exit 0.
+- Тесты не запускались - правки только документационные.
+
+**Коммит**: `2c00c883` `wave19: readme-gearport` (ветка `wave19/w2`, не пушил, не мерджил; дерево чистое).

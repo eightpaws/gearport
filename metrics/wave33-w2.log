@@ -1,0 +1,14 @@
+Готово.
+
+**Сделано** (зона `crates/openlogi-core`, 4 файла + отчёт):
+
+- `config/device.rs`: тип `NamedProfile` (`bindings: BTreeMap<ButtonId, Action>` + `dpi: Option<Dpi>`), `ProfileError` (EmptyName / NameTooLong / ControlCharacters / UnknownProfile), `checked_profile_name` (лимит 64 символа, trim, без control-символов), `deserialize_profiles` — ключ `[devices.<k>.profiles]` валидируется при загрузке. В `DeviceConfig` и `RawDeviceConfig` добавлены `profiles` и `app_profiles` (оба `#[serde(default)]`, `skip_serializing_if` — пустые не пишутся).
+- `config/per_app.rs`: `named_profiles`, `set_named_profile` (валидация + запись), `remove_named_profile` (чистит назначения), `assign_app_profile` / `unassign_app_profile` (переключение = повторное присвоение; ошибка `UnknownProfile`), `assigned_profile` / `assigned_profile_name` — разрешение через тот же матчинг, что у `per_app_bindings` (точное исключение → `exe:` → `app:`).
+- `SCHEMA_VERSION` не тронут (11): поля строго опциональны — по прецеденту в `config.rs`, и без рассинхрона с `gearport-migrate::CONVERT_SCHEMA_VERSION` (его тесты ломались бы).
+- Тесты `config/tests/per_app.rs` (7 новых): round-trip через файл, валидация/trim имени, удаление с чисткой назначений, разрешение через `exe:`-фоллбек, десериализация `DeviceConfig` из чистого TOML, старые форматы (v1/v11) с пустыми профилями и рабочий legacy- стек, отказ загрузки при невалидном имени.
+
+**Чем проверено:** `cargo-msvc.cmd test -p openlogi-core` — 536 passed / 0 failed; `clippy -p openlogi-core --all-features --all-targets -D warnings` — чисто; `fmt -p openlogi-core` — отформатировано.
+
+**Отчёт:** `D:\work\gearport-wt\w2\docs\reports\0.2-profiles.md`
+
+**Коммит:** `c5b48f6b` `wave33: profiles-named` (5 files, +581/−2; автор человек, без AI-трейлеров). Ветка не менялась, не пушилась.

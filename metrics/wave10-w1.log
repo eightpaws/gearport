@@ -1,0 +1,14 @@
+Готово.
+
+**Что сделано**
+- В `crates/openlogi-cli/src/cmd/migrate.rs` добавлена подкоманда `migrate apply --plan <FILE> --sandbox <DIR>` (плюс `--force`, `--max-age <H>`, `--json`). Она вызывает `gearport_migrate::apply_sandbox`, затем `verify_sandbox` и печатает статусы обоих (counts `written/skipped/failed`, verify OK/FAILED, доступность rollback из бэкапов). Коды выхода по контракту §7: 0/2/4/5/6. Реальные конфиги не трогаются: `apply_sandbox` пишет только внутрь песочницы и отказывает при пересечении с `%LOCALAPPDATA%\LGHUB|Logitech` и `~/.config/gearport|openlogi`, источники не читает.
+- 12 новых тестов: парсинг/дефолты/обязательные флаги, рендер JSON и текста (включая коды 5/6), реальное применение демо-плана в песочницу (цели + `.gearport/apply-state.json`), идемпотентность Повторного apply, отказ (код 2) на отсутствующий/невалидный план до записи, код 4 на просроченный план без `--force`.
+
+**Чем проверено**
+- `D:\work\gearport\cargo-msvc.cmd test -p openlogi-cli` - 254/254 зелёные (29 из них в `cmd::migrate::tests`).
+- `clippy -p openlogi-cli --all-targets` - 0 warning'ов в `openlogi-cli` (остались 10 в крейте-зависимости `gearport-migrate`, вне зоны).
+- `fmt --check` - 0 диффов в `migrate.rs` (13 существующих диффов в `lib.rs` не трогал).
+
+**Отчёт**: `D:\work\gearport-wt\w1\docs\reports\72h-D-w1b.md`.
+
+**Коммит**: `3ae33fe2` - `wave10: cli-migrate-apply`, 2 файла, +523/-5, ветка `wave10/w1`, не пушил.

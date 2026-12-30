@@ -1,0 +1,16 @@
+Готово.
+
+Что сделано:
+- Ревью зоны `cec20097..93ba7527` (77 файлов): guard registry+CLI, g710 game mode/control/write, g710 IPC+agent, g502 UI, фиксы интегратора. Receiver-pair проверил через `git log` — в волну 32 не входит (волны 18-21, `a80bfe1c`/`7f3e0ce2`/`d8f27873`).
+- Отчёт: `D:\work\gearport-wt\w8\docs\reports\wave32-review.md`.
+
+Находки:
+- HIGH: усиленный `WindowsRegistryBackend` (allowlist `default_policy`, windows.rs:85-133) не подключён нигде; живой `live::WindowsBackend` в CLI (guard.rs:395-460) проверяет только префикс `HKLM\`, а `rollback --journal` принимает любой JSON-файл без валидации и пишет любые HKLM-ключи под повышением. Два бэкенда с разные доверием — разрыв контракта §12.
+- MEDIUM: `WindowsBackend::remove` неидемпотентен (`NotFound` → ошибка, а не `Ok`), откат обрывается на середине.
+- MEDIUM-док: докстринг `encode_game_mode` (encode.rs:96-104) противоречит коду и тестам — 7-байтовый write-кадр «нигде не производится», хотя `GAME_MODE_REPORT_LEN = 7` и именно он кодировать­ся.
+
+Чем проверено:
+- Тесты через `D:\work\gearport\cargo-msvc.cmd --offline`: gearport-guard 15/15, gearport-legacy 93+5+3, openlogi-agent-core 969, openlogi-cli 384, openlogi-ipc 11+41, openlogi-desktop 973 — все зелёные.
+- Паники/`unwrap` в продакшн-коде g710/legacy/guard — отсутствуют (проверено отсечкой по `#[cfg(test)]`); `PROTOCOL_VERSION` 48→49 дописана в том же изменении, `wire_format` запинен.
+
+Коммит: `3507fadc wave33: review-wave32` на `wave33/w8`. Не пушил, не мержил, код не менял.

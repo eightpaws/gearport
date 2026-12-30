@@ -1,0 +1,15 @@
+Готово.
+
+**Что сделано**
+- `scripts\build-release.cmd` — свежая сборка `--release -p openlogi-cli -p openlogi-desktop` через `D:\work\gearport\cargo-msvc.cmd`, exit 0 (8m42s, lto=fat). Артефакты застажены в `dist\` (старые перезаписаны), встроенный smoke-тест (8 с) прошёл, `dist\MANIFEST.txt` записан на commit `121565fa (wave27/w8)`, версия 0.9.0.
+- `scripts\package-release.cmd` — `dist\gearport-0.1.zip` (20 298 649 байт) + сайдкар `gearport-0.1.zip.sha256`, exit 0; архив развёрнут и каждый entry ре-хэшен внутри скрипта.
+- Независимая проверка Python `hashlib`: размеры и SHA-256 в `dist\` и в `target\release\` совпадают с манифестом; сайдкар архива совпадает с пересчётом; в манифесте нет hostname/USERNAME/абсолютных путей (CLEAN).
+- UI: застенный `openlogi-desktop.exe` запущен — `MainWindowTitle=[Gearport]`, `Responding=True`, жив через 8 с, убит штатно.
+- `dist\gearport.exe --version` → `openlogi 0.9.0`.
+- `smoke-launch.py … 6` → PASS (жив 6 s, без краша), exit 0.
+
+**Чем проверено**: вывод обоих скриптов (логи `build-release.log`, `package-release.log`), пересчёт хэшей `hashlib` по манифесту/застенным копиям/`target\release`, разворачивание и ре-хэш zip, проверка окна через `MainWindowTitle`/`Responding`, вывод smoke-скрипта.
+
+**Отчёт**: `D:\work\gearport-wt\w8\docs\reports\release-verify-3.md`
+
+**Коммит**: `6225cb83` `wave27: release-build-final` (3 файла: отчёт, оба лога); ветка `wave27/w8`, не пушилась, не мержилась.

@@ -1,0 +1,9 @@
+Готово.
+
+Что сделано:
+- Собрал CLI через `D:\work\gearport\cargo-msvc.cmd build -p openlogi-cli` — успешно (6.13 s, `target/debug/gearport.exe`).
+- Прогнал живые read-only команды, сверил имена с `--help`. Ключевое: у `advice` нет субкоманд — запрос идёт позиционно, а `list` просто стал поисковым запросом (12 пунктов, код 0); `advice search battery` и `advice show g502x --topic battery` отбиваются с код 2 «unexpected argument»; эквивалент `advice g502x --topic battery` работает (код 0, 5 советов по батарее G502 X). `advice g502x --json` — валидный JSON (count 21, `private_suppressed: true`). `light plan` без подкоманды — код 2; `light plan on` и `light plan brightness --percent 50` — код 1 «no supported standalone light found» (на хосте нет одиночного света, ограничение окружения). `devices --json` — код 0, валидный JSON, `source: direct`, 4 устройства, `private_suppressed: true`.
+
+Отчёт: `D:\work\gearport-wt\w7\docs\reports\0.4-cli-verify.md` (таблица команд с кодами и возвратов, замечания про `openlogi …` в текстах советов, пометку stderr у `devices`). Секретов нет.
+
+Коммит: `df5c3e8a wave45: cli-verify-0.4` на `wave45/w7`, дерево чистое. Не пушил, не мержил.

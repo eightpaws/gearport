@@ -1,0 +1,16 @@
+[1/5] prerequisites in dist\
+      prerequisites OK: gearport.exe, openlogi-desktop.exe, openlogi-agent.exe, MANIFEST.txt.
+[2/5] staging artifacts in dist\stage\
+[3/5] hashing staged files (SHA256SUMS.txt)
+D3AE6C0FB0EAA722187DCFBE2D1809E354FE6A822E993D86C058EAE118F89ADD  gearport.exe
+A625E1BBE434554B51D37E9543AF62F76B27840072BC5DDD0B544096E153DC36  MANIFEST.txt
+E5D3C9B9985AFAAC29320B1A64F895D4614D91516921540003A3DCBF70A4B70A  openlogi-agent.exe
+DB89ACCDDD7B4749C56FBE8F366E1CDEB342602DE66446716EF2156D66BF524B  openlogi-desktop.exe
+[4/5] archiving dist\gearport-0.1.zip
+[5/5] verifying the archive and writing the sidecar hash
+entries: gearport.exe, MANIFEST.txt, openlogi-agent.exe, openlogi-desktop.exe, SHA256SUMS.txt
+sha256: 7D633387C0EFA9193E312E7EA4B5AAECFD24A728D363D56B64BA83326FCBA67F
+
+package-release OK: dist\gearport-0.1.zip
+      size: 29465702 bytes
+7D633387C0EFA9193E312E7EA4B5AAECFD24A728D363D56B64BA83326FCBA67F  gearport-0.1.zip

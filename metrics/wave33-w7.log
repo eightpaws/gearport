@@ -1,0 +1,16 @@
+<sub>29.12 07:17</sub> Готово.
+
+Сделано:
+- `crates/openlogi-core/src/battery_health.rs` - чистый модуль без I/O: `CellBand` (номинал входом, дефолтов нет), `DischargeSample`, `BatteryHealthVerdict {Good, Fair, Degraded, Unknown}`, `HealthSource {Device, Simulated}`, `BatteryHealth {level_pct, voltage_mv, est_capacity_pct, est_cycles, verdict, source}` и `evaluate()`.
+- Эвристика с явными порогами: нормализация по полосе напряжения, `est_capacity = min(level, normalized_voltage)`, `est_cycles` = целые падения уровня/100 (заряд не считается); `Unknown` честно при пустой/короткой истории (<3), плоском диапазоне (<20 п.п.), отсутствии напряжения и невалидной полосе; `Fair` при shortfall 16-30, `Degraded` >30 или ранний отсек (уровень >=20 при нормализованном напряжении <=10, имеет приоритет).
+- 11 юнит-тестов на фикстурах (полоса 3300-4200 mV): все четыре вердикта + клампы + инверсная/пустая полоса + приоритет раннего отсека.
+- Экспорт в `lib.rs`, отчёт `docs/reports/0.2-battery-health.md`.
+
+Проверено (только через `cargo-msvc.cmd`):
+- `test -p openlogi-core`: 540 passed, 0 failed (все 11 тестов `battery_health` ok).
+- `clippy -p openlogi-core --all-targets -- -D warnings`: чисто (единственный warning - пред-существующий `workspace.package: unused field description` в корневом манифесте, вне зоны).
+- `fmt`: применён, повторные test/clippy зелёные.
+
+Коммит: `1e4e62c6 wave33: battery-health` (3 файла, +553: модуль, lib.rs, отчёт). Ветка `wave33/w7`, не пушено, не мерджено; рабочее дерево чистое, вне зоны ничего не тронуто.
+
+Из отчёта: открыто - интеграция в агент (история/напряжение, UI-вердикт) и калибровка порогов на живых устройствах; `0x1004` напряжения не несёт, источник напряжения надо выбрать на стороне хоста.

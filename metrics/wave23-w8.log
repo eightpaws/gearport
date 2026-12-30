@@ -1,0 +1,20 @@
+Готово. Отчёт по задаче:
+
+Что сделано (зона crates/gearport-qa/**, коммит в ветку wave23/w8):
+- НОВЫЙ crates/gearport-qa/tests/corrupt_replay.rs, 3 теста:
+  - every_devices_specimen_loads_and_replays — все 21 образец fixtures/devices: строгий загрузчик + самореплей каждой кассеты; g710-001 в devices — профиль-онли без кассет (его сырые отчёты в fixtures/raw-hid), зафиксировано комментарием.
+  - corrupted_requests_never_answer_with_unrecorded_responses — для каждого запроса каждой кассеты всего корпуса три повреждения байта (0, 1, последний; ^= 0xff) в CassetteReplay: битый запрос не может получить ответ, которого нет в кассете.
+  - corrupted_fixture_files_are_rejected_without_panic — 4 фигуры порчи файлов образца (испорченный/обрезанный манифест, испорченный кейс, удалённый манифест): типизированная LoadError с именем актива, без паник.
+- g710_replay.rs: тест corrupted_recorded_steps_never_panic_the_legacy_decoders — все 19 записанных кадров raw-hid g710-001 × 64 детерминированные мутации (xorshift64, фикс. семя): битовые сдвиги (включая ID репорта), усечения, дописывания, перезаписи; результат стабилен, обёртка согласована с декодером, ошибки ровно BadLength/UnknownCode.
+- fixture_manifests.rs: файл-уровневый #![expect(clippy::tests_outside_test_module, ...)] по конвенции rust.md — без него клэппи -D warnings падал на уже существующем файле.
+
+Чем проверено (все команды через D:\work\gearport\cargo-msvc.cmd, запуск из w8):
+- test -p gearport-qa — 35 (unit) + 3 + 3 + 3 = 44 пройдено, 0 провалено, док-тестов 0.
+- clippy -p gearport-qa --all-targets -- -D warnings — чисто.
+- fmt -p gearport-qa -- --check — чисто.
+
+Побочное наблюдение: в главном дереве D:\work\gearport обёртка cargo-msvc.cmd сейчас без строки `cd /d D:\work\gearport` (незакоммиченное изменение, дерево не трогал). При вызове из w8 cargo наследует cwd и собирает w8 — пути исходников в логах сборок это подтверждают.
+
+Отчёт: D:\work\gearport-wt\w8\docs\reports\72h-C-w8h.md
+
+Коммит: 170a5dec `wave23: qa-corrupt-replay` (4 файла, +440/−9; ветка не пушилась).

@@ -1,0 +1,19 @@
+Готово. Итог WP7:
+
+Что сделано
+- Скопировал `settings.db` + `-wal` + `-shm` из `C:\Users\Greensneak\AppData\Local\LGHUB\` в `tmp/` worktree.
+- Открыл read-only (`mode=ro`), на копии сделал `wal_checkpoint(TRUNCATE)` для контроля.
+- Схема: всего две таблицы - `data` (1 строка, колонки `_id`, `_date_created`, `file BLOB`) и `snapshots` (0 строк, `_id`, `_date_created`, `uuid`, `label`, `file BLOB`).
+- Главный вывод: это не нормализованная база - вся конфигурация G HUB лежит в одном JSON-BLOB (73 807 байт) в `data.file`: устройства в `devices/known.knownList[]` (1 запись), профили в `profiles.profiles[]` (привязка по `applicationId`, 27 assignments), кнопки/карточки `cards.cards[]` (99), приложения `applications.applications[]`, плюс ~25 топ-уровневых настроек. WAL 4 МБ при 88 КБ коммита - G HUB перезаписывает весь BLOB целиком.
+- Значения не печатались и не коммитятся: только `serialNumber` (10 симв.) и `hostId` (64 симв.) учтены как чувствительные поля, в отчёте только имена/типы/длины.
+- `.gitignore`: добавлена строка `/tmp/` - иначе `git add -A` закоммитил бы живую БД с серийниками. Единственное отступление «вне зоны», откатывается одной строкой.
+- Код не менялся, сборка/тесты не запускались.
+
+Чем проверено
+- `git add -A --dry-run` - в стейдже только `.gitignore` и два файла docs, `tmp/` игнорируется (`git check-ignore` подтвердил).
+- `grep -E "[0-9a-fA-F]{32,}"` по обоим документам - пусто, секретных значений нет.
+- `wal_checkpoint` подтвердил неизменность состава данных; хук pre-commit прошёл, автор коммита - человек, без AI-трейлеров.
+
+Путь отчёта: `D:\work\gearport-wt\w6\docs\reports\72h-B-w6.md` (спека: `docs\specs\ghub-settings-schema.md`)
+
+Коммит: `63e2f293` в ветке `wp/w6` - `wave1: wp7-ghub-schema`, 3 файла, +219 строк. Не пушилось, ветка не менялась.

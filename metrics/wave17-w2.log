@@ -1,0 +1,13 @@
+Готово.
+
+Что сделано:
+- `tools/vendor_autostart_audit.py` - режим `--plan [OUT]` (JSON в stdout или файл): `BlockPlan`/`PlanItem` с `applied=false`, покрывает политики §3-§5 (5 ключей реестра), службы §7 (`LGHUBUpdaterService`/`LogiRegistryService`/`OptionsPlusUpdaterService`), авторан `Run`/`StartupApproved` и задачи планировщика. У каждого элемента `command` + EXACT-`rollback_command`/`rollback_to` (спека §9). Жёсткая граница §5 п.1: HWID `USB\VID_046D` в запрет-списке даёт `fix`-элемент. Ничего не применяется - только текст. Плюс `collect_host_data()` (реальный сбор, только чтение) и полный путь ключа в `collect_autorun`.
+- Тесты: +12 в `TestPlanMode` (сериализация, set/freeze, откаты старым значением, HWID-граница, авторан, задачи, `--mock --plan` через подпроцесс, markdown).
+
+Чем проверено:
+- `test_vendor_autostart_audit.py` - 33 теста, OK; соседние 4 файла `tools/tests/` - OK.
+- Реальный прогон `--plan` на Win11: 10 элементов (5 set, 2 disable, 1 freeze, 2 remove), ошибок сбора нет; `--mock --plan OUT` - 12 элементов.
+- Rust не тронут, сборка не требовалась.
+
+Отчёт: `D:\work\gearport-wt\w2\docs\reports\72h-C-w2f.md`.
+Коммит: `0f428e71 wave17: autostart-plan` (3 файла, ветка не пушилась).

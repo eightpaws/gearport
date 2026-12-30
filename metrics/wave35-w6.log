@@ -1,0 +1,15 @@
+Готово.
+
+Что сделано:
+  - `scripts\build-release.cmd` - релиз-сборка (RC=0): `gearport.exe`, `openlogi-agent.exe`, `openlogi-desktop.exe` в `dist\`, MANIFEST (commit `b7c56543`, `wave35/w6`, lto=fat). Первый прогон оборвался на таймауте терминала на смоук-шаге, повторный прошёл до конца (5m38s).
+  - `openlogi-overlay.exe` дособран (`cargo-msvc.cmd build --release -p openlogi-overlay`, 4m14s) и застейжен - требование `package-release-0.2.cmd`.
+  - `scripts\package-release-0.2.cmd` (RC=0) -> `dist\gearport-0.2.0.zip`, 35 003 516 байт, сайдкар `7ED68A5F...CEC606`; архив распакован и сверен по `SHA256SUMS.txt`, расхождений нет.
+  - `docs\reports\0.2-release.md` - состав 0.2, артефакты с размерами и SHA-256, проверки, ограничения, ручные шаги.
+
+Чем проверено:
+  - смоук GUI из `dist\`: `openlogi-desktop.exe` жив через 8 s, окно «Gearport» (встроенный шаг скрипта + отдельный прогон);
+  - `dist\gearport.exe devices --json` - RC=0, `source: agent`, 4 устройства (C547+слот G502 X LS, G502 X LS, C310, G710), `private_suppressed: true`;
+  - все хеши независимо пересчитаны (Python `hashlib`) - совпали;
+  - MANIFEST чистый: `grep -iE "greensneak|gearport-wt|d:\\|c:\\|users"` - пусто.
+
+Коммит: `914986eb wave35: release-0.2` (только отчёт; `dist\` вне git). Ветка не менялась, не пушилась, не мержилась; MSI не собран - на ПК нет WiX, зафиксировано в отчёте §4.

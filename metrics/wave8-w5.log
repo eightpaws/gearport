@@ -1,0 +1,21 @@
+Готово.
+
+**Что сделано:** ревью волны 7 (7 коммитов до `d9094b76`: devinfo-fix, diff-report, diag-buttons, lgs-plan, g502x-checklist, tools-audit, vendor-modularity). Отчёт записан в `D:\work\gearport-wt\w5\docs\reports\wave7-review.md`. Код не менялся, ветка не тронута.
+
+**Чем проверено:**
+- Секрет-скан диффа всех семи коммитов: чисто, утечек нет (только упоминания правил маскировки в доках).
+- `cargo-msvc.cmd test -p gearport-qa`: 30/30 OK; `test -p openlogi-cli`: 234/234 OK.
+- `python tools/tests/test_migrate_plan.py`: 17/17 OK.
+- `clippy -p gearport-qa --all-targets -D warnings`: 0; `clippy -p openlogi-cli --no-deps -D warnings`: 0.
+- `fmt --check`: 12 диффов, часть в строках самой волны 7.
+- Символьные ссылки (`G502_X_LIGHTSPEED`, `GamingLayout::slots`, фикстуры, `LOGITECH_VENDOR_ID`) сверены с кодом.
+
+**Находки (критических нет):**
+- M1: строки `e950d7d7`/`2d4a4885` ломают `cargo fmt --check`, отчёты волны декларируют «fmt чист» на текущем тулчейне — чинить в волне 8.
+- M2: `migrate_plan.py` — дубли `errors/notes` в `_lgs_build`, неиспользуемый `install_dir`, неточный docstring вайтлиста.
+- Z1: `clippy --all-targets -D warnings` краснеет из-за `gearport-migrate` (10 ошибок, rust 1.101) — долг волны 6, не волны 7.
+- Z2: 72h-C-w9/w7-1 заявляют 236 тестов и чистый полный clippy, фактически 234 и падение через зависимость.
+
+**Вердикт:** волна 7 принята условно, для волны 8 — три обязательных фикса (fmt, чистка migrate_plan, clippy gearport-migrate).
+
+**Коммит:** `cd7c157d wave8: review-wave7` на `wave8/w5`, дерево чистое.

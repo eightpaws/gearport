@@ -1,0 +1,15 @@
+Готово.
+
+Что сделано (WP3, `crates/openlogi-device`):
+- Новый модуль `src/pairing/plan.rs`: `ReceiverPairingPlan` - чистое описание flow (семья + `PlanStep`, по одному на запись в регистр); `plan.encode()` идёт через тот же `ReceiverRequest::encode()` (`pairing::requests`), байты не дублируются. Конструкторы под известные flows сессии: `bolt_pair`, `bolt_discovery`, `bolt_unpair`, `unifying_pair`, `unifying_unpair`.
+- `ReceiverSimulator` - модель приёмника без deviceId/канала/хоста: окна discovery (открыт/закрыт, длина окна), энтропия ≤ 20, однократный лок, слоты ≤ `MAX_SLOTS`, отказ чужой семьи.
+- `ReceiverPairingPlan::verify_with(&sim)` - реплей шагов до первого отказа, отдаёт `PlanError::WrongFamily/Rejected` с индексом шага.
+- Модуль подключён в `pairing.rs` и реэкспортирован в `lib.rs`; `ReceiverRequest` получил `Clone, Debug` (минимум, без которого не собирается).
+
+Чем проверено (только `D:\work\gearport\cargo-msvc.cmd`):
+- `test -p openlogi-device` - 907 passed, 0 failed; из них `pairing::plan::tests` - 16 (кодирование через общие энкодеры, реплей на симуляторе, отказ чужой семьи, пара до открытия окна, несоответствие длины окна, отмена, слоты, энтропия, стоп на первом отвергнутом шаге).
+- `clippy -p openlogi-device --all-targets -- -D warnings` - чисто; `fmt --check` - чисто.
+
+Отчёт: `D:\work\gearport-wt\w8\docs\reports\72h-C-w8g.md`.
+
+Коммит: `d8f27873 wave21: receiver-pair-plan` (5 файлов, +721/-1), ветка `wave21/w8`, без пуша и мержа.

@@ -1,0 +1,15 @@
+Готово.
+
+**Что сделано**
+- `openlogi light detect` (только чтение, `crates/openlogi-cli/src/cmd/light.rs`): голый VID/PID → строка из `category::detect` (реестр, единственный владелец вердикта). `--vid/--pid` — hex-парсер (`046d`, `c900`), требуется пара; без аргументов — обход standalone-инвентаря. Litra → `[illumination]` (подтверждённый HID++ 0x1990, управление остаётся в существующих `light on/off/brightness/temperature`), Keypad → `[dry-run]` (план, не запись), неизвестная пара — «вердикта нет», без угадывания.
+- `openlogi-cli` получил прямую зависимость `openlogi-device-registry`; CLI не держит своей таблицы.
+- Тесты (`cmd/light.rs`, `cmd/devices.rs`): парсинг `detect` (включая отказ на половинчатой идентичности), строки вердикта для рефлекса реестра, строка `hid-only` для 046d:c354 несёт `kind=numpad` (в JSON `"numpad"`).
+
+**Чем проверено**
+- `cargo-msvc.cmd test -p openlogi-cli -p openlogi-device-registry -p openlogi-device`: 423/38/909 passed, 0 failed (420→423 в cli).
+- `clippy -p openlogi-cli --all-targets -- -D warnings` — 0; `fmt --check` — 0.
+- Живой прогон собранного `gearport.exe`: все четыре сценария `light detect` вывели ожидаемые строки; `devices --json` не сломан.
+
+**Отчёт**: `D:\work\gearport-wt\w3\docs\reports\0.3-litra-keypad-3.md`
+
+**Коммит**: `7ffbad3d wave40: litra-keypad-3` (5 файлов, +249/-2). Ветки не менял, не пушил, не мержил. Границы: IPC не тронут, новых путей записи нет, живая проверка Litra — следующий шаг (спека §5).

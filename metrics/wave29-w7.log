@@ -1,0 +1,18 @@
+Готово.
+
+Что сделано:
+- Финальный скан утечек на HEAD 55c981aa по всем пунктам: имя пользователя (Greensneak/GREENS~1), пути C:\Users (бэкслэш/слэш/MSYS), имена хостов, токены/пароли, sha256 баз G HUB/LGS, серийники устройств в docs/reports.
+- Написан отчёт `docs/reports/leak-scan-final.md` (файлы/строки по категориям, маскированные значения). Код не тронут.
+
+Ключевые итоги скана:
+- Greensneak/пути: 62 строки в 31 файле (код: `cargo-msvc.cmd:4`, `crates/gearport-migrate/src/sandbox.rs:617`, `tools/ghub_probe.py:29`, `tools/migrate_plan.py:688`; остальное — docs).
+- Хост `MegaSuper`: 4 упоминания, все в отчётах проверок; в коде нет.
+- Токены/пароли: 0 находок (проверены ghp_/github_pat_/AKIA/PRIVATE KEY/Bearer/URL-креды, git remote чист).
+- Sha256 `settings.db` G HUB: `27329b32…`, `e657f748…`, `9f9741c9…` и др. в `72h-D-w4*.md`, `e2e-migrate.log` — перечислены в отчёте п.5.
+- Серийник `9F13…FE` (реальный приёмник): 8 файлов в `docs/`, в git-истории только локальные ветки, в `origin` не попал; `4F4C5201` — фикс-идентификатор, не реальное устройство.
+
+Чем проверено: `rg -i greensneak` (62/31), `rg -F 'C:\Users'` (58/34), `rg -i megasuper` (4), `rg -iE '[0-9a-f]{64}'` (538 строк, выборка по контексту БД), `git grep` по паттернам секретов (0), `git branch -r --contains 034b5e72` (пусто). Отчёт проверен чтением, дерево чистое после коммита.
+
+Отчёт: `D:\work\gearport-wt\w7\docs\reports\leak-scan-final.md`
+
+Коммит: `c4ad84e0` — `wave29: leak-scan-final` (1 файл, +176). Ветка `wave29/w7`, не пушилась.

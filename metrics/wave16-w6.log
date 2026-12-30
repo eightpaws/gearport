@@ -1,0 +1,17 @@
+Готово.
+
+Что сделано
+- Прогнал `scripts\ci-check.cmd` целиком (fmt, check --workspace, тесты 5 крейтов, clippy) через `cargo-msvc.cmd`, лог в `%TEMP%\ci-check-w6.log`.
+- Код не менял. Фактический результат вписан в `docs/reports/72h-итог.md`, новый раздел 8.
+- Коммит `449b1375` `wave16: ci-final` на `wave16/w6` (1 файл, +59/-1), без пуша и мержа.
+
+Чем проверено
+- Полный прогон скрипта (все 4 шага исполнялись независимо), разбор лога по шагам: маркеры `[\d/4]`, `Diff in`, `test result:`, `error:`.
+
+Итог прогона: CI-CHECK FAILED - красные шаги 1 и 4
+1. fmt - RED: 79 блоков в 15 файлах (gearport-legacy 3, gearport-migrate 6, gearport-qa 1, openlogi-cli 3, openlogi-desktop 2).
+2. check --workspace - GREEN: 0 ошибок, 5 манифест-предупреждений (unused field `description`, unused deps в desktop/hook/overlay/ui).
+3. Тесты - GREEN: 1013 passed, 0 failed (юнит + док-тесты всех пяти крейтов).
+4. clippy - RED: только `gearport-migrate` - 11 ошибок в lib (включая `too_many_lines` 177/100, 5x `collapsible_if`, 5x `cast_possible_truncation`, `&PathBuf`), 17 в lib test.
+
+Откат: `git revert 449b1375`.
