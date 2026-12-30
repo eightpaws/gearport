@@ -25,11 +25,11 @@ use crate::plan::{MigrationPlan, parse_slot};
 
 /// Схема версия, которую объявляет сконвертированный конфиг.
 ///
-/// Зеркало `gearport_core::config::SCHEMA_VERSION` (значение 11):
+/// Зеркало `gearport_core::config::SCHEMA_VERSION` (значение 12):
 /// владелец формата — `gearport-core`, и объявлять более старую версию
 /// значит заставить загрузчик миграций или отказ. Держать в синхроне —
 /// ответственность вызывающей стороны.
-pub const CONVERT_SCHEMA_VERSION: u32 = 11;
+pub const CONVERT_SCHEMA_VERSION: u32 = 12;
 
 /// Причина, по которой [`convert`] отказал.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
