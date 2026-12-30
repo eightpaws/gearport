@@ -264,7 +264,7 @@ impl SettingsView {
             vertical_scroll_sensitivity,
             momentum_panel,
             #[cfg(target_os = "windows")]
-            vendor_guard: cx.new(|cx| vendor_guard::VendorGuardPage::new(cx)),
+            vendor_guard: cx.new(vendor_guard::VendorGuardPage::new),
             updater,
             updater_obs,
             copied: false,
@@ -685,7 +685,6 @@ mod tests {
     fn receivers_page_unpair_controls_fit_at_125_percent(cx: &mut TestAppContext) {
         use gpui::{AppContext as _, Bounds, Modifiers, point, px, size};
         use gpui_kit::component::setting::Settings;
-        use gpui_kit::component::WindowExt as _;
         use gearport_core::config::UiScale;
 
         struct ReceiversHarness;

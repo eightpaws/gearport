@@ -130,7 +130,7 @@ impl VendorGuardPage {
         match &self.last_response {
             None => "No request sent yet.".to_string(),
             Some(response) if !response.ok => {
-                format!("Refused: {}", refusal_text(&response.error))
+                format!("Refused: {}", refusal_text(response.error.as_ref()))
             }
             Some(response) => format!("Served.{}", report_text(&response.json)),
         }
@@ -140,7 +140,6 @@ impl VendorGuardPage {
     /// from the dialog's own OK handler, which always carries `confirm:
     /// true`.
     fn open_write_confirmation(
-        &mut self,
         write: GuardWrite,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -187,7 +186,7 @@ impl VendorGuardPage {
 
 /// A refusal's short reason. The agent answers these in English; the page
 /// answers them in the active locale.
-fn refusal_text(error: &Option<GuardCommandError>) -> String {
+fn refusal_text(error: Option<&GuardCommandError>) -> String {
     match error {
         Some(GuardCommandError::ConfirmationRequired) => {
             tr!("vendor_guard.issue_confirmation_required").to_string()
@@ -206,11 +205,11 @@ fn report_text(json: &str) -> String {
     if json.trim().is_empty() {
         return String::new();
     }
-    format!(" {}", json)
+    format!(" {json}")
 }
 
 impl Render for VendorGuardPage {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         v_flex()
             .w_full()
             .gap_4()
@@ -227,15 +226,23 @@ impl Render for VendorGuardPage {
                     .child(
                         control_button("vendor-guard-apply")
                             .label(tr!("vendor_guard.apply"))
-                            .on_click(cx.listener(move |panel, _, window, cx| {
-                                panel.open_write_confirmation(GuardWrite::Apply, window, cx);
+                            .on_click(cx.listener(move |_, _, window, cx| {
+                                VendorGuardPage::open_write_confirmation(
+                                    GuardWrite::Apply,
+                                    window,
+                                    cx,
+                                );
                             })),
                     )
                     .child(
                         control_button("vendor-guard-rollback")
                             .label(tr!("vendor_guard.rollback"))
-                            .on_click(cx.listener(move |panel, _, window, cx| {
-                                panel.open_write_confirmation(GuardWrite::Rollback, window, cx);
+                            .on_click(cx.listener(move |_, _, window, cx| {
+                                VendorGuardPage::open_write_confirmation(
+                                    GuardWrite::Rollback,
+                                    window,
+                                    cx,
+                                );
                             })),
                     ),
             )
