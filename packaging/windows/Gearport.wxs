@@ -208,13 +208,13 @@
                            CloseMessage="no"
                            RebootPrompt="no"
                            Timeout="2"
-                           TerminateProcess="yes" />
+                           TerminateProcess="1" />
     <util:CloseApplication Id="CloseAgent"
                            Target="gearport-agent.exe"
                            CloseMessage="no"
                            RebootPrompt="no"
                            Timeout="2"
-                           TerminateProcess="yes" />
+                           TerminateProcess="1" />
     <!--
       Target matching is case-insensitive and machine-wide. After the
       `gearport.exe` CLI rename the CLI is no longer covered by any
@@ -228,7 +228,7 @@
                            CloseMessage="yes"
                            RebootPrompt="no"
                            Timeout="5"
-                           TerminateProcess="yes" />
+                           TerminateProcess="1" />
 
     <StandardDirectory Id="ProgramMenuFolder">
       <!-- Shortcuts cannot be a component KeyPath; the HKCU marker stands in,
