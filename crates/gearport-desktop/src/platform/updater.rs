@@ -36,19 +36,26 @@
 //! Sparkle's update window, which carries the release notes and the install
 //! button.
 //!
-//! Both backends follow one [`UpdateChannel`], which [`install`] decides once
+//! Both backends follow one [`UpdateChannel`], which [`install`] seeds once
 //! per launch with [`UpdateChannel::followed`]: the engine's GitHub source
 //! answers that channel's releases (Stable sees full releases only, Beta
 //! pre-releases too), and Sparkle also offers the appcast items tagged with
-//! it. A channel picked in Settings → Updates applies after a restart.
+//! it. A channel picked in Settings → Updates applies within this launch at
+//! once: [`switch_channel`] records the pick and re-checks on it right away,
+//! and the persisted setting carries it into the next launch either way.
+//! Under Sparkle the appcast tag filter stays what launch loaded, so a
+//! mid-launch pick reaches the bundle feed from the next launch on.
 //!
 //! [`AppSettings::auto_install_updates`] is a legacy field with no effect:
 //! its value is discarded on load, it is never written back, and Sparkle's
 //! `automaticallyDownloadsUpdates` is forced off.
 
+use std::sync::atomic::{AtomicU8, Ordering};
+
 use gpui::{App, AppContext as _, Context, Entity, Global};
 use gpui_updater::{
-    EngineConfig, GitHubSource, UpdateStatus, Updater, Verification, Version,
+    EngineConfig, GitHubSource, Release, UpdateSource, UpdateStatus, Updater, Verification,
+    Version,
 };
 use gpui_updater_sparkle::{SparkleDriver, SparkleOptions, StagedUpdatePolicy};
 use gearport_core::config::AppSettings;
@@ -78,19 +85,54 @@ fn update_repo() -> (&'static str, &'static str) {
     UPDATE_REPO.split_once('/').unwrap_or(("eightpaws", "gearport"))
 }
 
-/// The channel the shared updater follows this launch, as [`install`]
-/// decided it.
-struct ChannelInUse(UpdateChannel);
+/// Sentinel for "nothing recorded yet" in [`CHECK_CHANNEL`], kept apart from
+/// every encoded channel so [`decode_channel`] reads it as unset.
+const CHANNEL_UNSET: u8 = u8::MAX;
 
-impl Global for ChannelInUse {}
+/// The channel this launch's checks and downloads follow, once anything has
+/// been recorded. One decision, one owner: [`install`] seeds the launch
+/// channel and [`switch_channel`] records a later pick; the engine source
+/// reads it per fetch and [`channel_in_use`] reports it. Readers run off the
+/// main thread (the engine fetches on a background task), so this is an
+/// atomic rather than a GPUI global. While nothing is recorded it reads as
+/// unset and the current settings decide, exactly as before [`install`] ran.
+static CHECK_CHANNEL: AtomicU8 = const { AtomicU8::new(CHANNEL_UNSET) };
 
-/// The channel the shared updater follows this launch. Before [`install`]
-/// runs, the channel the current settings name.
+/// The encoded form of `channel`; inverse of [`decode_channel`]. The two
+/// mappings must stay adjacent: a third channel breaks [`encode_channel`] at
+/// compile time and would silently read as unset in the decoder.
+fn encode_channel(channel: UpdateChannel) -> u8 {
+    match channel {
+        UpdateChannel::Stable => 0,
+        UpdateChannel::Beta => 1,
+    }
+}
+
+fn decode_channel(value: u8) -> Option<UpdateChannel> {
+    match value {
+        0 => Some(UpdateChannel::Stable),
+        1 => Some(UpdateChannel::Beta),
+        _ => None,
+    }
+}
+
+/// Record `channel` as the channel this launch's checks and downloads follow.
+fn record_channel(channel: UpdateChannel) {
+    CHECK_CHANNEL.store(encode_channel(channel), Ordering::Relaxed);
+}
+
+/// The channel last recorded by [`record_channel`], or `None` while nothing
+/// has been recorded.
+fn recorded_channel() -> Option<UpdateChannel> {
+    decode_channel(CHECK_CHANNEL.load(Ordering::Relaxed))
+}
+
+/// The channel the shared updater follows this launch: what [`install`]
+/// seeded, or what [`switch_channel`] recorded since. Before either ran, the
+/// channel the current settings name.
 pub(crate) fn channel_in_use(cx: &App) -> UpdateChannel {
-    cx.try_global::<ChannelInUse>().map_or_else(
-        || followed_channel(AppState::try_read(cx).map(AppState::app_settings)),
-        |in_use| in_use.0,
-    )
+    recorded_channel()
+        .unwrap_or_else(|| followed_channel(AppState::try_read(cx).map(AppState::app_settings)))
 }
 
 /// The channel `settings` make this build follow; without settings, the
@@ -141,12 +183,36 @@ impl Global for SharedUpdater {}
 /// detached minisign signature when one is published; builds without the key
 /// (local/dev) verify the checksum alone.
 pub fn new_entity(cx: &mut App) -> Entity<Updater> {
+    // Seed the slot for an entity built without [`install`]: the source
+    // resolves its channel per fetch off the main thread, where settings are
+    // not readable, so the decision made here is recorded for the entity's
+    // whole life. A recorded pick reads back unchanged.
     let channel = channel_in_use(cx);
-    cx.new(|cx| engine_updater(channel, cx))
+    record_channel(channel);
+    cx.new(engine_updater)
 }
 
-fn engine_updater(channel: UpdateChannel, cx: &mut Context<Updater>) -> Updater {
-    Updater::new(engine_source(channel), engine_config(), cx)
+fn engine_updater(cx: &mut Context<Updater>) -> Updater {
+    Updater::new(ChannelFollowedSource, engine_config(), cx)
+}
+
+/// The engine source that resolves its feed channel per check.
+///
+/// The engine fixes its source when it is constructed, but a channel picked
+/// mid-launch must redirect this launch's checks and downloads without
+/// rebuilding the shared entity open views observe. Every fetch therefore
+/// reads the recorded channel ([`record_channel`]'s decision) and builds that
+/// channel's GitHub source: Beta counts pre-releases too, Stable reads full
+/// releases only. With nothing recorded - before [`install`] or
+/// [`record_channel`] ran - the running version's own channel decides.
+struct ChannelFollowedSource;
+
+impl UpdateSource for ChannelFollowedSource {
+    fn fetch_latest(&self) -> gpui_updater::Result<Release> {
+        let channel = recorded_channel().unwrap_or_else(|| followed_channel(None));
+        tracing::debug!(channel = channel.as_str(), "resolving the update feed channel");
+        engine_source(channel).fetch_latest()
+    }
 }
 
 /// The engine configuration Gearport ships: the running version, the
@@ -250,10 +316,10 @@ fn load_sparkle(channel: UpdateChannel) -> Option<SparkleDriver> {
 pub fn install(cx: &mut App, settings: &AppSettings) {
     let channel = followed_channel(Some(settings));
     tracing::info!(channel = channel.as_str(), "update channel");
-    cx.set_global(ChannelInUse(channel));
+    record_channel(channel);
     let updater = cx.new(|cx| match load_sparkle(channel) {
         Some(sparkle) => Updater::with_driver(sparkle, cx),
-        None => engine_updater(channel, cx),
+        None => engine_updater(cx),
     });
     watch_for_new_checks(&updater, cx);
     watch_for_auto_install(&updater, settings.auto_update, cx);
@@ -288,6 +354,26 @@ pub(crate) fn check_in_background(cx: &mut App) {
         return;
     };
     start_background_check(&updater, cx);
+}
+
+/// Point this launch's updater at `channel` now, then check there right away.
+///
+/// Persists nothing: the caller (Settings → Updates, the version popover)
+/// records the pick through AppState; the persisted setting is what the next
+/// launch seeds from, unchanged either way. The engine source resolves its
+/// channel per check, so this launch's checks - starting with the one the
+/// switch kicks off - and the downloads they lead query the chosen feed at
+/// once, and nothing already running is cancelled. Under Sparkle the appcast
+/// tag filter is fixed when the driver loads, so a mid-launch pick still
+/// reaches the bundle feed from the next launch on.
+pub(crate) fn switch_channel(cx: &mut App, channel: UpdateChannel) {
+    tracing::info!(channel = channel.as_str(), "update channel switched");
+    record_channel(channel);
+    // The pick promises an answer now: re-check on the chosen channel rather
+    // than leave this launch offering whatever the previous channel found.
+    if let Some(updater) = shared(cx) {
+        start_background_check(&updater, cx);
+    }
 }
 
 fn start_background_check(updater: &Entity<Updater>, cx: &mut App) {
@@ -417,6 +503,14 @@ fn with_sparkle<R>(
 #[cfg(test)]
 pub(crate) mod test_support {
     use gpui_updater::{Asset, DriverEvent, DriverEvents, Release, UpdateDriver, Version};
+
+    /// Serializes every test that records or reads `CHECK_CHANNEL`: the
+    /// slot is process-global while cargo test runs tests on parallel
+    /// threads, so record/switch/assert sequences must not interleave.
+    pub(crate) fn channel_slot_lock() -> std::sync::MutexGuard<'static, ()> {
+        static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
 
     /// Reports `version` as an available update on every check.
     pub(crate) struct ScriptedDriver {
@@ -616,6 +710,9 @@ mod tests {
     fn without_an_embedded_sparkle_the_engine_runs_and_installs_nothing_on_its_own(
         cx: &mut TestAppContext,
     ) {
+        // `install` seeds the process-wide channel slot; keep concurrent
+        // readers of that slot out while this test runs.
+        let _slot = test_support::channel_slot_lock();
         cx.update(|cx| {
             let (commands, _) = tokio::sync::mpsc::unbounded_channel();
             let state = cx.new(|_| {
@@ -635,14 +732,18 @@ mod tests {
             assert!(!updater.read(cx).is_driver_backed());
             assert!(with_sparkle(&updater, cx, |_| ()).is_none());
             assert_eq!(updater.read(cx).status(), &UpdateStatus::Idle);
-
         });
     }
 
-    /// A channel picked after launch is committed, but this launch's updater
-    /// keeps the channel it started on.
+    /// Committing a pick persists it but leaves this launch's updater where
+    /// it was; `switch_channel` moves the launch onto the pick and re-checks
+    /// on it at once, persisting nothing itself - so the committed setting,
+    /// not the switch, is what the next launch seeds from.
     #[gpui::test]
-    fn a_picked_channel_commits_and_applies_at_the_next_launch(cx: &mut TestAppContext) {
+    fn a_switched_channel_applies_this_launch_without_rewriting_the_setting(
+        cx: &mut TestAppContext,
+    ) {
+        let _slot = test_support::channel_slot_lock();
         cx.update(|cx| {
             let (commands, _) = tokio::sync::mpsc::unbounded_channel();
             let state = cx.new(|_| {
@@ -653,29 +754,84 @@ mod tests {
                 ))
             });
             AppState::set_global(state, cx);
-            let mut settings = AppState::try_read(cx).unwrap().app_settings().clone();
-            settings.check_for_updates = false;
-            assert!(!settings.check_for_updates, "no check may run in this test");
-            assert_eq!(settings.update_channel, None);
-            let launched = followed_channel(None);
+            // Seed the launch channel exactly as `install` does, then stand
+            // the shared entity up with the scripted driver so the re-check
+            // the switch starts settles without touching the network.
+            let launched = channel_in_use(cx);
+            record_channel(launched);
+            let updater: Entity<Updater> =
+                cx.new(|cx| Updater::with_driver(test_support::ScriptedDriver::new("9.9.0"), cx));
+            watch_for_new_checks(&updater, cx);
+            cx.set_global(SharedUpdater(updater.clone()));
             assert_eq!(channel_in_use(cx), launched);
-            install(cx, &settings);
 
             let picked = match launched {
                 UpdateChannel::Stable => UpdateChannel::Beta,
                 UpdateChannel::Beta => UpdateChannel::Stable,
             };
             AppState::apply(cx, |state| state.commit_update_channel(picked));
-            let committed = AppState::try_read(cx).unwrap().app_settings().clone();
-            assert_eq!(committed.update_channel, Some(picked));
-            assert_eq!(followed_channel(Some(&committed)), picked);
-            assert_eq!(channel_in_use(cx), launched);
+            assert_eq!(
+                AppState::try_read(cx)
+                    .unwrap()
+                    .app_settings()
+                    .update_channel,
+                Some(picked),
+                "the pick is committed to the persisted setting"
+            );
+            assert_eq!(
+                channel_in_use(cx),
+                launched,
+                "a bare commit must not move the running updater"
+            );
             assert_eq!(
                 crate::services::diagnostics::collect(cx).app.update_channel,
                 Some(launched),
-                "the report names the channel the updater uses, not the pending pick"
+                "until the switch, the report names the channel in use"
+            );
+
+            switch_channel(cx, picked);
+            assert_eq!(
+                channel_in_use(cx),
+                picked,
+                "the switch applies within this launch"
+            );
+            assert_eq!(
+                crate::services::diagnostics::collect(cx).app.update_channel,
+                Some(picked),
+                "the report follows the channel actually in use"
+            );
+            assert_eq!(
+                AppState::try_read(cx)
+                    .unwrap()
+                    .app_settings()
+                    .update_channel,
+                Some(picked),
+                "the switch persists nothing; the earlier commit did"
             );
         });
+        // The switch kicked off a check on the shared entity; let it settle
+        // and confirm the re-check really ran on the switched-updater path.
+        cx.run_until_parked();
+        cx.update(|cx| {
+            assert!(
+                matches!(
+                    shared(cx).unwrap().read(cx).status(),
+                    UpdateStatus::Available(_)
+                ),
+                "the switch must re-check right away, got {:?}",
+                shared(cx).unwrap().read(cx).status()
+            );
+        });
+    }
+
+    /// The channel slot codec round-trips every channel, and the sentinel
+    /// decodes to `None` so an unseeded launch falls back to settings.
+    #[test]
+    fn the_channel_slot_codec_round_trips_and_reserves_the_sentinel() {
+        for channel in UpdateChannel::ALL {
+            assert_eq!(decode_channel(encode_channel(channel)), Some(channel));
+        }
+        assert_eq!(decode_channel(CHANNEL_UNSET), None);
     }
 
     /// The selected channel reaches the engine's source: Beta counts
@@ -692,15 +848,15 @@ mod tests {
         let _ = engine_source(UpdateChannel::Stable);
     }
 
-    /// The engine builds a non-driver-backed updater for both channels,
-    /// with no check running at construction time (w8-1).
+    /// The engine builds one non-driver-backed updater on the channel-
+    /// following source (w8): a single entity serves whichever channel is
+    /// recorded, and nothing checks at construction time.
     #[gpui::test]
-    fn the_engine_updater_builds_for_both_channels(cx: &mut TestAppContext) {
+    fn the_engine_updater_builds_on_the_channel_following_source(cx: &mut TestAppContext) {
         cx.update(|cx| {
-            for channel in UpdateChannel::ALL {
-                let updater: Entity<Updater> = cx.new(|cx| engine_updater(channel, cx));
-                assert!(!updater.read(cx).is_driver_backed());
-            }
+            let updater: Entity<Updater> = cx.new(engine_updater);
+            assert!(!updater.read(cx).is_driver_backed());
+            assert_eq!(updater.read(cx).status(), &UpdateStatus::Idle);
         });
     }
 
@@ -1069,6 +1225,7 @@ mod tests {
     /// offer-only - engine-backed, idle, no check armed.
     #[gpui::test]
     fn the_legacy_auto_install_flag_is_inert_at_install(cx: &mut TestAppContext) {
+        let _slot = test_support::channel_slot_lock();
         cx.update(|cx| {
             let (commands, _) = tokio::sync::mpsc::unbounded_channel();
             let state = cx.new(|_| {
