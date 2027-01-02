@@ -1312,6 +1312,12 @@ issue_unsupported = "Not supported on this host"
 issue_device = "Device unavailable"
 issue_encoding = "Encoding error"
 issue_write = "Write refused"
+profile_m1 = "M1"
+profile_m2 = "M2"
+profile_m3 = "M3"
+onboard_note = "G710+ 沒有內建的巨集記憶體：巨集會保留在驅動程式（LGS/G HUB）中。Gearport 不會將巨集儲存於鍵盤上。"
+gkeys_note = "G 鍵支援鏡像到數字列以及 M1-M3 層；各應用程式的 G 鍵動作尚未提供。"
+winlock_note = "Gearport 目前尚未處理 Win-lock；請使用鍵盤本身的遊戲模式切換開關。"
 
 [vendor_guard]
 page_title = "Disable Vendor Software"

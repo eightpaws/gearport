@@ -1312,6 +1312,12 @@ issue_unsupported = "Not supported on this host"
 issue_device = "Device unavailable"
 issue_encoding = "Encoding error"
 issue_write = "Write refused"
+profile_m1 = "M1"
+profile_m2 = "M2"
+profile_m3 = "M3"
+onboard_note = "G710+에는 내장 매크로 메모리가 없습니다. 매크로는 드라이버(LGS/G HUB)에 그대로 남아 있습니다. Gearport는 매크로를 키보드에 저장하지 않습니다."
+gkeys_note = "G키는 숫자 행으로의 미러링과 M1-M3 레이어를 지원합니다. 앱별 G키 동작은 아직 사용할 수 없습니다."
+winlock_note = "Win-lock은 Gearport에서 아직 처리되지 않습니다. 키보드 자체의 게임 모드 전환을 사용하십시오."
 
 [vendor_guard]
 page_title = "Disable Vendor Software"

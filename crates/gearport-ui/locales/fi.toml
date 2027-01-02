@@ -1312,6 +1312,12 @@ issue_unsupported = "Not supported on this host"
 issue_device = "Device unavailable"
 issue_encoding = "Encoding error"
 issue_write = "Write refused"
+profile_m1 = "M1"
+profile_m2 = "M2"
+profile_m3 = "M3"
+onboard_note = "G710+-näppäimistössä ei ole sisäistä makromuistia: makrot pysyvät ajurissa (LGS/G HUB). Gearport ei tallenna makroja näppäimistöön."
+gkeys_note = "G-näppäimet tukevat peilausta numeroriviin ja tasoihin M1-M3; sovelluskohtaiset G-näppäintoiminnot eivät ole vielä saatavilla."
+winlock_note = "Gearport ei vielä käsittele Win-lockia; käytä näppäimistön omaa Game mode -kytkintä."
 
 [vendor_guard]
 page_title = "Disable Vendor Software"

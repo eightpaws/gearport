@@ -1312,6 +1312,12 @@ issue_unsupported = "Not supported on this host"
 issue_device = "Device unavailable"
 issue_encoding = "Encoding error"
 issue_write = "Write refused"
+profile_m1 = "M1"
+profile_m2 = "M2"
+profile_m3 = "M3"
+onboard_note = "G710+には内蔵のマクロメモリがありません。マクロはドライバ（LGS/G HUB）に残ります。Gearportはマクロをキーボードに保存しません。"
+gkeys_note = "Gキーマは数字行へのミラーリングとM1-M3レイヤーに対応しています。アプリごとのGキーのアクションはまだ利用できません。"
+winlock_note = "Win-lockはGearportではまだ処理されていません。キーボード本体のゲームモード切り替えを使用してください。"
 
 [vendor_guard]
 page_title = "Disable Vendor Software"
