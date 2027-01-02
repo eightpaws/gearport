@@ -14,8 +14,10 @@
 //! - **The built-in engine** otherwise - Windows, Linux, an unbundled
 //!   `cargo run`, a bundle without Sparkle, or one whose Sparkle fails to
 //!   load - against the repository's published GitHub Releases, verifying
-//!   every download against the release's SHA256SUMS and, in builds that
-//!   embed the release key, its minisign signature.
+//!   every download against the release's SHA256SUMS. Minisign signatures
+//!   are verified when a release advertises one on the release object, but
+//!   detached `.minisig` assets are not requested yet: the engine's pattern
+//!   matcher would also match a signature file as the artifact.
 //!
 //! Neither backend polls. With [`AppSettings::check_for_updates`] on, exactly
 //! one check runs per launch and it opens no window; the result shows in
@@ -166,16 +168,17 @@ fn engine_config() -> EngineConfig {
 /// Without it a channel picked in Settings → Updates offers the same stable
 /// release to every channel.
 ///
-/// Downloads are verified against the release's `SHA256SUMS` entry, and - in
-/// builds embedding [`MINISIGN_PUBLIC_KEY`] - against the release's detached
-/// `<asset>.minisig` signature when one is published. Releases without a
-/// signature still verify by checksum alone; the signature check is additive.
+/// Downloads are verified against the release's `SHA256SUMS` entry under the
+/// checksum-required policy. Detached minisign signatures are not requested:
+/// the engine matches the artifact by name substrings, and a published
+/// `<asset>.minisig` also contains every pattern (`.msi` inside `.msi.minisig`),
+/// so it can be selected as the artifact and fail every check closed. Enable
+/// signatures again once the engine excludes the signature suffix.
 fn engine_source(channel: UpdateChannel) -> GitHubSource {
     let (owner, repo) = update_repo();
     GitHubSource::new(owner, repo)
         .asset_patterns(update_asset_patterns())
         .with_checksums("SHA256SUMS")
-        .with_minisig()
         .include_prereleases(channel_includes_prereleases(channel))
 }
 
