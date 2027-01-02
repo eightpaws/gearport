@@ -12,7 +12,7 @@
 [package]
 edition = "2021"
 name = "gearport-async-hid"
-version = "0.1.5"
+version = "0.1.2"
 authors = [
     "sidit77",
     "Gearport contributors",

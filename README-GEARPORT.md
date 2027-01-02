@@ -1,11 +1,11 @@
-# Gearport 0.1.5
+# Gearport 0.1.2
 
 Gearport - локальный клиент для мышей, клавиатур, гарнитур и веб-камер Logitech (HID++ и UVC):
 замена Logitech Options+, G HUB и LGS на Rust, без облака и телеметрии.
 
 Три процесса: `gearport-desktop` (GUI), `gearport-agent` (фон), `gearport-overlay` (подсказки и Action Ring);
 CLI - `gearport`; конфиг - `~/.config/gearport/config.toml`, данные - `~/.config/gearport`.
-Установка: MSI из GitHub Releases `eightpaws/gearport`, версия 0.1.5.
+Установка: MSI из GitHub Releases `eightpaws/gearport`, версия 0.1.2.
 
 Обновления только предлагаются: при запуске выполняется одна тихая
 проверка GitHub Releases, а найденное обновление висит баннером под

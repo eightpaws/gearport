@@ -29,7 +29,7 @@ For the desktop app's Add Device flow, see [wireless pairing](PAIRING.md).
   `gearport-agent.exe` (фоновый агент), `gearport-overlay.exe` (оверлей)
   и `gearport.exe` в `bin\` (добавляется в `PATH`). Агент запускается
   сам; автозапуск ищет `gearport-agent.exe` рядом с GUI.
-- Проверка через `scripts\acceptance-0.1.5.ps1`: версия
+- Проверка через `scripts\acceptance-0.1.2.ps1`: версия
   установленного приложения, живые процессы и `GEARPORT_PERF`
   (`scripts\perf-smoke.ps1`).
 - G710+ (`046d:c24d`) распознаётся в standalone-инвентаре, показывается

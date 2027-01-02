@@ -2,9 +2,9 @@
 setlocal
 
 rem ============================================================================
-rem  gate-0.1.5.cmd - local 0.1.5 test gate for this worktree (Windows/MSVC).
+rem  gate-0.1.2.cmd - local 0.1.2 test gate for this worktree (Windows/MSVC).
 rem
-rem  Runs the cargo test suites that back the 0.1.5 release surface, then the
+rem  Runs the cargo test suites that back the 0.1.2 release surface, then the
 rem  WXS installer check when present. Every cargo step runs through the
 rem  cargo-msvc.cmd wrapper next to this checkout (%~dp0..\cargo-msvc.cmd,
 rem  same resolution as scripts/test-workspace.cmd); the wrapper sets
@@ -24,7 +24,7 @@ rem    [1/4] cargo test -p gearport-ipc -p gearport-agent-core -p gearport-agent
 rem          -p gearport-guard -p gearport-migrate -p gearport-cli
 rem    [2/4] cargo test -p gearport-desktop --lib
 rem    [3/4] cargo test -p gearport-ui
-rem    [4/4] powershell -File scripts\check-wxs-0.1.5.ps1 (skipped when absent)
+rem    [4/4] powershell -File scripts\check-wxs-0.1.2.ps1 (skipped when absent)
 rem
 rem  Exit codes: 0 = every executed step passed; 1 = at least one step failed;
 rem  2 = usage error.
@@ -37,7 +37,7 @@ if not exist "%MSVC%" (
     echo ERROR: cargo wrapper not found: %MSVC%
     exit /b 2
 )
-set WXS=scripts\check-wxs-0.1.5.ps1
+set WXS=scripts\check-wxs-0.1.2.ps1
 
 set R1=PASS
 set R2=PASS
@@ -63,7 +63,7 @@ if /i not "%~1"=="--only" (
 )
 
 :run
-echo gate-0.1.5 local test gate
+echo gate-0.1.2 local test gate
 echo worktree: %CD%
 echo toolchain: %MSVC%
 echo.
@@ -97,11 +97,11 @@ cmd /c ""%MSVC%" test -p %ONLY%" || set R1=FAIL
 
 :summary
 echo.
-echo =================== gate-0.1.5 summary ===================
+echo =================== gate-0.1.2 summary ===================
 echo [R1 %R1%] test gearport-ipc gearport-agent-core gearport-agent gearport-guard gearport-migrate gearport-cli
 echo [R2 %R2%] test gearport-desktop --lib
 echo [R3 %R3%] test gearport-ui
-echo [R4 %R4%] check-wxs-0.1.5.ps1 (optional)
+echo [R4 %R4%] check-wxs-0.1.2.ps1 (optional)
 echo.
 if "%R1%"=="FAIL" goto :fail
 if "%R2%"=="FAIL" goto :fail
@@ -115,19 +115,19 @@ echo GATE FAILED: at least one step is red, see output above.
 exit /b 1
 
 :help
-echo gate-0.1.5.cmd - local 0.1.5 test gate (Windows, MSVC toolchain)
+echo gate-0.1.2.cmd - local 0.1.2 test gate (Windows, MSVC toolchain)
 echo.
 echo Usage:
-echo   scripts\gate-0.1.5.cmd             full gate, all steps below
-echo   scripts\gate-0.1.5.cmd --only PKG  single-package test, verification mode
-echo   scripts\gate-0.1.5.cmd --help      this text
+echo   scripts\gate-0.1.2.cmd             full gate, all steps below
+echo   scripts\gate-0.1.2.cmd --only PKG  single-package test, verification mode
+echo   scripts\gate-0.1.2.cmd --help      this text
 echo.
 echo Full gate, each step through %MSVC%:
 echo   [1/4] cargo test -p gearport-ipc -p gearport-agent-core -p gearport-agent
 echo         -p gearport-guard -p gearport-migrate -p gearport-cli
 echo   [2/4] cargo test -p gearport-desktop --lib
 echo   [3/4] cargo test -p gearport-ui
-echo   [4/4] powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-wxs-0.1.5.ps1
+echo   [4/4] powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-wxs-0.1.2.ps1
 echo         (skipped when the file is absent)
 echo.
 echo Full run takes over 15 minutes. Steps run even after a failure; the
