@@ -5,13 +5,18 @@
 //! stdout; nothing else ever touches stdout, so the protocol channel stays
 //! clean. Supported requests: `initialize`, `ping`, `tools/list` and
 //! `tools/call`; notifications (no `id`) are answered with silence, as the
-//! protocol requires. The `protocolVersion` a client asks for is echoed back,
-//! so any recent MCP client negotiates without a version fight.
+//! protocol requires. The `protocolVersion` a client asks for is echoed only
+//! when this server supports that revision; anything else gets the server's
+//! own revision back, and the client downgrades or disconnects as the
+//! protocol intends.
 //!
 //! # Safety model
 //!
-//! Every tool is read-only except `patch_config`, and that one refuses to do
-//! anything unless its arguments carry `"confirm": true`. Its writes touch a
+//! Every tool is read-only except `patch_config`, and that one refuses to
+//! save anything unless its arguments carry `"confirm": true` - or ask for a
+//! `"dry_run"` preview, which merges in memory and writes nothing. Every
+//! `patch_config` call leaves one structured audit line on the diagnostic
+//! channel: tool, arguments hash, outcome, timestamp. Its writes touch a
 //! fixed allowlist of `[app_settings]` keys (`check_for_updates`,
 //! `update_channel`) through the same conflict-safe [`ConfigFile`] the GUI
 //! uses - no arbitrary paths, no arbitrary keys, no device writes, no network.
@@ -23,9 +28,10 @@
 //! optional `structuredContent` field of newer MCP revisions is deliberately
 //! not emitted, for maximum client compatibility.
 
-use std::io::{BufRead, Write as _};
+use std::io::{BufRead, Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Result, anyhow};
 use gearport_core::config::{Config, ConfigError, ConfigFile};
@@ -39,6 +45,19 @@ use crate::cmd::devices;
 
 /// The MCP protocol revision advertised when a client does not name one.
 const PROTOCOL_VERSION: &str = "2024-11-05";
+
+/// The protocol revisions this server actually speaks (wave71 F6). A client
+/// asking for anything else is answered with [`PROTOCOL_VERSION`] and decides
+/// for itself whether to downgrade or disconnect: echoing an arbitrary string
+/// would promise semantics - resources, pagination, batching - this server
+/// never implements.
+const SUPPORTED_PROTOCOL_VERSIONS: [&str; 1] = [PROTOCOL_VERSION];
+
+/// How long one live G710+ probe may occupy the session before it is refused
+/// (wave71 F4). The probe is synchronous raw-HID I/O on a blocking thread; a
+/// wedged device or driver must not stop the session from answering `ping`
+/// and every later request.
+const G710_PROBE_BUDGET: Duration = Duration::from_secs(5);
 
 /// The server name reported in `initialize`.
 const SERVER_NAME: &str = "gearport";
@@ -63,38 +82,39 @@ const CAMERA_PRIVATE_FIELDS: [&str; 2] = ["unique_id", "serial_number"];
 /// process exit status: EOF and a broken pipe are normal endings, not errors.
 ///
 /// The read is blocking, which is sound here because this process exists only
-/// to serve the stream: the current-thread runtime schedules nothing else,
-/// and every tool runs to completion between two lines.
+/// to serve the stream: the current-thread runtime schedules nothing else.
+/// Every tool either runs to completion between two lines or, for the one
+/// synchronous HID probe, runs on a blocking thread under a time budget
+/// ([`G710_PROBE_BUDGET`]) so a wedged device cannot stall the session.
 pub async fn run() -> Result<ExitCode> {
     let mut input = std::io::stdin().lock();
     let mut output = std::io::stdout().lock();
     loop {
-        let mut line = String::new();
-        match input.read_line(&mut line) {
-            Ok(0) => break, // EOF: the client closed the pipe.
-            Ok(_) => {}
-            // A signal interruption is retried, not fatal.
-            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
-            // The read end died with the writer: end the session quietly.
-            Err(_) => break,
-        }
-        let line = line.trim();
-        if line.is_empty() {
-            continue;
-        }
-        let response = if line.len() > MAX_LINE_LEN {
-            error_response(
+        // The cap bounds the buffer itself, not just the check afterwards:
+        // `take` stops reading at the limit, so a peer streaming megabytes
+        // without a newline cannot force this process to buffer them all
+        // before the refusal fires (wave71 F1).
+        let answer = match read_line_capped(&mut input, MAX_LINE_LEN) {
+            Ok(LineRead::Oversized) => Some(error_response(
                 &Value::Null,
                 PARSE_ERROR,
                 "request line exceeds the size limit",
-            )
-        } else {
-            match handle_line(line).await {
-                Some(response) => response,
-                // A notification: the protocol wants silence for it.
-                None => continue,
+            )),
+            Ok(LineRead::Line(line)) => {
+                let line = line.trim();
+                if line.is_empty() {
+                    continue;
+                }
+                handle_line(line).await
             }
+            // A signal interruption is retried, not fatal.
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            // EOF (the client closed the pipe) or a dead read end: ending the
+            // session quietly is the correct termination for both.
+            Ok(LineRead::Eof) | Err(_) => break,
         };
+        // A notification: the protocol wants silence for it.
+        let Some(response) = answer else { continue };
         let text = match serde_json::to_string(&response) {
             Ok(text) => text,
             Err(error) => {
@@ -112,6 +132,67 @@ pub async fn run() -> Result<ExitCode> {
         }
     }
     Ok(ExitCode::SUCCESS)
+}
+
+/// One outcome of reading a single stdin message.
+#[derive(Debug)]
+enum LineRead {
+    /// The peer closed the pipe.
+    Eof,
+    /// A complete line within the cap; the caller trims and decodes it.
+    Line(String),
+    /// The line grew past the cap: refused, and its remainder already
+    /// dropped so the framing of following messages survives.
+    Oversized,
+}
+
+/// Read one line through a hard cap of `limit` bytes. Unlike a bare
+/// `read_line`, the buffer cannot grow past `limit + 1` bytes: when the cap
+/// is reached without a newline, the rest of the oversized line is drained
+/// chunk by chunk instead of buffered (wave71 F1). A line that is not valid
+/// UTF-8 decodes lossily - the decoder answers such a message with a parse
+/// error instead of ending the session over one bad byte.
+fn read_line_capped(input: &mut impl BufRead, limit: usize) -> std::io::Result<LineRead> {
+    let mut buffer: Vec<u8> = Vec::new();
+    let read = input
+        .by_ref()
+        .take((limit + 1) as u64)
+        .read_until(b'\n', &mut buffer)?;
+    if read == 0 {
+        return Ok(LineRead::Eof);
+    }
+    if !buffer.ends_with(b"\n") && buffer.len() > limit {
+        drain_line_tail(input);
+        return Ok(LineRead::Oversized);
+    }
+    Ok(LineRead::Line(
+        String::from_utf8_lossy(&buffer).into_owned(),
+    ))
+}
+
+/// Drop everything up to and including the next newline (or EOF) without
+/// buffering it, so an oversized line cannot desynchronize the framing of
+/// the messages that follow. Stops exactly at the newline: consuming past it
+/// would eat the head of the next message. Bounded steps keep memory flat.
+fn drain_line_tail(input: &mut impl BufRead) {
+    loop {
+        let newline_at = match input.fill_buf() {
+            Ok(buffer) => buffer.iter().position(|&byte| byte == b'\n'),
+            Err(_) => return,
+        };
+        if let Some(position) = newline_at {
+            input.consume(position + 1);
+            return;
+        }
+        let buffered = match input.fill_buf() {
+            Ok(buffer) => buffer.len(),
+            Err(_) => return,
+        };
+        if buffered == 0 {
+            return; // EOF: nothing left to drop.
+        }
+        input.consume(buffered);
+    }
 }
 
 /// One decoded stdin line: an answerable request, a notification to stay
@@ -212,12 +293,18 @@ fn split_call_params(params: &Value) -> std::result::Result<(String, Value), Str
 }
 
 /// The answer to `initialize`: the capabilities this server has and who it
-/// is. The client's requested `protocolVersion` is echoed when present, so a
-/// client negotiating any recent revision completes the handshake.
+/// is. The client's requested `protocolVersion` is echoed only when this
+/// server supports that revision; anything else is answered with the server's
+/// own [`PROTOCOL_VERSION`], letting the client downgrade or disconnect per
+/// the MCP negotiation rules instead of being promised semantics that were
+/// never implemented (wave71 F6).
 fn initialize_result(params: &Value) -> Value {
     let requested = params.get("protocolVersion").and_then(Value::as_str);
+    let negotiated = requested
+        .filter(|version| SUPPORTED_PROTOCOL_VERSIONS.contains(version))
+        .unwrap_or(PROTOCOL_VERSION);
     json!({
-        "protocolVersion": requested.unwrap_or(PROTOCOL_VERSION),
+        "protocolVersion": negotiated,
         "capabilities": {
             "tools": { "listChanged": false },
         },
@@ -255,8 +342,10 @@ fn tools_list() -> Value {
             },
             {
                 "name": "get_config",
-                "description": "The whole user configuration parsed as JSON, with the resolved \
-                    config path and schema version. Read-only.",
+                "description": "The whole user configuration parsed as JSON, with the schema \
+                    version and the config location redacted to a home-relative form (tool \
+                    results ride into model contexts; full filesystem paths are withheld). \
+                    Read-only.",
                 "inputSchema": read_only_schema(),
             },
             {
@@ -265,9 +354,12 @@ fn tools_list() -> Value {
                     check_for_updates (boolean) and update_channel (\"stable\", \"beta\", or \
                     null to follow the running version's channel). The keys merge into the \
                     current config and save through the conflict-safe config writer; unrelated \
-                    keys are preserved. This is the only writing tool, and it refuses every \
-                    call whose arguments do not carry \"confirm\": true. The auto_update key \
-                    is not part of this build yet.",
+                    keys are preserved. This is the only writing tool: it refuses every call \
+                    whose arguments do not carry \"confirm\": true, and every call - refused \
+                    or applied - is recorded on the diagnostic channel with an arguments hash, \
+                    outcome, and timestamp. Pass \"dry_run\": true instead of confirming to \
+                    preview the merged result without saving anything. The auto_update key is \
+                    not part of this build yet.",
                 "inputSchema": json!({
                     "type": "object",
                     "properties": {
@@ -292,10 +384,16 @@ fn tools_list() -> Value {
                         },
                         "confirm": {
                             "type": "boolean",
-                            "description": "Must be true; any other value refuses the write.",
+                            "description": "Must be true for a saving call; any other value \
+                                refuses the write.",
+                        },
+                        "dry_run": {
+                            "type": "boolean",
+                            "description": "When true, preview the merged result without \
+                                saving; stands in place of the confirmation.",
                         },
                     },
-                    "required": ["settings", "confirm"],
+                    "required": ["settings"],
                     "additionalProperties": false,
                 }),
             },
@@ -347,7 +445,7 @@ async fn run_tool(name: &str, arguments: &Value) -> ToolOutcome {
         "get_config" => finish(tool_get_config()),
         "patch_config" => tool_patch_config(arguments),
         "camera_list" => finish(tool_camera_list()),
-        "g710_status" => finish(tool_g710_status()),
+        "g710_status" => finish(tool_g710_status().await),
         "update_info" => finish(tool_update_info()),
         _ => ToolOutcome::Unknown,
     }
@@ -472,34 +570,68 @@ fn update_info_payload(config: &Config) -> Value {
     })
 }
 
-/// `get_config`: the parsed configuration plus where it lives.
+/// `get_config`: the parsed configuration plus where it lives, with the
+/// location redacted to a home-relative form (wave71 F7): tool results ride
+/// into remote model contexts, and a full filesystem path leaks the user's
+/// name and directory layout for no operational gain.
 fn tool_get_config() -> Result<Value> {
     let path = config_path()?;
     let (config, _) = ConfigFile::load_from_path(&path)?;
     let parsed = serde_json::to_value(&config).map_err(|error| anyhow!("{error}"))?;
     Ok(json!({
-        "path": path.display().to_string(),
+        "path": redact_config_path(&path),
         "schema_version": config.schema_version,
         "config": parsed,
     }))
 }
 
+/// The config location as a tool result may show it: everything under the
+/// home directory collapses to `~/...`; anything else - including a host with
+/// no discoverable home - keeps only the bare file name, and a path with no
+/// file name at all becomes `<redacted>`.
+fn redact_config_path(path: &Path) -> String {
+    redact_path_under_home(path, paths::home_dir().ok().as_deref())
+}
+
+/// The pure core of [`redact_config_path`], with the home directory injected
+/// so the rule is testable on synthetic paths.
+fn redact_path_under_home(path: &Path, home: Option<&Path>) -> String {
+    if let Some(home) = home
+        && let Ok(relative) = path.strip_prefix(home)
+    {
+        let mut shown = String::from("~");
+        for component in relative.components() {
+            shown.push('/');
+            shown.push_str(&component.as_os_str().to_string_lossy());
+        }
+        return shown;
+    }
+    path.file_name().map_or_else(
+        || "<redacted>".to_owned(),
+        |name| name.to_string_lossy().into_owned(),
+    )
+}
+
 /// `patch_config`: the confirmation gate first, then the allowlisted merge
-/// and the conflict-safe save.
+/// and the conflict-safe save. Every terminal outcome leaves one audit line
+/// on the diagnostic channel (wave71 F5, spec section 4), and both a refusal
+/// and a `"dry_run": true` call report the changes they involve - the former
+/// derived from the caller's own arguments, the latter from the config on
+/// disk, saved by nothing.
 fn tool_patch_config(arguments: &Value) -> ToolOutcome {
+    let dry_run = arguments.get("dry_run") == Some(&Value::Bool(true));
     // The gate stands before any disk access or key validation: an
-    // unconfirmed call learns nothing about the config beyond the refusal.
-    if arguments.get("confirm") != Some(&Value::Bool(true)) {
-        return ToolOutcome::Refused(
-            "patch_config writes the user config; repeat the call with \"confirm\": true to \
-             apply it."
-                .to_owned(),
-        );
+    // unconfirmed call learns nothing about the config beyond the refusal -
+    // except the preview of the changes its own arguments request.
+    if !dry_run && arguments.get("confirm") != Some(&Value::Bool(true)) {
+        audit_write("patch_config", arguments, "refused-unconfirmed");
+        return ToolOutcome::Refused(unconfirmed_refusal(arguments));
     }
     let Some(settings) = arguments
         .get("settings")
         .filter(|settings| settings.is_object())
     else {
+        audit_write("patch_config", arguments, "refused-missing-settings");
         return ToolOutcome::Refused(
             "patch_config needs a \"settings\" object with at least one allowlisted key \
              (check_for_updates, update_channel)."
@@ -507,16 +639,151 @@ fn tool_patch_config(arguments: &Value) -> ToolOutcome {
         );
     };
     match config_path() {
-        Ok(path) => match patch_and_save(&path, settings) {
-            Ok(applied) => ToolOutcome::Done(json!({
-                "saved": true,
-                "path": path.display().to_string(),
-                "applied": applied,
-            })),
-            Err(problem) => ToolOutcome::Refused(problem),
+        Err(error) => {
+            audit_write("patch_config", arguments, "refused-config-path");
+            ToolOutcome::Refused(error.to_string())
+        }
+        Ok(path) if dry_run => match preview_patch(&path, settings) {
+            Ok(applied) => {
+                audit_write("patch_config", arguments, "previewed");
+                ToolOutcome::Done(json!({
+                    "saved": false,
+                    "dry_run": true,
+                    "path": redact_config_path(&path),
+                    "applied": applied,
+                }))
+            }
+            Err(problem) => {
+                audit_write("patch_config", arguments, "refused-invalid");
+                ToolOutcome::Refused(problem)
+            }
         },
-        Err(error) => ToolOutcome::Refused(error.to_string()),
+        Ok(path) => match patch_and_save(&path, settings) {
+            Ok(applied) => {
+                audit_write("patch_config", arguments, "saved");
+                ToolOutcome::Done(json!({
+                    "saved": true,
+                    "path": redact_config_path(&path),
+                    "applied": applied,
+                }))
+            }
+            Err(problem) => {
+                audit_write("patch_config", arguments, "save-failed");
+                ToolOutcome::Refused(problem)
+            }
+        },
     }
+}
+
+/// The refusal an unconfirmed write earns, plus the preview of the changes
+/// it would have made when those can be derived from the arguments alone.
+fn unconfirmed_refusal(arguments: &Value) -> String {
+    let base = "patch_config writes the user config; repeat the call with \"confirm\": true to \
+                apply it.";
+    match arguments
+        .get("settings")
+        .filter(|settings| settings.is_object())
+        .and_then(parse_settings_patch_ok)
+    {
+        Some(changes) => {
+            let planned: Vec<String> = changes.iter().map(describe_change).collect();
+            format!("{base} Planned changes: {}.", planned.join(", "))
+        }
+        None => base.to_owned(),
+    }
+}
+
+/// [`parse_settings_patch`] folded into an `Option`, for callers that only
+/// want the parsed changes when the arguments happen to carry valid ones.
+fn parse_settings_patch_ok(patch: &Value) -> Option<Vec<SettingChange>> {
+    parse_settings_patch(patch).ok()
+}
+
+/// One validated change as the preview text an agent reads.
+fn describe_change(change: &SettingChange) -> String {
+    match change {
+        SettingChange::CheckForUpdates(flag) => format!("check_for_updates={flag}"),
+        SettingChange::UpdateChannel(Some(channel)) => {
+            format!("update_channel={}", channel.as_str())
+        }
+        SettingChange::UpdateChannel(None) => {
+            "update_channel=null (follow the running version's channel)".to_owned()
+        }
+    }
+}
+
+/// One structured audit line per write-tool call (spec section 4: tool, args
+/// hash, outcome, timestamp), on the diagnostic channel where the CLI's logs
+/// live - stdout stays protocol-pure. The line is written unconditionally,
+/// not through the log filter, so an audit record cannot be silenced.
+fn audit_write(tool: &str, arguments: &Value, outcome: &str) {
+    let entry = json!({
+        "tool": tool,
+        "args_hash": arguments_hash(arguments),
+        "outcome": outcome,
+        "timestamp": rfc3339_utc(SystemTime::now()),
+    });
+    eprintln!("{entry}");
+}
+
+/// A short, stable fingerprint of the call arguments: FNV-1a over their
+/// serialization. Not a security primitive - a correlation id for the audit
+/// trail, stable across runs so repeated attempts at the same call group
+/// together without the arguments themselves being recorded.
+fn arguments_hash(arguments: &Value) -> String {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in serde_json::to_string(arguments)
+        .unwrap_or_default()
+        .as_bytes()
+    {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    format!("{hash:016x}")
+}
+
+/// The timestamp as RFC 3339 UTC (spec section 2.3), computed without a date
+/// crate: whole seconds since the epoch become a civil date by Howard
+/// Hinnant's algorithm. A pre-epoch instant clamps to the epoch rather than
+/// wrapping.
+fn rfc3339_utc(moment: SystemTime) -> String {
+    let seconds = moment
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let days = i64::try_from(seconds / 86_400).unwrap_or(i64::MAX);
+    let (year, month, day) = civil_from_days(days);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z",
+        seconds % 86_400 / 3600,
+        seconds % 3600 / 60,
+        seconds % 60
+    )
+}
+
+/// Days since the Unix epoch as a `(year, month, day)` tuple. Every component
+/// stays signed: they feed straight into the timestamp formatting, and no
+/// lossy narrowing is needed anywhere.
+fn civil_from_days(days: i64) -> (i64, i64, i64) {
+    let shifted = days + 719_468;
+    let era = if shifted >= 0 {
+        shifted
+    } else {
+        shifted - 146_096
+    } / 146_097;
+    let day_of_era = shifted - era * 146_097;
+    let year_of_era =
+        (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let shifted_month = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * shifted_month + 2) / 5 + 1;
+    let month = if shifted_month < 10 {
+        shifted_month + 3
+    } else {
+        shifted_month - 9
+    };
+    let year = year_of_era + era * 400;
+    (if month <= 2 { year + 1 } else { year }, month, day)
 }
 
 /// One validated key of a settings patch, ready to apply.
@@ -614,6 +881,16 @@ fn patch_and_save(target: &Path, patch: &Value) -> Result<Map<String, Value>, St
     Ok(applied)
 }
 
+/// The dry-run twin of [`patch_and_save`]: validate the patch and fold it
+/// onto the config currently on disk, but save nothing. The returned map
+/// carries the resulting values of the patched keys - the preview a dry run
+/// exists to show (spec section 4).
+fn preview_patch(target: &Path, patch: &Value) -> Result<Map<String, Value>, String> {
+    let changes = parse_settings_patch(patch)?;
+    let (mut config, _) = ConfigFile::load_from_path(target).map_err(|e| e.to_string())?;
+    Ok(apply_changes(&mut config, &changes))
+}
+
 /// The save failure as guidance an agent can act on: a conflict tells the
 /// caller to re-read and retry, anything else reports itself.
 fn describe_save_error(error: &ConfigError) -> String {
@@ -644,9 +921,22 @@ fn tool_camera_list() -> Result<Value> {
 }
 
 /// `g710_status`: the same read-only probe `gearport g710 status` drives,
-/// folded into one JSON payload.
-fn tool_g710_status() -> Result<Value> {
-    g710_answer(gearport_legacy::probe_g710_live())
+/// folded into one JSON payload. The probe is synchronous raw-HID I/O, so it
+/// runs on a blocking thread under [`G710_PROBE_BUDGET`] (wave71 F4): a wedged
+/// device or driver costs one refusal here, never the whole session - `ping`
+/// and every later request keep being answered. A timed-out probe keeps
+/// running to completion on its thread; nothing cancels HID reads mid-syscall.
+async fn tool_g710_status() -> Result<Value> {
+    let probe = tokio::task::spawn_blocking(gearport_legacy::probe_g710_live);
+    match tokio::time::timeout(G710_PROBE_BUDGET, probe).await {
+        Ok(Ok(answer)) => g710_answer(answer),
+        Ok(Err(join_error)) => Err(anyhow!("the G710+ probe thread failed: {join_error}")),
+        Err(_) => Err(anyhow!(
+            "the G710+ probe did not answer within {} seconds; the keyboard or its driver \
+             may be wedged - retry, or check the connection",
+            G710_PROBE_BUDGET.as_secs()
+        )),
+    }
 }
 
 /// Fold one probe result into the tool payload. Absence and an unsupported
@@ -692,21 +982,37 @@ fn g710_payload(snapshot: &G710LiveSnapshot) -> Value {
     })
 }
 
-/// The inventory payload: the same agent-first preference `gearport devices`
-/// makes, projected through its row builders so the two surfaces cannot drift
-/// in shape.
+/// Device-row fields this server masks out of `list_devices`, projected
+/// through the same policy machinery `devices --json` uses (wave71 F3): the
+/// suppression decision stays owned by `cmd/devices.rs`, and this surface
+/// pins itself to its default - `SerialPolicy::Suppress` - exposing no flag
+/// that would lift it.
+const DEVICE_ROW_PRIVATE_FIELDS: [&str; 1] = ["serial"];
+
+/// The inventory payload: the agent-first preference `gearport devices`
+/// makes, projected through its row builders, wrapped in the same document
+/// shape `devices --json` emits (`schema_version`, `source`, `count`,
+/// `private_suppressed`, `devices`) so the two surfaces cannot drift.
+/// `camera_audio` is deliberately absent: cameras belong to the dedicated
+/// `camera_list` tool, and enumerating them twice would only slow the read.
 async fn list_devices_payload() -> Result<Value> {
     let (inventories, standalone, source) = collect_inventory().await?;
     let rows = devices::device_rows(&inventories, &standalone, &[], &[]);
     let mut device_list = Vec::with_capacity(rows.len());
     for row in &rows {
-        let mut value = serde_json::to_value(row).map_err(|error| anyhow!("{error}"))?;
-        suppress_serial(&mut value);
-        device_list.push(value);
+        let value = serde_json::to_value(row).map_err(|error| anyhow!("{error}"))?;
+        device_list.push(devices::project_private_fields(
+            value,
+            &DEVICE_ROW_PRIVATE_FIELDS,
+            devices::SerialPolicy::Suppress,
+        ));
     }
     Ok(json!({
+        "schema_version": 1,
         "source": source,
         "count": device_list.len(),
+        // This surface never carries serials, so the marker is constant.
+        "private_suppressed": true,
         "devices": device_list,
     }))
 }
@@ -725,15 +1031,6 @@ async fn collect_inventory() -> Result<(Vec<DeviceInventory>, Vec<StandaloneDevi
     let inventories = gearport_hid::enumerate().await?;
     let standalone = gearport_hid::enumerate_standalone().await?;
     Ok((inventories, standalone, "direct"))
-}
-
-/// Blank the serial of one serialized device row. The suppression decision
-/// belongs to `cmd/devices.rs` (devinfo contract section 4); this surface pins
-/// itself to its default and exposes no flag that lifts it.
-fn suppress_serial(row: &mut Value) {
-    if let Some(object) = row.as_object_mut() {
-        object.insert("serial".to_owned(), Value::Null);
-    }
 }
 
 #[cfg(test)]
@@ -781,9 +1078,17 @@ mod tests {
     }
 
     #[test]
-    fn initialize_echoes_the_requested_version_and_names_the_server() {
-        let negotiated = initialize_result(&json!({ "protocolVersion": "2025-06-18" }));
-        assert_eq!(negotiated["protocolVersion"], json!("2025-06-18"));
+    fn initialize_negotiates_only_supported_protocol_versions() {
+        // A supported revision is echoed so the handshake completes (wave71 F6).
+        let negotiated = initialize_result(&json!({ "protocolVersion": PROTOCOL_VERSION }));
+        assert_eq!(negotiated["protocolVersion"], json!(PROTOCOL_VERSION));
+        // Anything else gets the server's own revision, never the requested
+        // string: echoing an unknown revision would promise semantics this
+        // server does not implement.
+        let future = initialize_result(&json!({ "protocolVersion": "2099-01-01" }));
+        assert_eq!(future["protocolVersion"], json!(PROTOCOL_VERSION));
+        let newer = initialize_result(&json!({ "protocolVersion": "2025-06-18" }));
+        assert_eq!(newer["protocolVersion"], json!(PROTOCOL_VERSION));
         assert_eq!(negotiated["serverInfo"]["name"], json!(SERVER_NAME));
         assert!(negotiated["serverInfo"]["version"].is_string());
 
@@ -815,12 +1120,25 @@ mod tests {
             .iter()
             .find(|tool| tool["name"] == json!("patch_config"))
             .expect("patch_config present");
-        let required = patch["inputSchema"]["required"]
-            .as_array()
-            .expect("required list");
+        // The write gate is documented in the schema itself: either the
+        // confirmation or the dry-run flag must be offered, and the write
+        // refusal stays the default answer.
+        let properties = patch["inputSchema"]["properties"]
+            .as_object()
+            .expect("properties");
         assert!(
-            required.contains(&json!("confirm")),
-            "the write tool must demand confirm in its schema"
+            properties.contains_key("confirm"),
+            "the write tool must document its confirmation gate"
+        );
+        assert!(
+            properties.contains_key("dry_run"),
+            "the write tool must document its dry-run preview"
+        );
+        assert!(
+            patch["description"]
+                .as_str()
+                .is_some_and(|text| text.contains("confirm")),
+            "the description must name the confirmation contract"
         );
     }
 
@@ -1014,11 +1332,150 @@ mod tests {
     }
 
     #[test]
-    fn serial_suppression_blanks_the_row_serial_and_nothing_else() {
-        let mut row = json!({ "product": "MX Master", "serial": "ABC123" });
-        suppress_serial(&mut row);
-        assert_eq!(row["serial"], Value::Null);
-        assert_eq!(row["product"], json!("MX Master"));
+    fn device_rows_project_only_the_serial_through_the_shared_policy() {
+        // The suppression decision belongs to `cmd/devices.rs` (devinfo
+        // contract section 4); this surface pins the field list and drives
+        // the shared projection, so a row loses nothing but its serial.
+        let mut row = json!({ "product": "MX Master", "serial": "ABC123", "kind": "mouse" });
+        let projected = devices::project_private_fields(
+            std::mem::take(&mut row),
+            &DEVICE_ROW_PRIVATE_FIELDS,
+            devices::SerialPolicy::Suppress,
+        );
+        assert_eq!(projected["serial"], Value::Null);
+        assert_eq!(projected["product"], json!("MX Master"));
+        assert_eq!(projected["kind"], json!("mouse"));
+    }
+
+    #[test]
+    fn capped_reads_bound_the_buffer_and_keep_the_framing() {
+        // A peer streaming past the cap must not grow the buffer (wave71
+        // F1): the oversized line is refused, its remainder dropped chunk by
+        // chunk, and the next message still reads from its own boundary.
+        let limit = 64;
+        let oversized = format!("{}{}\n", "x".repeat(limit * 4), "{\"ping\"}");
+        let following = r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#;
+        let mut stream = std::io::Cursor::new(format!("{oversized}{following}\n").into_bytes());
+        match read_line_capped(&mut stream, limit).expect("read") {
+            LineRead::Oversized => {}
+            other => panic!("expected an oversize refusal, got {other:?}"),
+        }
+        // The drain consumed everything up to the newline that ended the
+        // oversized line; what remains is exactly the next message.
+        let mut rest = Vec::new();
+        stream
+            .read_to_end(&mut rest)
+            .expect("a cursor never blocks");
+        let decoded: Value = serde_json::from_slice(&rest).expect("framing survived");
+        assert_eq!(decoded["method"], json!("ping"));
+
+        // A line exactly at the cap still decodes normally.
+        let exact = format!("{}\n", "y".repeat(limit));
+        let mut within = std::io::Cursor::new(exact.into_bytes());
+        assert!(matches!(
+            read_line_capped(&mut within, limit).expect("read"),
+            LineRead::Line(_)
+        ));
+
+        // EOF is reported, not mistaken for an empty line.
+        let mut empty = std::io::Cursor::new(Vec::new());
+        assert!(matches!(
+            read_line_capped(&mut empty, limit).expect("read"),
+            LineRead::Eof
+        ));
+    }
+
+    #[test]
+    fn audit_timestamps_are_rfc3339_utc() {
+        // Known instants, checked against the published calendar: the epoch
+        // itself, a leap day with a non-midnight time, and pre-epoch clamping.
+        assert_eq!(rfc3339_utc(UNIX_EPOCH), "1970-01-01T00:00:00Z");
+        // 2024-02-29T12:34:56Z is 1709210096 seconds after the epoch.
+        let moment = UNIX_EPOCH + Duration::from_secs(1_709_210_096);
+        assert_eq!(rfc3339_utc(moment), "2024-02-29T12:34:56Z");
+        // A pre-epoch instant clamps instead of panicking or wrapping.
+        let before = UNIX_EPOCH - Duration::from_hours(24);
+        assert_eq!(rfc3339_utc(before), "1970-01-01T00:00:00Z");
+    }
+
+    #[test]
+    fn civil_dates_match_the_published_calendar() {
+        assert_eq!(civil_from_days(0), (1970, 1, 1));
+        assert_eq!(civil_from_days(-1), (1969, 12, 31));
+        // 2000-01-01 is day 10957; 2024-02-29 is day 19782.
+        assert_eq!(civil_from_days(10_957), (2000, 1, 1));
+        assert_eq!(civil_from_days(19_782), (2024, 2, 29));
+    }
+
+    #[test]
+    fn the_arguments_hash_is_stable_and_distinct_per_call() {
+        let first = arguments_hash(&json!({ "settings": { "update_channel": "beta" } }));
+        assert_eq!(
+            first,
+            arguments_hash(&json!({ "settings": { "update_channel": "beta" } }))
+        );
+        assert_ne!(
+            first,
+            arguments_hash(&json!({ "settings": { "update_channel": "stable" } }))
+        );
+        assert_eq!(first.len(), 16, "the hash renders as fixed-width hex");
+    }
+
+    #[test]
+    fn config_locations_redact_to_home_relative_or_file_name() {
+        let home = Path::new("/home/someone");
+        assert_eq!(
+            redact_path_under_home(&home.join(".config/gearport/config.toml"), Some(home)),
+            "~/.config/gearport/config.toml"
+        );
+        // Outside the home directory only the file name survives.
+        assert_eq!(
+            redact_path_under_home(Path::new("/etc/gearport/config.toml"), Some(home)),
+            "config.toml"
+        );
+        // With no discoverable home, nothing of the path is shown.
+        assert_eq!(
+            redact_path_under_home(Path::new("/srv/data/config.toml"), None),
+            "config.toml"
+        );
+    }
+
+    #[test]
+    fn dry_runs_preview_without_touching_disk() {
+        let directory = tempfile::tempdir().expect("temp directory");
+        let path = directory.path().join("config.toml");
+        patch_and_save(&path, &json!({ "check_for_updates": true })).expect("seeds");
+
+        // A dry run merges onto the disk state and reports the result...
+        let preview = preview_patch(&path, &json!({ "update_channel": "beta" })).expect("preview");
+        assert_eq!(preview["update_channel"], json!("beta"));
+        // ...and saves nothing: the file keeps its previous content.
+        let on_disk: Config = ConfigFile::load_from_path(&path).expect("reload").0;
+        assert_eq!(on_disk.app_settings.update_channel, None);
+        assert!(on_disk.app_settings.check_for_updates);
+
+        // An invalid patch fails the same way a real write would.
+        preview_patch(&path, &json!({ "launch_at_login": false }))
+            .expect_err("a non-allowlisted key must be refused");
+    }
+
+    #[test]
+    fn unconfirmed_refusals_preview_the_changes_they_would_make() {
+        // The refusal names the requested keys so an agent can review before
+        // confirming (spec section 4), while remaining a refusal.
+        let refusal = unconfirmed_refusal(&json!({
+            "settings": { "check_for_updates": false, "update_channel": "beta" }
+        }));
+        assert!(
+            refusal.contains("confirm"),
+            "still demands the confirmation"
+        );
+        assert!(refusal.contains("check_for_updates=false"), "{}", refusal);
+        assert!(refusal.contains("update_channel=beta"), "{}", refusal);
+
+        // Invalid arguments earn the plain refusal, without a misleading preview.
+        let plain = unconfirmed_refusal(&json!({ "settings": { "launch_at_login": true } }));
+        assert!(!plain.contains("Planned changes"), "{plain}");
     }
 
     #[test]
