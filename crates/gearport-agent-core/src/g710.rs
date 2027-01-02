@@ -24,6 +24,7 @@
 //! a missing, unreadable, or corrupt file is a cold start, never an error.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
 use gearport_ipc::{G710CommandError, G710Request, G710Response};
@@ -99,8 +100,12 @@ impl BacklightStore {
         Some(cache)
     }
 
-    /// Record `brightness` for the next process. Failures are logged,
-    /// never raised.
+    /// Record `brightness` for the next process. The document lands
+    /// through a staging file beside the final one and a single rename,
+    /// so a reader never observes a half-written document: an interrupted
+    /// save leaves either the previous document or the new one intact,
+    /// never a torn mix. Failures are logged, never raised - the running
+    /// agent keeps its memory either way.
     fn save(&self, brightness: u8) {
         let body = json!({ "brightness": brightness }).to_string();
         if let Some(parent) = self.path.parent()
@@ -113,13 +118,39 @@ impl BacklightStore {
             );
             return;
         }
-        if let Err(e) = std::fs::write(&self.path, body) {
+        let staging = self.staging_path();
+        if let Err(e) = std::fs::write(&staging, &body) {
+            warn!(
+                error = %e,
+                path = %staging.display(),
+                "could not write the staged G710 backlight state"
+            );
+            return;
+        }
+        if let Err(e) = std::fs::rename(&staging, &self.path) {
             warn!(
                 error = %e,
                 path = %self.path.display(),
-                "could not write the G710 backlight state"
+                "could not move the staged G710 backlight state into place"
             );
+            let _ = std::fs::remove_file(&staging);
         }
+    }
+
+    /// A unique staging name beside the final document: the process id
+    /// separates concurrent agents, the counter separates concurrent
+    /// savers inside one process, so no two writers ever share a staging
+    /// file.
+    fn staging_path(&self) -> PathBuf {
+        static STAGED: AtomicU32 = AtomicU32::new(0);
+        let seq = STAGED.fetch_add(1, Ordering::Relaxed);
+        let stem = self.path.file_stem().map_or_else(
+            || "g710-backlight".to_owned(),
+            |stem| stem.to_string_lossy().into_owned(),
+        );
+        let mut staged = self.path.clone();
+        staged.set_file_name(format!("{stem}.{}.{}.tmp", std::process::id(), seq));
+        staged
     }
 }
 
@@ -819,5 +850,75 @@ mod tests {
 
         let resumed = BrightnessAuthority::with_store(BacklightStore::at(path));
         assert_eq!(resumed.snapshot().brightness(), 0x04);
+    }
+
+    /// A document that parses but does not carry a usable brightness
+    /// byte (a wrong type, a number above the byte, or no object at all)
+    /// is the same cold start: no panic, no seeded memory.
+    #[test]
+    fn an_unusable_document_is_a_cold_start_too() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        for body in [
+            r#"{"brightness": "bright"}"#,
+            r#"{"brightness": 300}"#,
+            r#"{"other": 1}"#,
+            "[1, 2, 3]",
+        ] {
+            let path = dir.path().join(STATE_FILE);
+            std::fs::write(&path, body).expect("write the document");
+            let store = BacklightStore::at(path);
+            assert!(store.load().is_none(), "{body} must not seed a cache");
+        }
+    }
+
+    /// A save into a directory that does not exist yet creates it and
+    /// lands the document: a wiped config directory costs one restart's
+    /// resume, never a failed save or a panic.
+    #[test]
+    fn a_save_creates_a_missing_directory() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join("nested").join("deep").join(STATE_FILE);
+        assert!(!path.parent().expect("parent").exists());
+
+        let authority = BrightnessAuthority::with_store(BacklightStore::at(path.clone()));
+        let mut session = BacklightCache::new();
+        session.record_set(0x05);
+        authority.note_session(session);
+
+        assert!(path.exists(), "the save creates the whole chain");
+        let resumed = BrightnessAuthority::with_store(BacklightStore::at(path));
+        assert_eq!(resumed.snapshot().brightness(), 0x05);
+    }
+
+    /// The atomic save leaves no staging files behind: after every save
+    /// the directory holds exactly the state document, so repeated sets
+    /// do not litter the config directory with `.tmp` debris.
+    #[test]
+    fn saves_leave_no_staging_files_behind() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join(STATE_FILE);
+        let authority = BrightnessAuthority::with_store(BacklightStore::at(path.clone()));
+
+        for brightness in [0x01u8, 0x02, 0x03] {
+            let mut session = BacklightCache::new();
+            session.record_set(brightness);
+            authority.note_session(session);
+        }
+
+        let entries: Vec<_> = std::fs::read_dir(dir.path())
+            .expect("read dir")
+            .map(|entry| {
+                entry
+                    .expect("entry")
+                    .file_name()
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .collect();
+        assert_eq!(entries, vec![STATE_FILE.to_owned()]);
+
+        // The last write wins on disk as well as in memory.
+        let resumed = BrightnessAuthority::with_store(BacklightStore::at(path));
+        assert_eq!(resumed.snapshot().brightness(), 0x03);
     }
 }
