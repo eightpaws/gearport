@@ -1,12 +1,14 @@
-//! First-run prompt asking whether to enable the opt-in update check.
+//! First-run prompt explaining the update behavior and recording the answer.
 //!
-//! Update checks default to off (the README's "no telemetry, no auto-update
-//! poller" promise). This small window — shown once, gated by
-//! [`AppSettings::update_prompt_seen`](gearport_core::config::AppSettings) —
-//! is how a user opts in on first launch. Either choice marks the prompt seen
-//! so it never reappears; "Enable" also runs one check immediately. Below the
-//! description the dialog states the offer-only promise: checks only offer a
-//! new version, nothing installs without an explicit click.
+//! Update checks default to on: Gearport checks the published GitHub release
+//! exactly once per launch, sends no telemetry, and never downloads or
+//! installs anything without an explicit click. This small window states that
+//! promise on first launch - gated by [`AppSettings::update_prompt_seen`](gearport_core::config::AppSettings)
+//! so it shows just once - and lets the user keep the launch check or turn it
+//! off; either choice marks the prompt seen. "Enable" also runs one check
+//! immediately. Below the description the dialog repeats the offer-only
+//! promise: checks only offer a new version, nothing installs without an
+//! explicit click.
 
 use crate::ui::theme::Typography as _;
 use gpui::{

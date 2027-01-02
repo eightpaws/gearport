@@ -4,6 +4,27 @@ Durable "why we did it this way" records that are not obvious from the code.
 Add a dated entry when a non-obvious architectural or dependency decision is
 made or revisited.
 
+## 2027-01: Update checks ship on by default; the first-run prompt explains, it does not gate
+
+`c9ad0eb1` flipped `check_for_updates` to on (one silent launch check) while
+the consent window still gated on `!check_for_updates`, making the prompt dead
+code on fresh installs, and four places still documented an off-by-default
+opt-in. This supersedes the "updates are opt-in" phrasing in the 2026-10
+Sparkle entry: Gearport does not poll, but the single launch check runs unless
+the user turns it off.
+
+- **The privacy promise is stated where the behavior happens.** On first
+  launch the prompt opens whenever `update_prompt_seen` is unset - nothing
+  else decides - and spells out the shipped contract: one GitHub release
+  check per launch, no telemetry, no download or install without an explicit
+  click. Either answer persists (`record_update_consent`), so it shows once.
+- **The gate decision lives in one tested helper** (`runtime.rs`,
+  `update_consent_pending`) instead of an inline condition that drifted from
+  the defaults it referenced.
+- **The example config matches the default.** `docs/config.example.toml`
+  showed `check_for_updates = false` against a true default; it now shows
+  `true` with the launch-check semantics in a comment.
+
 ## 2026-11: Every deliberate exit of the agent quits the GUI
 
 The agent is Gearport's lifetime: it is the always-on process, the GUI is
@@ -786,8 +807,10 @@ administrator rights there and installs on quit. The signed macOS bundle now
 embeds Sparkle 2 (through `gpui-updater-sparkle`, loaded at run time) and the
 engine stays the fallback everywhere else.
 
-- **The privacy promise outranks Sparkle's defaults.** Updates are opt-in and
-  Gearport does not poll. The bundle ships `SUEnableAutomaticChecks = NO` and
+- **The privacy promise outranks Sparkle's defaults.** Updates are offer-only:
+  one launch check, no polling, nothing installs without a click (the check
+  itself is on by default since the 2027-01 entry above). The bundle ships
+  `SUEnableAutomaticChecks = NO` and
   the app switches the schedule off should the user defaults turn it on; the
   one launch check is Gearport's own, behind **Check for updates**, and opens
   no window. `SUAllowsAutomaticUpdates = YES` is what lets **Automatic updates**

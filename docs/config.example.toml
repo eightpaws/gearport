@@ -4,7 +4,10 @@ selected_device = "receiver:aabbccdd:slot:1"
 
 [app_settings]
 launch_at_login = true
-check_for_updates = false
+# On by default: Gearport checks the published release once per launch, sends
+# no telemetry, and never installs anything without an explicit click. Set to
+# false to skip the launch check entirely.
+check_for_updates = true
 show_in_menu_bar = true
 capture_mouse_events = true
 # Mouse button profiles: "pointer" (default) or "focused".

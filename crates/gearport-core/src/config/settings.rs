@@ -189,10 +189,11 @@ pub struct AppSettings {
         deserialize_with = "deserialize_ignored_auto_install"
     )]
     pub auto_install_updates: bool,
-    /// True once the first-run "check for updates?" prompt has been answered
-    /// (either way), so it is never shown again. The prompt is how a
-    /// privacy-conscious default of `check_for_updates = false` still lets a
-    /// user opt in on first launch.
+    /// True once the first-run update prompt has been answered (either way),
+    /// so it is never shown again. Checks default to on: Gearport checks the
+    /// published release once per launch and installs nothing without an
+    /// explicit click. The prompt states that behavior on first launch and
+    /// lets the user turn the launch check off.
     #[serde(default)]
     pub update_prompt_seen: bool,
     /// The update channel picked in Settings → Updates, or `None` to follow
