@@ -85,9 +85,13 @@ $raw = Get-Content -LiteralPath $WxsPath -Raw -Encoding UTF8
 Report ($raw.Contains('981D0C70-179E-4EE8-8F1E-0EB6877EAE94')) 'UpgradeCode x64 unchanged: 981D0C70-179E-4EE8-8F1E-0EB6877EAE94'
 Report ($raw.Contains('2A989A66-36FE-4999-ACE2-3E79AE02D12A')) 'UpgradeCode arm64 unchanged: 2A989A66-36FE-4999-ACE2-3E79AE02D12A'
 
-# 6. Старое имя GUI в пакете не осталось.
-$legacy = $doc.SelectNodes('//w:Component[@Name="Gearport.exe"]', $ns)
-Report ($legacy.Count -eq 0) 'No File Name="Gearport.exe"'
+# 6. GUI ставится ровно одним файлом с именем Gearport.exe. Имя установленного
+#    файла живёт на File/@Name (не на Component), поэтому запрашиваем именно
+#    //w:File и требуем единственное вхождение - дубль имени сломал бы
+#    установку, а пустой результат означает, что GUI потерялся из пакета.
+$guiFiles = $doc.SelectNodes('//w:File[@Name="Gearport.exe"]', $ns)
+$guiCount = $guiFiles.Count
+Report ($guiCount -eq 1) ('Exactly one File Name="Gearport.exe" (actual: ' + $guiCount + ')')
 
 if ($script:failed) {
     Write-Host 'RESULT: FAIL'
