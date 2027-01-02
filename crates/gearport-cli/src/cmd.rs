@@ -18,6 +18,7 @@ pub mod guard;
 mod input_monitoring;
 pub mod light;
 pub mod list;
+pub mod mcp;
 pub mod mic;
 pub mod migrate;
 pub mod receiver;
@@ -27,6 +28,10 @@ pub mod snapshot;
 pub enum Command {
     /// Versioned JSON automation through the running agent (no hardware fallback).
     Api(api::ApiArgs),
+    /// Serve MCP (Model Context Protocol) requests over stdio for AI-agent
+    /// control: read-only inspection tools plus confirmation-gated config
+    /// writes. One JSON-RPC message per line on stdin, answers on stdout.
+    Mcp,
     /// List connected Logitech HID++ devices.
     List(list::ListArgs),
     /// Read-only inspector: every receiver, paired, standalone and camera
@@ -83,6 +88,9 @@ impl Command {
     pub async fn run(self) -> Result<ExitCode> {
         match self {
             Self::Api(command) => return api::run(command).await,
+            // The MCP server owns stdin/stdout for its whole session; nothing
+            // else may print on either channel while it runs.
+            Self::Mcp => return mcp::run().await,
             Self::List(args) => return list::run(args).await,
             Self::Devices(args) => return devices::run(args).await,
             Self::Backlight(args) => backlight::run(args).await?,

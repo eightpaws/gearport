@@ -63,6 +63,14 @@ mod tests {
         Cli::command().debug_assert();
     }
 
+    /// The MCP connector subcommand parses without arguments: it reads its
+    /// whole conversation from stdin, so it takes no flags.
+    #[test]
+    fn mcp_subcommand_parses_without_arguments() {
+        let cli = Cli::try_parse_from(["gearport", "mcp"]).expect("mcp parses");
+        assert!(matches!(cli.cmd, Some(Command::Mcp)));
+    }
+
     /// A bare `gearport` invocation must remain valid — `run()` defaults the
     /// missing subcommand to `list`.
     #[test]
