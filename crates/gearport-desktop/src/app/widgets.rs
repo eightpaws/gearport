@@ -16,6 +16,7 @@ use gearport_core::device::DeviceKind;
 use gearport_core::hid::{DeviceRoute, ReceiverBrand};
 
 use super::AppView;
+use crate::services::assets::sync::{AssetCommand, AssetControl};
 use crate::state::{AppState, DeviceRecord};
 use crate::ui::caption;
 use crate::ui::components::control_button;
@@ -169,6 +170,21 @@ pub(super) fn agent_live(state: &AppState) -> bool {
 /// the empty state's call to action; `id` tells the two apart.
 pub(super) fn add_device_button(id: &'static str) -> impl IntoElement {
     AddDeviceButton { id }
+}
+
+/// Explicit camera enumeration from the home header: one background
+/// `enumerate_cameras()` on click, never at startup or on a timer.
+pub(super) fn refresh_cameras_button(id: &'static str) -> impl IntoElement {
+    Button::new(id)
+        .outline()
+        .label(tr!("common.refresh"))
+        .tooltip(tr!("camera.camera"))
+        .debug_selector(move || id.into())
+        .on_click(|_, _, cx| {
+            if let Some(ctrl) = cx.try_global::<AssetControl>() {
+                let _ = ctrl.0.send(AssetCommand::RefreshCameras);
+            }
+        })
 }
 
 /// [`add_device_button`]: pairing runs in the agent, so without a live

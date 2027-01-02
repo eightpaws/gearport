@@ -160,6 +160,9 @@ pub(crate) fn spawn(startup: Startup, cx: &mut gpui::App) {
             cx.background_executor()
                 .spawn(async { assets::AssetResolver::new() }),
         );
+        // One explicit on-demand camera enumeration at a time; it starts only
+        // from AssetCommand::RefreshCameras and never from a timer.
+        let mut camera_load: Option<Task<Vec<gearport_camera::Camera>>> = None;
         // Cleared when the IPC update channel closes (the client thread died),
         // so the select stops polling a closed receiver.
         let mut ipc_open = true;
@@ -187,12 +190,22 @@ pub(crate) fn spawn(startup: Startup, cx: &mut gpui::App) {
                     rt.on_resolver_loaded(loaded, cx);
                 }
                 Some(cmd) = asset_commands.recv() => {
-                    if rt.on_asset_command(cmd, cx) == ResolverReload::Reload {
+                    if cmd == AssetCommand::RefreshCameras {
+                        if camera_load.is_none() {
+                            camera_load = Some(cx.background_executor().spawn(async {
+                                gearport_camera::enumerate_cameras()
+                            }));
+                        }
+                    } else if rt.on_asset_command(cmd, cx) == ResolverReload::Reload {
                         resolver_load = Some(
                             cx.background_executor()
                                 .spawn(async { assets::AssetResolver::new() }),
                         );
                     }
+                }
+                cameras = await_optional_task(&mut camera_load), if camera_load.is_some() => {
+                    camera_load = None;
+                    rt.on_cameras_loaded(cameras, cx);
                 }
                 // Unguarded: we hold a live `sync_tx`, so this arm simply pends
                 // between downloads. The old guard existed to let `else => break`
@@ -271,6 +284,9 @@ struct Runtime {
     /// sync the current devices without waiting for the next snapshot.
     inventories: Vec<DeviceInventory>,
     standalone: Vec<StandaloneDevice>,
+    /// Most recent explicit on-demand camera enumeration. Empty until the user
+    /// asks for it; never filled at startup or by a timer.
+    cameras: Vec<gearport_camera::Camera>,
     /// `gearport://` commands, including a link waiting for the device list
     /// each snapshot refreshes.
     deeplinks: app::deeplink::Deeplinks,
@@ -302,6 +318,7 @@ impl Runtime {
             sync_tx,
             inventories: Vec::new(),
             standalone: Vec::new(),
+            cameras: Vec::new(),
             deeplinks: app::deeplink::Deeplinks::default(),
         }
     }
@@ -466,7 +483,7 @@ impl Runtime {
         let (auto_download, asset_source, models) = cx.update(|cx| {
             let (changes, auto_download, asset_source, models) =
                 AppState::update(cx, |state, cx| {
-                    let changes = state.apply_agent_snapshot(snapshot, &self.resolver, &[]);
+                    let changes = state.apply_agent_snapshot(snapshot, &self.resolver, &self.cameras);
                     changes.events.clone().emit(cx);
                     let settings = state.app_settings();
                     (
@@ -560,6 +577,13 @@ impl Runtime {
         reload
     }
 
+    /// Install one completed explicit camera enumeration and rebuild the
+    /// device list so the cameras appear as selectable records.
+    fn on_cameras_loaded(&mut self, cameras: Vec<gearport_camera::Camera>, cx: &AsyncApp) {
+        self.cameras = cameras;
+        self.refresh_devices(cx);
+    }
+
     /// Rebuild the UI's device records against the current resolver.
     fn refresh_devices(&self, cx: &AsyncApp) {
         cx.update(|cx| {
@@ -568,7 +592,7 @@ impl Runtime {
                     &self.inventories,
                     &self.standalone,
                     &self.resolver,
-                    &[],
+                    &self.cameras,
                 );
                 let changed = !events.is_empty();
                 events.emit(cx);

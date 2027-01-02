@@ -28,6 +28,7 @@ use gearport_camera::{AutoToggle, CameraControl, ControlRange, PanTilt};
 use gearport_core::config::CameraControls;
 use tracing::debug;
 
+use crate::services::assets::sync::{AssetCommand, AssetControl};
 use crate::state::{AppState, StateEvent};
 use crate::ui::commit_slider::{CommitSlider, SliderRange};
 use crate::ui::components::{control_button, control_input};
@@ -891,6 +892,14 @@ impl Render for CameraControlsPanel {
                         .outline()
                         .label(tr!("common.refresh"))
                         .on_click(cx.listener(|panel, _: &ClickEvent, _window, cx| {
+                            // With no camera record yet, this click is the
+                            // explicit request to enumerate cameras once; a
+                            // record makes the next click arm the read.
+                            if Self::active_camera(cx).is_none()
+                                && let Some(ctrl) = cx.try_global::<AssetControl>()
+                            {
+                                let _ = ctrl.0.send(AssetCommand::RefreshCameras);
+                            }
                             panel.check(cx);
                         })),
                 );

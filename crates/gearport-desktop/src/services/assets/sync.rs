@@ -267,6 +267,10 @@ pub enum AssetCommand {
     Refresh,
     /// Delete the per-user cache, then re-fetch.
     ClearCache,
+    /// Enumerate webcams once, on the explicit user request (the camera tab's
+    /// Refresh / the home Refresh cameras button). Startup and periodic
+    /// refreshes never enumerate cameras.
+    RefreshCameras,
 }
 
 /// Global handle the Settings window uses to push [`AssetCommand`]s into the

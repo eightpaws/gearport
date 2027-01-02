@@ -37,7 +37,7 @@ use super::status::{loading_body, notice_body};
 use super::widgets::{
     Connectivity, add_device_button, bar_action, connection_summary, connectivity_dot, flow_button,
     import_button, inspector_button, kind_label, macros_button, receiver_slot_label,
-    settings_button, top_bar,
+    refresh_cameras_button, settings_button, top_bar,
 };
 use crate::features::lighting::visual as light_visual;
 use crate::services::assets::GlowGeometry;
@@ -96,6 +96,7 @@ pub(super) fn home_header(cx: &mut Context<AppView>) -> impl IntoElement {
                     .child(macros_button(cx))
                     .child(inspector_button())
                     .child(settings_button("home-settings"))
+                    .child(refresh_cameras_button("home-refresh-cameras"))
                     .child(add_device_button("header-add-device")),
             ),
     );
