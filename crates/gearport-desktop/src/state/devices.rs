@@ -537,14 +537,18 @@ fn apply_custom_names(list: &mut [DeviceRecord], config: &Config) {
 /// The asset registry keys cameras by their 4-hex USB product id (e.g. the
 /// StreamCam's `0893`), so a webcam's product render resolves through the same
 /// [`AssetResolver`] as HID++ devices once we synthesize a minimal
-/// [`DeviceModelInfo`] from the USB pid.
+/// [`DeviceModelInfo`] from the USB pid. A pid the index does not carry (the
+/// C310's `081b`) falls back to the bundled art, keyed by the same pid, so the
+/// card shows a picture instead of the generic glyph.
 fn camera_record(camera: &Camera, resolver: &AssetResolver) -> DeviceRecord {
     let config_key = camera.config_key();
     // Cameras are UVC, not HID++, so they carry no `DeviceStableId` route of
     // their own — the config key doubles as the route key.
     let route_key = config_key.clone();
     let model_info = camera_model_info(camera);
-    let asset = resolver.resolve(&model_info, Some(&camera.name));
+    let asset = resolver
+        .resolve(&model_info, Some(&camera.name))
+        .or_else(|| bundled_camera_fallback(camera.product_id));
     DeviceRecord {
         model_key: format!("{:04x}", camera.product_id),
         config_key,
@@ -594,23 +598,23 @@ pub(crate) fn camera_model_info(camera: &Camera) -> DeviceModelInfo {
     }
 }
 
-/// Artwork compiled into the binary, for standalone devices the remote
-/// registry index has no depot for - the G710+ keyboard today. The registry
-/// lookup stays primary; this only fills the gap so such a device renders
-/// its picture online *and* offline instead of the synthetic silhouette.
-/// Materializing into the user cache keeps one code path downstream: the
-/// render reads a real PNG through the ordinary scaled-image cache.
-fn bundled_fallback_asset(driver_id: Option<&str>) -> Option<ResolvedAsset> {
-    let art = bundled::find_by_driver_id(driver_id?)?;
+/// Artwork compiled into the binary, for devices the remote registry index
+/// has no depot for - the G710+ keyboard and the Logitech C310 webcam today.
+/// The registry lookup stays primary; this only fills the gap so such a
+/// device renders its picture online *and* offline instead of the synthetic
+/// silhouette or glyph fallback. Materializing into the user cache keeps one
+/// code path downstream: the render reads a real PNG through the ordinary
+/// scaled-image cache.
+fn asset_from_bundled(art: &bundled::BundledArt) -> Option<ResolvedAsset> {
     let path = match bundled::materialize(art, &user_cache_root().join("bundled")) {
         Ok(path) => path,
         Err(e) => {
-            warn!(driver_id = art.driver_id, error = %e, "could not materialize bundled device art");
+            warn!(art = art.id, error = %e, "could not materialize bundled device art");
             return None;
         }
     };
     Some(ResolvedAsset {
-        depot: format!("bundled:{}", art.driver_id),
+        depot: format!("bundled:{}", art.id),
         // Empty on purpose: the enumerator's product name (for the G710+,
         // `G710_NAME`) is authoritative, and a non-empty asset name would
         // override it in `append_standalone` / `offline_record`.
@@ -624,6 +628,17 @@ fn bundled_fallback_asset(driver_id: Option<&str>) -> Option<ResolvedAsset> {
         png_height: art.height,
         side_view: None,
     })
+}
+
+fn bundled_fallback_asset(driver_id: Option<&str>) -> Option<ResolvedAsset> {
+    asset_from_bundled(bundled::find_by_driver_id(driver_id?)?)
+}
+
+/// The bundled-art fallback for a UVC camera, keyed by its USB product id:
+/// the registry indexes camera depots by the same 4-hex pid, so a webcam the
+/// index does not carry (the C310's `081b` today) still renders its photo.
+fn bundled_camera_fallback(product_id: u16) -> Option<ResolvedAsset> {
+    asset_from_bundled(bundled::find_by_usb_product_id(product_id)?)
 }
 
 fn append_standalone(

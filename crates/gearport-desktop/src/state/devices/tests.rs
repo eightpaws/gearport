@@ -826,6 +826,51 @@ fn webcams_are_appended_as_camera_records() {
 }
 
 #[test]
+fn c310_webcam_renders_the_bundled_photo_when_the_registry_is_silent() {
+    // The registry index carries no depot for the C310's pid 081b, so the
+    // camera record falls back to the compiled-in product photo keyed by the
+    // same pid - the card shows a picture instead of the generic glyph.
+    let camera = Camera {
+        name: "Logitech HD Webcam C310".to_string(),
+        unique_id: "0x14110000046d081b".to_string(),
+        serial_number: None,
+        vendor_id: 0x046d,
+        product_id: 0x081b,
+        max_resolution: None,
+        max_fps: None,
+    };
+    let resolver = AssetResolver::new();
+    let list = build_device_list(&[], &[], &resolver, &Config::default(), &[camera]);
+    assert_eq!(list.len(), 1);
+    let asset = list[0]
+        .asset
+        .as_ref()
+        .expect("the bundled C310 art resolves without any registry");
+    assert_eq!(asset.kind, Some(DeviceKind::Camera));
+    assert!(asset.hero_image_path.is_some());
+    // The enumerator's product name stays authoritative.
+    assert_eq!(list[0].display_name, "Logitech HD Webcam C310");
+}
+
+#[test]
+fn webcams_without_bundled_art_keep_no_asset() {
+    // A webcam the bundle does not cover must not pick up another device's
+    // photo; the gallery renders its neutral glyph instead.
+    let camera = Camera {
+        name: "Logitech C920".to_string(),
+        unique_id: "0x14110000046d082d".to_string(),
+        serial_number: None,
+        vendor_id: 0x046d,
+        product_id: 0x082d,
+        max_resolution: None,
+        max_fps: None,
+    };
+    let resolver = AssetResolver::new();
+    let list = build_device_list(&[], &[], &resolver, &Config::default(), &[camera]);
+    assert!(list[0].asset.is_none());
+}
+
+#[test]
 fn webcam_without_serial_uses_model_scoped_key() {
     let camera = Camera {
         name: "Logitech C920".to_string(),
