@@ -2,13 +2,14 @@
 
 Date: 2026-12-30. Worktree: D:\work\gearport-wt\w14, branch wave62/w14.
 Скрипт переименован из `gate-0.1.1.cmd` волной 62 (w12); шаги и поведение
-не изменились.
+не изменились. Волна 65 переименовала скрипт в `gate-0.1.5.cmd`
+(и `check-wxs-0.1.5.ps1`); команды ниже приведены под текущими именами.
 
 ## What it is
 
-scripts/gate-0.1.2.cmd запускает cargo-тесты, обеспечивающие релизную
+scripts/gate-0.1.5.cmd запускает cargo-тесты, обеспечивающие релизную
 поверхность 0.1.2, плюс WXS-проверку инсталлятора, если
-`scripts/check-wxs-0.1.2.ps1` присутствует (опционально; без файла шаг
+`scripts/check-wxs-0.1.5.ps1` присутствует (опционально; без файла шаг
 пропускается). Полный прогон занявает более 15 минут, поэтому для
 точечной проверки используйте `--only <package>`.
 
@@ -18,7 +19,7 @@ scripts/gate-0.1.2.cmd запускает cargo-тесты, обеспечива
    `-p gearport-guard -p gearport-migrate -p gearport-cli`
 2. `cargo test -p gearport-desktop --lib`
 3. `cargo test -p gearport-ui`
-4. `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-wxs-0.1.2.ps1`
+4. `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-wxs-0.1.5.ps1`
    (пропускается при отсутствии файла)
 
 Поведение: все шаги выполняются даже после падения; скрипт печатает
@@ -31,9 +32,9 @@ exit 1 - хотя бы один упал, exit 2 - ошибка использо
 ## Usage
 
     cd /d <worktree root>
-    scripts\gate-0.1.2.cmd                 полный гейт
-    scripts\gate-0.1.2.cmd --only PKG      тест одного пакета (проверка)
-    scripts\gate-0.1.2.cmd --help          справка и список команд
+    scripts\gate-0.1.5.cmd                 полный гейт
+    scripts\gate-0.1.5.cmd --only PKG      тест одного пакета (проверка)
+    scripts\gate-0.1.5.cmd --help          справка и список команд
 
 ## Что покрыто поверх 0.1.1
 
