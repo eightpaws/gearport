@@ -894,3 +894,79 @@ fn two_serial_less_same_model_cameras_stay_distinct() {
     assert_ne!(list[0].record_key(), list[1].record_key());
     assert_ne!(list[0].capture_id, list[1].capture_id);
 }
+
+/// The bundled-art table must cover the identity the enumerator actually
+/// stamps on a G710+ - a renamed driver id would silently drop the picture.
+#[test]
+fn bundled_art_covers_the_g710_driver_identity() {
+    assert!(
+        gearport_assets::bundled::find_by_driver_id(gearport_device_registry::g710::G710_DRIVER_ID)
+            .is_some(),
+        "{} has no bundled artwork",
+        gearport_device_registry::g710::G710_DRIVER_ID
+    );
+}
+
+#[test]
+fn g710_standalone_and_offline_records_render_the_bundled_keyboard() {
+    // No registry model id and no remote depot: the card still resolves an
+    // asset through the compiled-in art, and the enumerator's product name
+    // survives (the bundled asset deliberately carries no display name).
+    let device = StandaloneDevice {
+        address: RawDeviceAddress {
+            vendor_id: 0x046d,
+            product_id: gearport_device_registry::g710::G710_PRODUCT_ID,
+            usage_page: gearport_device_registry::g710::G710_USAGE_PAGE,
+            usage_id: 0,
+            identity: "serial:g710-1".into(),
+        },
+        display_name: gearport_device_registry::g710::G710_NAME.into(),
+        manufacturer: Some("Logitech".into()),
+        serial_number: Some("g710-1".into()),
+        unit_id: [0; 4],
+        kind: DeviceKind::Keyboard,
+        online: true,
+        capabilities: Some(Capabilities::default()),
+        light_capabilities: None,
+        driver_id: gearport_device_registry::g710::G710_DRIVER_ID.into(),
+        registry_model_id: None,
+    };
+    let list = build_device_list(
+        &[],
+        std::slice::from_ref(&device),
+        &AssetResolver::new(),
+        &Config::default(),
+        &[],
+    );
+    assert_eq!(list.len(), 1);
+    let asset = list[0]
+        .asset
+        .as_ref()
+        .expect("the bundled art resolves without any registry");
+    assert_eq!(asset.kind, Some(DeviceKind::Keyboard));
+    assert!(asset.hero_image_path.is_some());
+    assert_eq!(
+        list[0].display_name,
+        gearport_device_registry::g710::G710_NAME
+    );
+
+    let identity = DeviceIdentity {
+        display_name: gearport_device_registry::g710::G710_NAME.into(),
+        kind: DeviceKind::Keyboard,
+        capabilities: Capabilities::default(),
+        light_capabilities: None,
+        model_info: None,
+        codename: None,
+        driver_id: Some(gearport_device_registry::g710::G710_DRIVER_ID.into()),
+        registry_model_id: None,
+    };
+    let offline = offline_record(
+        "raw:046d:c24d:ff00:0000:serial:g710-1",
+        &identity,
+        &AssetResolver::new(),
+    );
+    assert!(
+        offline.asset.is_some(),
+        "an unplugged G710+ keeps its picture"
+    );
+}

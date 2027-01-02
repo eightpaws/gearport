@@ -10,6 +10,7 @@
 //! No filesystem layout opinions live here — both consumers decide where
 //! files end up. This crate stays I/O-light: parsing, HTTP, hashing.
 
+pub mod bundled;
 mod error;
 pub mod http;
 pub mod index;
