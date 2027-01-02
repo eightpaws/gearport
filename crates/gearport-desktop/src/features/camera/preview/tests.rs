@@ -266,6 +266,38 @@ fn a_failed_open_is_retried_only_by_another_check_click(cx: &mut TestAppContext)
     assert_eq!(*capture.events.borrow(), ["open a", "open a"]);
 }
 
+/// The denial guidance keys off exactly one state: a start the platform
+/// refused for lack of camera access. Every other failure keeps the plain
+/// note, and nothing before the Check click says anything at all.
+#[gpui::test]
+fn only_a_refused_start_answers_with_the_denial_guidance(cx: &mut TestAppContext) {
+    let (view, capture) = preview(cx);
+    capture.granted.set(true);
+    view.update(cx, |view, cx| {
+        view.set_target(Some("a".into()), cx);
+        assert!(!view.access_refused(), "selection alone is not a refusal");
+    });
+
+    *capture.failure.borrow_mut() = Some(CaptureError::ResourcesUnavailable);
+    view.update(cx, CameraPreview::check);
+    assert!(
+        !view.read_with(cx, |view, _| view.access_refused()),
+        "contention is not an access denial"
+    );
+
+    *capture.failure.borrow_mut() = Some(CaptureError::AccessDenied);
+    view.update(cx, CameraPreview::check);
+    assert!(
+        view.read_with(cx, |view, _| view.access_refused()),
+        "a refused start must show the guidance"
+    );
+
+    // Rendering the refusal state must build the guidance without panicking
+    // on any platform: the button on Windows, the plain note elsewhere.
+    let cx = cx.add_empty_window();
+    draw(&view, cx);
+}
+
 #[gpui::test]
 fn retries_wait_two_seconds_update_the_error_and_stop_after_success(cx: &mut TestAppContext) {
     let (view, capture) = preview(cx);

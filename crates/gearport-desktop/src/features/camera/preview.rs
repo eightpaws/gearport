@@ -37,10 +37,20 @@
 //! [`gearport_camera::RELEASE_DELAY`] to let go, on a timer so the UI thread
 //! never waits on the driver.
 //!
-//! When the camera cannot be opened at all the placeholder says why rather than
-//! waiting on a first frame that is never coming. Resource contention can clear
-//! without an event, so the preview retries on a timer while its tab is on screen.
+//! When the camera cannot be opened at all the placeholder says why rather
+//! than waiting on a first frame that is never coming. Resource contention can
+//! clear without an event, so the preview retries on a timer while its tab is
+//! on screen.
+//!
+//! Windows answers a privacy-blocked camera with a failed start
+//! ([`CaptureError::AccessDenied`]) because its grant query is system-wide and
+//! always reports usable. There the placeholder is not a dead-end note: it
+//! becomes a panel that opens the deciding setting
+//! (`ms-settings:privacy-webcam`) and pre-answers the security-software prompt
+//! that follows the first open.
 
+#[cfg(target_os = "windows")]
+use crate::ui::components::control_button;
 use crate::ui::theme::FocusRingStyle as _;
 use std::sync::Arc;
 use std::time::Duration;
@@ -75,6 +85,11 @@ const PREVIEW_H: Rems = rems(16.875); // 16:9
 /// of it, which raises no event to wait on — so poll, slowly enough that a
 /// camera left busy costs one activation attempt every couple of seconds.
 const RETRY_INTERVAL: Duration = Duration::from_secs(2);
+
+/// The Windows settings page that decides whether desktop apps may reach the
+/// camera; the denial guidance opens it.
+#[cfg(target_os = "windows")]
+const CAMERA_PRIVACY_SETTINGS: &str = "ms-settings:privacy-webcam";
 
 /// Live preview view. Holds the capture stream + its texture only while the
 /// parent points it at a camera via [`Self::set_target`].
@@ -530,23 +545,71 @@ impl Render for CameraPreview {
 
 impl CameraPreview {
     /// The note a granted camera shows while no frame is up: why the open
-    /// failed, or the promise that one is starting.
+    /// failed, or the promise that one is starting. A start the system
+    /// refused for lack of camera access hands the whole placeholder to
+    /// [`Self::access_denied_note`] instead.
     fn placeholder_note(&self, pal: Palette) -> gpui::Div {
+        if self.access_refused() {
+            return Self::access_denied_note(pal);
+        }
         note(
             match &self.lifecycle {
                 PreviewLifecycle::StartFailed {
                     error: CaptureError::ResourcesUnavailable,
                     ..
                 } => tr!("camera.camera_resources_unavailable"),
-                PreviewLifecycle::StartFailed {
-                    error: CaptureError::AccessDenied,
-                    ..
-                } => tr!("camera.camera_preview_permission_required"),
                 PreviewLifecycle::StartFailed { .. } => tr!("camera.camera_preview_start_failed"),
                 _ => tr!("camera.starting_preview"),
             },
             pal,
         )
+    }
+
+    /// Whether the last start was refused because camera access is not
+    /// granted: the state the denial guidance answers, wherever the platform
+    /// can reach it.
+    fn access_refused(&self) -> bool {
+        matches!(
+            &self.lifecycle,
+            PreviewLifecycle::StartFailed {
+                error: CaptureError::AccessDenied,
+                ..
+            }
+        )
+    }
+
+    /// What a refusal leaves on Windows: the system privacy toggle refuses
+    /// the open and raises no prompt of its own, so the placeholder becomes
+    /// an actionable panel - what decided it, the button that opens the
+    /// deciding setting, and the heads-up that security software asks once
+    /// after the next open.
+    #[cfg(target_os = "windows")]
+    fn access_denied_note(pal: Palette) -> gpui::Div {
+        v_flex()
+            .max_w_full()
+            .gap_2()
+            .px_4()
+            .child(
+                div()
+                    .text_body()
+                    .text_center()
+                    .text_color(pal.text_muted)
+                    .child(tr!("camera.access_denied_guidance")),
+            )
+            .child(
+                control_button("camera-open-privacy-settings")
+                    .outline()
+                    .label(tr!("camera.open_camera_settings"))
+                    .debug_selector(|| "camera-open-privacy-settings".into())
+                    .on_click(|_, _, cx| cx.open_url(CAMERA_PRIVACY_SETTINGS)),
+            )
+    }
+
+    /// Elsewhere the consent lives outside this panel (the macOS prompt, the
+    /// app's permission page), so the plain note stands.
+    #[cfg(not(target_os = "windows"))]
+    fn access_denied_note(pal: Palette) -> gpui::Div {
+        note(tr!("camera.camera_preview_permission_required"), pal)
     }
 
     /// The [`Self::link_notice`] as it appears under the preview.
