@@ -167,6 +167,13 @@ impl DetailTab {
         if matches!(record.kind, DeviceKind::Camera) {
             tabs.push(Self::Camera);
         }
+        // The G710+ leads with its own Logitech-style keyboard page (profiles,
+        // G-key bindings, backlight): it is the primary screen for that
+        // keyboard, not a trailing "Device" tab behind the generic key grid.
+        let g710_keyboard = crate::state::g710::is_g710_record(record);
+        if g710_keyboard {
+            tabs.push(Self::Device);
+        }
         // A G-series mouse has no ReprogControls, but the OS hook still remaps
         // its middle/back/forward, so it gets the panel too. The model draws
         // only what such a mouse can deliver (#392, #730, #877).
@@ -221,7 +228,9 @@ impl DetailTab {
         if caps.sidetone {
             tabs.push(Self::Audio);
         }
-        tabs.push(Self::Device);
+        if !g710_keyboard {
+            tabs.push(Self::Device);
+        }
         tabs
     }
 

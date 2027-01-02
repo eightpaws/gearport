@@ -57,8 +57,8 @@ pub const BUNDLED_ART: &[BundledArt] = &[
         driver_id: Some("g710-legacy"),
         usb_product_id: None,
         registry_type: "KEYBOARD",
-        width: 521,
-        height: 342,
+        width: 1490,
+        height: 765,
         png: G710_PLUS_PNG,
     },
     BundledArt {
