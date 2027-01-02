@@ -557,7 +557,6 @@ mod tests {
             "g710-gkey-remap must render"
         );
 
-        // Drop anything the state setup queued, then press the remap button.
         while receiver.try_recv().is_ok() {}
         let button = cx.debug_bounds("g710-gkey-remap").expect("remap button rendered");
         cx.simulate_click(button.center(), Modifiers::default());
@@ -578,5 +577,200 @@ mod tests {
                 panic!("the remap press must dispatch a RunG710 command");
             }
         }
+    }
+
+    /// Every M-layer button writes its own layer, confirmed: M1 latches layer
+    /// 1 and M3 layer 3, so the row is one button per layer and not three
+    /// copies of the same write.
+    #[gpui::test]
+    fn each_m_layer_button_writes_its_own_layer(cx: &mut TestAppContext) {
+        let _locale = crate::services::i18n::LOCALE_LOCK.lock().unwrap();
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            crate::ui::theme::register_builtin_themes(cx);
+        });
+        let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel();
+        let resolver = AssetResolver::new();
+        let config = Config::ephemeral();
+        let sources = Sources::in_memory(config, &resolver, sender);
+        cx.update(|cx| AppState::set_global(cx.new(|_| AppState::new(sources)), cx));
+
+        let (_view, cx) = cx.add_window_view(|_, cx| G710Panel::new(cx));
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        while receiver.try_recv().is_ok() {}
+
+        for (selector, layer) in [("g710-profile-1", 1_u8), ("g710-profile-3", 3)] {
+            let button = cx
+                .debug_bounds(selector)
+                .unwrap_or_else(|| panic!("{selector} must render"));
+            cx.simulate_click(button.center(), Modifiers::default());
+            let sent = receiver
+                .try_recv()
+                .unwrap_or_else(|_| panic!("the {selector} press reaches the agent channel"));
+            match sent {
+                Command::RunG710(request) => assert_eq!(
+                    request.request,
+                    G710Request::Profile {
+                        layer,
+                        confirm: true
+                    },
+                    "the {selector} button writes layer {layer} with confirmation"
+                ),
+                other => {
+                    let _ = other;
+                    panic!("the {selector} press must dispatch a RunG710 command");
+                }
+            }
+        }
+    }
+
+    /// A refusal that carries a reason shows the label key and the reason; a
+    /// refusal without one shows only the key.
+    #[test]
+    fn panel_surfaces_refusals_with_and_without_reasons() {
+        let mut with_reason = G710Panel::default();
+        with_reason.finish(&G710Response {
+            ok: false,
+            json: String::new(),
+            error: Some(G710CommandError::Write {
+                message: "readback mismatch".to_string(),
+            }),
+        });
+        assert_eq!(
+            with_reason.status_text(),
+            "Refused: g710.issue_write (readback mismatch)"
+        );
+
+        let mut without_reason = G710Panel::default();
+        without_reason.finish(&G710Response {
+            ok: false,
+            json: String::new(),
+            error: Some(G710CommandError::Unsupported),
+        });
+        assert_eq!(without_reason.status_text(), "Refused: g710.issue_unsupported");
+    }
+
+    /// A served reply whose payload is not a report object reads as
+    /// unparseable instead of silently showing an empty "Served." line.
+    #[test]
+    fn panel_flags_unparsable_served_reports() {
+        let mut panel = G710Panel::default();
+        panel.finish(&G710Response {
+            ok: true,
+            json: "[1, 2]".to_string(),
+            error: None,
+        });
+        assert_eq!(
+            panel.status_text(),
+            "Served, but the report could not be parsed."
+        );
+    }
+
+    /// The status line lists every field the report carried, joins the notes
+    /// with semicolons, and words the rollback count in the plural.
+    #[test]
+    fn status_line_renders_fields_notes_and_rollback_wording() {
+        let mut panel = G710Panel::default();
+        panel.finish(&G710Response {
+            ok: true,
+            json: r#"{"kind":"gearport-g710-backlight","device_name":"Logitech G710+","leds":"30","backlight":"0x08","game_mode":"off","m_keys_lit":2,"rolled_back":true,"rollback":[{"id":1},{"id":2}],"notes":["first","second"]}"#
+                .to_string(),
+            error: None,
+        });
+        let text = panel.status_text();
+        assert!(text.starts_with("Served."), "{text}");
+        assert!(text.contains("Logitech G710+"), "{text}");
+        assert!(text.contains("LEDs 30"), "{text}");
+        assert!(text.contains("backlight 0x08"), "{text}");
+        assert!(text.contains("game mode off"), "{text}");
+        assert!(text.contains("M-keys lit 2"), "{text}");
+        assert!(text.contains("rolled back (2 steps)"), "{text}");
+        assert!(text.contains("first; second"), "{text}");
+    }
+
+    /// One restored step reads as singular, and a report without notes adds
+    /// no trailing separator.
+    #[test]
+    fn status_line_words_a_single_rollback_step_and_omits_empty_notes() {
+        let mut panel = G710Panel::default();
+        panel.finish(&G710Response {
+            ok: true,
+            json: r#"{"kind":"gearport-g710-leds","device_name":"Logitech G710+","rolled_back":true,"rollback":[{"id":1}]}"#
+                .to_string(),
+            error: None,
+        });
+        let text = panel.status_text();
+        assert!(text.contains("rolled back (1 step)"), "{text}");
+        assert!(!text.ends_with(" · "), "{text}");
+    }
+
+    /// The backlight byte clamps into the slider's 0..=15 range: an oversized
+    /// or malformed answer leaves the previous brightness alone.
+    #[test]
+    fn brightness_clamps_into_the_slider_range() {
+        let mut panel = G710Panel::default();
+        assert_eq!(panel.brightness, DEFAULT_BRIGHTNESS);
+
+        let answer = |raw: &str| G710Response {
+            ok: true,
+            json: format!(r#"{{"backlight":"{raw}"}}"#),
+            error: None,
+        };
+
+        panel.finish(&answer("0x1f"));
+        assert_eq!(panel.brightness, MAX_BRIGHTNESS, "0x1f clamps to the top step");
+        panel.finish(&answer("not-hex"));
+        assert_eq!(panel.brightness, MAX_BRIGHTNESS, "an unparsable byte is ignored");
+        panel.finish(&answer("0x03"));
+        assert_eq!(panel.brightness, 3);
+    }
+
+    /// The game-mode flag follows the reported label case-insensitively, and
+    /// the LED nibble syncs from the high half of the wire byte.
+    #[test]
+    fn game_mode_and_led_nibble_sync_from_the_report() {
+        let mut panel = G710Panel::default();
+        assert!(!panel.game_mode);
+        panel.finish(&G710Response {
+            ok: true,
+            json: r#"{"game_mode":"ON"}"#.to_string(),
+            error: None,
+        });
+        assert!(panel.game_mode, "\"ON\" latches game mode on");
+        panel.finish(&G710Response {
+            ok: true,
+            json: r#"{"game_mode":"off"}"#.to_string(),
+            error: None,
+        });
+        assert!(!panel.game_mode);
+
+        assert_eq!(panel.led_bits, 0x0f, "the fresh panel rests on all LEDs lit");
+        panel.finish(&G710Response {
+            ok: true,
+            json: r#"{"leds":"f0"}"#.to_string(),
+            error: None,
+        });
+        assert_eq!(panel.led_bits, 0x0f, "the high nibble of 0xf0 is all four bits");
+        panel.finish(&G710Response {
+            ok: true,
+            json: r#"{"leds":"0x30"}"#.to_string(),
+            error: None,
+        });
+        assert_eq!(panel.led_bits, 0x03, "0x30 shifts down to M1+M2");
+    }
+
+    /// A refused answer never touches the control state: only a served,
+    /// parseable report syncs the LED nibble, game mode, and brightness.
+    #[test]
+    fn refused_answers_leave_the_control_state_alone() {
+        let mut panel = G710Panel::default();
+        panel.finish(&G710Response {
+            ok: false,
+            json: r#"{"leds":"00","backlight":"0x01","game_mode":"on"}"#.to_string(),
+            error: Some(G710CommandError::ConfirmationRequired),
+        });
+        assert_eq!(panel.led_bits, 0x0f);
+        assert!(!panel.game_mode);
+        assert_eq!(panel.brightness, DEFAULT_BRIGHTNESS);
     }
 }

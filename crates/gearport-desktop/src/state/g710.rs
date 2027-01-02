@@ -50,10 +50,14 @@ pub struct G710Report {
 
 impl G710Report {
     /// Parse one report JSON into the typed view, or `None` when the payload
-    /// is not a G710+ report at all.
+    /// is not a G710+ report at all: arrays, scalars, and malformed JSON are
+    /// not report objects and never yield an empty-but-"parsed" report.
     #[must_use]
     pub fn parse(json: &str) -> Option<Self> {
         let value: Value = serde_json::from_str(json).ok()?;
+        if !value.is_object() {
+            return None;
+        }
         let text = |field: &str| {
             value
                 .get(field)
@@ -187,6 +191,118 @@ mod tests {
         let report = G710Report::parse(json).expect("a write report");
         assert_eq!(report.rolled_back, Some(true));
         assert_eq!(report.rollback_steps, Some(1));
+    }
+
+    /// `rollback_steps` is the length of the agent's rollback array, and the
+    /// write report's nested `pre_state` stays nested: the flat view reads
+    /// top-level fields only.
+    #[test]
+    fn g710_report_counts_rollback_steps_and_keeps_pre_state_nested() {
+        let json = r#"{"kind":"gearport-g710-game-mode","schema_version":2,"pre_state":{"device_name":"Logitech G710+"},"steps":[],"rolled_back":true,"rollback":[{"id":1},{"id":2},{"id":3}],"cache":{}}"#;
+        let report = G710Report::parse(json).expect("a write report");
+        assert_eq!(report.rollback_steps, Some(3));
+        assert_eq!(report.rolled_back, Some(true));
+        assert_eq!(
+            report.device_name, None,
+            "the nested pre_state is not flattened into the view"
+        );
+    }
+
+    /// A Backup reply carries the same flat pre-state fields as Status,
+    /// under its own `kind`.
+    #[test]
+    fn g710_report_reads_the_backup_reply_fields() {
+        let json = r#"{"kind":"gearport-g710-backup","schema_version":2,"device_name":"Logitech G710+","leds":"30","backlight":"0x0a","mapping":"0102","game_mode":"on","notes":["backup read"]}"#;
+        let report = G710Report::parse(json).expect("a backup report");
+        assert_eq!(report.kind.as_deref(), Some("gearport-g710-backup"));
+        assert_eq!(report.device_name.as_deref(), Some("Logitech G710+"));
+        assert_eq!(report.leds.as_deref(), Some("30"));
+        assert_eq!(report.backlight.as_deref(), Some("0x0a"));
+        assert_eq!(report.game_mode.as_deref(), Some("on"));
+        assert_eq!(report.notes, vec!["backup read".to_string()]);
+        assert_eq!(report.m_keys_lit, None);
+        assert_eq!(report.rolled_back, None);
+        assert_eq!(report.rollback_steps, None);
+    }
+
+    /// Payloads that are valid JSON but not report objects - arrays,
+    /// scalars, malformed text - parse to `None` instead of an empty-but-
+    /// "parsed" report, so the panel can say the report was unreadable.
+    #[test]
+    fn g710_report_parse_rejects_payloads_that_are_not_objects() {
+        for json in [
+            "[]",
+            "[1, 2]",
+            "42",
+            "\"gearport-g710-status\"",
+            "null",
+            "true",
+            "{",
+            "",
+        ] {
+            assert_eq!(G710Report::parse(json), None, "{json:?} is not a report");
+        }
+    }
+
+    /// Field types the agent never sends still must not corrupt the view: a
+    /// lit count past `u32`, notes mixed with non-strings, and non-array /
+    /// non-bool write fields degrade to `None` or get filtered, never panic.
+    #[test]
+    fn g710_report_degrades_wrong_field_types() {
+        let json = r#"{"kind":"gearport-g710-status","m_keys_lit":4294967296,"notes":["ok",7,null],"rollback":5,"rolled_back":"yes"}"#;
+        let report = G710Report::parse(json).expect("the object still parses");
+        assert_eq!(report.m_keys_lit, None, "a count past u32::MAX does not fit");
+        assert_eq!(report.notes, vec!["ok".to_string()], "non-string notes drop");
+        assert_eq!(report.rollback_steps, None, "a non-array rollback is not counted");
+        assert_eq!(report.rolled_back, None, "a non-bool rolled_back is ignored");
+    }
+
+    /// Every agent refusal maps to exactly one issue with its catalog key;
+    /// only the three carrying reasons expose a message, and a served answer
+    /// carries no issue at all.
+    #[test]
+    fn g710_issue_maps_every_command_error_variant() {
+        let refused = |error: G710CommandError| G710Response {
+            ok: false,
+            json: String::new(),
+            error: Some(error),
+        };
+
+        let unsupported =
+            issue_of(&refused(G710CommandError::Unsupported)).expect("Unsupported maps");
+        assert_eq!(unsupported, G710Issue::Unsupported);
+        assert_eq!(unsupported.label_key(), "g710.issue_unsupported");
+        assert_eq!(unsupported.message(), None);
+
+        let encoding = issue_of(&refused(G710CommandError::Encoding {
+            message: "layer outside M1..M3".to_string(),
+        }))
+        .expect("Encoding maps");
+        assert_eq!(
+            encoding,
+            G710Issue::Encoding {
+                message: "layer outside M1..M3".to_string()
+            }
+        );
+        assert_eq!(encoding.label_key(), "g710.issue_encoding");
+        assert_eq!(encoding.message(), Some("layer outside M1..M3"));
+
+        let write = issue_of(&refused(G710CommandError::Write {
+            message: "readback mismatch".to_string(),
+        }))
+        .expect("Write maps");
+        assert_eq!(write, G710Issue::Write {
+            message: "readback mismatch".to_string()
+        });
+        assert_eq!(write.label_key(), "g710.issue_write");
+        assert_eq!(write.message(), Some("readback mismatch"));
+
+        let served = G710Response {
+            ok: true,
+            json: "{}".to_string(),
+            error: None,
+        };
+        assert_eq!(issue_of(&served), None, "a served answer has no issue");
     }
 
     #[test]
