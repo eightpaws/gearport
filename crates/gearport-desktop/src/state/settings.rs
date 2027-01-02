@@ -69,6 +69,26 @@ impl AppState {
         self.persist_config("update-check setting");
         StateEvent::SettingsChanged.into()
     }
+    /// Toggle opt-in automatic update installation and persist it. With
+    /// it on, the updater installs what a check finds from the followed
+    /// channel without asking - but still never restarts on its own: the
+    /// staged update waits for the user. Off (the default) keeps updates
+    /// offer-only. An already-set value writes nothing and is still reported.
+    // The version-popover checkbox drives this setter; until that UI lands,
+    // no in-tree caller exists.
+    #[expect(
+        dead_code,
+        reason = "the update popover (wave67 w1) binds this setter; it ships separately"
+    )]
+    pub fn commit_auto_update(&mut self, enabled: bool) -> StateEvents {
+        if self.config.app_settings.auto_update == enabled {
+            return StateEvent::SettingsChanged.into();
+        }
+        self.config
+            .edit(|config| config.app_settings.auto_update = enabled);
+        self.persist_config("auto-update setting");
+        StateEvent::SettingsChanged.into()
+    }
     /// Pick the update channel and persist it. The updater reads it at the
     /// next launch, so there is no immediate side effect here. An
     /// already-picked channel writes nothing and is still reported.
