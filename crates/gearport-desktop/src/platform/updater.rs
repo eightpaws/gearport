@@ -7,18 +7,20 @@
 //! it, whichever backend runs it:
 //!
 //! - **Sparkle** ([`gpui_updater_sparkle`]) when the running bundle embeds
-//!   `Sparkle.framework` — the macOS release bundle `xtask macos package`
+//!   `Sparkle.framework` - the macOS release bundle `xtask macos package`
 //!   builds. It reads its per-architecture appcast and EdDSA key from
 //!   `Info.plist`, installs on quit, and can replace an `/Applications` copy
 //!   the user cannot write to.
-//! - **The built-in engine** otherwise — Windows, Linux, an unbundled
+//! - **The built-in engine** otherwise - Windows, Linux, an unbundled
 //!   `cargo run`, a bundle without Sparkle, or one whose Sparkle fails to
-//!   load — on the minisign-verified static `latest.json` manifest.
+//!   load - against the repository's published GitHub Releases, verifying
+//!   every download against the release's SHA256SUMS and, in builds that
+//!   embed the release key, its minisign signature.
 //!
 //! Neither backend polls. With [`AppSettings::check_for_updates`] on, exactly
 //! one check runs per launch and it opens no window; the result shows in
 //! Settings → Updates. Updates are offer-only: a check never downloads,
-//! installs, or restarts on its own — the user drives every install from the
+//! installs, or restarts on its own - the user drives every install from the
 //! offered status. Sparkle's own schedule stays off: the bundle ships
 //! `SUEnableAutomaticChecks = NO`, and [`install`] switches checks and
 //! automatic downloads back off should the user defaults ever say otherwise.
@@ -35,7 +37,8 @@
 //! it. A channel picked in Settings → Updates applies after a restart.
 //!
 //! [`AppSettings::auto_install_updates`] is a legacy field with no effect:
-//! is never persisted, and Sparkle's `automaticallyDownloadsUpdates` is forced off.
+//! its value is discarded on load, it is never written back, and Sparkle's
+//! `automaticallyDownloadsUpdates` is forced off.
 
 use gpui::{App, AppContext as _, Context, Entity, Global};
 use gpui_updater::{
@@ -110,7 +113,8 @@ fn manifest_host_from_url(manifest_url: &str) -> Result<String, url::ParseError>
 }
 
 /// Base64 minisign public key, embedded at build time by the release workflow.
-/// Absent in local/dev builds, which then fail closed (see [`new_entity`]).
+/// Absent in local/dev builds, which then verify downloads against the
+/// checksum alone (see [`new_entity`]).
 const MINISIGN_PUBLIC_KEY: Option<&str> = option_env!("GEARPORT_UPDATE_MINISIGN_PUBLIC_KEY");
 
 /// App-global handle to the shared updater entity.
@@ -119,22 +123,30 @@ pub struct SharedUpdater(pub Entity<Updater>);
 
 impl Global for SharedUpdater {}
 
-/// Build an updater entity on the built-in engine, for this app's static
-/// update manifest and running version. The shared entity [`install`]
+/// Build an updater entity on the built-in engine, for this app's published
+/// GitHub Releases and running version. The shared entity [`install`]
 /// publishes prefers Sparkle; this one is for a view opened without it.
 ///
-/// The asset is matched by platform metadata and, under
-/// [`Verification::Strict`], verified against both the manifest's SHA-256 and
-/// a minisign signature made with [`MINISIGN_PUBLIC_KEY`]. Release builds
-/// embed that key and update normally. A build without it (local/dev) fails
-/// closed: `check` returns an error rather than installing an unverified
-/// artifact.
+/// The asset is matched by platform metadata and verified under
+/// [`Verification::Checksum`]: the release must publish a SHA-256 (through
+/// its `SHA256SUMS` asset) that the download matches, or the operation ends
+/// in [`gpui_updater::UpdateStatus::Errored`] - nothing installs unverified.
+/// Builds embedding [`MINISIGN_PUBLIC_KEY`] additionally verify the release's
+/// detached minisign signature when one is published; builds without the key
+/// (local/dev) verify the checksum alone.
 pub fn new_entity(cx: &mut App) -> Entity<Updater> {
     let channel = channel_in_use(cx);
     cx.new(|cx| engine_updater(channel, cx))
 }
 
 fn engine_updater(channel: UpdateChannel, cx: &mut Context<Updater>) -> Updater {
+    Updater::new(engine_source(channel), engine_config(), cx)
+}
+
+/// The engine configuration Gearport ships: the running version, the
+/// checksum-required policy, and the embedded release key when the build has
+/// one. Split out so tests can pin the policy the app actually runs with.
+fn engine_config() -> EngineConfig {
     #[expect(
         clippy::expect_used,
         reason = "CARGO_PKG_VERSION is cargo-provided and always valid semver"
@@ -144,7 +156,7 @@ fn engine_updater(channel: UpdateChannel, cx: &mut Context<Updater>) -> Updater 
     if let Some(key) = minisign_public_key() {
         config = config.minisign_public_key(key);
     }
-    Updater::new(engine_source(channel), config, cx)
+    config
 }
 
 /// The GitHub source the built-in engine checks for `channel`.
@@ -153,11 +165,17 @@ fn engine_updater(channel: UpdateChannel, cx: &mut Context<Updater>) -> Updater 
 /// endpoint only, Beta reads the release list so pre-releases count too.
 /// Without it a channel picked in Settings → Updates offers the same stable
 /// release to every channel.
+///
+/// Downloads are verified against the release's `SHA256SUMS` entry, and - in
+/// builds embedding [`MINISIGN_PUBLIC_KEY`] - against the release's detached
+/// `<asset>.minisig` signature when one is published. Releases without a
+/// signature still verify by checksum alone; the signature check is additive.
 fn engine_source(channel: UpdateChannel) -> GitHubSource {
     let (owner, repo) = update_repo();
     GitHubSource::new(owner, repo)
         .asset_patterns(update_asset_patterns())
         .with_checksums("SHA256SUMS")
+        .with_minisig()
         .include_prereleases(channel_includes_prereleases(channel))
 }
 
@@ -201,8 +219,8 @@ fn release_format() -> &'static str {
     }
 }
 
-/// The Sparkle.framework the running bundle embeds, or `None` — and the engine
-/// takes over — when it embeds none or Sparkle cannot run.
+/// The Sparkle.framework the running bundle embeds, or `None` - and the engine
+/// takes over - when it embeds none or Sparkle cannot run.
 ///
 /// Sparkle always offers the appcast's untagged items, the stable releases.
 /// Off the stable channel it also offers the items tagged with `channel`.
@@ -232,7 +250,7 @@ pub fn install(cx: &mut App, settings: &AppSettings) {
     });
     watch_for_new_checks(&updater, cx);
     with_sparkle(&updater, cx, |sparkle| {
-        // Gearport never polls and never installs on its own — see the module
+        // Gearport never polls and never installs on its own - see the module
         // docs. User defaults left over from older builds must not silently
         // re-arm either.
         if sparkle.automatically_checks_for_updates() == Some(true) {
@@ -254,8 +272,8 @@ pub fn shared(cx: &App) -> Option<Entity<Updater>> {
     cx.try_global::<SharedUpdater>().map(|g| g.0.clone())
 }
 
-/// Run the check Gearport starts on its own — at launch, or right after the
-/// user opts in — as opposed to one the user asks for. It opens no window and
+/// Run the check Gearport starts on its own - at launch, or right after the
+/// user opts in - as opposed to one the user asks for. It opens no window and
 /// never downloads: a found update is only offered.
 pub(crate) fn check_in_background(cx: &mut App) {
     let Some(updater) = shared(cx) else {
@@ -390,6 +408,7 @@ mod tests {
     use gearport_core::config::Config;
 
     use super::*;
+    use gpui_updater::{Asset, Release, UpdateSource, UpdateStatus};
     use crate::services::assets::AssetResolver;
     use crate::state::Sources;
 
@@ -531,7 +550,7 @@ mod tests {
     }
 
     /// A test binary is no `.app` bundle, so it exercises the path every
-    /// non-release build takes: no Sparkle, the engine, and offers only —
+    /// non-release build takes: no Sparkle, the engine, and offers only -
     /// nothing downloads, stages, or installs on its own.
     #[gpui::test]
     fn without_an_embedded_sparkle_the_engine_runs_and_installs_nothing_on_its_own(
@@ -622,6 +641,203 @@ mod tests {
                 let updater: Entity<Updater> = cx.new(|cx| engine_updater(channel, cx));
                 assert!(!updater.read(cx).is_driver_backed());
             }
+        });
+    }
+
+    /// The shipped engine configuration, pinned: checksums are required (a
+    /// release publishing no SHA-256 is refused, never installed) and the
+    /// minisign key follows whatever the build embedded.
+    #[test]
+    fn the_shipped_engine_config_requires_checksums_and_wires_the_key() {
+        let config = engine_config();
+        assert_eq!(config.verification, Verification::Checksum);
+        assert_eq!(config.minisign_public_key.as_deref(), minisign_public_key());
+        assert_eq!(
+            config.current_version,
+            Version::parse(env!("CARGO_PKG_VERSION")).unwrap()
+        );
+    }
+
+    /// A source handing out one canned release, standing in for GitHub so
+    /// the tests stay offline.
+    struct FixedSource(Release);
+
+    impl UpdateSource for FixedSource {
+        fn fetch_latest(&self) -> gpui_updater::Result<Release> {
+            Ok(self.0.clone())
+        }
+    }
+
+    fn fake_release(sha256: Option<&str>, url: &str) -> Release {
+        let mut release = Release::new(
+            Version::new(999, 0, 0),
+            Asset::new("gearport-999.0.0-windows-x86_64.msi", url, 0),
+        );
+        release.sha256 = sha256.map(str::to_owned);
+        release
+    }
+
+    /// Serve fixed bytes once over localhost and hand back the URL plus the
+    /// server handle. Mirrors the fixture style the update library's own
+    /// tests use: socket I/O on a plain thread, no sleeps, no live URLs.
+    fn serve_bytes(body: Vec<u8>) -> (String, std::thread::JoinHandle<()>) {
+        use std::io::Write;
+
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!(
+            "http://{}/gearport-fixture.msi",
+            listener.local_addr().unwrap()
+        );
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = Vec::new();
+            while !request.ends_with(b"\r\n\r\n") {
+                let mut byte = [0u8; 1];
+                std::io::Read::read_exact(&mut stream, &mut byte).unwrap();
+                request.push(byte[0]);
+            }
+            write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n",
+                body.len()
+            )
+            .unwrap();
+            stream.write_all(&body).unwrap();
+        });
+        (url, server)
+    }
+
+    /// A check that finds a newer version only offers it: the status lands
+    /// on `Available` and stays there - no download, no install, no staging
+    /// runs on its own.
+    #[gpui::test]
+    fn a_found_update_is_offered_and_never_installs_itself(cx: &mut TestAppContext) {
+        let updater: Entity<Updater> = cx.new(|cx| {
+            Updater::new(
+                FixedSource(fake_release(
+                    Some(&"d".repeat(64)),
+                    "http://127.0.0.1:1/x.msi",
+                )),
+                engine_config(),
+                cx,
+            )
+        });
+        updater.update(cx, Updater::check);
+        cx.run_until_parked();
+        cx.read(|cx| {
+            assert!(
+                matches!(updater.read(cx).status(), UpdateStatus::Available(v) if v.major == 999),
+                "the check must settle on offering the update, got {:?}",
+                updater.read(cx).status()
+            );
+        });
+    }
+
+    /// Under the shipped policy a release publishing no checksum is refused
+    /// at check time: it never becomes an offer, let alone an install.
+    #[gpui::test]
+    fn a_release_without_a_published_checksum_is_refused(cx: &mut TestAppContext) {
+        let updater: Entity<Updater> = cx.new(|cx| {
+            Updater::new(
+                FixedSource(fake_release(None, "http://127.0.0.1:1/x.msi")),
+                engine_config(),
+                cx,
+            )
+        });
+        updater.update(cx, Updater::check);
+        cx.run_until_parked();
+        cx.read(|cx| {
+            assert!(
+                matches!(updater.read(cx).status(), UpdateStatus::Errored(_)),
+                "a checksum-less release must end errored, got {:?}",
+                updater.read(cx).status()
+            );
+            assert!(updater.read(cx).available().is_none());
+        });
+    }
+
+    /// A forged SHA256SUMS entry ends the download in `Errored` and the
+    /// install target is never touched: nothing stages, nothing swaps.
+    #[gpui::test]
+    fn a_forged_checksum_errors_and_leaves_the_install_target_alone(cx: &mut TestAppContext) {
+        let dir = tempfile::tempdir().unwrap();
+        let install_root = dir.path().join("install");
+        std::fs::create_dir(&install_root).unwrap();
+        let marker = install_root.join("keep.bin");
+        std::fs::write(&marker, b"previous install").unwrap();
+        let (url, server) = serve_bytes(b"fixture payload".to_vec());
+
+        // Forged: published, plausible-looking, but not the digest of the
+        // bytes the server actually serves.
+        let config = engine_config()
+            .download_dir(dir.path().join("downloads"))
+            .install_root(&install_root);
+        let updater: Entity<Updater> = cx.new(|cx| {
+            Updater::new(
+                FixedSource(fake_release(Some(&"0".repeat(64)), &url)),
+                config,
+                cx,
+            )
+        });
+        let states = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        cx.update(|cx| {
+            let states = states.clone();
+            cx.observe(&updater, move |entity, cx| {
+                states.borrow_mut().push(entity.read(cx).status().clone());
+            })
+            .detach();
+        });
+
+        updater.update(cx, Updater::check);
+        cx.run_until_parked();
+        updater.update(cx, Updater::download_and_install);
+        cx.run_until_parked();
+        server.join().unwrap();
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(120));
+        cx.run_until_parked();
+
+        cx.read(|cx| match updater.read(cx).status() {
+            UpdateStatus::Errored(message) => assert!(
+                message.contains("checksum mismatch"),
+                "expected a checksum mismatch, got: {message}"
+            ),
+            other => panic!("expected Errored, got {other:?}"),
+        });
+        let states = states.borrow();
+        assert!(
+            !states
+                .iter()
+                .any(|state| matches!(state, UpdateStatus::Installing | UpdateStatus::Staged(_))),
+            "a failed verification must never reach install or staging: {states:?}"
+        );
+        drop(states);
+        assert_eq!(std::fs::read(&marker).unwrap(), b"previous install");
+    }
+
+    /// The legacy `auto_install_updates` flag changes nothing at install
+    /// time: even forced to `true` in memory, the launch path stays
+    /// offer-only - engine-backed, idle, no check armed.
+    #[gpui::test]
+    fn the_legacy_auto_install_flag_is_inert_at_install(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            let (commands, _) = tokio::sync::mpsc::unbounded_channel();
+            let state = cx.new(|_| {
+                AppState::new(Sources::in_memory(
+                    Config::ephemeral(),
+                    &AssetResolver::new(),
+                    commands,
+                ))
+            });
+            AppState::set_global(state, cx);
+            let mut settings = AppState::try_read(cx).unwrap().app_settings().clone();
+            settings.check_for_updates = false;
+            settings.auto_install_updates = true;
+            install(cx, &settings);
+
+            let updater = shared(cx).unwrap();
+            assert!(!updater.read(cx).is_driver_backed());
+            assert_eq!(updater.read(cx).status(), &UpdateStatus::Idle);
         });
     }
 }
