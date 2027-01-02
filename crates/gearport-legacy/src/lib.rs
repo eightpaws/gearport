@@ -67,8 +67,9 @@ pub use legacy::{
 };
 pub use live::{G710LiveError, G710LiveFrame, G710LiveSnapshot, probe_g710_live};
 pub use mapping::{
-    GKeyMapping, MIRROR_DISABLE_LEN, decode_gkey_mapping, is_mirror_disabled,
-    remap_table_from_usages,
+    FUNCTION_KEY_USAGES, GKEY_COUNT, GKeyMapping, MAPPING_ENTRY_LEN, MIRROR_DISABLE_LEN,
+    RemapUsageError, decode_gkey_mapping, is_mirror_disabled, remap_table_from_usages,
+    validated_remap_table,
 };
 pub use record::{
     FEATURE_ID_BACKLIGHT, FEATURE_ID_GKEY_MAPPING, FEATURE_ID_LEDS, G710Record,

@@ -5,8 +5,19 @@
 //! zero bytes disable the default G-key to number-row mirroring. The
 //! mirroring is enabled by firmware; disabling it is a set-side action. This
 //! module decodes the observed mapping state read-only.
+//!
+//! Set-side audit: the wire carries any 2-byte little-endian usage per
+//! G key and the decoder passes values through unrestricted, while the
+//! documented factory commands are the F1..F6 usages (`g710-protocol.md`,
+//! section 4). The validated writer therefore ships only the twelve
+//! function-key usages [`FUNCTION_KEY_USAGES`] - every G key mapped once,
+//! no repeats - until the USBPcap capture confirms what wider firmware
+//! acceptance looks like. Mirror disable stays separate: thirteen zero
+//! bytes ([`crate::MIRROR_DISABLE_PAYLOAD`]), never part of a mapping
+//! table.
 
 use crate::error::LegacyError;
+use thiserror::Error;
 
 /// Bytes in the all-zero mirroring-disable payload (g710-hidpp10-ids.md, row 6).
 pub const MIRROR_DISABLE_LEN: usize = 13;
@@ -108,6 +119,104 @@ pub fn remap_table_from_usages(usages: &[u16]) -> Result<Vec<GKeyMapping>, Legac
         payload.extend_from_slice(&usage.to_le_bytes());
     }
     decode_gkey_mapping(&payload)
+}
+
+/// The audited target set for G-key remaps: the twelve function keys F1..F12,
+/// USB HID keyboard usages `0x003a..=0x0045`.
+///
+/// Audit: `Device_Manifest.xml` documents the factory command of G1..G6 as
+/// F1..F6 (`0x003a..0x003f`, `g710-protocol.md` section 4); F7..F12 continue
+/// the same standard keyboard usage numbering. The wire itself accepts any
+/// 16-bit usage per key and the decoder stays permissive, but the validated
+/// writer ships only this list until the USBPcap capture (scenario 4)
+/// confirms what wider firmware acceptance looks like. [hypothesis]
+pub const FUNCTION_KEY_USAGES: [u16; 12] = [
+    0x003a, 0x003b, 0x003c, 0x003d, 0x003e, 0x003f, 0x0040, 0x0041, 0x0042, 0x0043, 0x0044, 0x0045,
+];
+
+/// Why a caller-chosen remap table was refused before it reached the encoder.
+#[derive(Clone, Debug, PartialEq, Eq, Error)]
+#[non_exhaustive]
+pub enum RemapUsageError {
+    /// The table does not carry exactly one entry per G key.
+    #[error(
+        "a remap covers every G key: feature 9 expects {expected} usages \
+         ({bytes} bytes), got {got}"
+    )]
+    WrongLength {
+        /// The number of usages feature 9 carries: [`GKEY_COUNT`].
+        expected: usize,
+        /// The encoded payload size those entries would occupy.
+        bytes: usize,
+        /// The number of usages the caller supplied.
+        got: usize,
+    },
+    /// A usage falls outside the audited target set.
+    #[error(
+        "G{key} target 0x{usage:04x} is not an accepted usage; only the \
+         function keys F1..F12 (0x003a..=0x0045) ship until capture \
+         confirms wider firmware acceptance"
+    )]
+    UnknownUsage {
+        /// The G key the offending usage sits on, 1-based.
+        key: usize,
+        /// The usage code the caller supplied.
+        usage: u16,
+    },
+    /// The same target sits on two G keys.
+    #[error(
+        "usage 0x{usage:04x} repeats on G{first} and G{second}; every target \
+         appears exactly once"
+    )]
+    DuplicateUsage {
+        /// The repeated usage code.
+        usage: u16,
+        /// The first G key carrying it, 1-based.
+        first: usize,
+        /// The later G key repeating it, 1-based.
+        second: usize,
+    },
+}
+
+/// Validate a caller-chosen remap against the audited target set and build
+/// the feature 9 table: exactly [`GKEY_COUNT`] usages (a 12-byte payload),
+/// every one drawn from [`FUNCTION_KEY_USAGES`], no target repeated. On
+/// success the entries follow the same 2-bytes-per-key layout
+/// [`remap_table_from_usages`] produces.
+///
+/// # Errors
+///
+/// [`RemapUsageError`] when the length, the target set, or the uniqueness
+/// rule is violated. Nothing reaches the device with a refused table.
+pub fn validated_remap_table(usages: &[u16]) -> Result<Vec<GKeyMapping>, RemapUsageError> {
+    if usages.len() != GKEY_COUNT {
+        return Err(RemapUsageError::WrongLength {
+            expected: GKEY_COUNT,
+            bytes: GKEY_COUNT * MAPPING_ENTRY_LEN,
+            got: usages.len(),
+        });
+    }
+    for (index, &usage) in usages.iter().enumerate() {
+        if !FUNCTION_KEY_USAGES.contains(&usage) {
+            return Err(RemapUsageError::UnknownUsage {
+                key: index + 1,
+                usage,
+            });
+        }
+        if let Some(first) = usages[..index].iter().position(|&other| other == usage) {
+            return Err(RemapUsageError::DuplicateUsage {
+                usage,
+                first: first + 1,
+                second: index + 1,
+            });
+        }
+    }
+    Ok(usages
+        .iter()
+        .copied()
+        .zip(1u8..)
+        .map(|(usage, key)| GKeyMapping { key, usage })
+        .collect())
 }
 
 #[cfg(test)]
@@ -275,5 +384,113 @@ mod tests {
                 got: 0
             })
         );
+    }
+
+    /// Every sliding window of six consecutive function-key usages builds a
+    /// valid table whose entries survive the encode/decode round trip, so
+    /// each of F1..F12 (`0x003a..=0x0045`) rides the wire exactly once per
+    /// key slot it occupies.
+    #[test]
+    fn validated_tables_round_trip_every_function_key_usage() {
+        for start in 0..=FUNCTION_KEY_USAGES.len() - GKEY_COUNT {
+            let usages = &FUNCTION_KEY_USAGES[start..start + GKEY_COUNT];
+            let table = validated_remap_table(usages).expect("window validates");
+            assert_eq!(table.len(), GKEY_COUNT);
+            for (entry, &usage) in table.iter().zip(usages) {
+                assert_eq!(entry.usage(), usage);
+            }
+            let payload = crate::encode::encode_gkey_mapping(&table).expect("encode");
+            assert_eq!(payload.len(), GKEY_COUNT * MAPPING_ENTRY_LEN);
+            let decoded = decode_gkey_mapping(&payload).expect("decode");
+            assert_eq!(decoded, table, "round trip preserves the table");
+        }
+    }
+
+    #[test]
+    fn factory_default_window_is_the_documented_g1_to_g6_table() {
+        // g710-protocol.md section 4: the factory command of G1..G6 is
+        // F1..F6, usages 0x003a..0x003f.
+        let usages = &FUNCTION_KEY_USAGES[..GKEY_COUNT];
+        assert_eq!(usages, &[0x003a, 0x003b, 0x003c, 0x003d, 0x003e, 0x003f]);
+        let table = validated_remap_table(usages).expect("factory table validates");
+        assert_eq!(
+            table.iter().map(|entry| entry.key()).collect::<Vec<_>>(),
+            vec![1, 2, 3, 4, 5, 6]
+        );
+    }
+
+    #[test]
+    fn validated_table_rejects_a_wrong_number_of_usages() {
+        // Feature 9 carries exactly one entry per G key: 12 bytes, never a
+        // partial or oversized table.
+        assert_eq!(
+            validated_remap_table(&[]),
+            Err(RemapUsageError::WrongLength {
+                expected: GKEY_COUNT,
+                bytes: GKEY_COUNT * MAPPING_ENTRY_LEN,
+                got: 0
+            })
+        );
+        assert_eq!(
+            validated_remap_table(&FUNCTION_KEY_USAGES[..5]),
+            Err(RemapUsageError::WrongLength {
+                expected: GKEY_COUNT,
+                bytes: GKEY_COUNT * MAPPING_ENTRY_LEN,
+                got: 5
+            })
+        );
+        assert_eq!(
+            validated_remap_table(&[0x003a; 7]),
+            Err(RemapUsageError::WrongLength {
+                expected: GKEY_COUNT,
+                bytes: GKEY_COUNT * MAPPING_ENTRY_LEN,
+                got: 7
+            })
+        );
+    }
+
+    #[test]
+    fn validated_table_rejects_usages_outside_the_target_set() {
+        // One foreign usage among otherwise-valid ones is refused, naming
+        // the G key and the code.
+        let mut usages = FUNCTION_KEY_USAGES[..GKEY_COUNT].to_vec();
+        usages[2] = 0x0046; // F13: past the audited range
+        assert_eq!(
+            validated_remap_table(&usages),
+            Err(RemapUsageError::UnknownUsage {
+                key: 3,
+                usage: 0x0046
+            })
+        );
+        // The all-zero mirroring-disable sequence is not a mapping table.
+        let mirror = vec![0x0000u16; GKEY_COUNT];
+        assert!(matches!(
+            validated_remap_table(&mirror),
+            Err(RemapUsageError::UnknownUsage { usage: 0x0000, .. })
+        ));
+    }
+
+    #[test]
+    fn validated_table_rejects_a_repeated_target() {
+        let mut usages = FUNCTION_KEY_USAGES[..GKEY_COUNT].to_vec();
+        usages[5] = usages[0]; // F1 sits on both G1 and G6
+        assert_eq!(
+            validated_remap_table(&usages),
+            Err(RemapUsageError::DuplicateUsage {
+                usage: 0x003a,
+                first: 1,
+                second: 6
+            })
+        );
+    }
+
+    #[test]
+    fn validated_table_entries_match_the_permissive_builder_layout() {
+        // The validated writer ships the same 2-bytes-per-key layout as
+        // remap_table_from_usages: one decision, one owner.
+        let usages = &FUNCTION_KEY_USAGES[3..3 + GKEY_COUNT];
+        let strict = validated_remap_table(usages).expect("validates");
+        let loose = remap_table_from_usages(usages).expect("builds");
+        assert_eq!(strict, loose);
     }
 }

@@ -310,7 +310,7 @@ pub fn execute(request: G710Request) -> G710Response {
             gearport_legacy::profile_intent(layer).map_err(control_error)
         }),
         G710Request::Remap { usages, confirm } => write_gate(confirm, kind::REMAP, move || {
-            gearport_legacy::remap_table_from_usages(&usages)
+            gearport_legacy::validated_remap_table(&usages)
                 .map(WriteIntent::Remap)
                 .map_err(|e| encoding(e.to_string()))
         }),
@@ -710,6 +710,36 @@ mod tests {
             let reply = execute(request);
             assert!(!reply.ok, "{reply:?}");
             assert_eq!(reply.error, Some(G710CommandError::ConfirmationRequired));
+            assert!(reply.json.is_empty());
+        }
+    }
+
+    /// A confirmed remap whose table fails validation is refused before any
+    /// hardware opens: the intent builder is the second decision of the
+    /// handler, and every refusal carries the encoder's reason.
+    #[test]
+    fn invalid_remaps_are_refused_before_the_device_opens() {
+        // The audited target set lives in gearport-legacy; one copy, checked
+        // here through the agent boundary.
+        let targets = &gearport_legacy::FUNCTION_KEY_USAGES[..gearport_legacy::GKEY_COUNT];
+        let mut short = targets.to_vec();
+        short.pop();
+        let mut foreign = targets.to_vec();
+        foreign[0] = 0x0046;
+        let mut repeated = targets.to_vec();
+        *repeated.last_mut().expect("table carries entries") = repeated[0];
+        for usages in [vec![], short, foreign, repeated] {
+            let reply = execute(G710Request::Remap {
+                usages,
+                confirm: true,
+            });
+            assert!(!reply.ok, "refused: {reply:?}");
+            match reply.error {
+                Some(G710CommandError::Encoding { message }) => {
+                    assert!(!message.is_empty(), "the refusal names its reason");
+                }
+                other => panic!("expected an encoding refusal, got {other:?}"),
+            }
             assert!(reply.json.is_empty());
         }
     }
