@@ -376,7 +376,7 @@ USB/BT/ресивер
 - Конфиг: `gearport-core::config` (TOML, `schema_version`, миграции
   `config/migrate.rs`) -> `gearport-agent-core` -> запись через
   `gearport-device::write`. `gearport-migrate::convert` выдаёт
-  `schema_version = 11` под загрузчик `gearport-core`.
+  `schema_version = 12` под загрузчик `gearport-core`.
 - Фикстуры: `gearport-fixture` + `fixtures/devices/<model>-*/` ->
   `gearport-qa::replay_fixture` / `gearport-cli fixture` без железа.
 - Импорт чужих конфигураторов: зонды `tools/` -> `gearport-migrate`
@@ -389,7 +389,7 @@ USB/BT/ресивер
 
 | Путь | Зачем |
 |---|---|
-| `crates/gearport-core/src/config/` | схема config.toml, миграции версий, настройки (`schema_version = 11`) |
+| `crates/gearport-core/src/config/` | схема config.toml, миграции версий, настройки (`schema_version = 12`; ключ `auto_install_updates` принимается, игнорируется и исчезает при сохранении) |
 | `crates/gearport-core/src/binding/gaming.rs` | `G502_LIGHTSPEED`, `G502_X_LIGHTSPEED` (0x409f, слот 0x8110), G903, `default_dpi()` |
 | `crates/gearport-core/src/hid/` | идентификаторы, `DeviceRoute` (`for_slot`) |
 | `crates/gearport-core/src/brand.rs`, `paths.rs` | `APP_ID`/`APP_NAME`, `APP_DIR`, `pick_config_path` (WP0.1) |
