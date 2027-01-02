@@ -216,6 +216,35 @@ fn desktop_switches_slide_unless_turned_off() {
 }
 
 #[test]
+fn auto_update_is_opt_in_and_roundtrips() {
+    // Predating configs load with the switch off...
+    let predating: Config = toml::from_str("schema_version = 8\n").expect("old config loads");
+    assert!(!predating.app_settings.auto_update);
+
+    // ...the default settings carry it off...
+    assert!(!Config::default().app_settings.auto_update);
+
+    // ...and an opt-in write survives a round trip.
+    let mut cfg = Config::default();
+    cfg.app_settings.auto_update = true;
+    let body = toml::to_string_pretty(&cfg).expect("serialize");
+    assert!(body.contains("auto_update = true"), "{body}");
+    assert!(write_and_read(&cfg).app_settings.auto_update);
+}
+
+#[test]
+fn auto_update_turned_back_off_persists_as_off() {
+    let mut cfg = Config::default();
+    cfg.app_settings.auto_update = true;
+    let parsed = write_and_read(&cfg);
+    assert!(parsed.app_settings.auto_update);
+
+    let mut off = parsed;
+    off.app_settings.auto_update = false;
+    assert!(!write_and_read(&off).app_settings.auto_update);
+}
+
+#[test]
 fn a_config_without_an_update_channel_writes_back_unchanged() {
     let mut cfg = Config::default();
     cfg.app_settings.check_for_updates = true;

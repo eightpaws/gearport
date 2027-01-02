@@ -179,10 +179,18 @@ pub struct AppSettings {
     /// pushed branch creates no release, so fixes wait for a release.
     #[serde(default = "default_true")]
     pub check_for_updates: bool,
+    /// Opt in to automatic update installation. **Off by default**: with the
+    /// default off, a check only offers the update and the user drives every
+    /// install. Turned on, a check that finds an available update from the
+    /// followed channel downloads and installs without asking - but never
+    /// restarts on its own: the staged update still waits for the user. This
+    /// replaces the discarded legacy [`AppSettings::auto_install_updates`].
+    #[serde(default)]
+    pub auto_update: bool,
     /// Ignored, kept only so old config files whose `[app_settings]` writes
-    /// this key still load: update checks only offer a new version, and
-    /// Gearport never downloads or installs updates by itself. The value is
-    /// discarded on load and the key is not written on save.
+    /// this key still load: automatic installation is opt-in through
+    /// [`AppSettings::auto_update`], and no value here can turn it on. The
+    /// value is discarded on load and the key is not written on save.
     #[serde(
         default,
         skip_serializing,
@@ -191,9 +199,9 @@ pub struct AppSettings {
     pub auto_install_updates: bool,
     /// True once the first-run update prompt has been answered (either way),
     /// so it is never shown again. Checks default to on: Gearport checks the
-    /// published release once per launch and installs nothing without an
-    /// explicit click. The prompt states that behavior on first launch and
-    /// lets the user turn the launch check off.
+    /// published release once per launch; installation stays offer-only until
+    /// [`AppSettings::auto_update`] opts in. The prompt states that behavior
+    /// on first launch and lets the user turn the launch check off.
     #[serde(default)]
     pub update_prompt_seen: bool,
     /// The update channel picked in Settings → Updates, or `None` to follow
@@ -502,6 +510,8 @@ impl Default for AppSettings {
         Self {
             launch_at_login: true,
             check_for_updates: true,
+            // Offer-only updates until the user opts in to automatic install.
+            auto_update: false,
             // Offer-only updates: this legacy switch is ignored, never set.
             auto_install_updates: false,
             update_prompt_seen: false,
@@ -853,7 +863,8 @@ fn default_lighting_brightness() -> u8 {
 }
 
 /// Accepts the legacy `auto_install_updates` key and discards its value:
-/// updates are offer-only, so no setting can opt into automatic install.
+/// automatic install is opt-in through `auto_update`, so no value stored here
+/// can turn it on.
 fn deserialize_ignored_auto_install<'de, D>(deserializer: D) -> Result<bool, D::Error>
 where
     D: serde::Deserializer<'de>,

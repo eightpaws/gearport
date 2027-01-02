@@ -21,11 +21,15 @@
 //!
 //! Neither backend polls. With [`AppSettings::check_for_updates`] on, exactly
 //! one check runs per launch and it opens no window; the result shows in
-//! Settings → Updates. Updates are offer-only: a check never downloads,
-//! installs, or restarts on its own - the user drives every install from the
-//! offered status. Sparkle's own schedule stays off: the bundle ships
-//! `SUEnableAutomaticChecks = NO`, and [`install`] switches checks and
-//! automatic downloads back off should the user defaults ever say otherwise.
+//! Settings → Updates. Installation is offer-only by default: a check never
+//! downloads, installs, or restarts on its own - the user drives every install
+//! from the offered status. The single exception is the opt-in
+//! [`AppSettings::auto_update`]: turned on, an offer found by a check is
+//! downloaded and installed without asking, but a staged update still waits
+//! for the user to restart into it. Sparkle's own schedule stays off: the
+//! bundle ships `SUEnableAutomaticChecks = NO`, and [`install`] switches
+//! checks and automatic downloads back off should the user defaults ever say
+//! otherwise.
 //!
 //! A check the user asks for ("Check for Updates" in Settings → Updates or the
 //! app menu) works regardless of the settings. Under Sparkle it opens
@@ -252,6 +256,7 @@ pub fn install(cx: &mut App, settings: &AppSettings) {
         None => engine_updater(channel, cx),
     });
     watch_for_new_checks(&updater, cx);
+    watch_for_auto_install(&updater, settings.auto_update, cx);
     with_sparkle(&updater, cx, |sparkle| {
         // Gearport never polls and never installs on its own - see the module
         // docs. User defaults left over from older builds must not silently
@@ -345,6 +350,55 @@ pub(crate) fn watch_for_new_checks(updater: &Entity<Updater>, cx: &mut App) {
     .detach();
 }
 
+/// The version this launch already handed to automatic installation, so the
+/// same offer never triggers a second install (a driver reporting `Found`
+/// again must not re-arm the flow).
+#[derive(Default)]
+struct AutoInstallStarted(Option<Version>);
+
+impl Global for AutoInstallStarted {}
+
+/// Whether a settled offer should be auto-installed: the user opted in, the
+/// updater found an update, this launch has not already acted on that exact
+/// version, and the user has not set the offer aside with "Later". The whole
+/// decision lives here so the wiring below stays mechanical and the rules are
+/// testable without an entity.
+fn auto_install_decision(
+    auto_update: bool,
+    status: &UpdateStatus,
+    started: Option<&Version>,
+    dismissed: bool,
+) -> bool {
+    auto_update
+        && !dismissed
+        && matches!(status, UpdateStatus::Available(version) if Some(version) != started)
+}
+
+/// Install the opt-in automatic install on the shared updater: whenever a
+/// check settles on an offer and [`AppSettings::auto_update`] was on for this
+/// launch, start `download_and_install` without asking. Installation stops at
+/// staging - nothing restarts on its own. Like the channel choice, the flag
+/// is read once per launch, so a change applies at the next one.
+fn watch_for_auto_install(updater: &Entity<Updater>, auto_update: bool, cx: &mut App) {
+    cx.observe(updater, move |updater: Entity<Updater>, cx| {
+        let status = updater.read(cx).status().clone();
+        let started = cx
+            .try_global::<AutoInstallStarted>()
+            .and_then(|started| started.0.clone());
+        let dismissed = offer_is_dismissed(&status, cx);
+        if !auto_install_decision(auto_update, &status, started.as_ref(), dismissed) {
+            return;
+        }
+        let UpdateStatus::Available(version) = &status else {
+            unreachable!("the decision only accepts an available update");
+        };
+        cx.set_global(AutoInstallStarted(Some(version.clone())));
+        tracing::info!(%version, "auto-update is on: installing the offered release");
+        updater.update(cx, Updater::download_and_install);
+    })
+    .detach();
+}
+
 /// Run `f` on the Sparkle driver when Sparkle runs `updater`; `None` when the
 /// engine does.
 fn with_sparkle<R>(
@@ -411,7 +465,10 @@ mod tests {
     use gearport_core::config::Config;
 
     use super::*;
-    use gpui_updater::{Asset, Release, UpdateEngine, UpdateSource, UpdateStatus};
+    use gpui_updater::{
+        Asset, DriverEvent, DriverEvents, Release, UpdateDriver, UpdateEngine, UpdateSource,
+        UpdateStatus,
+    };
     use crate::services::assets::AssetResolver;
     use crate::state::Sources;
 
@@ -891,6 +948,120 @@ mod tests {
             .expect("the matching checksum must carry the download");
         assert_eq!(std::fs::read(&artifact).unwrap(), b"fixture payload");
         server.join().unwrap();
+    }
+
+    /// The opt-in rule itself, pinned: off means offer-only regardless of the
+    /// status; on means an unseen, undismissed offer installs - once per
+    /// version per launch.
+    #[test]
+    fn the_auto_install_decision_is_opt_in_once_per_version() {
+        let offered = UpdateStatus::Available(Version::parse("9.9.0").unwrap());
+        let seen = Version::parse("9.9.0").unwrap();
+
+        assert!(
+            !auto_install_decision(false, &offered, None, false),
+            "with the switch off an offer must stay offer-only"
+        );
+        assert!(auto_install_decision(true, &offered, None, false));
+        assert!(
+            !auto_install_decision(true, &offered, Some(&seen), false),
+            "the version already handed to install must not install again"
+        );
+        assert!(
+            !auto_install_decision(true, &offered, None, true),
+            "an offer set aside with \"Later\" must not install"
+        );
+        assert!(
+            !auto_install_decision(true, &UpdateStatus::UpToDate, None, false),
+            "nothing to install when the channel is up to date"
+        );
+    }
+
+    /// A driver that offers 9.9.0 on every check and counts the installs it
+    /// receives, so the auto-install wiring is observable end to end.
+    struct CountingInstallDriver {
+        events: Option<DriverEvents>,
+        installs: std::rc::Rc<std::cell::Cell<u32>>,
+        version: Version,
+    }
+
+    impl UpdateDriver for CountingInstallDriver {
+        fn start(&mut self, events: DriverEvents) {
+            self.events = Some(events);
+        }
+
+        fn check(&mut self) {
+            let Some(events) = &self.events else { return };
+            events.emit(DriverEvent::Checking);
+            events.emit(DriverEvent::Found(Release::new(
+                self.version.clone(),
+                Asset::new(
+                    "gearport-test.msi",
+                    "https://updates.example.invalid/gearport-test.msi",
+                    0,
+                ),
+            )));
+        }
+
+        fn install(&mut self) {
+            self.installs.set(self.installs.get() + 1);
+        }
+
+        fn relaunch(&mut self) {}
+    }
+
+    /// Opt-in auto-update turns the found offer straight into an install,
+    /// exactly once: a later check reporting the same version must not arm a
+    /// second install.
+    #[gpui::test]
+    fn auto_update_on_installs_the_offer_exactly_once(cx: &mut TestAppContext) {
+        let installs = std::rc::Rc::new(std::cell::Cell::new(0));
+        let updater: Entity<Updater> = cx.new(|cx| {
+            Updater::with_driver(
+                CountingInstallDriver {
+                    events: None,
+                    installs: std::rc::Rc::clone(&installs),
+                    version: Version::parse("9.9.0").expect("valid test version"),
+                },
+                cx,
+            )
+        });
+        cx.update(|cx| watch_for_auto_install(&updater, true, cx));
+        cx.update(|cx| updater.update(cx, Updater::check));
+        cx.run_until_parked();
+        assert_eq!(installs.get(), 1, "the offer must install itself");
+
+        cx.update(|cx| updater.update(cx, Updater::check));
+        cx.run_until_parked();
+        assert_eq!(
+            installs.get(),
+            1,
+            "the same version must not install a second time"
+        );
+    }
+
+    /// With the switch off the offer stays untouched: no install is received
+    /// by the driver at all.
+    #[gpui::test]
+    fn auto_update_off_keeps_the_offer_manual(cx: &mut TestAppContext) {
+        let installs = std::rc::Rc::new(std::cell::Cell::new(0));
+        let updater: Entity<Updater> = cx.new(|cx| {
+            Updater::with_driver(
+                CountingInstallDriver {
+                    events: None,
+                    installs: std::rc::Rc::clone(&installs),
+                    version: Version::parse("9.9.0").expect("valid test version"),
+                },
+                cx,
+            )
+        });
+        cx.update(|cx| watch_for_auto_install(&updater, false, cx));
+        cx.update(|cx| updater.update(cx, Updater::check));
+        cx.run_until_parked();
+        assert_eq!(installs.get(), 0, "offer-only must never install");
+        cx.read(|cx| {
+            assert!(matches!(updater.read(cx).status(), UpdateStatus::Available(_)));
+        });
     }
 
     /// The legacy `auto_install_updates` flag changes nothing at install
