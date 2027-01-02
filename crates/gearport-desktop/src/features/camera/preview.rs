@@ -1,12 +1,20 @@
-//! Live camera preview, driven by the parent view's tab visibility.
+//! Live camera preview, driven by the parent view's tab visibility and the
+//! user's explicit Check click.
 //!
-//! [`CameraPreview::set_target`] is the single lifecycle switch: the parent
+//! [`CameraPreview::set_target`] is the lifecycle switch: the parent
 //! ([`crate::app::AppView`]) calls it each render with the active camera's id
 //! while the live-preview tab is showing, or `None` otherwise. Passing `None`
 //! — leaving the tab, going home, or selecting another device — drops the
 //! `AVCaptureSession`, so the LED goes off and the camera leaves zero CPU,
 //! memory, and GPU texture behind. The camera is therefore active *only* while
 //! you are looking at it.
+//!
+//! Selecting a camera alone does not open it: a target waits in
+//! [`PreviewLifecycle::WaitingForCheck`] until the user's Check click calls
+//! [`CameraPreview::check`] — the same click that arms the controls' UVC read,
+//! so the capture session (and the LED, and whatever security software makes
+//! of it) starts only when the user asks. The click is also the retry: a
+//! failed open is attempted again at once.
 //!
 //! While permission is undetermined the placeholder is a click target that
 //! fires the system consent prompt
@@ -90,8 +98,13 @@ pub struct CameraPreview {
 
 enum PreviewLifecycle {
     Stopped,
+    /// A target is selected but the user has not asked for it yet: the Check
+    /// click ([`CameraPreview::check`]) is what opens the stream, so neither
+    /// renders nor a landed permission grant start the camera on their own.
+    WaitingForCheck(String),
     /// A target remains selected after opening its stream failed. Same-target
-    /// renders stay idempotent rather than retrying the open in a hot loop.
+    /// renders stay idempotent rather than retrying the open in a hot loop;
+    /// the Check click retries at once.
     StartFailed {
         target: String,
         error: CaptureError,
@@ -125,7 +138,8 @@ impl PreviewLifecycle {
     fn target(&self) -> Option<&str> {
         match self {
             Self::Stopped => None,
-            Self::StartFailed { target, .. }
+            Self::WaitingForCheck(target)
+            | Self::StartFailed { target, .. }
             | Self::AwaitingAccess(target)
             | Self::Streaming { target, .. }
             | Self::Restarting { target, .. } => Some(target),
@@ -187,9 +201,12 @@ impl CameraPreview {
 
     /// Point the preview at `target` (a camera's unique id) or `None` to stop.
     /// The parent calls this every render from the active detail tab, so the
-    /// camera runs only while its preview is on screen. Idempotent when the
-    /// target is unchanged, except that a stream deferred on missing Camera
-    /// permission starts as soon as access is granted.
+    /// camera runs only while its preview is on screen. Selecting a camera
+    /// does not open it: a new target waits in
+    /// [`PreviewLifecycle::WaitingForCheck`] until the user's Check click
+    /// ([`Self::check`]). Idempotent when the target is unchanged, except that
+    /// a stream deferred on missing Camera permission (only reachable after a
+    /// Check) starts as soon as access is granted.
     pub fn set_target(&mut self, target: Option<String>, cx: &mut Context<Self>) {
         if target.as_deref() == self.lifecycle.target() {
             if self.capture.access_granted() && self.start_deferred_stream(cx) {
@@ -209,6 +226,21 @@ impl CameraPreview {
         let Some(target) = target else {
             cx.notify();
             return;
+        };
+        self.lifecycle = PreviewLifecycle::WaitingForCheck(target);
+        cx.notify();
+    }
+
+    /// The user asked for the selected camera: open its stream now, or retry a
+    /// failed open immediately. Every other lifecycle is a no-op — renders,
+    /// late permission grants, and mode restarts never come through here, so
+    /// the capture session (and the LED, and the permission software's opinion
+    /// of it) starts only on this click.
+    pub fn check(&mut self, cx: &mut Context<Self>) {
+        let target = match &self.lifecycle {
+            PreviewLifecycle::WaitingForCheck(target)
+            | PreviewLifecycle::StartFailed { target, .. } => target.clone(),
+            _ => return,
         };
         self.open_when_granted(target, cx);
         cx.notify();
@@ -368,6 +400,7 @@ impl CameraPreview {
                             ..
                         } => stream.frame_generation() != *last_generation,
                         PreviewLifecycle::Stopped
+                        | PreviewLifecycle::WaitingForCheck(_)
                         | PreviewLifecycle::StartFailed { .. }
                         | PreviewLifecycle::AwaitingAccess(_)
                         | PreviewLifecycle::Restarting { .. } => false,
@@ -422,9 +455,14 @@ impl Render for CameraPreview {
         let image = self.current_image.clone();
         let show_placeholder = image.is_none();
         let capture_supported = !show_placeholder || gearport_camera::capture_supported();
+        // Before the Check click nothing has been asked of the camera, so its
+        // placeholder stays quiet: no "starting" promise, no permission
+        // prompt. The tab's Check action is the single door in.
+        let checking = matches!(self.lifecycle, PreviewLifecycle::WaitingForCheck(_));
         let authorization_undetermined = show_placeholder
             && capture_supported
             && !granted
+            && !checking
             && matches!(
                 gearport_camera::camera_authorization(),
                 CameraAuthorization::Undetermined
@@ -447,29 +485,14 @@ impl Render for CameraPreview {
                 surface.child(note(tr!("camera.camera_preview_platform_unavailable"), pal))
             })
             .when(
-                show_placeholder && capture_supported && granted,
-                |surface| {
-                    surface.child(note(
-                        match &self.lifecycle {
-                            PreviewLifecycle::StartFailed {
-                                error: CaptureError::ResourcesUnavailable,
-                                ..
-                            } => tr!("camera.camera_resources_unavailable"),
-                            PreviewLifecycle::StartFailed {
-                                error: CaptureError::AccessDenied,
-                                ..
-                            } => tr!("camera.camera_preview_permission_required"),
-                            PreviewLifecycle::StartFailed { .. } => {
-                                tr!("camera.camera_preview_start_failed")
-                            }
-                            _ => tr!("camera.starting_preview"),
-                        },
-                        pal,
-                    ))
-                },
+                show_placeholder && capture_supported && granted && !checking,
+                |surface| surface.child(self.placeholder_note(pal)),
             )
             .when(
-                show_placeholder && capture_supported && !granted && authorization_undetermined,
+                show_placeholder
+                    && capture_supported
+                    && !granted
+                    && authorization_undetermined,
                 |surface| {
                     surface.child(
                         BaseButton::new("camera-request-access")
@@ -487,7 +510,11 @@ impl Render for CameraPreview {
                 },
             )
             .when(
-                show_placeholder && capture_supported && !granted && !authorization_undetermined,
+                show_placeholder
+                    && capture_supported
+                    && !granted
+                    && !authorization_undetermined
+                    && !checking,
                 |surface| {
                     surface.child(note(tr!("camera.camera_preview_permission_required"), pal))
                 },
@@ -502,6 +529,26 @@ impl Render for CameraPreview {
 }
 
 impl CameraPreview {
+    /// The note a granted camera shows while no frame is up: why the open
+    /// failed, or the promise that one is starting.
+    fn placeholder_note(&self, pal: Palette) -> gpui::Div {
+        note(
+            match &self.lifecycle {
+                PreviewLifecycle::StartFailed {
+                    error: CaptureError::ResourcesUnavailable,
+                    ..
+                } => tr!("camera.camera_resources_unavailable"),
+                PreviewLifecycle::StartFailed {
+                    error: CaptureError::AccessDenied,
+                    ..
+                } => tr!("camera.camera_preview_permission_required"),
+                PreviewLifecycle::StartFailed { .. } => tr!("camera.camera_preview_start_failed"),
+                _ => tr!("camera.starting_preview"),
+            },
+            pal,
+        )
+    }
+
     /// The [`Self::link_notice`] as it appears under the preview.
     fn show_link_notice(&self, pal: Palette) -> Option<gpui::Div> {
         self.link_notice().map(|notice| {

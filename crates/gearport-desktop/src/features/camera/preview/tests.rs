@@ -149,11 +149,34 @@ fn draw(view: &Entity<CameraPreview>, cx: &mut VisualTestContext) {
 }
 
 #[gpui::test]
-fn permission_event_starts_the_waiting_target_exactly_once(cx: &mut TestAppContext) {
+fn selecting_a_camera_opens_nothing_until_the_check_click(cx: &mut TestAppContext) {
+    let (view, capture) = preview(cx);
+    capture.granted.set(true);
+    view.update(cx, |view, cx| {
+        view.set_target(Some("a".into()), cx);
+        // Renders of the tab keep re-pointing at the same camera; pointing is
+        // not asking.
+        view.set_target(Some("a".into()), cx);
+        assert!(matches!(
+            &view.lifecycle,
+            PreviewLifecycle::WaitingForCheck(id) if id == "a"
+        ));
+    });
+    assert!(
+        capture.events.borrow().is_empty(),
+        "selection alone never touches the camera"
+    );
+
+    view.update(cx, CameraPreview::check);
+    assert_eq!(*capture.events.borrow(), ["open a"]);
+}
+
+#[gpui::test]
+fn permission_event_starts_the_checked_target_exactly_once(cx: &mut TestAppContext) {
     let (view, capture) = preview(cx);
     view.update(cx, |view, cx| {
         view.set_target(Some("a".into()), cx);
-        view.set_target(Some("a".into()), cx);
+        view.check(cx);
         assert!(matches!(&view.lifecycle, PreviewLifecycle::AwaitingAccess(id) if id == "a"));
     });
     permission_event(cx);
@@ -177,18 +200,25 @@ fn permission_event_starts_the_waiting_target_exactly_once(cx: &mut TestAppConte
 }
 
 #[gpui::test]
-fn permission_on_render_starts_only_the_current_waiting_target(cx: &mut TestAppContext) {
+fn only_the_check_click_opens_and_it_opens_only_the_current_target(cx: &mut TestAppContext) {
     let (view, capture) = preview(cx);
     view.update(cx, |view, cx| {
         view.set_target(Some("superseded".into()), cx);
-        view.set_target(Some("current".into()), cx);
+        // Renders of the tab re-point at the same camera; none of them ask.
+        view.set_target(Some("superseded".into()), cx);
     });
     capture.granted.set(true);
+    permission_event(cx);
+    view.update(cx, |view, cx| view.set_target(Some("superseded".into()), cx));
+    assert!(
+        capture.events.borrow().is_empty(),
+        "renders and a standing grant never open the camera"
+    );
+
     view.update(cx, |view, cx| {
         view.set_target(Some("current".into()), cx);
-        view.set_target(Some("current".into()), cx);
+        view.check(cx);
     });
-    permission_event(cx);
     assert_eq!(*capture.events.borrow(), ["open current"]);
 }
 
@@ -209,17 +239,17 @@ fn stopping_while_waiting_does_not_open_after_a_late_grant(cx: &mut TestAppConte
 }
 
 #[gpui::test]
-fn failed_start_does_not_retry_on_same_target_renders_or_permission_events(
-    cx: &mut TestAppContext,
-) {
+fn a_failed_open_is_retried_only_by_another_check_click(cx: &mut TestAppContext) {
     let (view, capture) = preview(cx);
     capture.granted.set(true);
     *capture.failure.borrow_mut() = Some(CaptureError::Setup("test failure".into()));
     view.update(cx, |view, cx| {
         view.set_target(Some("a".into()), cx);
+        view.check(cx);
         assert!(
             matches!(&view.lifecycle, PreviewLifecycle::StartFailed { target, .. } if target == "a")
         );
+        // Renders re-pointing at the same camera are not an ask.
         for _ in 0..3 {
             view.set_target(Some("a".into()), cx);
         }
@@ -227,12 +257,10 @@ fn failed_start_does_not_retry_on_same_target_renders_or_permission_events(
     permission_event(cx);
     assert_eq!(*capture.events.borrow(), ["open a"]);
 
-    // Reselecting after leaving is a new attempt. This contract says nothing
-    // about a future explicit retry action/timer: repeated renders aren't one.
+    // The next click is the retry, and it lands at once.
     *capture.failure.borrow_mut() = None;
     view.update(cx, |view, cx| {
-        view.set_target(None, cx);
-        view.set_target(Some("a".into()), cx);
+        view.check(cx);
         assert!(matches!(view.lifecycle, PreviewLifecycle::Streaming { .. }));
     });
     assert_eq!(*capture.events.borrow(), ["open a", "open a"]);
@@ -243,7 +271,10 @@ fn retries_wait_two_seconds_update_the_error_and_stop_after_success(cx: &mut Tes
     let (view, capture) = preview(cx);
     capture.granted.set(true);
     *capture.failure.borrow_mut() = Some(CaptureError::ResourcesUnavailable);
-    view.update(cx, |view, cx| view.set_target(Some("a".into()), cx));
+    view.update(cx, |view, cx| {
+        view.set_target(Some("a".into()), cx);
+        view.check(cx);
+    });
     let notifies = Rc::new(Cell::new(0));
     let _observer = cx.update(|cx| {
         cx.observe(&view, {
@@ -295,10 +326,16 @@ fn retry_deadlines_belong_to_the_selected_target_and_cancel_on_stop_or_drop(
     let (view, capture) = preview(cx);
     capture.granted.set(true);
     *capture.failure.borrow_mut() = Some(CaptureError::Setup("test failure".into()));
-    view.update(cx, |view, cx| view.set_target(Some("a".into()), cx));
+    view.update(cx, |view, cx| {
+        view.set_target(Some("a".into()), cx);
+        view.check(cx);
+    });
     cx.run_until_parked();
     cx.executor().advance_clock(Duration::from_secs(1));
-    view.update(cx, |view, cx| view.set_target(Some("b".into()), cx));
+    view.update(cx, |view, cx| {
+        view.set_target(Some("b".into()), cx);
+        view.check(cx);
+    });
     cx.run_until_parked();
     cx.executor().advance_clock(Duration::from_secs(1));
     cx.run_until_parked();
@@ -315,7 +352,10 @@ fn retry_deadlines_belong_to_the_selected_target_and_cancel_on_stop_or_drop(
     cx.executor().advance_clock(Duration::from_secs(2));
     cx.run_until_parked();
     assert_eq!(capture.events.borrow().len(), 3);
-    view.update(cx, |view, cx| view.set_target(Some("c".into()), cx));
+    view.update(cx, |view, cx| {
+        view.set_target(Some("c".into()), cx);
+        view.check(cx);
+    });
     cx.run_until_parked();
     let weak = view.downgrade();
     drop(view);
@@ -334,7 +374,10 @@ fn a_retry_waits_for_revoked_access_before_opening_again(cx: &mut TestAppContext
     let (view, capture) = preview(cx);
     capture.granted.set(true);
     *capture.failure.borrow_mut() = Some(CaptureError::ResourcesUnavailable);
-    view.update(cx, |view, cx| view.set_target(Some("a".into()), cx));
+    view.update(cx, |view, cx| {
+        view.set_target(Some("a".into()), cx);
+        view.check(cx);
+    });
     cx.run_until_parked();
     capture.granted.set(false);
     cx.executor().advance_clock(Duration::from_secs(2));
@@ -366,11 +409,17 @@ fn switching_stopping_and_dropping_release_streams_and_cancel_repaint_pumps(
 ) {
     let (view, capture) = preview(cx);
     capture.granted.set(true);
-    view.update(cx, |view, cx| view.set_target(Some("a".into()), cx));
+    view.update(cx, |view, cx| {
+        view.set_target(Some("a".into()), cx);
+        view.check(cx);
+    });
     tick(cx);
     assert_eq!(capture.frames.borrow()[0].polls.get(), 1);
 
-    view.update(cx, |view, cx| view.set_target(Some("b".into()), cx));
+    view.update(cx, |view, cx| {
+        view.set_target(Some("b".into()), cx);
+        view.check(cx);
+    });
     assert_eq!(*capture.events.borrow(), ["open a", "drop a", "open b"]);
     tick(cx);
     // A detached old task would poll the replacement stream too.
@@ -383,7 +432,10 @@ fn switching_stopping_and_dropping_release_streams_and_cancel_repaint_pumps(
         ["open a", "drop a", "open b", "drop b"]
     );
     tick(cx);
-    view.update(cx, |view, cx| view.set_target(Some("c".into()), cx));
+    view.update(cx, |view, cx| {
+        view.set_target(Some("c".into()), cx);
+        view.check(cx);
+    });
     tick(cx);
     assert_eq!(capture.frames.borrow()[1].polls.get(), 1);
     assert_eq!(capture.frames.borrow()[2].polls.get(), 1);
@@ -408,7 +460,10 @@ fn switching_stopping_and_dropping_release_streams_and_cancel_repaint_pumps(
 fn repaint_notifies_only_for_an_unrendered_generation(cx: &mut TestAppContext) {
     let (view, capture) = preview(cx);
     capture.granted.set(true);
-    view.update(cx, |view, cx| view.set_target(Some("a".into()), cx));
+    view.update(cx, |view, cx| {
+        view.set_target(Some("a".into()), cx);
+        view.check(cx);
+    });
     let notifies = Rc::new(Cell::new(0));
     let _observer = cx.update(|cx| {
         cx.observe(&view, {
@@ -438,7 +493,10 @@ fn textures_follow_frame_generation_and_are_released_without_another_render(
 ) {
     let (view, capture) = preview(cx);
     capture.granted.set(true);
-    view.update(cx, |view, cx| view.set_target(Some("a".into()), cx));
+    view.update(cx, |view, cx| {
+        view.set_target(Some("a".into()), cx);
+        view.check(cx);
+    });
     let frames = capture.frames.borrow()[0].clone();
     let cx = cx.add_empty_window();
     draw(&view, cx);
@@ -494,6 +552,7 @@ fn textures_follow_frame_generation_and_are_released_without_another_render(
 
     view.update(cx, |view, cx| {
         view.set_target(Some("b".into()), cx);
+        view.check(cx);
         assert!(view.current_image.is_none());
         assert!(matches!(
             &view.lifecycle,
@@ -580,8 +639,14 @@ fn camera_preview(cx: &mut TestAppContext) -> (Entity<CameraPreview>, Rc<FakeCap
     (view, capture, key)
 }
 
+/// Put the fixture camera on screen: select it, then perform the tab's Check
+/// click — together they are what opens the stream. Selection alone opens
+/// nothing; `selecting_a_camera_opens_nothing_until_the_check_click` pins that.
 fn select_camera(view: &Entity<CameraPreview>, cx: &mut TestAppContext) {
-    view.update(cx, |view, cx| view.set_target(Some(CAMERA_ID.into()), cx));
+    view.update(cx, |view, cx| {
+        view.set_target(Some(CAMERA_ID.into()), cx);
+        view.check(cx);
+    });
 }
 
 /// Save `mode` for the camera as the rows' pills do, announcing the change.
@@ -730,6 +795,7 @@ fn a_target_that_is_not_the_selected_camera_asks_for_no_mode_and_shows_no_rows(
 
     view.update(cx, |view, cx| {
         view.set_target(Some("another-camera".into()), cx);
+        view.check(cx);
     });
 
     assert_eq!(
@@ -1031,6 +1097,7 @@ fn the_link_notice_renders_with_and_without_the_dropdowns(cx: &mut TestAppContex
     view.update(window, |view, cx| view.set_target(None, cx));
     view.update(window, |view, cx| {
         view.set_target(Some(CAMERA_ID.into()), cx);
+        view.check(cx);
     });
     draw(&view, window);
     assert!(view.read_with(window, |view, _| view.link_notice().is_some()));
