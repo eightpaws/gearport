@@ -230,6 +230,26 @@
                            Timeout="5"
                            TerminateProcess="1" />
 
+    <!-- The util CloseApplication rows are scheduled at sequence 3999, AFTER
+         InstallValidate (1400), where the built-in Restart Manager check
+         already raises the "unable to close all applications" dialog for the
+         running agent/overlay. Stop the three Gearport processes before
+         InstallValidate with taskkill (all three are per-user, no state is
+         lost), then CloseApplication has nothing left to prompt about. -->
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
+    <SetProperty Id="WixQuietExecCmdLine"
+                 Value="&quot;[System64Folder]taskkill.exe&quot; /F /IM Gearport.exe /IM gearport-agent.exe /IM gearport-overlay.exe"
+                 Before="StopGearportBeforeInstall"
+                 Sequence="execute" />
+    <CustomAction Id="StopGearportBeforeInstall"
+                  BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)"
+                  DllEntry="WixQuietExec"
+                  Execute="immediate"
+                  Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="StopGearportBeforeInstall" Before="InstallValidate" />
+    </InstallExecuteSequence>
+
     <StandardDirectory Id="ProgramMenuFolder">
       <!-- Shortcuts cannot be a component KeyPath; the HKCU marker stands in,
            which also fits the per-user scope. -->
