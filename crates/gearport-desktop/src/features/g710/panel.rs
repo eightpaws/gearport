@@ -16,10 +16,15 @@
 //! restores; the agent reports whether a write rolled its steps back in
 //! that session's own answer. There is no rollback request over IPC, so the
 //! Rollback label names the pre-state read it performs.
+//!
+//! Below the switches sit the three M-layer profile buttons and the honest
+//! limit notes: what the keyboard does not do through Gearport yet stays
+//! stated here instead of implied by missing controls.
 
 use std::fmt::Write as _;
 use gpui::{
-    Context, IntoElement, ParentElement, Render, SharedString, Styled as _, Window, div,
+    Context, InteractiveElement as _, IntoElement, ParentElement, Render, SharedString,
+    Styled as _, Window, div,
 };
 use gpui_kit::component::{h_flex, slider::Slider, v_flex};
 use gearport_ipc::{G710CommandError, G710Request, G710Response};
@@ -30,7 +35,7 @@ use crate::state::g710::{G710Issue, G710Report, issue_of};
 use crate::state::AppState;
 use crate::ui::components::control_button;
 use crate::ui::commit_slider::{CommitSlider, SliderRange};
-use crate::ui::theme::Typography as _;
+use crate::ui::theme::{self, Typography as _};
 
 /// The backlight nibble boundary, as one step of the slider.
 const MAX_BRIGHTNESS: u8 = 0x0f;
@@ -195,6 +200,36 @@ impl G710Panel {
         let label = if self.game_mode { tr!("g710.game_mode_off") } else { tr!("g710.game_mode_on") };
         send_button("g710-game-mode", label, request, cx)
     }
+
+    /// The profile-layer row: one button per M-layer, each sending the
+    /// confirmed [`G710Request::Profile`] write that latches the layer's LED
+    /// nibble (the keyboard switches the layer itself on the same press).
+    fn profile_row(cx: &mut Context<Self>) -> impl IntoElement {
+        h_flex()
+            .gap_1()
+            .child(Self::profile_button("g710-profile-1", 1, tr!("g710.profile_m1"), cx))
+            .child(Self::profile_button("g710-profile-2", 2, tr!("g710.profile_m2"), cx))
+            .child(Self::profile_button("g710-profile-3", 3, tr!("g710.profile_m3"), cx))
+    }
+
+    /// One M-layer button: a stable selector, its layer label, and the
+    /// confirmed profile write for that layer.
+    fn profile_button(
+        id: &'static str,
+        layer: u8,
+        label: impl Into<SharedString>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        control_button(id)
+            .debug_selector(move || id.to_string())
+            .label(label)
+            .on_click(cx.listener(move |_panel, _, _, cx| {
+                let _ = G710Panel::send(
+                    G710Request::Profile { layer, confirm: true },
+                    cx,
+                );
+            }))
+    }
 }
 
 impl Render for G710Panel {
@@ -247,9 +282,42 @@ impl Render for G710Panel {
             )
             // Game mode.
             .child(self.game_mode_button(cx))
+            // Profile layers M1-M3: each button writes its layer's LED nibble.
+            .child(Self::profile_row(cx))
+            // Honest limits of what Gearport does for this keyboard today.
+            .child(limit_notes(cx))
             // The last answer.
             .child(div().text_body().child(SharedString::from(self.status_text())))
     }
+}
+
+/// The three note lines stating what Gearport does not handle for the
+/// G710+ yet: onboard macro memory, per-app G-key actions, and Win-lock.
+fn limit_notes(cx: &Context<G710Panel>) -> impl IntoElement {
+    let pal = theme::palette(cx);
+    v_flex()
+        .gap_1()
+        .child(
+            div()
+                .debug_selector(|| "g710-onboard-note".to_string())
+                .text_caption()
+                .text_color(pal.text_muted)
+                .child(tr!("g710.onboard_note")),
+        )
+        .child(
+            div()
+                .debug_selector(|| "g710-gkeys-note".to_string())
+                .text_caption()
+                .text_color(pal.text_muted)
+                .child(tr!("g710.gkeys_note")),
+        )
+        .child(
+            div()
+                .debug_selector(|| "g710-winlock-note".to_string())
+                .text_caption()
+                .text_color(pal.text_muted)
+                .child(tr!("g710.winlock_note")),
+        )
 }
 
 /// One button: a stable id, a plain label, and the request it sends.
@@ -319,6 +387,11 @@ fn report_text(report: &G710Report) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::services::assets::AssetResolver;
+    use crate::services::ipc::Command;
+    use crate::state::{AppState, Sources};
+    use gearport_core::config::Config;
+    use gpui::{AppContext as _, Modifiers, TestAppContext};
 
     /// A refused write shows its label key, not a raw error: the panel must
     /// route the answer through `issue_of`, exactly as the agent gates them.
@@ -374,5 +447,63 @@ mod tests {
             error: None,
         });
         assert_eq!(panel.brightness, 15);
+    }
+
+    /// The panel renders the three M-layer buttons and the three honest-limit
+    /// notes under their stable debug selectors, and pressing one M-layer
+    /// button puts exactly one confirmed `Profile` write for that layer on
+    /// the agent channel.
+    #[gpui::test]
+    fn profile_buttons_and_limit_notes_render_and_send_confirmed_writes(
+        cx: &mut TestAppContext,
+    ) {
+        let _locale = crate::services::i18n::LOCALE_LOCK.lock().unwrap();
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            crate::ui::theme::register_builtin_themes(cx);
+        });
+        let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel();
+        let resolver = AssetResolver::new();
+        let config = Config::ephemeral();
+        let sources = Sources::in_memory(config, &resolver, sender);
+        cx.update(|cx| AppState::set_global(cx.new(|_| AppState::new(sources)), cx));
+
+        let (_view, cx) = cx.add_window_view(|_, cx| G710Panel::new(cx));
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        for selector in [
+            "g710-profile-1",
+            "g710-profile-2",
+            "g710-profile-3",
+            "g710-onboard-note",
+            "g710-gkeys-note",
+            "g710-winlock-note",
+        ] {
+            assert!(
+                cx.debug_bounds(selector).is_some(),
+                "{selector} must render"
+            );
+        }
+
+        // Drop anything the state setup queued, then press M2.
+        while receiver.try_recv().is_ok() {}
+        let button = cx.debug_bounds("g710-profile-2").expect("M2 button rendered");
+        cx.simulate_click(button.center(), Modifiers::default());
+        let sent = receiver
+            .try_recv()
+            .expect("the M2 press reaches the agent channel");
+        match sent {
+            Command::RunG710(request) => assert_eq!(
+                request.request,
+                G710Request::Profile {
+                    layer: 2,
+                    confirm: true
+                },
+                "the M2 button writes layer 2 with confirmation"
+            ),
+            other => {
+                let _ = other;
+                panic!("the M2 press must dispatch a RunG710 command");
+            }
+        }
     }
 }
