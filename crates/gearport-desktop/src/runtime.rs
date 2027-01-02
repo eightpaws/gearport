@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use gpui::{AppContext as _, AsyncApp, Task};
 use gearport_core::brand::DeeplinkCommand;
-use gearport_core::config::{AssetSourcePreference, Config};
+use gearport_core::config::{AssetSourcePreference, AppSettings, Config};
 use gearport_core::device::{DeviceInventory, StandaloneDevice};
 use gearport_ipc::AgentSnapshot;
 use swr_core::SwrClient;
@@ -108,11 +108,14 @@ fn initialize_window_and_state(
             window.on_next_frame(|_, _| gearport_core::perf::mark("first_frame"));
         });
     }
-    // First launch only: offer to opt in to the update check, since it
-    // defaults to off. Marked seen either way so it shows just once.
+    // First launch only: explain what the launch check does and record the
+    // answer. The gate is purely "prompt not seen yet" - `check_for_updates`
+    // defaults to true, so requiring it false would make the window
+    // unreachable on fresh installs (wave63 review w10 P1-1). Either answer
+    // marks the prompt seen so it shows just once.
     if AppState::try_global(cx).is_some_and(|state| {
         let settings = state.read(cx).app_settings().clone();
-        !settings.update_prompt_seen && !settings.check_for_updates
+        update_consent_pending(&settings)
     }) {
         windows::update_consent::open(cx);
     }
@@ -676,15 +679,53 @@ fn set_agent_link(link: state::AgentLink, cx: &mut gpui::App) {
     AppState::apply(cx, |state| state.set_agent_link(link));
 }
 
+/// Whether the first-launch update-consent window must open: exactly when the
+/// prompt has never been answered, regardless of the current
+/// `check_for_updates` value. That value defaults to true (Gearport checks
+/// the published release once per launch and nothing installs without a
+/// click), so gating on it being false made the window unreachable on fresh
+/// installs. Both answers mark the prompt seen via
+/// [`AppState::record_update_consent`](crate::state::AppState), so the window
+/// shows at most once.
+fn update_consent_pending(app_settings: &AppSettings) -> bool {
+    !app_settings.update_prompt_seen
+}
+
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use gearport_core::config::AssetSourcePreference;
+    use gearport_core::config::{AppSettings, AssetSourcePreference};
 
-    use super::{AssetWatch, Subscriptions, watch_key};
+    use super::{AssetWatch, Subscriptions, update_consent_pending, watch_key};
     use crate::services::assets::sync::AssetTarget;
+
+    #[test]
+    fn consent_window_gate_follows_only_the_unseen_prompt() {
+        // Default settings: checks on, prompt unseen - the window must open,
+        // otherwise the fresh install never learns what the launch check does.
+        let defaults = AppSettings::default();
+        assert!(defaults.check_for_updates);
+        assert!(!defaults.update_prompt_seen);
+        assert!(update_consent_pending(&defaults));
+
+        // Once answered either way it never opens again, whatever the user
+        // chose for the check itself.
+        let declined = AppSettings {
+            check_for_updates: false,
+            update_prompt_seen: true,
+            ..AppSettings::default()
+        };
+        assert!(!update_consent_pending(&declined));
+
+        let accepted = AppSettings {
+            check_for_updates: true,
+            update_prompt_seen: true,
+            ..AppSettings::default()
+        };
+        assert!(!update_consent_pending(&accepted));
+    }
 
     /// Stands in for a live subscription. Dropping a real one unsubscribes, so
     /// the tests below assert on drops rather than on any handle contents.
