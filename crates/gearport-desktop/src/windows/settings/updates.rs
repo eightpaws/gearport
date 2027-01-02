@@ -2,9 +2,9 @@
 
 use super::{
     App, AppState, Button, ButtonGroup, Disableable, Entity, FontWeight, IconName,
-    InteractiveElement as _, ParentElement, RELEASES_URL, Selectable, SettingField, SettingGroup,
-    SettingItem, SettingPage, Sizable, StatefulInteractiveElement as _, Styled, Tag, UpdateStatus,
-    Updater, div, h_flex, img, px, v_flex,
+    InteractiveElement as _, IntoElement, ParentElement, RELEASES_URL, Selectable, SettingField,
+    SettingGroup, SettingItem, SettingPage, Sizable, StatefulInteractiveElement as _, Styled, Tag,
+    UpdateStatus, Updater, div, h_flex, img, px, v_flex,
 };
 use crate::platform::installation::{HomebrewCask, Installation, InstallationSource, LinuxPackage};
 use crate::ui::theme::FocusRingStyle as _;
@@ -75,11 +75,70 @@ pub(super) fn updates_page(updater: Entity<Updater>) -> SettingPage {
         .group(source)
 }
 
+/// The hero's contextual action(s): an offered update carries two side by
+/// side - take it, or set the offer aside with "Later" - while every other
+/// state keeps its single button.
+fn hero_action(updater: &Entity<Updater>, status: &UpdateStatus, busy: bool) -> gpui::AnyElement {
+    match status {
+        UpdateStatus::Available(_) => {
+            let u = updater.clone();
+            let install = Button::new("update-install")
+                .outline()
+                .label(tr!("updates.download_install"))
+                .debug_selector(|| "update-install".into())
+                .on_click(move |_, _, cx| {
+                    u.update(cx, Updater::download_and_install);
+                });
+            let u = updater.clone();
+            let later = Button::new("update-later")
+                .outline()
+                .label(tr!("updates.later"))
+                .debug_selector(|| "update-later".into())
+                .on_click(move |_, _, cx| {
+                    crate::platform::updater::dismiss_current_offer(&u, cx);
+                });
+            h_flex().gap_2().child(install).child(later).into_any_element()
+        }
+        UpdateStatus::Staged(_) => {
+            let u = updater.clone();
+            Button::new("update-restart")
+                .outline()
+                .label(tr!("updates.restart_to_update"))
+                .disabled(busy)
+                .on_click(move |_, _, cx| {
+                    u.update(cx, Updater::restart);
+                })
+                .into_any_element()
+        }
+        _ => {
+            let u = updater.clone();
+            Button::new("update-check")
+                .outline()
+                .label(tr!("updates.check_for_updates_action"))
+                .debug_selector(|| "update-check".into())
+                .disabled(busy)
+                .on_click(move |_, _, cx| {
+                    u.update(cx, Updater::check);
+                })
+                .into_any_element()
+        }
+    }
+}
+
 /// The Updates hero row: logo, name + version, a status pill, the live status
-/// message (or channel), and the one contextual action button.
+/// message (or channel), and the contextual action buttons. An offered update
+/// carries two actions - install it, or set the offer aside with "Later".
 fn update_hero(updater: &Entity<Updater>, cx: &mut App) -> gpui::Div {
     let pal = crate::ui::theme::palette(cx);
     let status = updater.read(cx).status().clone();
+    // "Later" sets this offer aside for the launch: present the settled row
+    // (no pill, channel label, Check action) until the next manual check or
+    // the next launch. Nothing running is cancelled - see platform::updater.
+    let status = if crate::platform::updater::offer_is_dismissed(&status, cx) {
+        UpdateStatus::Idle
+    } else {
+        status
+    };
     let channel = crate::platform::updater::channel_in_use(cx);
 
     // A short status tag for the settled states (semantic colours from the theme);
@@ -116,29 +175,7 @@ fn update_hero(updater: &Entity<Updater>, cx: &mut App) -> gpui::Div {
         UpdateStatus::Checking | UpdateStatus::Downloading { .. } | UpdateStatus::Installing
     );
 
-    let action = {
-        let u = updater.clone();
-        match &status {
-            UpdateStatus::Available(_) => Button::new("update-install")
-                .outline()
-                .label(tr!("updates.download_install"))
-                .on_click(move |_, _, cx| {
-                    u.update(cx, Updater::download_and_install);
-                }),
-            UpdateStatus::Staged(_) => Button::new("update-restart")
-                .outline()
-                .label(tr!("updates.restart_to_update"))
-                .on_click(move |_, _, cx| {
-                    u.update(cx, Updater::restart);
-                }),
-            _ => Button::new("update-check")
-                .outline()
-                .label(tr!("updates.check_for_updates_action"))
-                .on_click(move |_, _, cx| {
-                    u.update(cx, Updater::check);
-                }),
-        }
-    };
+    let action = hero_action(updater, &status, busy);
 
     h_flex()
         .w_full()
@@ -181,7 +218,7 @@ fn update_hero(updater: &Entity<Updater>, cx: &mut App) -> gpui::Div {
                         ),
                 ),
         )
-        .child(div().flex_shrink_0().child(action.disabled(busy)))
+        .child(div().flex_shrink_0().child(action))
 }
 
 /// The hero line's name for the channel this launch follows.
@@ -492,6 +529,72 @@ mod tests {
             press(&mut visual, key);
             assert_eq!(picked(&mut visual), Some(channel), "{key} on {channel:?}");
         }
+        rust_i18n::set_locale("en");
+    }
+
+    /// The offered update renders "Download & Install" and "Later" side by
+    /// side; choosing "Later" swaps the pair for the plain Check action.
+    #[gpui::test]
+    fn the_offer_carries_install_and_later_until_dismissed(cx: &mut TestAppContext) {
+        struct Harness(Entity<Updater>);
+        impl Render for Harness {
+            fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+                div().size_full().child(update_hero(&self.0, cx))
+            }
+        }
+
+        let _locale = LOCALE_LOCK.lock().unwrap();
+        rust_i18n::set_locale("en");
+        let updater = cx.update(|cx| {
+            gpui_kit::init(cx);
+            crate::ui::theme::register_builtin_themes(cx);
+            let (commands, _) = tokio::sync::mpsc::unbounded_channel();
+            let state = cx.new(|_| {
+                AppState::new(Sources::in_memory(
+                    Config::ephemeral(),
+                    &AssetResolver::new(),
+                    commands,
+                ))
+            });
+            AppState::set_global(state, cx);
+            let updater: Entity<Updater> = cx.new(|cx| {
+                Updater::with_driver(
+                    crate::platform::updater::test_support::ScriptedDriver::new("9.9.0"),
+                    cx,
+                )
+            });
+            crate::platform::updater::watch_for_new_checks(&updater, cx);
+            updater
+        });
+        cx.update(|cx| updater.update(cx, Updater::check));
+        cx.run_until_parked();
+
+        let handle = cx.open_window(gpui::size(px(760.), px(140.)), |window, cx| {
+            let harness = cx.new(|_| Harness(updater.clone()));
+            gpui_kit::component::Root::new(harness, window, cx)
+        });
+        let mut visual = VisualTestContext::from_window(handle.into(), cx);
+        visual.update(|window, cx| window.draw(cx).clear(cx));
+
+        assert!(
+            visual.debug_bounds("update-install").is_some(),
+            "the offer must carry the install action"
+        );
+        let later = visual
+            .debug_bounds("update-later")
+            .expect("the offer must carry the Later action");
+        visual.simulate_click(later.center(), Modifiers::default());
+        visual.update(|window, cx| window.draw(cx).clear(cx));
+
+        assert!(
+            visual.debug_bounds("update-later").is_none()
+                && visual.debug_bounds("update-install").is_none(),
+            "Later must remove both offer actions"
+        );
+        assert!(
+            visual.debug_bounds("update-check").is_some(),
+            "the dismissed row falls back to the Check action"
+        );
         rust_i18n::set_locale("en");
     }
 

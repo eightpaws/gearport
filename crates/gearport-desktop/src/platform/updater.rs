@@ -39,7 +39,7 @@
 
 use gpui::{App, AppContext as _, Context, Entity, Global};
 use gpui_updater::{
-    EngineConfig, GitHubSource, Updater, Verification, Version,
+    EngineConfig, GitHubSource, UpdateStatus, Updater, Verification, Version,
 };
 use gpui_updater_sparkle::{SparkleDriver, SparkleOptions, StagedUpdatePolicy};
 use gearport_core::config::AppSettings;
@@ -230,6 +230,7 @@ pub fn install(cx: &mut App, settings: &AppSettings) {
         Some(sparkle) => Updater::with_driver(sparkle, cx),
         None => engine_updater(channel, cx),
     });
+    watch_for_new_checks(&updater, cx);
     with_sparkle(&updater, cx, |sparkle| {
         // Gearport never polls and never installs on its own — see the module
         // docs. User defaults left over from older builds must not silently
@@ -273,6 +274,56 @@ fn start_background_check(updater: &Entity<Updater>, cx: &mut App) {
     }
 }
 
+/// The version whose offer the user set aside with "Later", for this launch.
+/// Launch-scoped by design: a fresh process starts with none, and the next
+/// check clears it (see [`watch_for_new_checks`]) so its outcome is offered.
+#[derive(Default)]
+struct DismissedOffer(Option<Version>);
+
+impl Global for DismissedOffer {}
+
+/// Set the offer carried by the updater's current status aside ("Later"):
+/// the Updates page presents the settled row instead until the next check or
+/// the next launch. This touches no setting and cancels no running operation -
+/// a check in flight simply finishes unseen.
+pub(crate) fn dismiss_current_offer(updater: &Entity<Updater>, cx: &mut App) {
+    let UpdateStatus::Available(version) = updater.read(cx).status().clone() else {
+        return;
+    };
+    cx.set_global(DismissedOffer(Some(version)));
+    // The entity's own state did not change, but open views redraw off its
+    // notifications: nudge one so the offer disappears at once.
+    updater.update(cx, |_, cx| cx.notify());
+}
+
+/// Whether the offer carried by `status` is the one the user set aside with
+/// "Later": such an offer presents as the idle row - channel label, no pill,
+/// the Check action - instead of the install offer.
+pub(crate) fn offer_is_dismissed(status: &UpdateStatus, cx: &App) -> bool {
+    match (status, cx.try_global::<DismissedOffer>()) {
+        (UpdateStatus::Available(version), Some(DismissedOffer(dismissed))) => {
+            dismissed.as_ref() == Some(version)
+        }
+        _ => false,
+    }
+}
+
+/// Clear any "Later" dismissal once the updater starts checking again, so
+/// whatever the check finds - the dismissed version included - is offered.
+/// Installed on the shared entity in [`install`]; this covers every check
+/// entry point (Updates page, app menu, tray, deep links, opt-in toggle)
+/// without each of them knowing the dismissal exists.
+pub(crate) fn watch_for_new_checks(updater: &Entity<Updater>, cx: &mut App) {
+    cx.observe(updater, |updater: Entity<Updater>, cx| {
+        if matches!(updater.read(cx).status(), UpdateStatus::Checking)
+            && cx.has_global::<DismissedOffer>()
+        {
+            cx.set_global(DismissedOffer(None));
+        }
+    })
+    .detach();
+}
+
 /// Run `f` on the Sparkle driver when Sparkle runs `updater`; `None` when the
 /// engine does.
 fn with_sparkle<R>(
@@ -285,15 +336,144 @@ fn with_sparkle<R>(
     })
 }
 
+/// Test scaffolding shared with the Updates page tests: a driver whose check
+/// immediately reports a fixed "newer" release, so the offer / dismiss flow
+/// runs without any network.
+#[cfg(test)]
+pub(crate) mod test_support {
+    use gpui_updater::{Asset, DriverEvent, DriverEvents, Release, UpdateDriver, Version};
+
+    /// Reports `version` as an available update on every check.
+    pub(crate) struct ScriptedDriver {
+        events: Option<DriverEvents>,
+        version: Version,
+    }
+
+    impl ScriptedDriver {
+        pub(crate) fn new(version: &str) -> Self {
+            Self {
+                events: None,
+                version: Version::parse(version).expect("valid test version"),
+            }
+        }
+    }
+
+    impl UpdateDriver for ScriptedDriver {
+        fn start(&mut self, events: DriverEvents) {
+            self.events = Some(events);
+        }
+
+        fn check(&mut self) {
+            let Some(events) = &self.events else {
+                return;
+            };
+            events.emit(DriverEvent::Checking);
+            events.emit(DriverEvent::Found(Release::new(
+                self.version.clone(),
+                Asset::new(
+                    "gearport-test.msi",
+                    "https://updates.example.invalid/gearport-test.msi",
+                    0,
+                ),
+            )));
+        }
+
+        fn install(&mut self) {}
+
+        fn relaunch(&mut self) {}
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
     use gearport_core::config::Config;
 
     use super::*;
-    use gpui_updater::UpdateStatus;
     use crate::services::assets::AssetResolver;
     use crate::state::Sources;
+
+    /// A driver-backed updater whose every check finds version 9.9.0, watched
+    /// for new checks exactly the way [`install`] watches the shared one.
+    fn offered_update(cx: &mut TestAppContext) -> Entity<Updater> {
+        let updater: Entity<Updater> = cx.update(|cx| {
+            let updater =
+                cx.new(|cx| Updater::with_driver(test_support::ScriptedDriver::new("9.9.0"), cx));
+            watch_for_new_checks(&updater, cx);
+            updater
+        });
+        cx.update(|cx| updater.update(cx, Updater::check));
+        cx.run_until_parked();
+        cx.update(|cx| {
+            assert!(
+                matches!(updater.read(cx).status(), UpdateStatus::Available(version)
+                    if *version == Version::parse("9.9.0").unwrap()),
+                "the scripted driver must offer 9.9.0, got {:?}",
+                updater.read(cx).status()
+            );
+        });
+        updater
+    }
+
+    /// "Later" hides the offer for this launch and touches nothing else: the
+    /// status stays `Available`, so no check, download or setting was harmed.
+    #[gpui::test]
+    fn later_hides_the_offer_without_cancelling_anything(cx: &mut TestAppContext) {
+        let updater = offered_update(cx);
+        cx.update(|cx| {
+            let status = updater.read(cx).status().clone();
+            assert!(!offer_is_dismissed(&status, cx));
+
+            dismiss_current_offer(&updater, cx);
+
+            assert!(
+                offer_is_dismissed(updater.read(cx).status(), cx),
+                "the offered version must read as dismissed"
+            );
+            assert!(
+                matches!(updater.read(cx).status(), UpdateStatus::Available(_)),
+                "dismissing must leave the underlying status alone"
+            );
+        });
+    }
+
+    /// The next check - from any entry point - offers the result again, even
+    /// when it is the very version the user set aside.
+    #[gpui::test]
+    fn a_new_check_offers_the_dismissed_version_again(cx: &mut TestAppContext) {
+        let updater = offered_update(cx);
+        cx.update(|cx| dismiss_current_offer(&updater, cx));
+        cx.update(|cx| {
+            assert!(offer_is_dismissed(updater.read(cx).status(), cx));
+        });
+
+        cx.update(|cx| updater.update(cx, Updater::check));
+        cx.run_until_parked();
+
+        cx.update(|cx| {
+            assert!(matches!(updater.read(cx).status(), UpdateStatus::Available(_)));
+            assert!(
+                !offer_is_dismissed(updater.read(cx).status(), cx),
+                "a check the user ran must re-offer its outcome"
+            );
+        });
+    }
+
+    /// Dismissing while nothing is offered is a no-op: no record is kept, so
+    /// a later offer is never swallowed by a stale dismissal.
+    #[gpui::test]
+    fn dismissing_without_an_offer_changes_nothing(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            let updater: Entity<Updater> =
+                cx.new(|cx| Updater::with_driver(test_support::ScriptedDriver::new("9.9.0"), cx));
+            assert_eq!(*updater.read(cx).status(), UpdateStatus::Idle);
+            dismiss_current_offer(&updater, cx);
+            assert!(
+                !cx.has_global::<DismissedOffer>(),
+                "a dismissed record must not exist when nothing was offered"
+            );
+        });
+    }
 
     #[test]
     fn manifest_host_excludes_credentials_paths_and_queries() {
