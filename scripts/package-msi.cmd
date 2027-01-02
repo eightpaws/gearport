@@ -24,6 +24,10 @@ if "%VERSION%"=="" (
     exit /b 1
 )
 
+rem MSI ProductVersion is numeric: 0.1.2-beta.5 -> 0.1.2.5 (build N),
+rem matching xtask BuildVersion used by the CI release path.
+set "MSI_VERSION=%VERSION:-beta.=.%"
+
 set DIST=dist
 set MSI=%DIST%\gearport-%VERSION%-windows-x86_64.msi
 set WIX=%WIX_EXE%
@@ -39,7 +43,7 @@ for %%f in (gearport.exe gearport-desktop.exe gearport-agent.exe gearport-overla
 
 echo [1/3] building %MSI%
 "%WIX%" build packaging\windows\Gearport.wxs -arch x64 ^
-    -d Version=%VERSION% ^
+    -d Version=%MSI_VERSION% ^
     -d ExeFile=%CD%\%DIST%\gearport-desktop.exe ^
     -d AgentExeFile=%CD%\%DIST%\gearport-agent.exe ^
     -d OverlayExeFile=%CD%\%DIST%\gearport-overlay.exe ^

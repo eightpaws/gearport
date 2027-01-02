@@ -4,7 +4,7 @@
 
 set -eu
 
-REPOSITORY=AprilNEA/Gearport
+REPOSITORY=eightpaws/gearport
 GITHUB_URL=https://github.com
 RELEASES_URL="${GITHUB_URL}/${REPOSITORY}/releases"
 # Public trust anchor for release package signatures. Keep this in sync with
