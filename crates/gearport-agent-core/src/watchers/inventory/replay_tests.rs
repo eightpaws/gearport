@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gearport_core::config::Config;
-use gearport_core::device::DeviceInventory;
+use gearport_core::device::{DeviceInventory, DeviceKind, StandaloneDevice};
 use gearport_fixture::{
     CassetteExchange, FIXTURE_SCHEMA_VERSION, HidCassette, ReportSupport, RequestMatch,
 };
@@ -31,9 +31,6 @@ fn empty_worker(
     tokio::sync::mpsc::UnboundedReceiver<InventoryEvent>,
     gearport_hid::DeviceIoSignal,
 ) {
-    use super::schedule::{Schedule, WakeDetector};
-    use std::time::{Instant, SystemTime};
-
     let backend = Arc::new(
         ReplayBackend::new(
             ReplayTopology {
@@ -44,8 +41,25 @@ fn empty_worker(
         )
         .expect("empty replay topology"),
     );
+    worker_for(Arc::clone(&backend), registry)
+}
+
+/// Build a worker over an arbitrary injected backend, wired exactly like the
+/// production watcher minus the OS hotplug stream (tests drive reconciliation
+/// directly instead).
+fn worker_for(
+    backend: Arc<ReplayBackend>,
+    registry: ChannelRegistry,
+) -> (
+    super::InventoryWorker,
+    tokio::sync::mpsc::UnboundedReceiver<InventoryEvent>,
+    gearport_hid::DeviceIoSignal,
+) {
+    use super::schedule::{Schedule, WakeDetector};
+    use std::time::{Instant, SystemTime};
+
     let (signal, device_io) = device_io_channel();
-    let hardware = HardwareContext::injected(backend.clone(), device_io.clone());
+    let hardware = HardwareContext::injected(backend, device_io.clone());
     let (events, published) = tokio::sync::mpsc::unbounded_channel();
     let (_refresh, refresh_requests) = tokio::sync::mpsc::channel(1);
     let (_rescan, rescans) = tokio::sync::mpsc::channel(1);
@@ -749,6 +763,93 @@ fn drain(
     published: &mut tokio::sync::mpsc::UnboundedReceiver<InventoryEvent>,
 ) -> Vec<InventoryEvent> {
     std::iter::from_fn(|| published.try_recv().ok()).collect()
+}
+
+/// The standalone list of the most recent snapshot in `events`.
+fn last_standalone(events: &[InventoryEvent]) -> Vec<StandaloneDevice> {
+    events
+        .iter()
+        .rev()
+        .find_map(|event| match event {
+            InventoryEvent::Snapshot { standalone, .. } => Some(standalone.clone()),
+            _ => None,
+        })
+        .unwrap_or_default()
+}
+
+/// One virtual G710+ keyboard: its vendor feature-report collection is what
+/// the standalone classifier claims, and it answers no HID++ probe.
+fn g710_topology(node_id: NodeId) -> ReplayTopology {
+    ReplayTopology {
+        nodes: vec![ReplayNode {
+            info: NodeInfo {
+                id: node_id,
+                vendor_id: 0x046d,
+                product_id: 0xc24d,
+                usage_page: 0xff00,
+                usage_id: 0x0000,
+                name: "Logitech Gaming Keyboard G710".to_string(),
+                manufacturer: Some("Logitech".to_string()),
+                serial_number: None,
+            },
+            presence: NodePresence::Present,
+            open_outcome: OpenOutcome::NotHidpp,
+            channel: None,
+            raw_writer: RawWriterAvailability::Capture,
+            receiver_slots: Vec::new(),
+        }],
+        channels: vec![],
+    }
+}
+
+/// The G710+ lifecycle through the agent snapshot: enumerated online at
+/// startup, reported offline across an unplug within the miss grace, online
+/// again when the reconnect replug lands, and still online after a resume.
+#[tokio::test]
+async fn the_g710_keyboard_follows_plug_unplug_and_resume_in_snapshots() {
+    use super::schedule::ReconcileTrigger;
+
+    let node_id = NodeId::from("agent-g710-replay".to_string());
+    let backend = Arc::new(
+        ReplayBackend::new(g710_topology(node_id.clone()), vec![])
+            .expect("valid g710 replay topology"),
+    );
+    let (mut worker, mut published, _signal) =
+        worker_for(Arc::clone(&backend), ChannelRegistry::default());
+
+    // Startup enumeration publishes it as an online g710-legacy keyboard.
+    assert!(worker.reconcile(ReconcileTrigger::Initial).await);
+    let standalones = last_standalone(&drain(&mut published));
+    assert_eq!(standalones.len(), 1, "the G710+ must be the whole snapshot");
+    assert_eq!(standalones[0].driver_id, "g710-legacy");
+    assert_eq!(standalones[0].kind, DeviceKind::Keyboard);
+    assert!(standalones[0].online);
+
+    // Unplug: the hotplug-triggered pass reports it offline instead of
+    // silently keeping the stale online descriptor.
+    backend
+        .set_node_presence(&node_id, NodePresence::Absent)
+        .expect("known node");
+    assert!(worker.reconcile(ReconcileTrigger::Hotplug).await);
+    let standalones = last_standalone(&drain(&mut published));
+    assert_eq!(standalones.len(), 1, "one miss is inside the detach grace");
+    assert!(!standalones[0].online, "an unplugged G710+ reports offline");
+
+    // Replug on the same node: the reconnect brings it back online.
+    backend
+        .set_node_presence(&node_id, NodePresence::Present)
+        .expect("known node");
+    assert!(worker.reconcile(ReconcileTrigger::Hotplug).await);
+    let standalones = last_standalone(&drain(&mut published));
+    assert_eq!(standalones.len(), 1);
+    assert!(standalones[0].online, "the replug must restore online");
+
+    // A system resume republishes the live device unchanged.
+    assert!(worker.reconcile(ReconcileTrigger::SystemResume).await);
+    let standalones = last_standalone(&drain(&mut published));
+    assert_eq!(standalones.len(), 1);
+    assert!(standalones[0].online);
+    assert_eq!(standalones[0].driver_id, "g710-legacy");
 }
 
 fn h20(request: Vec<u8>, response: Vec<u8>) -> CassetteExchange {
