@@ -651,6 +651,11 @@ channel_stable = "Stable"
 channel_beta = "Beta"
 check_for_updates_consent_title = "Check for updates?"
 update_consent_description = "Gearport can check %{host} for a new version once per launch. It does not download updates automatically or send telemetry. You can change this in Settings."
+auto_update = "Auto-update"
+auto_update_description = "Automatically download and install offered updates from the selected channel"
+update_now = "Update now"
+latest_changes = "What's new"
+no_notes = "No release notes available."
 
 [assets]
 assets = "Assets"
@@ -752,6 +757,7 @@ frame_rate = "Frame rate"
 frame_rate_fps = "%{fps} fps"
 stream_note = "Applies to this preview only. Other apps choose their own resolution and frame rate."
 usb_link_limited = "Connected at %{speed}, but this camera supports %{capable}. On the faster link it may offer more resolutions and frame rates. Plug it straight into a USB 3 port, without a hub, using a USB 3 cable."
+find_cameras = "Find cameras"
 
 [lighting]
 colour_temperature = "Color temperature"
@@ -1288,6 +1294,8 @@ profile_m3 = "M3"
 onboard_note = "The G710+ has no onboard macro memory: macros stay in the driver (LGS/G HUB). Gearport does not store macros on the keyboard."
 gkeys_note = "G-keys support mirroring to the number row and M1-M3 layers; per-app G-key actions are not available yet."
 winlock_note = "Win-lock is done by the keyboard's Game mode toggle (the Game mode button above); Gearport does not add a separate software Win-lock."
+gkey_bindings = "G-key bindings"
+gkey_target = "Target key"
 
 [vendor_guard]
 page_title = "Disable Vendor Software"
