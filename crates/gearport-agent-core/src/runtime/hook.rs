@@ -409,6 +409,12 @@ thread_local! {
     /// matching key-up ends the lifecycle. A button's repeated press is the
     /// opposite, a lost release, which is why keys stay out of `PRESSES`.
     static HELD_KEYS: RefCell<HashSet<u16>> = RefCell::new(HashSet::new());
+    /// Function keys whose one-shot action already fired for the current
+    /// physical press. OS auto-repeat re-delivers key-down while the key is
+    /// held, so only the first delivery may run the action; the matching
+    /// key-up, or a capture interrupt that can lose the key-up, clears the
+    /// mark so the next press fires again.
+    static ONE_SHOT_KEYS: RefCell<HashSet<u16>> = RefCell::new(HashSet::new());
 }
 
 /// Whether a button event's physical source may be remapped/suppressed.
@@ -666,7 +672,10 @@ fn handle_moved(
     EventDisposition::PassThrough
 }
 
-/// Remap one function-key edge without blocking the hook callback.
+/// Remap one function-key edge without blocking the hook callback. OS
+/// auto-repeat re-delivers key-down while a key is held, so a key whose
+/// lifecycle is already active (a held action, or a one-shot action that
+/// fired for this press) stays silent until its key-up.
 fn handle_key(
     event: KeyEvent,
     bindings: &SharedKeyboardBindings,
@@ -680,15 +689,25 @@ fn handle_key(
         modifiers,
     } = event;
     if !pressed {
-        return HELD_KEYS.with_borrow_mut(|keys| {
-            if keys.remove(&keycode) {
-                queued_event_disposition(dispatcher.try_hook_key_up(keycode))
-            } else {
-                EventDisposition::PassThrough
-            }
+        // End both lifecycles the key may own: a held action's press, and
+        // the one-shot mark that kept this press's auto-repeat silent.
+        let held = HELD_KEYS.with_borrow_mut(|keys| keys.remove(&keycode));
+        ONE_SHOT_KEYS.with_borrow_mut(|keys| {
+            keys.remove(&keycode);
         });
+        if held {
+            return queued_event_disposition(dispatcher.try_hook_key_up(keycode));
+        }
+        return EventDisposition::PassThrough;
     }
-    if HELD_KEYS.with_borrow(|keys| keys.contains(&keycode)) {
+    // A key-down while either lifecycle is active is auto-repeat of the
+    // same physical press, not a new one: suppress it so a held action is
+    // not restarted and a one-shot action does not fire again. Marks are
+    // keyed by keycode alone, mirroring `HELD_KEYS`, because the press is
+    // the physical key regardless of modifiers arriving mid-hold.
+    if HELD_KEYS.with_borrow(|keys| keys.contains(&keycode))
+        || ONE_SHOT_KEYS.with_borrow(|keys| keys.contains(&keycode))
+    {
         return EventDisposition::Suppress;
     }
     let trigger = KeyTrigger { keycode, modifiers };
@@ -716,7 +735,15 @@ fn handle_key(
         }
         queued
     } else {
-        try_queue_action(action_tx, action, action_target, PressControl::Key(keycode))
+        let queued = try_queue_action(action_tx, action, action_target, PressControl::Key(keycode));
+        if queued {
+            // Mark the press so its auto-repeat key-downs stay silent
+            // until the key-up clears the mark.
+            ONE_SHOT_KEYS.with_borrow_mut(|keys| {
+                keys.insert(keycode);
+            });
+        }
+        queued
     };
     queued_event_disposition(queued)
 }
@@ -769,6 +796,9 @@ pub fn start(
                 MouseEvent::CaptureInterrupted => {
                     PRESSES.with_borrow_mut(ButtonPresses::interrupt);
                     HELD_KEYS.with_borrow_mut(HashSet::clear);
+                    // The interrupt can swallow a key-up; clearing the
+                    // one-shot marks keeps the next press of each key live.
+                    ONE_SHOT_KEYS.with_borrow_mut(HashSet::clear);
                     dispatcher.cancel_hook_thread_buttons();
                     scroll.cancel_hooks();
                     EventDisposition::PassThrough
