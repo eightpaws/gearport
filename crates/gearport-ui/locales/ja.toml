@@ -727,6 +727,7 @@ camera_preview_start_failed = "カメラのプレビューを開始できませ�
 camera_preview_permission_required = "プレビューするには、設定でカメラへのアクセスを有効にしてください。"
 click_to_enable_camera_access = "クリックしてカメラへのアクセスを有効にします。"
 access_note = "カメラアクセスは「確認」をクリックしたときだけ求められます; Kaspersky が 一度 きく があります。"
+check_camera = "カメラを確認"
 brightness = "明るさ"
 contrast = "コントラスト"
 saturation = "彩度"

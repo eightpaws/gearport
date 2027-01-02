@@ -985,7 +985,7 @@ fn camera_check_row(
         .child(
             control_button("camera-tab-check")
                 .outline()
-                .label(tr!("common.refresh"))
+                .label(tr!("camera.check_camera"))
                 .debug_selector(|| "camera-tab-check".into())
                 .on_click(move |_, _, cx| {
                     preview.update(cx, CameraPreview::check);

@@ -727,6 +727,7 @@ camera_preview_start_failed = "Не вдалося запустити попер
 camera_preview_permission_required = "Увімкніть доступ до камери в налаштуваннях, щоб побачити перегляд."
 click_to_enable_camera_access = "Натисніть, щоб увімкнути доступ до камери."
 access_note = "Доступ до камери запитується лише при натисканні «Перевірити»; Kaspersky може запитати один раз."
+check_camera = "Перевірити камеру"
 brightness = "Яскравість"
 contrast = "Контрастність"
 saturation = "Насиченість"

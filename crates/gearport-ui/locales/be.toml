@@ -727,6 +727,7 @@ camera_preview_start_failed = "Не ўдалося запусціць папяр
 camera_preview_permission_required = "Уключыце доступ да камеры ў сістэмных наладах, каб убачыць папярэдні прагляд."
 click_to_enable_camera_access = "Націсніце, каб уключыць доступ да камеры."
 access_note = "Доступ да камеры запрашиваецца толькі пры націску «Праверыць»; Kaspersky можа спытаць адзін раз."
+check_camera = "Праверыць камеру"
 brightness = "Яркасць"
 contrast = "Кантраст"
 saturation = "Насычанасць"

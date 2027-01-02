@@ -727,6 +727,7 @@ camera_preview_start_failed = "Não foi possível iniciar a visualização da c�
 camera_preview_permission_required = "Ative o acesso à câmera nas Configurações para visualizar."
 click_to_enable_camera_access = "Clique para habilitar o acesso à câmera."
 access_note = "O acesso à câmera é solicitado apenas quando você clica em Verificar; o Kaspersky pode perguntar uma vez."
+check_camera = "Verificar câmera"
 brightness = "Brilho"
 contrast = "Contraste"
 saturation = "Saturação"

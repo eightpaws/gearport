@@ -727,6 +727,7 @@ camera_preview_start_failed = "Δεν ήταν δυνατή η έναρξη τη
 camera_preview_permission_required = "Ενεργοποιήστε την πρόσβαση στην κάμερα στις Ρυθμίσεις για προεπισκόπηση."
 click_to_enable_camera_access = "Κάντε κλικ για να ενεργοποιήσετε την πρόσβαση στην κάμερα."
 access_note = "Η πρόσβαση στην κάμερα ζητείται μόνο όταν πατήσετε «Έλεγχο»· ο Kaspersky μπορεί να ρωτήσει μία φορά."
+check_camera = "Έλεγχος κάμερας"
 brightness = "Φωτεινότητα"
 contrast = "Αντίθεση"
 saturation = "Κορεσμός"

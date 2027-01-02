@@ -727,6 +727,7 @@ camera_preview_start_failed = "카메라 미리 보기를 시작할 수 없습�
 camera_preview_permission_required = "미리 보려면 시스템 설정에서 카메라 접근을 허용하세요."
 click_to_enable_camera_access = "클릭하여 카메라 접근을 허용하세요."
 access_note = "카메라 접근은 「확인」을 클릭할 때만 요청됩니다; Kaspersky가 한 번 물어볼 수 있습니다."
+check_camera = "카메라 확인"
 brightness = "밝기"
 contrast = "대비"
 saturation = "채도"
