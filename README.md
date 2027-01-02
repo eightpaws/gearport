@@ -25,7 +25,7 @@ Vendor software for Logitech hardware is large, account-driven, and tied to the 
 - **Receivers:** Bolt and Unifying receiver inventory and pairing actions with confirmation.
 - **Import and rollback:** import profiles from G HUB and LGS with conflict detection, dry-run plans, and rollback.
 - **Vendor software guard:** inspect Logitech services, processes, and autostart entries, then disable or restore them explicitly with a journal.
-- **Cameras and lighting:** UVC camera controls and preview, plus lighting settings for supported devices. The desktop never scans or opens a camera by itself: the list loads only when you press Refresh in the Home header or Refresh/Check in the Camera tab.
+- **Cameras and lighting:** UVC camera controls and preview, plus lighting settings for supported devices. At launch the app runs one metadata-only enumeration - it lists camera devices but opens no stream. Opening a camera takes an explicit action: **Find cameras** in the Home header refreshes the device list, **Check camera** in the Camera tab starts the preview. Nothing scans on a timer. Antivirus software (for example Kaspersky) may ask for camera permission the first time a preview opens; allow it once and it stays quiet.
 - **Overlay:** optional actions ring and input indicators as a separate lightweight process.
 - **Updates:** Gearport checks GitHub Releases once at launch and offers a new version - as a banner under the Home header and on the Settings -> Updates page (`Download & Install` / `Later`). It does not download or install anything until you press the button yourself.
 
@@ -45,7 +45,9 @@ Near term (0.1.x):
 
 - Finish live validation of full G710+ support on real hardware: all keys, lighting, Game mode, profiles, reconnect and sleep.
 - Verify the offer-only update flow end to end on the next release, including `SHA256SUMS`, cancellation, and network errors.
-- Keep camera access strictly user-initiated and document the Kaspersky / antivirus trust prompt.
+- Keep opening camera streams strictly user-initiated (the launch-time
+  list stays metadata-only) and keep the Kaspersky / antivirus trust
+  prompt documented.
 - Close remaining compatibility and cleanup items: legacy config migration, locale parity, release notes, and known warnings.
 - Fix bugs reported by real users instead of growing the feature list.
 
@@ -88,6 +90,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 ```
 
 On Windows the repository uses `cargo-msvc.cmd`; release builds use `scripts/build-release.cmd` and `scripts/package-msi.cmd`.
+
+Those local scripts are a draft path: everything they produce is unsigned and meant for testing on your own machine. Published releases and beta builds are cut only by the CI workflows, which sign the binaries - treat anything packaged locally as unofficial.
 
 ## Documentation
 

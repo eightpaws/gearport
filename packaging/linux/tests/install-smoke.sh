@@ -218,6 +218,15 @@ expect_failure() {
 
 # Parse/help and validation branches run under dash.
 dash -n "$INSTALLER"
+
+# Release assets must come from the fork's own publisher, not upstream or a
+# third-party repository (wave71 review P1-1): the smoke mocks below only
+# answer eightpaws URLs, and this pins the installer's declaration itself.
+grep -Eq '^REPOSITORY=eightpaws/gearport$' "$INSTALLER" || {
+  printf 'install.sh must declare REPOSITORY=eightpaws/gearport\n' >&2
+  exit 1
+}
+
 dash "$INSTALLER" --help >"$OUTPUT"
 assert_contains "$OUTPUT" '--package-manager MANAGER'
 expect_failure dash "$INSTALLER" --version 1.2.3/../../etc --dry-run

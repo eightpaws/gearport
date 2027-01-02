@@ -246,8 +246,27 @@
                   DllEntry="WixQuietExec"
                   Execute="immediate"
                   Return="ignore" />
+    <!--
+      Uninstall cleanup for the agent's autostart value. The agent writes
+      HKCU\Software\Microsoft\Windows\CurrentVersion\Run\GearportAgent
+      itself (crates/gearport-agent/src/autostart/windows.rs) and removes
+      it only when autostart is toggled off, so a plain uninstall would
+      otherwise leave the Run entry behind, pointing at the deleted exe -
+      the kind of persistent residue AV/EDR read as malware leftovers
+      (wave71 review installer-av, P2-3). reg delete with Return="ignore"
+      covers the value already being absent (autostart disabled). The
+      condition limits the action to real uninstalls: a major upgrade keeps
+      the entry, because the upgraded agent re-registers it on first run.
+    -->
+    <CustomAction Id="RemoveAgentAutostartOnUninstall"
+                  Directory="System64Folder"
+                  ExeCommand="&quot;[System64Folder]reg.exe&quot; delete &quot;HKCU\Software\Microsoft\Windows\CurrentVersion\Run&quot; /v GearportAgent /f"
+                  Return="ignore"
+                  Execute="deferred"
+                  Impersonate="no" />
     <InstallExecuteSequence>
       <Custom Action="StopGearportBeforeInstall" Before="InstallValidate" />
+      <Custom Action="RemoveAgentAutostartOnUninstall" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
     </InstallExecuteSequence>
 
     <StandardDirectory Id="ProgramMenuFolder">

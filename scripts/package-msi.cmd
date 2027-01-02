@@ -10,10 +10,14 @@ rem  or scripts\build-release.cmd first). Outputs:
 rem    dist\gearport-<version>-windows-x86_64.msi
 rem    dist\SHA256SUMS   (one "<hash>  <file>" line per release asset)
 rem
-rem  Requires WiX v6 (`wix` on PATH) with WixToolset.UI.wixext and
-rem  WixToolset.Util.wixext 6.x, or WIX_EXE set to wix.exe. Never downloads
-rem  anything.
-rem ============================================================================
+rem  Requires WiX v6 (`wix` on PATH) with WixToolset.UI.wixext and
+rem  WixToolset.Util.wixext 6.x, or WIX_EXE set to wix.exe. Never downloads
+rem  anything.
+rem
+rem  Local draft path: the MSI built here is NOT Authenticode-signed and
+rem  must not be published. Signed release artifacts are produced by the
+rem  CI workflows only.
+rem ============================================================================
 
 cd /d "%~dp0.."
 
