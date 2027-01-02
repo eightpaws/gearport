@@ -104,6 +104,8 @@ pub enum G710Issue {
     ConfirmationRequired,
     /// The live G710+ control transport is not available on this host.
     Unsupported,
+    /// A rollback was asked for, but the agent recorded no pre-state to restore.
+    NoSavedState,
     /// The device could not be reached or opened.
     Device {
         /// The transport's reason.
@@ -128,6 +130,7 @@ impl G710Issue {
         match self {
             Self::ConfirmationRequired => "g710.issue_confirmation_required",
             Self::Unsupported => "g710.issue_unsupported",
+            Self::NoSavedState => "g710.issue_no_saved_state",
             Self::Device { .. } => "g710.issue_device",
             Self::Encoding { .. } => "g710.issue_encoding",
             Self::Write { .. } => "g710.issue_write",
@@ -141,7 +144,7 @@ impl G710Issue {
             Self::Device { message } | Self::Encoding { message } | Self::Write { message } => {
                 Some(message)
             }
-            Self::ConfirmationRequired | Self::Unsupported => None,
+            Self::ConfirmationRequired | Self::Unsupported | Self::NoSavedState => None,
         }
     }
 }
@@ -152,6 +155,7 @@ pub fn issue_of(response: &G710Response) -> Option<G710Issue> {
     match &response.error {
         Some(G710CommandError::ConfirmationRequired) => Some(G710Issue::ConfirmationRequired),
         Some(G710CommandError::Unsupported) => Some(G710Issue::Unsupported),
+        Some(G710CommandError::NoSavedState) => Some(G710Issue::NoSavedState),
         Some(G710CommandError::Device { message }) => {
             Some(G710Issue::Device { message: message.clone() })
         }
@@ -315,6 +319,21 @@ mod tests {
         let issue = issue_of(&response).expect("the refusal maps to an issue");
         assert_eq!(issue, G710Issue::ConfirmationRequired);
         assert_eq!(issue.label_key(), "g710.issue_confirmation_required");
+        assert_eq!(issue.message(), None);
+    }
+
+    /// A rollback the agent cannot honor - nothing was recorded to restore -
+    /// surfaces as its own issue, never as a generic device failure.
+    #[test]
+    fn g710_issue_maps_the_missing_rollback_record() {
+        let response = G710Response {
+            ok: false,
+            json: String::new(),
+            error: Some(G710CommandError::NoSavedState),
+        };
+        let issue = issue_of(&response).expect("the refusal maps to an issue");
+        assert_eq!(issue, G710Issue::NoSavedState);
+        assert_eq!(issue.label_key(), "g710.issue_no_saved_state");
         assert_eq!(issue.message(), None);
     }
 

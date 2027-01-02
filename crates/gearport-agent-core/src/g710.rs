@@ -22,6 +22,16 @@
 //! brightness to a small state file under the config directory and seeds
 //! itself from it on the first request, so a restart resumes the memory;
 //! a missing, unreadable, or corrupt file is a cold start, never an error.
+//!
+//! The rollback memory is process-wide too: every completed write session
+//! records the pre-state it backed up in [`PRE_STATE_MEMORY`], and
+//! `Rollback` rewrites the fields that record carried through the same
+//! live-session path (verification and in-session rollback included). A
+//! field the record does not carry - or that the encoder refuses - is
+//! skipped with an honest note instead of failing the whole rollback, and
+//! a restart clears the record: `Rollback` then refuses with
+//! `NoSavedState` rather than guessing. The rollback session deliberately
+//! does not record its own backup, so rolling back twice walks nowhere.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -30,15 +40,16 @@ use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use gearport_ipc::{G710CommandError, G710Request, G710Response};
 use gearport_legacy::{
     self, BacklightCache, G710ControlError, G710LiveError, G710LiveSnapshot, G710PreState,
-    GameModeState, LiveStep, LiveWriteReport, StepVerdict, WriteIntent,
+    GameModeState, LiveStep, LiveWriteReport, StepVerdict, WriteIntent, WritePlan,
 };
 use serde_json::{Map, Value, json};
 use tracing::warn;
 
 /// The version of the JSON reports this module emits. Version 2 added the
-/// additive `backlight_cached` field to the Status report; a reader that
-/// names only the fields it knows is unaffected by either shape.
-const G710_JSON_SCHEMA_VERSION: u32 = 2;
+/// additive `backlight_cached` field to the Status report; version 3 added
+/// the Rollback report kind. A reader that names only the fields it knows
+/// is unaffected by any of these shapes.
+const G710_JSON_SCHEMA_VERSION: u32 = 3;
 
 /// The `kind` of each report this module builds. Unit variants, not string
 /// constants: every report names itself, so a client tells reports apart
@@ -58,6 +69,8 @@ mod kind {
     pub const PROFILE: &str = "gearport-g710-profile";
     /// A feature 9 G-key remap write.
     pub const REMAP: &str = "gearport-g710-remap";
+    /// A rollback of the last recorded pre-state.
+    pub const ROLLBACK: &str = "gearport-g710-rollback";
 }
 
 /// The file name of the backlight state under the config directory: one
@@ -236,6 +249,31 @@ impl BrightnessAuthority {
 static BRIGHTNESS_AUTHORITY: LazyLock<BrightnessAuthority> =
     LazyLock::new(BrightnessAuthority::process_wide);
 
+/// The process-wide record of the pre-state the last completed write
+/// session backed up: what [`G710Request::Rollback`] restores. Memory-only
+/// by design - a restart clears it, and a rollback then refuses with
+/// [`G710CommandError::NoSavedState`] rather than guessing at a keyboard
+/// this process has never seen.
+static PRE_STATE_MEMORY: LazyLock<Mutex<Option<G710PreState>>> =
+    LazyLock::new(|| Mutex::new(None));
+
+/// Record the pre-state a completed write session backed up, replacing
+/// whatever an earlier session recorded.
+fn record_pre_state(pre: &G710PreState) {
+    // A panic elsewhere must not brick the memory: the record is plain
+    // data, so poison recovery keeps the last recorded value.
+    let mut memory = PRE_STATE_MEMORY.lock().unwrap_or_else(PoisonError::into_inner);
+    *memory = Some(pre.clone());
+}
+
+/// The recorded pre-state, if the last completed write session left one.
+fn load_pre_state() -> Option<G710PreState> {
+    PRE_STATE_MEMORY
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone()
+}
+
 /// Run one G710+ request. Blocking hardware work; callers on an async
 /// runtime run it on a blocking thread (the agent server does).
 #[must_use]
@@ -276,6 +314,12 @@ pub fn execute(request: G710Request) -> G710Response {
                 .map(WriteIntent::Remap)
                 .map_err(|e| encoding(e.to_string()))
         }),
+        G710Request::Rollback { confirm } => {
+            if !confirm {
+                return refusal(G710CommandError::ConfirmationRequired);
+            }
+            rollback_response(load_pre_state().as_ref())
+        }
     }
 }
 
@@ -300,15 +344,137 @@ where
 /// and the brightness cache the session ended with. A session that proved
 /// a brightness set folds its cache into the process-wide authority, so
 /// the next Status carries it even though feature 8's GET only ever
-/// answers the firmware default.
+/// answers the firmware default. The session's pre-state backup becomes
+/// the rollback record: a later `Rollback` restores what this session
+/// found before its first frame went out.
 fn write_response(intents: &[WriteIntent], kind: &'static str) -> G710Response {
     match gearport_legacy::apply_live(intents) {
         Ok(report) => {
             BRIGHTNESS_AUTHORITY.note_session(report.cache);
+            record_pre_state(&report.pre_state);
             success(&write_report(&report, kind))
         }
         Err(e) => refusal(control_error(e)),
     }
+}
+
+/// Serve one confirmed [`G710Request::Rollback`]: rewrite the fields the
+/// recorded pre-state carried through one live session, note every field
+/// that could not be restored, and refuse with
+/// [`G710CommandError::NoSavedState`] when the process recorded nothing.
+/// The rollback session deliberately does not record its own backup - the
+/// record must keep pointing at the state before the last write, so a
+/// second rollback walks nowhere.
+fn rollback_response(saved: Option<&G710PreState>) -> G710Response {
+    let Some(pre) = saved else {
+        return refusal(G710CommandError::NoSavedState);
+    };
+    let (intents, skipped) = restore_intents(pre);
+    if intents.is_empty() {
+        // The record carried nothing restorable: report the gaps honestly
+        // instead of opening the device for an empty plan.
+        return success(&nothing_to_restore_report(pre, &skipped));
+    }
+    match gearport_legacy::apply_live(&intents) {
+        Ok(report) => {
+            BRIGHTNESS_AUTHORITY.note_session(report.cache);
+            success(&rollback_report(&report, &skipped))
+        }
+        Err(e) => refusal(control_error(e)),
+    }
+}
+
+/// The write intents that re-encode the restorable fields of one saved
+/// pre-state, plus an honest note for every field the record did not
+/// carry or the encoders refuse. Every byte layout comes from the
+/// crate's own decoders and encoder gate - this module re-derives no
+/// wire format, and a field that cannot be restored is skipped, never
+/// guessed: the rollback reports the gap instead of failing whole.
+fn restore_intents(pre: &G710PreState) -> (Vec<WriteIntent>, Vec<String>) {
+    let mut intents = Vec::new();
+    let mut skipped = Vec::new();
+
+    // Feature 6: the LED nibble, decoded from the saved wire payload.
+    match pre.leds.as_deref() {
+        None => skipped.push("feature 6 (LEDs): no saved value".to_string()),
+        Some(payload) => match gearport_legacy::decode_leds(payload) {
+            Ok(bits) => intents.push(WriteIntent::Leds(bits)),
+            Err(e) => skipped.push(format!(
+                "feature 6 (LEDs): the saved payload does not decode ({e})"
+            )),
+        },
+    }
+
+    // Feature 8: the backlight byte crosses as the record carries it.
+    // The GET answers the firmware default, so this restores what the
+    // backup read, not a proof of the installed setting.
+    match pre.backlight {
+        None => skipped.push("feature 8 (backlight): no saved value".to_string()),
+        Some(byte) => intents.push(WriteIntent::Backlight(byte)),
+    }
+
+    // Feature 9: the mirror-disable sequence when the record carried it,
+    // otherwise the decoded table - validated through the crate's own
+    // encoder gate, so an over-capacity table is skipped, not sent.
+    match pre.mapping.as_deref() {
+        None => skipped.push("feature 9 (mapping): no saved value".to_string()),
+        Some(payload) if gearport_legacy::is_mirror_disabled(payload) => {
+            intents.push(WriteIntent::DisableMirror);
+        }
+        Some(payload) => match gearport_legacy::decode_gkey_mapping(payload) {
+            Ok(table) => {
+                let intent = WriteIntent::Remap(table);
+                match WritePlan::new(std::slice::from_ref(&intent)) {
+                    Ok(_) => intents.push(intent),
+                    Err(e) => skipped.push(format!(
+                        "feature 9 (mapping): the encoder refuses the saved table ({e})"
+                    )),
+                }
+            }
+            Err(e) => skipped.push(format!(
+                "feature 9 (mapping): the saved payload does not decode ({e})"
+            )),
+        },
+    }
+
+    // The game-mode frame: the decoded state crosses as-is.
+    match pre.game_mode {
+        None => skipped.push("game mode: no saved value".to_string()),
+        Some(state) => intents.push(WriteIntent::GameMode(state)),
+    }
+
+    (intents, skipped)
+}
+
+/// The report of a rollback session: the session's own fields under the
+/// Rollback kind, with the notes for every field the record could not
+/// restore ahead of the session's notes.
+fn rollback_report(session: &LiveWriteReport, skipped: &[String]) -> Value {
+    let mut fields = session_fields(session);
+    let mut notes = skipped.to_vec();
+    notes.extend(session.notes.iter().cloned());
+    fields.insert("notes".into(), json!(notes));
+    versioned(kind::ROLLBACK, fields)
+}
+
+/// The report of a rollback that found nothing restorable: the record's
+/// own fields, empty steps, and the skip notes - no device was opened.
+fn nothing_to_restore_report(pre: &G710PreState, skipped: &[String]) -> Value {
+    let authority = BRIGHTNESS_AUTHORITY.snapshot();
+    let mut fields = Map::new();
+    fields.insert("pre_state".into(), json!(pre_state_fields(pre)));
+    fields.insert("steps".into(), json!([]));
+    fields.insert("rolled_back".into(), json!(false));
+    fields.insert("rollback".into(), json!([]));
+    fields.insert(
+        "cache".into(),
+        json!({
+            "brightness": format!("{:#04x}", authority.brightness()),
+            "set_seen": authority.set_seen(),
+        }),
+    );
+    fields.insert("notes".into(), json!(skipped));
+    versioned(kind::ROLLBACK, fields)
 }
 
 /// The feature 6 LEDs intent: the nibble request carries, decoded through
@@ -435,6 +601,13 @@ fn backup_report(pre: &G710PreState) -> Value {
 }
 
 fn write_report(report: &LiveWriteReport, kind: &'static str) -> Value {
+    versioned(kind, session_fields(report))
+}
+
+/// The fields every live-session report shares: the pre-state the session
+/// backed up, every step's verdict, whether the session rolled itself
+/// back, and the brightness cache it ended with.
+fn session_fields(report: &LiveWriteReport) -> Map<String, Value> {
     let mut fields = Map::new();
     // The session's pre-state backup rides nested, not flat: the write
     // report is about the steps, and the backup is the restore copy.
@@ -458,7 +631,7 @@ fn write_report(report: &LiveWriteReport, kind: &'static str) -> Value {
             "set_seen": report.cache.set_seen(),
         }),
     );
-    versioned(kind, fields)
+    fields
 }
 
 fn step_report(step: &LiveStep) -> Value {
@@ -532,6 +705,7 @@ mod tests {
                 usages: vec![0x003a],
                 confirm: false,
             },
+            G710Request::Rollback { confirm: false },
         ] {
             let reply = execute(request);
             assert!(!reply.ok, "{reply:?}");
@@ -920,5 +1094,157 @@ mod tests {
         // The last write wins on disk as well as in memory.
         let resumed = BrightnessAuthority::with_store(BacklightStore::at(path));
         assert_eq!(resumed.snapshot().brightness(), 0x03);
+    }
+
+    /// A rollback with nothing recorded refuses instead of guessing: the
+    /// keyboard stays untouched rather than being rewritten from a memory
+    /// this process never kept.
+    #[test]
+    fn rollback_without_a_recorded_pre_state_refuses() {
+        let reply = rollback_response(None);
+        assert!(!reply.ok, "{reply:?}");
+        assert_eq!(reply.error, Some(G710CommandError::NoSavedState));
+        assert!(reply.json.is_empty());
+    }
+
+    /// After a write session records its pre-state, a rollback rebuilds
+    /// the restorable fields from exactly that record: the LED nibble
+    /// decodes through the crate decoder, the backlight byte crosses as
+    ///-is, the mapping table passes the encoder gate, and the game-mode
+    /// state rides along - nothing is re-derived here.
+    #[test]
+    fn rollback_after_a_write_restores_the_recorded_fields() {
+        let pre = G710PreState {
+            device_name: "G710+".into(),
+            leds: Some(vec![0x30]),
+            backlight: Some(0x08),
+            mapping: Some(vec![
+                0x3a, 0x00, 0x3b, 0x00, 0x3c, 0x00, 0x3d, 0x00, 0x3e, 0x00, 0x3f, 0x00,
+            ]),
+            game_mode: Some(GameModeState::Off),
+            notes: vec![],
+        };
+        record_pre_state(&pre);
+        let loaded = load_pre_state().expect("the record round-trips");
+        assert_eq!(loaded, pre);
+
+        let (intents, skipped) = restore_intents(&loaded);
+        assert!(skipped.is_empty(), "every field restored: {skipped:?}");
+        assert_eq!(
+            intents,
+            vec![
+                WriteIntent::Leds(gearport_legacy::decode_leds(&[0x30]).expect("decodes")),
+                WriteIntent::Backlight(0x08),
+                WriteIntent::Remap(
+                    gearport_legacy::remap_table_from_usages(
+                        &(0x003a..=0x003f).collect::<Vec<u16>>(),
+                    )
+                    .expect("table"),
+                ),
+                WriteIntent::GameMode(GameModeState::Off),
+            ]
+        );
+        // The crate's own encoder gate accepts every restored field.
+        WritePlan::new(&intents).expect("the restored intents plan");
+    }
+
+    /// Fields the record does not carry are skipped with an honest note,
+    /// not guessed: a partial record restores what it has and reports the
+    /// gaps beside it.
+    #[test]
+    fn rollback_skips_fields_the_record_does_not_carry() {
+        let pre = G710PreState {
+            device_name: "G710+".into(),
+            leds: None,
+            backlight: Some(0x04),
+            mapping: None,
+            game_mode: None,
+            notes: vec![],
+        };
+        let (intents, skipped) = restore_intents(&pre);
+        assert_eq!(intents, vec![WriteIntent::Backlight(0x04)]);
+        assert_eq!(skipped.len(), 3, "{skipped:?}");
+        assert!(
+            skipped.iter().all(|note| note.ends_with("no saved value")),
+            "every gap says so: {skipped:?}"
+        );
+    }
+
+    /// The 13-zero mirror-disable payload restores as the disable intent,
+    /// classified by the crate's own checker rather than re-patterned.
+    #[test]
+    fn rollback_restores_the_mirror_disable_payload() {
+        let pre = G710PreState {
+            device_name: "G710+".into(),
+            leds: None,
+            backlight: None,
+            mapping: Some(vec![0x00; gearport_legacy::MIRROR_DISABLE_LEN]),
+            game_mode: None,
+            notes: vec![],
+        };
+        let (intents, _) = restore_intents(&pre);
+        assert_eq!(intents, vec![WriteIntent::DisableMirror]);
+    }
+
+    /// A payload the decoder refuses becomes a skip note, never a failed
+    /// rollback: the gap is reported and the rest still restores.
+    #[test]
+    fn an_undecodable_saved_mapping_becomes_a_skip_note() {
+        let pre = G710PreState {
+            device_name: "G710+".into(),
+            leds: None,
+            backlight: None,
+            // Odd length: not the mirror-disable sequence, not decodable.
+            mapping: Some(vec![0x3a, 0x00, 0x3b]),
+            game_mode: None,
+            notes: vec![],
+        };
+        let (intents, skipped) = restore_intents(&pre);
+        assert!(intents.is_empty());
+        // Three missing fields plus the undecodable mapping payload.
+        assert_eq!(skipped.len(), 4, "{skipped:?}");
+        assert!(
+            skipped
+                .iter()
+                .any(|note| note.starts_with("feature 9 (mapping): the saved payload")),
+            "the mapping gap names itself: {skipped:?}"
+        );
+    }
+
+    /// The rollback report names itself under the Rollback kind and puts
+    /// the skip notes ahead of the session's own notes; a rollback that
+    /// found nothing restorable still answers with the record and the
+    /// gaps instead of opening the device.
+    #[test]
+    fn the_rollback_report_carries_the_kind_and_the_skip_notes() {
+        let pre = G710PreState {
+            device_name: "G710+".into(),
+            leds: None,
+            backlight: None,
+            mapping: None,
+            game_mode: None,
+            notes: vec![],
+        };
+        let session = LiveWriteReport {
+            device_name: "G710+".into(),
+            pre_state: pre.clone(),
+            steps: vec![],
+            rolled_back: false,
+            rollback: vec![],
+            cache: BacklightCache::new(),
+            notes: vec!["session note".into()],
+        };
+        let value = rollback_report(&session, &["feature 6 (LEDs): no saved value".to_string()]);
+        assert_eq!(value["kind"], kind::ROLLBACK);
+        assert_eq!(value["schema_version"], G710_JSON_SCHEMA_VERSION);
+        assert_eq!(value["notes"][0], "feature 6 (LEDs): no saved value");
+        assert_eq!(value["notes"][1], "session note");
+
+        let nothing =
+            nothing_to_restore_report(&pre, &["game mode: no saved value".to_string()]);
+        assert_eq!(nothing["kind"], kind::ROLLBACK);
+        assert_eq!(nothing["steps"].as_array().expect("steps array").len(), 0);
+        assert_eq!(nothing["notes"][0], "game mode: no saved value");
+        assert_eq!(nothing["pre_state"]["device_name"], "G710+");
     }
 }

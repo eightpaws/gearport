@@ -214,7 +214,12 @@ pub use succession::Identity;
 ///      rollback steps run in the agent over the `gearport-guard` white-list
 ///      and journal (never in the renderer; a write carries the request's
 ///      confirmation).
-pub const PROTOCOL_VERSION: u32 = 51;
+/// v52: `G710Request::Rollback` and [`G710CommandError::NoSavedState`]
+///      appended - the G710+ panel rolls the keyboard back to the pre-state
+///      the agent recorded before its last write (the request carries the
+///      confirmation, and a rollback with nothing recorded refuses instead
+///      of guessing).
+pub const PROTOCOL_VERSION: u32 = 52;
 
 /// Environment variable through which the agent hands a supervised helper the
 /// run token it will serve, so the helper knows which agent it belongs to
@@ -1312,8 +1317,10 @@ pub trait Agent {
     /// (it speaks no HID++ request). `Status` and `Backup` read the live
     /// device without writing; `Leds`, `Backlight`, `GameMode`, `Profile`
     /// and `Remap` write to it, and the agent refuses any of them whose
-    /// `confirm` is `false` before a device is opened. The GUI never opens
-    /// the device itself; the agent owns the only handle.
+    /// `confirm` is `false` before a device is opened. `Rollback` rewrites
+    /// the pre-state the agent recorded before its last completed write,
+    /// also gated by `confirm`. The GUI never opens the device itself; the
+    /// agent owns the only handle.
     async fn run_g710(request: G710Request) -> G710Response;
 
     /// Run one vendor-disable step inside the agent - disable, kill, and
@@ -1460,6 +1467,18 @@ pub enum G710Request {
         /// The user's confirmation of this write.
         confirm: bool,
     },
+    /// Roll the keyboard back to the pre-state the agent recorded before
+    /// its last completed write session: every field that pre-state
+    /// carried which the write path can re-encode (the LED nibble, the
+    /// backlight byte, the G-key mapping, the game mode) is rewritten, and
+    /// every field it did not carry is reported as skipped rather than
+    /// guessed. Mutating, so the agent refuses `confirm: false` before a
+    /// device opens - and refuses [`G710CommandError::NoSavedState`] when
+    /// nothing is recorded yet.
+    Rollback {
+        /// The user's confirmation of this rollback.
+        confirm: bool,
+    },
 }
 
 /// Why an [`Agent::run_g710`] request failed. Variants are append-only
@@ -1488,6 +1507,10 @@ pub enum G710CommandError {
         /// The transport's reason.
         message: String,
     },
+    /// A [`G710Request::Rollback`] arrived before the agent recorded any
+    /// pre-state to restore - the keyboard is untouched rather than
+    /// guessed at.
+    NoSavedState,
 }
 
 /// Outcome of one [`G710Request`]: whether it was served, plus the

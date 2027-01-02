@@ -13,11 +13,9 @@
 //! nibble, the four M-LED bits (`M1` = 0x01, `M2` = 0x02, `M3` = 0x04,
 //! `M-R` = 0x08) and GameMode send their nibble/flag the
 //! moment they are pressed. Backup reads the pre-state the write session
-//! restores; the agent reports whether a write rolled its steps back in
-//! that session's own answer. There is no rollback request over IPC, so the
-//! panel shows no Rollback control: the Backup button reads the pre-state the
-//! write session restores, and a write that fails read-back rolls back inside
-//! the agent's own answer.
+//! restores; Rollback rewrites the pre-state the agent recorded before its
+//! last write, reporting every field it could not restore as a note; and a
+//! write that fails read-back rolls back inside the agent's own answer.
 //!
 //! Below the switches sit the G-key remap button, the three M-layer
 //! profile buttons and the honest limit notes: what the keyboard does not
@@ -265,10 +263,12 @@ impl Render for G710Panel {
         v_flex()
             .w_full()
             .gap_3()
-            // Status and Backup (the snapshot read). The duplicate Rollback
-            // button that sent the same Backup request was removed: there is
-            // no rollback request over IPC yet, so the control must not claim
-            // one (wave63 review w9 P1-1).
+            // Status, Backup (the snapshot read), and Rollback (rewrite the
+            // pre-state the agent recorded before its last write). The
+            // duplicate Rollback button that once sent the same Backup
+            // request was removed when no rollback request existed over IPC
+            // (wave63 review w9 P1-1); now that `G710Request::Rollback` is
+            // real, the control claims what it sends.
             .child(
                 h_flex()
                     .gap_2()
@@ -282,6 +282,12 @@ impl Render for G710Panel {
                         "g710-backup",
                         tr!("g710.backup"),
                         G710Request::Backup,
+                        cx,
+                    ))
+                    .child(send_button(
+                        "g710-rollback",
+                        tr!("g710.rollback"),
+                        G710Request::Rollback { confirm: true },
                         cx,
                     )),
             )
@@ -347,7 +353,9 @@ fn limit_notes(cx: &Context<G710Panel>) -> impl IntoElement {
         )
 }
 
-/// One button: a stable id, a plain label, and the request it sends.
+/// One button: a stable id, a plain label, and the request it sends. The id
+/// doubles as the debug selector, so every control here is addressable by
+/// the same name the tests and accessibility tooling use.
 fn send_button(
     id: &'static str,
     label: impl Into<SharedString>,
@@ -355,6 +363,7 @@ fn send_button(
     cx: &mut Context<G710Panel>,
 ) -> impl IntoElement {
     control_button(id)
+        .debug_selector(move || id.to_string())
         .label(label)
         .on_click(cx.listener(move |_panel, _, _, cx| {
             let _ = G710Panel::send(request.clone(), cx);
@@ -773,4 +782,52 @@ mod tests {
         assert!(!panel.game_mode);
         assert_eq!(panel.brightness, DEFAULT_BRIGHTNESS);
     }
+    /// The Rollback control renders beside Backup under its stable selector,
+    /// and pressing it puts exactly one confirmed `Rollback` request on the
+    /// agent channel - the record it restores lives agent-side, so the panel
+    /// only asks.
+    #[gpui::test]
+    fn the_rollback_button_sends_a_confirmed_rollback(cx: &mut TestAppContext) {
+        let _locale = crate::services::i18n::LOCALE_LOCK.lock().unwrap();
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            crate::ui::theme::register_builtin_themes(cx);
+        });
+        let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel();
+        let resolver = AssetResolver::new();
+        let config = Config::ephemeral();
+        let sources = Sources::in_memory(config, &resolver, sender);
+        cx.update(|cx| AppState::set_global(cx.new(|_| AppState::new(sources)), cx));
+
+        let (_view, cx) = cx.add_window_view(|_, cx| G710Panel::new(cx));
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        assert!(
+            cx.debug_bounds("g710-rollback").is_some(),
+            "the Rollback button must render next to Backup"
+        );
+        assert!(
+            cx.debug_bounds("g710-backup").is_some(),
+            "the Backup button stays"
+        );
+
+        // Drop anything the state setup queued, then press Rollback.
+        while receiver.try_recv().is_ok() {}
+        let button = cx.debug_bounds("g710-rollback").expect("Rollback button rendered");
+        cx.simulate_click(button.center(), Modifiers::default());
+        let sent = receiver
+            .try_recv()
+            .expect("the Rollback press reaches the agent channel");
+        match sent {
+            Command::RunG710(request) => assert_eq!(
+                request.request,
+                G710Request::Rollback { confirm: true },
+                "the Rollback button asks the agent to restore, confirmed"
+            ),
+            other => {
+                let _ = other;
+                panic!("the Rollback press must dispatch a RunG710 command");
+            }
+        }
+    }
+
 }
