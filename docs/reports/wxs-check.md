@@ -47,3 +47,15 @@ Expected: all 9 checks PASS, exit 0. UpgradeCode stays
 981D0C70-179E-4EE8-8F1E-0EB6877EAE94 (x64) / 2A989A66-36FE-4999-ACE2-3E79AE02D12A
 (arm64) - fixed forever, one per architecture. `gate-0.1.2.cmd` runs
 this step automatically when the script is present.
+
+## 0.1.5 (wave65)
+
+Renamed to `scripts\check-wxs-0.1.5.ps1` for the 0.1.5 release prep
+(wave 65); checks, output and exit codes unchanged. The release gate is
+now `scripts\gate-0.1.5.cmd`, which runs this script as step [4/4] when
+it is present:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-wxs-0.1.5.ps1
+
+UpgradeCodes unchanged (x64 981D0C70-179E-4EE8-8F1E-0EB6877EAE94 /
+arm64 2A989A66-36FE-4999-ACE2-3E79AE02D12A, fixed forever).

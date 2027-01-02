@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    acceptance-0.1.2.ps1 - приёмка установленной версии Gearport 0.1.x.
+    acceptance-0.1.5.ps1 - приёмка установленной версии Gearport 0.1.x.
 
 .DESCRIPTION
     Проверяет установленный пакет и запущенное приложение на ПК
@@ -8,7 +8,7 @@
 
       1. каталог установки %LOCALAPPDATA%\Programs\Gearport на месте;
       2. версия CLI: `gearport.exe --version` содержит ожидаемую
-         версию по умолчанию (0.1.2, переопределяется -Version);
+         версию по умолчанию (0.1.5, переопределяется -Version);
       3. до теста не запущен ни один процесс приложения
          (Gearport/Gearport, gearport-desktop, gearport-agent,
          gearport-overlay) - старый инстанс надо закрыть;
@@ -30,11 +30,11 @@
     чтение, запуск и остановка тестового инстанса.
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts\acceptance-0.1.2.ps1
+    powershell -ExecutionPolicy Bypass -File scripts\acceptance-0.1.5.ps1
 
 .EXAMPLE
     # приёмка другой версии или другие бюджеты
-    .\scripts\acceptance-0.1.2.ps1 -Version 0.1.2 -IdleSeconds 30
+    .\scripts\acceptance-0.1.5.ps1 -Version 0.1.5 -IdleSeconds 30
 
 .NOTES
     Exit 0 - все проверки прошли; 1 - есть FAIL; 2 - ошибка среды
@@ -43,7 +43,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string] $Version = "0.1.2",
+    [string] $Version = "0.1.5",
     [string] $InstallDir = (Join-Path $env:LOCALAPPDATA "Programs\Gearport"),
     [int] $StartBudgetMs = 3000,
     [int] $RamBudgetMB = 150,

@@ -1,6 +1,6 @@
 ﻿#requires -Version 5.1
 <#
-  check-wxs-0.1.2.ps1 - валидация packaging/windows/Gearport.wxs для 0.1.2.
+  check-wxs-0.1.5.ps1 - валидация packaging/windows/Gearport.wxs для 0.1.5.
 
   Проверяет, что MSI-пакет ставит правильные имена exe, ярлык ведёт на
   установленный GUI, MajorUpgrade разрешает понижение версий без
@@ -9,7 +9,7 @@
   Печатает строки PASS/FAIL, при любом FAIL возвращает exit 1.
 
   Запуск:
-    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-wxs-0.1.2.ps1
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-wxs-0.1.5.ps1
   Опция -WxsPath указывает другой .wxs (по умолчанию файл рядом с репозиторием).
 #>
 [CmdletBinding()]
