@@ -695,8 +695,9 @@ fn device_image(
     {
         return crate::services::assets::ScaledImage::fill_stage(path).into_any_element();
     }
-    // Cameras carry no depot asset, so give them a recognisable glyph on their
-    // gallery card instead of the generic chip fallback.
+    // A camera the bundle and the registry both leave bare gets a recognisable
+    // glyph on its gallery card instead of the generic chip fallback; covered
+    // models (C310 today) resolve a real photo above and never reach here.
     let icon = if matches!(record.kind, DeviceKind::Camera) {
         IconName::Eye
     } else {
