@@ -1240,6 +1240,33 @@ mod tests {
         );
     }
 
+    /// The document-level guarantee from the wave63 review: a real schema-12
+    /// config file carrying the legacy key loads, the value is discarded, and
+    /// writing the config back drops the key while keeping the survivors.
+    #[test]
+    fn a_schema_12_document_with_the_legacy_key_loads_and_saves_without_it() {
+        use crate::config::{Config, SCHEMA_VERSION};
+
+        let body = format!(
+            "schema_version = {SCHEMA_VERSION}\n[app_settings]\nauto_install_updates = true\nshow_in_menu_bar = false\n"
+        );
+        let config: Config = toml::from_str(&body).expect("v12 document loads");
+        assert!(
+            !config.app_settings.auto_install_updates,
+            "the legacy value must not survive the load"
+        );
+
+        let out = toml::to_string(&config).expect("serialize");
+        assert!(
+            out.contains("show_in_menu_bar = false"),
+            "surviving settings must still write: {out}"
+        );
+        assert!(
+            !out.contains("auto_install_updates"),
+            "saving must drop the legacy key: {out}"
+        );
+    }
+
     #[test]
     #[expect(clippy::items_after_statements, reason = "test-local TOML holder structs")]
     fn legacy_openlogi_enum_values_deserialize_as_gearport() {

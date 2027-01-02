@@ -408,7 +408,7 @@ mod tests {
     use gearport_core::config::Config;
 
     use super::*;
-    use gpui_updater::{Asset, Release, UpdateSource, UpdateStatus};
+    use gpui_updater::{Asset, Release, UpdateEngine, UpdateSource, UpdateStatus};
     use crate::services::assets::AssetResolver;
     use crate::state::Sources;
 
@@ -813,6 +813,81 @@ mod tests {
         );
         drop(states);
         assert_eq!(std::fs::read(&marker).unwrap(), b"previous install");
+    }
+
+    /// A minisign public-key fixture taken from the verifier crate's own test
+    /// suite. It pairs with no signature that verifies over our payload, which
+    /// is exactly what these tests need: a well-formed key whose check fails.
+    const FIXTURE_MINISIGN_KEY: &str = "RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3";
+
+    /// The shipped configuration plus one embedded key: what a signed release
+    /// build runs with, minus the real release key.
+    fn keyed_engine_config(download_root: &std::path::Path) -> EngineConfig {
+        engine_config()
+            .minisign_public_key(FIXTURE_MINISIGN_KEY)
+            .download_dir(download_root.join("downloads"))
+    }
+
+    /// A release whose published checksum matches the served bytes but whose
+    /// advertised minisign signature does not verify.
+    fn signed_fixture_release(payload_path: &std::path::Path, url: &str) -> Release {
+        let mut release = fake_release(
+            Some(&gpui_updater::verify::sha256_hex(payload_path).unwrap()),
+            url,
+        );
+        release.signature = Some("not a real minisign signature".to_string());
+        release
+    }
+
+    /// Under the shipped Checksum policy the minisign wiring is load-bearing,
+    /// not decorative: with a key configured, a release advertising a signature
+    /// that does not verify over the downloaded bytes fails the download even
+    /// though its checksum matches - the checksum alone cannot launder a bad
+    /// signature once a key is embedded.
+    #[test]
+    fn a_signature_that_does_not_verify_blocks_the_download_under_an_embedded_key() {
+        let dir = tempfile::tempdir().unwrap();
+        let payload = dir.path().join("payload.bin");
+        std::fs::write(&payload, b"fixture payload").unwrap();
+        let (url, server) = serve_bytes(b"fixture payload".to_vec());
+
+        let release = signed_fixture_release(&payload, &url);
+        let engine = UpdateEngine::new(
+            FixedSource(release.clone()),
+            keyed_engine_config(dir.path()),
+        );
+        let error = engine
+            .download(&release, |_, _| {})
+            .expect_err("an unverifiable signature must fail the download");
+        assert!(
+            matches!(error, gpui_updater::Error::Signature(_)),
+            "expected a signature failure, got: {error}"
+        );
+        server.join().unwrap();
+    }
+
+    /// The same release on a build without an embedded key verifies by checksum
+    /// alone: the signature check is additive under [`Verification::Checksum`],
+    /// which is the documented local/dev-build behavior (wave63 review P2-1).
+    #[test]
+    fn without_an_embedded_key_the_checksum_alone_verifies_the_download() {
+        let dir = tempfile::tempdir().unwrap();
+        let payload = dir.path().join("payload.bin");
+        std::fs::write(&payload, b"fixture payload").unwrap();
+        let (url, server) = serve_bytes(b"fixture payload".to_vec());
+
+        let release = signed_fixture_release(&payload, &url);
+        // Clear any key the build embedded so this exercises the documented
+        // keyless local/dev path regardless of build environment.
+        let mut config = engine_config();
+        config.minisign_public_key = None;
+        let config = config.download_dir(dir.path().join("downloads"));
+        let engine = UpdateEngine::new(FixedSource(release.clone()), config);
+        let artifact = engine
+            .download(&release, |_, _| {})
+            .expect("the matching checksum must carry the download");
+        assert_eq!(std::fs::read(&artifact).unwrap(), b"fixture payload");
+        server.join().unwrap();
     }
 
     /// The legacy `auto_install_updates` flag changes nothing at install
