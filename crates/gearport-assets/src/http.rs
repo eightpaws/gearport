@@ -10,23 +10,33 @@
 //! The free functions below are stateless hash / local-file helpers with
 //! no relation to a host, so they stay off the client.
 
+#[cfg(feature = "net")]
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
+#[cfg(feature = "net")]
 use std::time::Duration;
 
+#[cfg(feature = "net")]
 use atomic_write_file::AtomicWriteFile;
+#[cfg(feature = "net")]
 use backon::{BlockingRetryable, ExponentialBuilder};
 use serde::de::DeserializeOwned;
 use sha2::{Digest, Sha256};
+#[cfg(feature = "net")]
 use tracing::{debug, warn};
+#[cfg(feature = "net")]
 use ureq::Agent;
+#[cfg(feature = "net")]
 use ureq::tls::{RootCerts, TlsConfig};
 
 use crate::error::AssetError;
+#[cfg(feature = "net")]
 use crate::index::INDEX_NAME;
+#[cfg(feature = "net")]
 use crate::index::{FileEntry, Index};
 
+#[cfg(feature = "net")]
 const USER_AGENT: &str = concat!(
     "gearport-assets/",
     env!("CARGO_PKG_VERSION"),
@@ -35,14 +45,17 @@ const USER_AGENT: &str = concat!(
 
 /// Bound on DNS + TCP + TLS connect. Deliberately does *not* cap body-read
 /// time, so a slow-but-progressing download of a large asset isn't killed.
+#[cfg(feature = "net")]
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Retries after the initial attempt for a single GET (3 tries total).
+#[cfg(feature = "net")]
 const MAX_RETRIES: usize = 2;
 
 /// Backoff before the first retry; doubles each attempt (200ms, 400ms,
 /// plus jitter). Keeps a transient blip from needing an app restart
 /// without a fleet of clients hammering the host in lockstep.
+#[cfg(feature = "net")]
 const RETRY_MIN_DELAY: Duration = Duration::from_millis(200);
 
 /// Blocking client for one asset host.
@@ -50,11 +63,13 @@ const RETRY_MIN_DELAY: Duration = Duration::from_millis(200);
 /// Holds a reused [`ureq::Agent`], so the dozens-to-hundreds of small file
 /// pulls a sync makes against the same host share one keep-alive connection
 /// instead of paying a fresh TCP + TLS handshake each time.
+#[cfg(feature = "net")]
 pub struct AssetClient {
     location: AssetLocation,
     agent: Agent,
 }
 
+#[cfg(feature = "net")]
 enum AssetLocation {
     Uniform {
         base: String,
@@ -69,6 +84,7 @@ enum AssetLocation {
 
 /// Outcome of a cache-checked fetch ([`AssetClient::fetch_entry_if_stale`]).
 #[derive(Debug)]
+#[cfg(feature = "net")]
 pub enum FetchOutcome {
     /// The on-disk file already matched the registry `sha256`; no download.
     CacheHit,
@@ -76,6 +92,7 @@ pub enum FetchOutcome {
     Fetched { bytes: usize },
 }
 
+#[cfg(feature = "net")]
 impl AssetClient {
     /// Build a client for `base` (e.g. `https://assets.gearport.org`).
     #[must_use]
@@ -260,6 +277,7 @@ impl AssetClient {
 /// (timeouts, dropped/refused connections, DNS blips) and 5xx — plus the two
 /// "back off and retry" 4xx codes — are transient; a 4xx like 404 or a
 /// malformed-request error won't change on a retry.
+#[cfg(feature = "net")]
 fn is_retryable(error: &ureq::Error) -> bool {
     use ureq::Error;
     match error {
@@ -322,6 +340,7 @@ pub fn safe_component_path(
 /// The temporary file is created in the destination directory and committed via
 /// rename, so a concurrent reader sees the old file or the new one, never a
 /// half-written one. A planted symlink at `dst` is replaced, not followed.
+#[cfg(feature = "net")]
 pub(crate) fn write_replace(dst: &Path, bytes: &[u8]) -> Result<(), AssetError> {
     use std::io::Write as _;
 
@@ -360,7 +379,7 @@ pub fn cached_matches(path: &Path, expected_sha: &str) -> bool {
     sha256_of_file(path).is_ok_and(|actual| actual.eq_ignore_ascii_case(expected_sha))
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "net"))]
 mod tests {
     use super::{AssetClient, is_retryable, safe_component_path, write_replace};
     use std::path::Path;

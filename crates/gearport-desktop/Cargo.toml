@@ -21,7 +21,7 @@ gearport-core = { path = "../gearport-core", features = ["logging", "worker"] }
 gearport-ui = { path = "../gearport-ui" }
 gearport-camera = { path = "../gearport-camera" }
 gearport-hook = { path = "../gearport-hook" }
-gearport-assets = { path = "../gearport-assets" }
+gearport-assets = { path = "../gearport-assets", features = ["net"] }
 gearport-ipc = { path = "../gearport-ipc" }
 # Pure identity tables (no host, no I/O): the inspector reads the family
 # category and the read/control verdict from `category::detect`, the single

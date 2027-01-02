@@ -10,6 +10,7 @@ pub enum AssetError {
     /// A GET against the asset host failed, after the retry policy for
     /// transient failures was exhausted.
     #[error("GET {url}")]
+    #[cfg(feature = "net")]
     Http {
         /// Full URL of the failed request.
         url: String,

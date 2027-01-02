@@ -21,7 +21,7 @@ gearport-device-registry = { workspace = true }
 gearport-fixture = { workspace = true, features = ["fs"] }
 gearport-hid = { path = "../gearport-hid", version = "0.1.2" }
 gearport-camera = { path = "../gearport-camera", version = "0.1.2" }
-gearport-assets = { path = "../gearport-assets", version = "0.1.2" }
+gearport-assets = { path = "../gearport-assets", version = "0.1.2", features = ["net"] }
 gearport-ipc = { path = "../gearport-ipc", version = "0.1.2" }
 gearport-migrate = { path = "../gearport-migrate", version = "0.1.2" }
 gearport-legacy = { path = "../gearport-legacy", version = "0.1.2" }

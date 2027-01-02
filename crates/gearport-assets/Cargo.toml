@@ -10,15 +10,21 @@ description = "Asset registry schema, mirror discovery, and blocking HTTP fetch 
 keywords = ["logitech", "gearport", "assets", "hid"]
 categories = ["hardware-support"]
 
+[features]
+default = []
+# HTTP fetch + cache writes. Off for the data-only crate build and its tests;
+# the desktop and CLI enable it through their dependency on this crate.
+net = ["dep:ureq", "dep:backon", "dep:atomic-write-file", "dep:tracing"]
+
 [dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true }
-ureq = { workspace = true }
+ureq = { workspace = true, optional = true }
 sha2 = { workspace = true }
 thiserror = { workspace = true }
-tracing = { workspace = true }
-backon = { workspace = true }
-atomic-write-file = "0.3.0"
+tracing = { workspace = true, optional = true }
+backon = { workspace = true, optional = true }
+atomic-write-file = { version = "0.3.0", optional = true }
 
 [lints]
 workspace = true
