@@ -21,10 +21,15 @@
 //!   `g710-legacy` artwork, materialized through the ordinary asset cache)
 //!   above the G1..G6 list — one clickable row per G key showing its current
 //!   target;
-//! - the **right column**: the Commands panel — every target key F1..F12 as
-//!   one selectable row. Click a G key, then click a command, and the
-//!   assignment lands in the *active layer's* table; Apply latches that whole
-//!   table through feature 9 ([`G710Request::Remap`]).
+//! - the **right column**: the Commands panel — the full audited target
+//!   catalog (`state::g710::GKEY_TARGETS`, mirrored from
+//!   `gearport-legacy`'s `gkey_commands`) as grouped, scrollable rows:
+//!   function keys, letters, digits, then editing and navigation. Click a
+//!   G key, then click a command, and the assignment lands in the *active
+//!   layer's* table; Apply latches that whole table through feature 9
+//!   ([`G710Request::Remap`]). Consumer-page (media) codes stay out: no
+//!   capture shows feature 9 accepting them, and the agent refuses every
+//!   usage outside its own catalog.
 //! - below, full width: the maintenance controls the keyboard needs —
 //!   Refresh/Backup/Rollback, the write-on-release brightness slider (0x00..=0x0F),
 //!   Game Mode — then the honest limit notes and the last agent answer.
@@ -41,12 +46,16 @@
 //! config-settings owner's job; this panel owns the editing session.
 
 use std::fmt::Write as _;
+use std::ops::Range;
 use std::path::PathBuf;
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement, Render,
     SharedString, Styled as _, Window, div, px,
 };
-use gpui_kit::component::{Icon, IconName, button::ButtonVariants as _, h_flex, slider::Slider, v_flex};
+use gpui_kit::component::{
+    Icon, IconName, button::ButtonVariants as _, h_flex, scroll::ScrollableElement as _, slider::Slider,
+    v_flex,
+};
 use gearport_ipc::{G710CommandError, G710Request, G710Response};
 use tokio::sync::oneshot;
 
@@ -54,8 +63,8 @@ use crate::services::assets::{ScaledImage, user_cache_root};
 use crate::services::ipc::RunG710;
 use crate::state::AppState;
 use crate::state::g710::{
-    DEFAULT_GKEY_SELECTION, G710Issue, G710Report, GKEY_COUNT, REMAP_TARGET_COUNT, issue_of,
-    remap_target_label, remap_usages,
+    DEFAULT_GKEY_SELECTION, DIGIT_GROUP, FUNCTION_KEY_GROUP, G710Issue, G710Report, GKEY_COUNT,
+    GKEY_TARGET_COUNT, LETTER_GROUP, NAVIGATION_GROUP, issue_of, remap_target_label, remap_usages,
 };
 use crate::ui::commit_slider::{CommitSlider, SliderRange};
 use crate::ui::components::control_button;
@@ -71,6 +80,13 @@ const LAYER_COUNT: usize = 3;
 const PHOTO_H: f32 = 190.0;
 /// Width of the Commands column, in logical pixels.
 const COMMANDS_W: f32 = 320.0;
+/// Height of the scrollable Commands list, in logical pixels: tall enough
+/// to show the whole F1..F12 function-key group without scrolling (twelve
+/// 30 px rows plus gaps), short enough that the letters, digits, and
+/// navigation groups beyond it scroll - the catalog runs to
+/// [`GKEY_TARGET_COUNT`] rows, far past one screenful - while the Apply
+/// button stays put below the stage.
+const COMMANDS_LIST_H: f32 = 480.0;
 
 /// Why a request could not be dispatched at all.
 #[derive(Clone, Debug, PartialEq)]
@@ -94,8 +110,8 @@ pub struct G710Panel {
     /// The backlight slider: 0..=15, one step per unit, written on release.
     slider: Option<CommitSlider<u8>>,
     /// One target-selection table per hardware layer M1..M3: per-G-key
-    /// indices into the F1..F12 table
-    /// ([`crate::state::g710::FUNCTION_KEY_USAGES`]).
+    /// indices into the audited command catalog
+    /// ([`crate::state::g710::GKEY_TARGETS`]).
     layer_tables: [[usize; GKEY_COUNT]; LAYER_COUNT],
     /// Which layer's table the panel displays and Apply latches (0 = M1).
     active_layer: usize,
@@ -219,12 +235,13 @@ impl G710Panel {
         self.selected_gkey = Some(gkey.min(GKEY_COUNT - 1));
     }
 
-    /// Assign the command `target` (an F1..F12 table index) to the selected
-    /// G key of the active layer's table. Without a selected G key the pick
-    /// goes nowhere — the Commands hint says to select one first.
+    /// Assign the catalog target `target` (an index into
+    /// [`GKEY_TARGETS`]) to the selected G key of the active layer's table.
+    /// Without a selected G key the pick goes nowhere — the Commands hint
+    /// says to select one first.
     fn assign_selected(&mut self, target: usize) {
         if let Some(gkey) = self.selected_gkey {
-            self.layer_tables[self.active_layer][gkey] = target.min(REMAP_TARGET_COUNT - 1);
+            self.layer_tables[self.active_layer][gkey] = target.min(GKEY_TARGET_COUNT - 1);
         }
     }
 
@@ -405,14 +422,38 @@ impl G710Panel {
             }))
     }
 
-    /// The Commands panel: the header, the pick-a-G-key hint, and one
-    /// selectable row per target key F1..F12. A row matching the selected
+    /// The Commands panel: the header, the pick-a-G-key hint, and the
+    /// scrollable target catalog grouped into function keys, letters,
+    /// digits, then editing and navigation. A row matching the selected
     /// G key's current assignment carries the accent fill; clicking a row
     /// assigns it to the selected G key of the active layer.
     fn commands_panel(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let mut rows = Vec::with_capacity(REMAP_TARGET_COUNT);
-        for target in 0..REMAP_TARGET_COUNT {
-            rows.push(self.command_row(target, cx));
+        let pal = theme::palette(cx);
+        // The four catalog groups, in display order, each behind its own
+        // stable selector so tests and tooling can address them.
+        let groups: [(&'static str, Range<usize>); 4] = [
+            ("g710-cmds-function", FUNCTION_KEY_GROUP.clone()),
+            ("g710-cmds-letters", LETTER_GROUP.clone()),
+            ("g710-cmds-digits", DIGIT_GROUP.clone()),
+            ("g710-cmds-navigation", NAVIGATION_GROUP.clone()),
+        ];
+        let mut list = v_flex().gap_2();
+        for (index, (selector, range)) in groups.into_iter().enumerate() {
+            if index > 0 {
+                // A hairline between groups keeps the seams readable
+                // without spending a translation on group captions.
+                list = list.child(div().w_full().h(px(1.)).bg(pal.border));
+            }
+            // Each group is its own element so every group keeps one
+            // stable selector; stacking selectors on one element would
+            // let the last group win.
+            let mut group = v_flex()
+                .gap_2()
+                .debug_selector(move || selector.to_string());
+            for target in range {
+                group = group.child(self.command_row(target, cx));
+            }
+            list = list.child(group);
         }
         v_flex()
             .gap_2()
@@ -429,11 +470,20 @@ impl G710Panel {
                     .text_color(theme::palette(cx).text_muted)
                     .child(tr!("g710.select_key")),
             )
-            .children(rows)
+            .child(
+                div()
+                    .debug_selector(|| "g710-commands-list".to_string())
+                    .h(px(COMMANDS_LIST_H))
+                    .overflow_y_scrollbar()
+                    .id("g710-commands-scroll")
+                    .child(list),
+            )
             .child(Self::gkey_apply_button(cx))
     }
 
-    /// One command row: the target key's name; clicking assigns it.
+    /// One command row: the catalog target's hardware key name (`F1`, `A`,
+    /// `1`, `Page Up`, …); clicking assigns it. The id is the target's
+    /// 1-based catalog index, stable across layers.
     fn command_row(&self, target: usize, cx: &mut Context<Self>) -> impl IntoElement + use <> {
         let id = format!("g710-cmd-{}", target + 1);
         let selector = id.clone();
@@ -671,6 +721,7 @@ mod tests {
     use super::*;
     use crate::services::assets::AssetResolver;
     use crate::services::ipc::Command;
+    use crate::state::g710::GKEY_TARGETS;
     use crate::state::{AppState, Sources};
     use gearport_core::config::Config;
     use gpui::{AppContext as _, Modifiers, TestAppContext};
@@ -765,16 +816,17 @@ mod tests {
         assert_eq!(panel.brightness, 15);
     }
 
-    /// Every selector the wave70 page promises renders: the profile-bar
-    /// layer buttons and MR, the keyboard stage, the six G-key rows, the
-    /// twelve command rows, Apply, the maintenance buttons, and the notes.
+    /// Every selector the page promises renders: the profile-bar layer
+    /// buttons and MR, the keyboard stage, the six G-key rows, the command
+    /// catalog behind its scroll stage and four group sections, Apply, the
+    /// maintenance buttons, and the notes.
     #[gpui::test]
     fn the_redesigned_page_renders_every_selector(cx: &mut TestAppContext) {
         let _locale = crate::services::i18n::LOCALE_LOCK.lock().unwrap();
         with_panel(cx, |cx, _receiver| {
             // Literal `&'static str`s: `debug_bounds` takes one, and the
-            // counts are the documented constants (six G keys, twelve
-            // targets).
+            // counts come from the catalog constants. The first twelve
+            // command rows keep their historical ids (`g710-cmd-1..12`).
             const EXPECTED: &[&str] = &[
                 "g710-profile-bar",
                 "g710-layer-1",
@@ -785,6 +837,11 @@ mod tests {
                 "g710-gkeys-list",
                 "g710-commands",
                 "g710-commands-hint",
+                "g710-commands-list",
+                "g710-cmds-function",
+                "g710-cmds-letters",
+                "g710-cmds-digits",
+                "g710-cmds-navigation",
                 "g710-gkey-apply",
                 "g710-status",
                 "g710-backup",
@@ -818,7 +875,10 @@ mod tests {
                 "g710-cmd-12",
             ];
             assert_eq!(GKEY_COUNT, 6, "the G-key list covers six rows");
-            assert_eq!(REMAP_TARGET_COUNT, 12, "the command list covers F1..F12");
+            assert_eq!(
+                GKEY_TARGET_COUNT, 61,
+                "the command catalog covers F1..F12, A-Z, 1-0, and the 13 editing/navigation keys"
+            );
             // The profile bar hard-codes its three layer buttons; pin the
             // constant they mirror.
             assert_eq!(LAYER_COUNT, 3, "the profile bar offers three M-layers");
@@ -826,6 +886,15 @@ mod tests {
                 assert!(
                     cx.debug_bounds(selector).is_some(),
                     "{selector} must render"
+                );
+            }
+            // The catalog's tail rows render inside the scroll stage too:
+            // "A", "Z", "0", and the last navigation key "Up". Literal
+            // ids because `debug_bounds` takes one.
+            for id in ["g710-cmd-13", "g710-cmd-38", "g710-cmd-48", "g710-cmd-61"] {
+                assert!(
+                    cx.debug_bounds(id).is_some(),
+                    "{id} (catalog tail row) must render"
                 );
             }
         });
@@ -944,6 +1013,106 @@ mod tests {
         let mut panel = G710Panel::default();
         panel.assign_selected(11);
         assert_eq!(panel.apply_usages()[0], 0x3a, "the factory table survives");
+    }
+
+    /// The catalog beyond F1..F12 is reachable through the scroll stage:
+    /// scrolling the command list brings the letters group into view, and
+    /// clicking "A" assigns its keyboard-page usage like any other row.
+    #[gpui::test]
+    fn scrolling_the_catalog_reaches_and_assigns_a_letter(cx: &mut TestAppContext) {
+        use gpui::{ScrollDelta, ScrollEvent, point};
+        let _locale = crate::services::i18n::LOCALE_LOCK.lock().unwrap();
+        with_panel(cx, |cx, receiver| {
+            // Select G1, then scroll the list far enough that row 13 ("A",
+            // twelve rows past the function keys) sits inside the stage.
+            let gkey = cx.debug_bounds("g710-gkey-1").expect("G1 row rendered");
+            cx.simulate_click(gkey.center(), Modifiers::default());
+            let list = cx
+                .debug_bounds("g710-commands-list")
+                .expect("command list rendered");
+            cx.simulate_event(ScrollEvent {
+                position: list.origin + point(px(20.), px(20.)),
+                delta: ScrollDelta::Pixels(point(px(0.), px(-400.))),
+                ..Default::default()
+            });
+            cx.update(|window, cx| window.draw(cx).clear(cx));
+
+            let letter = cx
+                .debug_bounds("g710-cmd-13")
+                .expect("letter A row rendered");
+            assert!(
+                list.contains(&letter.origin) || list.contains(&letter.bottom_right()),
+                "after scrolling, A must be inside the list stage: {letter:?} vs {list:?}"
+            );
+            cx.simulate_click(letter.center(), Modifiers::default());
+            assert!(
+                receiver.try_recv().is_err(),
+                "an assignment must not reach the agent channel by itself"
+            );
+
+            let apply = cx
+                .debug_bounds("g710-gkey-apply")
+                .expect("Apply button rendered");
+            cx.simulate_click(apply.center(), Modifiers::default());
+            let sent = receiver
+                .try_recv()
+                .expect("the Apply press reaches the agent channel");
+            match sent {
+                Command::RunG710(request) => assert_eq!(
+                    request.request,
+                    G710Request::Remap {
+                        usages: vec![0x04, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f],
+                        confirm: true,
+                    },
+                    "Apply carries G1 -> A (0x04) with the rest at the factory default"
+                ),
+                _ => panic!("the Apply press must dispatch a RunG710 command"),
+            }
+        });
+    }
+
+    /// Targets from every catalog group land on their exact keyboard-page
+    /// usages: a letter, a digit, and an editing/navigation key beyond the
+    /// function-key window all ride Apply unchanged.
+    #[test]
+    fn assigning_targets_from_every_group_carries_their_usages() {
+        // One representative per group past F1..F12: "A" (letters head),
+        // "1" (digits head), "Page Up" (navigation middle).
+        let cases: [(usize, u16, &str); 3] = [
+            (LETTER_GROUP.start, 0x0004, "A"),
+            (DIGIT_GROUP.start, 0x001e, "1"),
+            (NAVIGATION_GROUP.start + 5, 0x004b, "Page Up"),
+        ];
+        for (index, usage, label) in cases {
+            let mut panel = G710Panel::default();
+            panel.select_gkey(0);
+            panel.assign_selected(index);
+            assert_eq!(
+                panel.apply_usages()[0], usage,
+                "{label} must carry usage 0x{usage:04x}"
+            );
+            assert_eq!(remap_target_label(index), label);
+        }
+    }
+
+    /// Every catalog row is assignable: selecting G2 and picking each of
+    /// the 61 targets writes that target's own usage into the table, with
+    /// the other five G keys untouched at the factory default.
+    #[test]
+    fn every_catalog_row_assigns_its_own_usage() {
+        for (target, entry) in GKEY_TARGETS.iter().enumerate() {
+            let mut panel = G710Panel::default();
+            panel.select_gkey(1);
+            panel.assign_selected(target);
+            let usages = panel.apply_usages();
+            assert_eq!(usages[1], entry.usage, "{} must land on G2", entry.label);
+            assert_eq!(
+                usages,
+                vec![0x3a, entry.usage, 0x3c, 0x3d, 0x3e, 0x3f],
+                "only G2 changes for {}",
+                entry.label
+            );
+        }
     }
 
     /// Each layer keeps its own table: an assignment on M1 is invisible on
