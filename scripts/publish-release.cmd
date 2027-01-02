@@ -87,12 +87,12 @@ if "%PARSE%"=="ok" if "%DO_PUSH%"=="0" if "%PUSH%"=="1" if /i "%GEARPORT_NO_PUSH
 )
 
 rem == branch:begin ===========================================================
-rem --push may only run from develop: pushing HEAD from a feature branch
-rem (or a worktree) would publish the wrong tip as develop.
+rem --push may only run from the stable branch: stable releases cut from the
+rem stable line; beta builds use scripts\publish-beta.cmd on branch beta.
 set "BRANCH="
 if "%DO_PUSH%"=="1" for /f "usebackq delims=" %%B in (`git rev-parse --abbrev-ref HEAD`) do set "BRANCH=%%B"
-if "%DO_PUSH%"=="1" if not "%BRANCH%"=="develop" (
-    echo error: --push only works on the 'develop' branch (current: %BRANCH%^)
+if "%DO_PUSH%"=="1" if not "%BRANCH%"=="stable" (
+    echo error: --push only works on the 'stable' branch (current: %BRANCH%^)
     exit /b 1
 )
 rem == branch:end =============================================================
@@ -143,12 +143,12 @@ if errorlevel 1 exit /b 1
 
 if "%DO_PUSH%"=="0" (
     echo built %MSI% and tag %TAG% locally; nothing was pushed.
-    echo re-run with --push to publish develop, the tag and the GitHub Release.
+    echo re-run with --push to publish stable, the tag and the GitHub Release.
     exit /b 0
 )
 
-echo [4/5] push develop + %TAG%
-git push origin refs/heads/develop:refs/heads/develop
+echo [4/5] push stable + %TAG%
+git push origin refs/heads/stable:refs/heads/stable
 if errorlevel 1 exit /b 1
 git push origin %TAG%
 if errorlevel 1 exit /b 1

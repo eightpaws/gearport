@@ -14,7 +14,9 @@ use crate::ui::theme;
 /// The label every stamped frame shows — `v0.1.0`, built from the crate's own
 /// version.
 pub fn version_label() -> SharedString {
-    format!("v{}", env!("CARGO_PKG_VERSION")).into()
+    let version = env!("CARGO_PKG_VERSION");
+    let channel = gearport_core::update_feed::UpdateChannel::followed(None, version);
+    format!("v{version} ({})", channel.as_str()).into()
 }
 
 /// The small bottom-right overlay stamped onto a relative-positioned frame.
@@ -45,7 +47,13 @@ mod tests {
     /// a version bump must move it with zero edits here.
     #[test]
     fn the_label_reads_the_crate_version() {
-        assert_eq!(version_label(), format!("v{}", env!("CARGO_PKG_VERSION")));
+        let version = env!("CARGO_PKG_VERSION");
+        let channel =
+            gearport_core::update_feed::UpdateChannel::followed(None, version);
+        assert_eq!(
+            version_label(),
+            format!("v{version} ({})", channel.as_str())
+        );
         assert!(
             version_label().starts_with('v'),
             "the label keeps the compact v-prefixed form"
