@@ -3,6 +3,8 @@
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, HashSet};
 
+use gearport_assets::Metadata;
+use gearport_assets::bundled;
 use gearport_camera::{Camera, PanTilt};
 use gearport_core::config::{Config, DeviceConfig, DeviceIdentity, canonical_device_key};
 use gearport_core::device::{
@@ -15,11 +17,11 @@ use gearport_core::device_order::{
 use gearport_core::hid::{
     DeviceRoute, KeypadDescriptor, LOGITECH_VENDOR_ID, ReceiverBrand, find_receiver,
 };
-use tracing::debug;
+use tracing::{debug, warn};
 
 use super::device_key::DeviceKey;
 use super::device_session::ObservedConnection;
-use crate::services::assets::{AssetResolver, ResolvedAsset};
+use crate::services::assets::{AssetResolver, ResolvedAsset, user_cache_root};
 
 pub(super) mod presence;
 
@@ -592,6 +594,38 @@ pub(crate) fn camera_model_info(camera: &Camera) -> DeviceModelInfo {
     }
 }
 
+/// Artwork compiled into the binary, for standalone devices the remote
+/// registry index has no depot for - the G710+ keyboard today. The registry
+/// lookup stays primary; this only fills the gap so such a device renders
+/// its picture online *and* offline instead of the synthetic silhouette.
+/// Materializing into the user cache keeps one code path downstream: the
+/// render reads a real PNG through the ordinary scaled-image cache.
+fn bundled_fallback_asset(driver_id: Option<&str>) -> Option<ResolvedAsset> {
+    let art = bundled::find_by_driver_id(driver_id?)?;
+    let path = match bundled::materialize(art, &user_cache_root().join("bundled")) {
+        Ok(path) => path,
+        Err(e) => {
+            warn!(driver_id = art.driver_id, error = %e, "could not materialize bundled device art");
+            return None;
+        }
+    };
+    Some(ResolvedAsset {
+        depot: format!("bundled:{}", art.driver_id),
+        // Empty on purpose: the enumerator's product name (for the G710+,
+        // `G710_NAME`) is authoritative, and a non-empty asset name would
+        // override it in `append_standalone` / `offline_record`.
+        display_name: String::new(),
+        kind: DeviceKind::from_registry_type(art.registry_type),
+        image_path: path.clone(),
+        hero_image_path: Some(path),
+        glow: None,
+        metadata: Metadata::default(),
+        png_width: art.width,
+        png_height: art.height,
+        side_view: None,
+    })
+}
+
 fn append_standalone(
     list: &mut Vec<DeviceRecord>,
     devices: &[StandaloneDevice],
@@ -619,7 +653,8 @@ fn append_standalone(
         let asset = device
             .registry_model_id
             .as_deref()
-            .and_then(|model_id| resolver.resolve_registry_model(model_id));
+            .and_then(|model_id| resolver.resolve_registry_model(model_id))
+            .or_else(|| bundled_fallback_asset(Some(&device.driver_id)));
         let display_name = asset
             .as_ref()
             .filter(|asset| !asset.display_name.trim().is_empty())
@@ -817,7 +852,8 @@ fn offline_record(
             model_info
                 .as_ref()
                 .and_then(|model| resolver.resolve(model, identity.codename.as_deref()))
-        });
+        })
+        .or_else(|| bundled_fallback_asset(identity.driver_id.as_deref()));
     // Keep offline standalone records keyed exactly as before. The registry id
     // only selects artwork and must not alter configuration or deduplication.
     let model_key = model_info
