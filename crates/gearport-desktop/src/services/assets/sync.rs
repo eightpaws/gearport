@@ -267,8 +267,8 @@ pub enum AssetCommand {
     Refresh,
     /// Delete the per-user cache, then re-fetch.
     ClearCache,
-    /// Enumerate webcams once, on the explicit user request (the camera tab's
-    /// Refresh / the home Refresh cameras button). Startup and periodic
+    /// Enumerate webcams once, on the explicit user request (the Home header's
+    /// Refresh cameras button). Startup, agent snapshots, and periodic
     /// refreshes never enumerate cameras.
     RefreshCameras,
 }
