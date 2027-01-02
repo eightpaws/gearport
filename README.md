@@ -25,9 +25,9 @@ Vendor software for Logitech hardware is large, account-driven, and tied to the 
 - **Receivers:** Bolt and Unifying receiver inventory and pairing actions with confirmation.
 - **Import and rollback:** import profiles from G HUB and LGS with conflict detection, dry-run plans, and rollback.
 - **Vendor software guard:** inspect Logitech services, processes, and autostart entries, then disable or restore them explicitly with a journal.
-- **Cameras and lighting:** UVC camera controls and preview, plus lighting settings for supported devices. Camera access starts only when you explicitly check or open a camera.
+- **Cameras and lighting:** UVC camera controls and preview, plus lighting settings for supported devices. The desktop never scans or opens a camera by itself: the list loads only when you press Refresh/Check in the Camera tab.
 - **Overlay:** optional actions ring and input indicators as a separate lightweight process.
-- **Updates:** Gearport checks GitHub Releases and offers a new version. It does not download or install updates without your consent.
+- **Updates:** Gearport checks GitHub Releases once at launch and offers a new version - as a banner under the Home header and on the Settings -> Updates page (`Download & Install` / `Later`). It does not download or install anything until you press the button yourself.
 
 ## Current status
 
@@ -36,7 +36,7 @@ Vendor software for Logitech hardware is large, account-driven, and tied to the 
 - **Windows 11 x64 is the tested target.** The release ships a per-user MSI with `Gearport.exe`, `gearport-agent.exe`, `gearport-overlay.exe`, and `gearport.exe` (CLI).
 - **The codebase builds for macOS and Linux**, but this fork does not publish or validate those installers yet.
 - **Feature set is still changing.** This is a young fork; expect rough edges, missing device models, and occasional breaking config changes. Please report bugs with your exact device model, Windows version, and the relevant log lines.
-- **Auto-update policy from 0.1.2:** checks are automatic if enabled, installation is always manual. 0.1.2 was installed manually because 0.1.1 did not have the offer-only update flow; later releases will appear as an update offer.
+- **Auto-update policy from 0.1.2:** offer-only - one silent check per launch, nothing downloads or installs without an explicit click; 0.1.2 was installed manually because 0.1.1 did not have the offer-only update flow; later releases will appear as an update offer.
 - **No affiliation with Logitech.** Logitech, Options+, G HUB, and LGS are trademarks of their respective owner.
 
 ## Roadmap
