@@ -428,6 +428,122 @@ fn queued_key_action_retains_its_press_time_target() {
         queued.recv().expect("action should be queued"),
         (Action::BrowserBack, target, PressControl::Key(keycode))
     );
+    // Release the press so the one-shot mark cannot leak into another test
+    // sharing this thread's thread-local key state.
+    assert_eq!(
+        handle_key(
+            KeyEvent {
+                keycode,
+                pressed: false,
+                modifiers: KeyModifiers::default(),
+            },
+            &bindings,
+            &actions,
+            &dispatcher,
+            || target,
+        ),
+        EventDisposition::PassThrough
+    );
+    assert!(owner.shutdown());
+}
+
+/// OS auto-repeat re-delivers key-down while a bound key is held; a
+/// one-shot binding must fire exactly once per physical press and stay
+/// silent until the key-up arms the next press.
+#[test]
+fn one_shot_key_binding_fires_once_per_physical_press() {
+    let (dispatcher, mut owner, _events) = test_dispatcher();
+    let keycode = 0x7c;
+    let modifiers = KeyModifiers::default();
+    let bindings = Arc::new(RwLock::new(BTreeMap::from([(
+        KeyTrigger { keycode, modifiers },
+        Action::BrowserBack,
+    )])));
+    let (actions, queued) = mpsc::sync_channel(4);
+    let target = ActionDispatchTarget::Keyboard;
+    let key = |pressed| {
+        handle_key(
+            KeyEvent {
+                keycode,
+                pressed,
+                modifiers,
+            },
+            &bindings,
+            &actions,
+            &dispatcher,
+            || target,
+        )
+    };
+
+    assert_eq!(key(true), EventDisposition::Suppress);
+    assert_eq!(
+        queued.recv().expect("first press queues"),
+        (Action::BrowserBack, target, PressControl::Key(keycode))
+    );
+    // Auto-repeat key-downs of the same press queue nothing.
+    for _ in 0..3 {
+        assert_eq!(key(true), EventDisposition::Suppress);
+        assert!(
+            matches!(queued.try_recv(), Err(mpsc::TryRecvError::Empty)),
+            "auto-repeat must not re-fire the one-shot action"
+        );
+    }
+    // The key-up ends the press; the next physical press fires again.
+    assert_eq!(key(false), EventDisposition::PassThrough);
+    assert_eq!(key(true), EventDisposition::Suppress);
+    assert_eq!(
+        queued
+            .recv_timeout(Duration::from_secs(1))
+            .expect("re-press queues"),
+        (Action::BrowserBack, target, PressControl::Key(keycode))
+    );
+    assert_eq!(key(false), EventDisposition::PassThrough);
+    assert!(owner.shutdown());
+}
+
+/// Hold actions keep their current semantics under auto-repeat: the repeat
+/// key-downs are suppressed without restarting the held lifecycle.
+#[test]
+fn auto_repeat_during_a_hold_does_not_restart_the_held_action() {
+    use super::super::button::ButtonRuntimeEvent;
+
+    let (dispatcher, mut owner, events) = test_dispatcher();
+    let keycode = 0x7d;
+    let modifiers = KeyModifiers::default();
+    let bindings = Arc::new(RwLock::new(BTreeMap::from([(
+        KeyTrigger { keycode, modifiers },
+        Action::DpiShift,
+    )])));
+    let (actions, _queued) = mpsc::sync_channel(1);
+    let key = |pressed| {
+        handle_key(
+            KeyEvent {
+                keycode,
+                pressed,
+                modifiers,
+            },
+            &bindings,
+            &actions,
+            &dispatcher,
+            ActionDispatchTarget::capture,
+        )
+    };
+
+    assert_eq!(key(true), EventDisposition::Suppress);
+    assert!(matches!(
+        events.recv_timeout(Duration::from_secs(1)),
+        Ok(ButtonRuntimeEvent::Started(_))
+    ));
+    assert_eq!(key(true), EventDisposition::Suppress);
+    assert!(
+        events.recv_timeout(Duration::from_millis(200)).is_err(),
+        "auto-repeat must not start a second lifecycle"
+    );
+    assert_eq!(key(false), EventDisposition::Suppress);
+    assert!(matches!(
+        events.recv_timeout(Duration::from_secs(1)),
+        Ok(ButtonRuntimeEvent::Ended { .. })
+    ));
     assert!(owner.shutdown());
 }
 
