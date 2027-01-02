@@ -160,9 +160,14 @@ pub(crate) fn spawn(startup: Startup, cx: &mut gpui::App) {
             cx.background_executor()
                 .spawn(async { assets::AssetResolver::new() }),
         );
-        // One explicit on-demand camera enumeration at a time; it starts only
-        // from AssetCommand::RefreshCameras and never from a timer.
-        let mut camera_load: Option<Task<Vec<gearport_camera::Camera>>> = None;
+        // One background camera enumeration at a time. The app start runs one
+        // metadata-only enumeration so the camera card is present on launch;
+        // the Find cameras button starts another after it settles. No timer,
+        // no capture open here.
+        let mut camera_load: Option<Task<Vec<gearport_camera::Camera>>> = Some(
+            cx.background_executor()
+                .spawn(async { gearport_camera::enumerate_cameras() }),
+        );
         // Cleared when the IPC update channel closes (the client thread died),
         // so the select stops polling a closed receiver.
         let mut ipc_open = true;
@@ -729,10 +734,10 @@ mod tests {
     use super::{AssetWatch, Runtime, Subscriptions, assets, update_consent_pending, watch_key};
     use crate::services::assets::sync::AssetTarget;
 
-    /// Enumeration is strictly on demand: a freshly built runtime knows of no
-    /// cameras, device inventories, or standalone devices. Cameras stay empty
-    /// until `AssetCommand::RefreshCameras` completes one background scan;
-    /// startup, agent snapshots, and timers never fill these.
+    /// A freshly built runtime knows of no cameras, device inventories, or
+    /// standalone devices; the event loop starts one metadata-only camera
+    /// enumeration at launch and the Find cameras button refreshes it, while
+    /// timers and agent snapshots never fill these.
     #[gpui::test]
     fn a_fresh_runtime_enumerates_nothing(cx: &mut TestAppContext) {
         cx.update(|cx| {
