@@ -1004,7 +1004,11 @@ fn light_tab(
     )
 }
 
-/// Device tab: device details and configuration cards stacked.
+/// Device tab: device details and configuration cards stacked. For the G710+
+/// the keyboard's whole control surface leads the tab instead: its panel is
+/// the device's main area, so it sits at the top of the scrolling body at the
+/// widest content width - on screen at the default window size, with room for
+/// a two-column layout - and the info cards follow below it.
 fn device_tab(
     disable_keys_panel: &gpui::Entity<DisableKeysPanel>,
     g710_panel: &gpui::Entity<G710Panel>,
@@ -1024,12 +1028,20 @@ fn device_tab(
         .and_then(AppState::current_record)
         .and_then(|record| record.capabilities)
         .is_some_and(|capabilities| capabilities.disable_keys);
+    let width = if g710_keyboard {
+        ContentWidth::DoubleExtraLarge
+    } else {
+        ContentWidth::Small
+    };
     tab_body(
         DetailTab::Device,
-        ContentWidth::Small,
+        width,
         v_flex()
             .w_full()
             .gap_3()
+            .when(g710_keyboard, |column| {
+                column.child(g710_detail_section(g710_panel))
+            })
             .child(device_details_card(pal, cx))
             .when(keyboard, |column| column.child(keyboard_card(pal, cx)))
             .children(mouse_lighting_note(pal, cx))
@@ -1050,15 +1062,25 @@ fn device_tab(
                 ))
             })
             .child(configuration_card(pal, cx))
-            .children(show_disable_keys.then(|| disable_keys_panel.clone()))
-            .when(g710_keyboard, |column| {
-                column.child(PanelCard::new(
-                    "G710+",
-                    Icon::empty().path("action-icons/settings.svg"),
-                    g710_panel.clone(),
-                ))
-            }),
+            .children(show_disable_keys.then(|| disable_keys_panel.clone())),
     )
+}
+
+/// The G710+ panel as the Device tab's leading section: the keyboard's whole
+/// control surface at the top of the scrolling body under one stable anchor,
+/// so the page reads as the keyboard's own workspace instead of one more info
+/// card among many. The wrapper carries the shrink-safe width the two-column
+/// panel layout needs.
+fn g710_detail_section(g710_panel: &gpui::Entity<G710Panel>) -> impl IntoElement {
+    div()
+        .debug_selector(|| "g710-detail-section".to_string())
+        .w_full()
+        .min_w_0()
+        .child(PanelCard::new(
+            "G710+",
+            Icon::empty().path("action-icons/keyboard.svg"),
+            g710_panel.clone(),
+        ))
 }
 
 /// What the keyboard card knows: whether the keyboard has an Fn-lock control
@@ -1823,5 +1845,162 @@ mod tests {
     fn exactly_at_the_threshold_is_not_elided() {
         let key = "k".repeat(49);
         assert_eq!(elided_key(&key), key);
+    }
+
+    /// A G710+ standing alone: the raw-HID keyboard the agent reports with
+    /// its driver-family stamp, no HID++ capabilities, and the bundled art
+    /// resolving its picture.
+    fn g710_standalone() -> gearport_core::device::StandaloneDevice {
+        use gearport_core::device::{DeviceKind, RawDeviceAddress, StandaloneDevice};
+        use gearport_device_registry::g710::{
+            G710_DRIVER_ID, G710_NAME, G710_PRODUCT_ID, G710_USAGE_PAGE,
+        };
+        StandaloneDevice {
+            address: RawDeviceAddress {
+                vendor_id: 0x046d,
+                product_id: G710_PRODUCT_ID,
+                usage_page: G710_USAGE_PAGE,
+                usage_id: 0,
+                identity: "serial:g710-detail-test".into(),
+            },
+            display_name: G710_NAME.into(),
+            manufacturer: Some("Logitech".into()),
+            serial_number: Some("g710-detail-test".into()),
+            unit_id: [0; 4],
+            kind: DeviceKind::Keyboard,
+            online: true,
+            capabilities: None,
+            light_capabilities: None,
+            driver_id: G710_DRIVER_ID.into(),
+            registry_model_id: None,
+        }
+    }
+
+    fn g710_test_status() -> gearport_ipc::AgentStatus {
+        gearport_ipc::AgentStatus {
+            accessibility_granted: true,
+            hook_installed: true,
+            launch_at_login: false,
+            inventory: gearport_ipc::InventoryHealth::Ready,
+            protocol_version: gearport_ipc::PROTOCOL_VERSION,
+            agent_version: "g710-detail-test".to_string(),
+            input_monitoring_granted: true,
+            hid_open_failures: false,
+            secure_input: gearport_ipc::SecureInput::Off,
+            virtual_keyboard: gearport_ipc::VirtualKeyboardStatus::Unsupported,
+        }
+    }
+
+    /// Open the main window on the G710+'s Device tab, past the connecting
+    /// frame and the accessibility gate. Callers hold `LOCALE_LOCK`.
+    fn open_g710_device_detail(
+        cx: &mut TestAppContext,
+    ) -> (gpui::Entity<super::AppView>, &mut VisualTestContext) {
+        use std::{cell::RefCell, rc::Rc};
+
+        use gpui::AppContext as _;
+        use gpui_kit::component::Root;
+
+        use crate::state::AgentLink;
+
+        rust_i18n::set_locale("en");
+        cx.update(gpui_kit::init);
+        let g710 = g710_standalone();
+        cx.update(|cx| {
+            let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+            let resolver = AssetResolver::new();
+            let state = cx.new(|_| {
+                let mut state = AppState::new(Sources {
+                    standalone: std::slice::from_ref(&g710),
+                    ..Sources::in_memory(Config::ephemeral(), &resolver, commands)
+                });
+                let _ = state.set_agent_link(AgentLink::Ready(g710_test_status()));
+                state
+            });
+            AppState::set_global(state, cx);
+        });
+        let hosted = Rc::new(RefCell::new(None));
+        let slot = Rc::clone(&hosted);
+        let (_, cx) = cx.add_window_view(move |window, cx| {
+            let view = cx.new(|cx| super::AppView::new(window, cx));
+            *slot.borrow_mut() = Some(view.clone());
+            Root::new(view, window, cx)
+        });
+        let app_view = hosted
+            .borrow_mut()
+            .take()
+            .expect("the window hosts the app view");
+        cx.update(|window, cx| {
+            let record_key = AppState::try_read(cx)
+                .expect("state is installed")
+                .devices()[0]
+                .record_key()
+                .clone();
+            app_view.update(cx, |view, cx| {
+                view.open_device(record_key, cx);
+                view.active_tab = super::DetailTab::Device;
+                cx.notify();
+            });
+            window.draw(cx).clear(cx);
+        });
+        (app_view, cx)
+    }
+
+    /// The G710+'s panel leads the Device tab: it sits at the top of the
+    /// scrolling body, above the cards that follow it, and its controls are
+    /// on screen at the default window size without scrolling.
+    #[gpui::test]
+    fn the_g710_device_tab_leads_with_the_keyboard_panel(cx: &mut TestAppContext) {
+        let _locale = LOCALE_LOCK.lock().unwrap();
+        let (_view, cx) = open_g710_device_detail(cx);
+        let default_size = size(px(1280.), px(820.));
+        cx.simulate_resize(default_size);
+        draw(cx);
+
+        let section = cx
+            .debug_bounds("g710-detail-section")
+            .expect("the G710 section anchors the Device tab");
+        let body = cx
+            .debug_bounds("detail-tab-body")
+            .expect("the tab body renders");
+        assert!(
+            section.top() >= body.top() && section.top() <= body.top() + px(48.),
+            "the G710 section leads the scrolling body: {section:?} under {body:?}"
+        );
+
+        let status = cx
+            .debug_bounds("g710-status")
+            .expect("the panel's controls render");
+        assert!(
+            status.bottom() <= default_size.height,
+            "the panel is on screen at the default window size: {status:?} in {default_size:?}"
+        );
+
+        let fn_lock = cx
+            .debug_bounds("fn-lock-row")
+            .expect("the keyboard card follows the panel");
+        assert!(
+            section.top() < fn_lock.top(),
+            "the panel leads the cards below it: section {section:?}, keyboard card {fn_lock:?}"
+        );
+    }
+
+    /// The wide G710 layout still fits the smallest window: the section ends
+    /// inside the window instead of running past its right edge.
+    #[gpui::test]
+    fn the_g710_section_stays_inside_the_minimum_window(cx: &mut TestAppContext) {
+        let _locale = LOCALE_LOCK.lock().unwrap();
+        let (_view, cx) = open_g710_device_detail(cx);
+        cx.simulate_resize(MIN_WINDOW);
+        draw(cx);
+
+        let section = cx
+            .debug_bounds("g710-detail-section")
+            .expect("the G710 section renders");
+        let window_w = px(720.);
+        assert!(
+            section.right() <= window_w,
+            "section {section:?} must end inside the {window_w:?} window"
+        );
     }
 }
