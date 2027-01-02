@@ -172,16 +172,17 @@ pub(super) fn add_device_button(id: &'static str) -> impl IntoElement {
     AddDeviceButton { id }
 }
 
-/// Explicit camera enumeration from the home header: one background
+/// Explicit camera discovery from the home header: one background
 /// `enumerate_cameras()` on click, never at startup or on a timer. Built
 /// through [`control_button`] like the header's other actions; the glyph
-/// matches the Camera tab's.
-pub(super) fn refresh_cameras_button(id: &'static str) -> impl IntoElement {
+/// matches the Camera tab's. The label names the action ("Find cameras")
+/// so the entry point is discoverable without a hover.
+pub(super) fn find_cameras_button(id: &'static str) -> impl IntoElement {
     control_button(id)
         .outline()
         .icon(Icon::empty().path("action-icons/camera.svg"))
-        .label(tr!("common.refresh"))
-        .tooltip(tr!("camera.camera"))
+        .label(tr!("camera.find_cameras"))
+        .tooltip(tr!("camera.find_cameras"))
         .debug_selector(move || id.into())
         .on_click(|_, _, cx| {
             if let Some(ctrl) = cx.try_global::<AssetControl>() {
@@ -378,7 +379,7 @@ mod tests {
 
     impl Render for CameraRefreshProbe {
         fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-            refresh_cameras_button(self.0).into_any_element()
+            find_cameras_button(self.0).into_any_element()
         }
     }
 

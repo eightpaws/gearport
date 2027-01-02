@@ -894,7 +894,7 @@ impl Render for CameraControlsPanel {
                             // Enumeration is not this button's job: the panel
                             // only exists inside a camera record's Camera tab,
                             // so the record is already here. The Home header's
-                            // Refresh cameras button is the enumeration entry.
+                            // Find cameras button is the enumeration entry.
                             panel.check(cx);
                         })),
                 );

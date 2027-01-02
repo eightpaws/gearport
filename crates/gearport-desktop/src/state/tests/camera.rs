@@ -271,3 +271,70 @@ fn enabling_camera_automation_queues_effective_camera_power() {
     assert!(!state.light().enabled);
     assert!(state.light_enabled());
 }
+
+/// The camera record survives the two events that used to read as "the
+/// camera is gone": picking another device, and an agent snapshot that knows
+/// nothing about UVC webcams. Discovery lives in `Sources::cameras`; the GUI
+/// must keep feeding it back on every rebuild, exactly like the runtime does.
+#[test]
+fn discovered_camera_records_survive_selection_changes_and_agent_snapshots() {
+    let cameras = [Camera {
+        name: "Logitech StreamCam".to_string(),
+        unique_id: "0x1123000046d0893".to_string(),
+        serial_number: None,
+        vendor_id: 0x046d,
+        product_id: 0x0893,
+        max_resolution: None,
+        max_fps: None,
+    }];
+    let resolver = AssetResolver::new();
+    let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+    let mut state = AppState::new(Sources {
+        cameras: &cameras,
+        inventories: std::slice::from_ref(&direct_inventory([0x4f, 0x4c, 0x44, 0x03])),
+        ..Sources::in_memory(Config::ephemeral(), &resolver, commands)
+    });
+    let has_camera = |state: &AppState| {
+        state
+            .devices()
+            .iter()
+            .any(|record| record.kind == DeviceKind::Camera)
+    };
+    assert!(has_camera(&state), "the enumerated camera is listed");
+
+    // Selecting the mouse must not evict the camera from the list.
+    let mouse_index = state
+        .devices()
+        .iter()
+        .position(|record| record.kind == DeviceKind::Mouse)
+        .expect("mouse record");
+    let _ = state.select_device(mouse_index);
+    assert!(has_camera(&state), "selection change drops the camera");
+
+    // A ready snapshot from an agent that reports no cameras of its own must
+    // still project the camera the GUI discovered.
+    let snapshot = AgentSnapshot {
+        status: AgentStatus {
+            accessibility_granted: true,
+            hook_installed: true,
+            launch_at_login: false,
+            inventory: InventoryHealth::Ready,
+            protocol_version: PROTOCOL_VERSION,
+            agent_version: "camera-persistence-test".to_string(),
+            input_monitoring_granted: true,
+            hid_open_failures: false,
+            secure_input: gearport_ipc::SecureInput::Off,
+            virtual_keyboard: gearport_ipc::VirtualKeyboardStatus::Unsupported,
+        },
+        inventory: vec![direct_inventory([0x4f, 0x4c, 0x44, 0x03])],
+        standalone: Vec::new(),
+        camera_active: false,
+        pairing: None,
+        foreground: ForegroundApps::default(),
+        lights: Vec::new(),
+        flow: gearport_ipc::FlowStatus::default(),
+        config_revision: gearport_core::config::ConfigRevision::default(),
+    };
+    let _ = state.apply_agent_snapshot(&snapshot, &resolver, &cameras);
+    assert!(has_camera(&state), "agent snapshot drops the camera");
+}
