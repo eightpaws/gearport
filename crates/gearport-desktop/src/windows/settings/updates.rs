@@ -229,8 +229,9 @@ fn channel_label(channel: UpdateChannel) -> gpui::SharedString {
     }
 }
 
-/// Stable / Beta. The selected one is the channel the settings make the next
-/// launch follow, picked or not; clicking one picks it.
+/// Stable / Beta. The selected one is the channel this launch follows now and
+/// the settings carry into the next launch; clicking one commits the pick,
+/// points this launch's updater at it, and re-checks on it right away.
 ///
 /// Each button commits its own channel. `ButtonGroup::on_click` runs only on
 /// a pointer click on the group, so Enter and Space on a focused button would
@@ -253,6 +254,10 @@ fn channel_segment(cx: &App) -> ButtonGroup {
                 .debug_selector(move || id.into())
                 .on_click(move |_, _, cx| {
                     AppState::apply(cx, |state| state.commit_update_channel(channel));
+                    // Apply the pick within this launch: the engine resolves
+                    // its feed channel per check, so the re-check the switch
+                    // starts queries the newly selected channel at once.
+                    crate::platform::updater::switch_channel(cx, channel);
                 })
         }))
 }
@@ -449,7 +454,8 @@ mod tests {
     }
 
     /// Pointer clicks and Enter or Space on a focused button each pick their
-    /// channel. Clicking the channel the settings already follow records it.
+    /// channel, commit it, and apply it within this launch right away.
+    /// Clicking the channel already picked records it.
     #[gpui::test]
     fn channel_buttons_commit_by_pointer_and_keyboard(cx: &mut TestAppContext) {
         struct Harness;
@@ -466,6 +472,9 @@ mod tests {
                     .update_channel
             })
         }
+        fn in_use(visual: &mut VisualTestContext) -> UpdateChannel {
+            visual.update(|_, cx| crate::platform::updater::channel_in_use(cx))
+        }
         fn press(visual: &mut VisualTestContext, key: &'static str) {
             let keystroke = Keystroke::parse(key).unwrap();
             visual.simulate_event(KeyDownEvent {
@@ -477,6 +486,9 @@ mod tests {
         }
 
         let _locale = LOCALE_LOCK.lock().unwrap();
+        // The clicks record the process-wide channel slot; keep concurrent
+        // readers of that slot in other tests out while this one runs.
+        let _slot = crate::platform::updater::test_support::channel_slot_lock();
         rust_i18n::set_locale("en");
         cx.update(|cx| {
             gpui_kit::init(cx);
@@ -507,6 +519,7 @@ mod tests {
         let button = visual.debug_bounds(id).unwrap();
         visual.simulate_click(button.center(), Modifiers::default());
         assert_eq!(picked(&mut visual), Some(followed));
+        assert_eq!(in_use(&mut visual), followed, "the click applies at once");
 
         // The harness has two tab stops, in `UpdateChannel::ALL` order.
         for (key, channel) in [
@@ -528,6 +541,7 @@ mod tests {
             });
             press(&mut visual, key);
             assert_eq!(picked(&mut visual), Some(channel), "{key} on {channel:?}");
+            assert_eq!(in_use(&mut visual), channel, "{key} applies at once");
         }
         rust_i18n::set_locale("en");
     }
