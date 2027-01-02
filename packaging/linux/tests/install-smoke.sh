@@ -99,9 +99,9 @@ done
 }
 
 case "$url" in
-  https://github.com/AprilNEA/Gearport/releases/latest)
+  https://github.com/eightpaws/gearport/releases/latest)
     [ "$write_out" = '%{url_effective}' ] || exit 1
-    printf 'https://github.com/AprilNEA/Gearport/releases/tag/%s' "$MOCK_LATEST_TAG"
+    printf 'https://github.com/eightpaws/gearport/releases/tag/%s' "$MOCK_LATEST_TAG"
     ;;
   */SHA256SUMS)
     package_path=$(cat "$MOCK_PACKAGE_PATH")
