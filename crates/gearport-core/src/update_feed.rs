@@ -1,17 +1,27 @@
 //! Where Gearport's update feeds live on the update host.
 //!
-//! The host serves one directory per [`UpdateChannel`]. The app reads the
-//! built-in engine's manifest from it, packaging stamps the Sparkle feed URL
-//! from it, and xtask writes both feeds for it. All of them derive the
-//! location here, so the URL an installed app reads and the feed xtask writes
-//! for that URL cannot drift apart. xtask stages the channel files in the
-//! same layout, and the release workflow copies the staged tree to the host
-//! as it is.
+//! The host serves one directory per [`UpdateChannel`], and every feed of a
+//! channel is a file directly inside it. Everyone who writes or reads a feed
+//! derives the location from here, so the layout cannot drift: xtask stages
+//! the channel files in it and the release workflow copies the staged tree
+//! to the host as it is, packaging stamps the Sparkle feed URL from the same
+//! base URL, and [`MANIFEST_FILE_NAME`] names the manifest inside each
+//! channel directory.
+//!
+//! One boundary the layout does not cover: the built-in update engine does
+//! not fetch through it. The engine queries the repository's GitHub Releases
+//! API directly (see the desktop app's updater), so pointing
+//! `GEARPORT_UPDATE_BASE_URL` at a mirror steers the Sparkle feed and the
+//! consent dialog's host disclosure, but not what an engine-backed install
+//! queries. [`UpdateChannel::manifest_url`] spells the canonical manifest
+//! location for tooling, mirrors, and tests; no production fetch path calls
+//! it today.
 
 use serde::{Deserialize, Serialize};
 
-/// File name of the built-in update engine's manifest in a channel's
-/// directory.
+/// File name of the manifest a channel publishes on the update host. The
+/// built-in engine resolves releases through the GitHub API instead of this
+/// file; see the module docs for what does and does not read it.
 pub const MANIFEST_FILE_NAME: &str = "latest.json";
 
 /// A release channel: the set of releases an installation is offered.
@@ -80,8 +90,10 @@ impl UpdateChannel {
         format!("{}/{}", base_url.trim_end_matches('/'), self.dir())
     }
 
-    /// URL of the built-in update engine's manifest for this channel on the
-    /// update host at `base_url`.
+    /// Canonical URL of this channel's manifest on the update host at
+    /// `base_url` - the file xtask writes and mirrors serve. Tooling and
+    /// tests spell the location through here; the built-in engine queries
+    /// GitHub Releases directly and does not fetch this URL today.
     #[must_use]
     pub fn manifest_url(self, base_url: &str) -> String {
         format!("{}/{MANIFEST_FILE_NAME}", self.dir_url(base_url))
@@ -90,7 +102,7 @@ impl UpdateChannel {
 
 #[cfg(test)]
 mod tests {
-    use super::UpdateChannel;
+    use super::{MANIFEST_FILE_NAME, UpdateChannel};
 
     #[test]
     fn each_channel_reads_its_own_directory_on_the_host() {
@@ -136,5 +148,24 @@ mod tests {
             UpdateChannel::Stable.manifest_url("https://cdn.example.org/gearport//"),
             "https://cdn.example.org/gearport/channels/stable/latest.json"
         );
+    }
+
+    /// The module doc's boundary, pinned: every channel's manifest URL is
+    /// its directory plus [`MANIFEST_FILE_NAME`], and nothing else in the
+    /// URL depends on the fetch path - the built-in engine queries GitHub
+    /// Releases directly instead of this layout.
+    #[test]
+    fn every_channels_manifest_is_its_directory_plus_the_manifest_file_name() {
+        for channel in UpdateChannel::ALL {
+            let base = "https://updates.example.org";
+            assert!(
+                channel.manifest_url(base).starts_with(&channel.dir_url(base)),
+                "{channel:?}'s manifest must live inside its own directory"
+            );
+            assert!(
+                channel.manifest_url(base).ends_with(MANIFEST_FILE_NAME),
+                "{channel:?}'s manifest must be named {MANIFEST_FILE_NAME}"
+            );
+        }
     }
 }

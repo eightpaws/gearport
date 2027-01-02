@@ -11,12 +11,17 @@
 //!   builds. It reads its per-architecture appcast and EdDSA key from
 //!   `Info.plist`, installs on quit, and can replace an `/Applications` copy
 //!   the user cannot write to.
-//! - **The built-in engine** otherwise - Windows, Linux, an unbundled
-//!   `cargo run`, a bundle without Sparkle, or one whose Sparkle fails to
-//!   load - against the repository's published GitHub Releases, verifying
-//!   every download against the release's SHA256SUMS. Minisign signatures
-//!   are verified when a release advertises one on the release object, but
-//!   detached `.minisig` assets are not requested yet: the engine's pattern
+//! - **The built-in engine** otherwise - an unbundled `cargo run`, a bundle
+//!   without Sparkle, or one whose Sparkle fails to load - against the
+//!   repository's published GitHub Releases, verifying every download
+//!   against the release's SHA256SUMS. Its asset patterns carry the running
+//!   platform's own release marker, so a Windows install matches the
+//!   published MSI and a macOS install without Sparkle matches the DMG;
+//!   Linux distribution packages are not in-app artifacts - those installs
+//!   update through their package manager, the policy the release manifest
+//!   follows too. Minisign signatures are verified when a release
+//!   advertises one on the release object, but detached `.minisig` assets
+//!   are not requested yet: the engine's pattern
 //!   matcher would also match a signature file as the artifact.
 //!
 //! Neither backend polls. With [`AppSettings::check_for_updates`] on, exactly
@@ -265,12 +270,19 @@ fn minisign_public_key() -> Option<&'static str> {
         .filter(|key| !key.is_empty())
 }
 
-/// Asset-name substrings the GitHub release asset must contain: the MSI built
-/// by `scripts/package-msi.cmd`, e.g. `gearport-0.1.0-windows-x86_64.msi`.
+/// Asset-name substrings the GitHub release asset must contain: the product
+/// name, the running platform's release-artifact marker, the host
+/// architecture, and the format extension - together they pick e.g.
+/// `gearport-0.1.0-windows-x86_64.msi` on Windows or
+/// `Gearport-0.1.0-macos-arm64.dmg` on macOS. Release assets spell their
+/// platform exactly as `std::env::consts::OS` does (`-windows-`, `-macos-`,
+/// `-linux-`), so the marker is that constant rather than a hardcoded
+/// `windows`: every platform matches its own published artifacts, and none
+/// is told to look for another platform's.
 fn update_asset_patterns() -> Vec<String> {
     vec![
         "gearport".to_string(),
-        "windows".to_string(),
+        std::env::consts::OS.to_string(),
         release_arch().to_string(),
         format!(".{}", release_format()),
     ]
@@ -691,16 +703,50 @@ mod tests {
         }
     }
 
+    /// The engine looks for its own platform's published artifacts: the
+    /// pattern set carries the running OS's marker - never a foreign one -
+    /// and every pattern occurs in the canonical asset name that platform's
+    /// packaging produces.
     #[test]
-    fn update_repo_defaults_to_the_fork_and_assets_match_the_release_msi() {
+    fn update_repo_defaults_to_the_fork_and_asset_patterns_track_the_platform() {
         let (owner, repo) = update_repo();
         assert_eq!((owner, repo), ("eightpaws", "gearport"));
+        let os = std::env::consts::OS;
         let patterns = update_asset_patterns();
-        let asset = "gearport-0.1.0-windows-x86_64.msi".to_ascii_lowercase();
-        for pattern in &patterns {
-            assert!(asset.contains(pattern.as_str()), "missing {pattern} in {asset}");
+        assert_eq!(patterns.len(), 4);
+        assert_eq!(patterns[0], "gearport");
+        assert_eq!(patterns[1], os, "the platform marker must be the running OS");
+        assert_eq!(patterns[2], release_arch());
+        // The extension is pinned independently of `release_format`.
+        let expected_ext = match os {
+            "macos" => "dmg",
+            "windows" => "msi",
+            _ => "tar.gz",
+        };
+        assert_eq!(patterns[3], format!(".{expected_ext}"));
+        #[cfg(not(windows))]
+        assert!(
+            !patterns.iter().any(|pattern| pattern == "windows"),
+            "a non-Windows engine must not demand a windows artifact"
+        );
+        // Containment against the literal published names: the MSI per
+        // scripts/package-msi.cmd, the DMG per the macOS packaging leg.
+        // Linux distribution packages are not in-app artifacts, so no
+        // literal name is pinned there.
+        let canonical = match (os, std::env::consts::ARCH) {
+            ("windows", "x86_64") => Some("gearport-0.1.0-windows-x86_64.msi"),
+            ("macos", "aarch64") => Some("Gearport-0.1.0-macos-arm64.dmg"),
+            _ => None,
+        };
+        if let Some(canonical) = canonical {
+            let asset = canonical.to_ascii_lowercase();
+            for pattern in &patterns {
+                assert!(
+                    asset.contains(pattern.as_str()),
+                    "missing {pattern} in {asset}"
+                );
+            }
         }
-        assert!(!asset.contains(".zip"));
     }
 
     /// A test binary is no `.app` bundle, so it exercises the path every
