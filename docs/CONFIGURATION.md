@@ -45,7 +45,7 @@ between them, such as 40%, shows checked in its place but greyed out, because
 choosing the level the headset already holds would change nothing.
 
 Schema versions newer than the running build are rejected before their fields
-are parsed. v1 binding maps and the v2–v3 gesture-owner layout migrate on load.
+are parsed. v1 binding maps and the v2-v3 gesture-owner layout migrate on load.
 The v3 physical-device-key transition cannot safely assign older model-scoped
 device settings when two identical devices exist, so v2 model-key entries must
 be copied manually to the generated physical keys. Pre-v7 thumb-wheel scroll
@@ -56,15 +56,25 @@ v10 adds the per-device `disabled_keys` policy. Older readers reject a v10
 header before parsing its fields. A v9 file without the policy still loads.
 v11 adds the `[flow]` section. Older readers reject a v11 header before
 parsing its fields. A v10 file without the section loads with Flow disabled.
+v12 ignores the legacy `auto_install_updates` key: updates are offer-only, so
+no setting can opt into automatic install. Old files still load - the key is
+accepted and its value discarded - but it is never written back, so a save
+drops it from the file.
 
 ## Shape
 
-`schema_version` is required and currently `11`. `selected_device` is an
+`schema_version` is required and currently `12`. `selected_device` is an
 optional physical device key.
 
 `[app_settings]` contains application-wide preferences:
 
-- startup, update, menu-bar / tray, input-capture, and asset-download toggles
+- startup, update, menu-bar / tray, input-capture, and asset-download toggles.
+  Update checking is offer-only: `check_for_updates` arms one background check
+  per launch whose result waits on the Updates settings page; nothing is
+  downloaded or installed until you press Download & Install there (Later hides
+  the offer until the next check). The legacy `auto_install_updates` key still
+  loads from old files but is ignored and removed on save (schema 12); no
+  setting can re-arm automatic install
 - `asset_source`: `automatic`, `gearport`, `cloudflare`, or `fastly`
 - `language`, `appearance`, `device_view_mode` (`grid`, `list`, or `carousel`),
   optional theme names, and optional UI radius
@@ -277,8 +287,8 @@ Common device fields are:
   does not load. Without the table, or when the camera no longer offers that
   mode, the preview opens at the camera's default, the mode nearest 720p at
   30 fps.
-  It shapes only the stream Gearport's own preview opens — resolution and frame
-  rate are negotiated per stream, so other applications are not affected — and
+  It shapes only the stream Gearport's own preview opens - resolution and frame
+  rate are negotiated per stream, so other applications are not affected - and
   profiles neither save nor apply it. The Camera tab offers it as **Resolution**
   and **Frame rate** dropdowns. A camera lists only the modes its USB link can
   carry, so on macOS and Windows the tab also says when a camera is on a slower
@@ -363,15 +373,15 @@ Common device fields are:
   Press force slider in the Haptic Sense Panel's inspector on the mouse page,
   which saves the force the device reads back
 - `g_key_owner` for G-series keyboards with HID++ `0x8010` G-keys:
-  `"gearport"` hands the whole G1–G5 row to Gearport, so every G-key runs its
+  `"gearport"` hands the whole G1-G5 row to Gearport, so every G-key runs its
   binding and an unbound one does nothing; absent or `"keyboard"` leaves the
   keyboard's onboard actions. While it is on, `gaming_key_mode` says what the
-  keys above the row do. `"profiles"` (the default) makes M1–M3 switch G1–G5
+  keys above the row do. `"profiles"` (the default) makes M1-M3 switch G1-G5
   between three sets of bindings, starting on M1 whenever capture starts, and
-  leaves MR recording macros on the keyboard. `"nine_buttons"` makes G1–G5,
-  M1–M3 and MR nine keys with a binding each, where G1–G5 use their M1
+  leaves MR recording macros on the keyboard. `"nine_buttons"` makes G1-G5,
+  M1-M3 and MR nine keys with a binding each, where G1-G5 use their M1
   bindings. G-key bindings live in the device's `bindings` as `KeyG1` …
-  `KeyG5` for M1 and `M2:KeyG1` … `M3:KeyG5` for the later profiles; M1–M3
+  `KeyG5` for M1 and `M2:KeyG1` … `M3:KeyG5` for the later profiles; M1-M3
   and MR are `KeyM1` … `KeyM3` and `KeyMR`. Changing the mode keeps them all.
   `g_key_profile_names` optionally names the profiles (`M2 = "Work"`); the
   names only label them in the desktop app
@@ -638,7 +648,7 @@ that fires it is the one that moves.
   the rest of its link, as when the keyboard's own host key is pressed. The
   channel number is then the keyboard's: Channel 2 on the mouse moves the
   keyboard to its channel 2, and the mouse to the slot for the same computer.
-- A function key (F1–F12) binds across every keyboard, so the agent cannot tell
+- A function key (F1-F12) binds across every keyboard, so the agent cannot tell
   which keyboard pressed it. The editor does not offer these actions there, and
   the agent passes such a key through if a hand edit binds one.
 - A button that the OS input hook delivers, rather than HID++ diversion, names
@@ -661,7 +671,7 @@ In the desktop app, `CustomShortcut` can also be bound directly without editing
 `config.toml`: select a key in a keyboard's **Keys** tab and choose **Power
 User → Custom Shortcut** in the inspector, or select an **Actions Ring** slot
 and choose **Custom Shortcut**. Both editors accept the `Modifier+Key` (or
-single-key) chord syntax below — such as `Cmd+Shift+P`, `Ctrl+Alt+T`,
+single-key) chord syntax below - such as `Cmd+Shift+P`, `Ctrl+Alt+T`,
 `Super+End`, or `PageUp`. The keyboard editor shows an inline error on Save
 for bare modifiers (such as `Ctrl+Shift`) or unrecognised key names and keeps
 the draft open. The Actions Ring editor uses **Add** and leaves invalid input
@@ -685,7 +695,7 @@ On Linux, `OpenApplication` decides how to run `path` in this order:
 Chord modifiers are `Cmd`, `Ctrl`, `Alt`, `Shift`, and `Super`. `Cmd` is the
 cross-platform primary modifier: Command on macOS, Control on Linux and Windows,
 so `Cmd+C` copies everywhere. `Super` (aliases `Win`, `Meta`) always presses the
-platform's logo key — Command on macOS, the Windows key, `KEY_LEFTMETA` on Linux —
+platform's logo key - Command on macOS, the Windows key, `KEY_LEFTMETA` on Linux -
 so `Win+L` locks Windows and `Super+End` reaches GNOME and KDE shortcuts bound to
 Super.
 
@@ -704,7 +714,7 @@ the `Screenshot` and `CaptureRegion` actions press the system's own screenshot
 shortcuts instead.
 
 Keypad keys have their own names, since `+` separates chord tokens and a keypad
-digit is a different key from the top-row one: `Numpad0`–`Numpad9`,
+digit is a different key from the top-row one: `Numpad0`-`Numpad9`,
 `NumpadPlus`, `NumpadMinus`, `NumpadMultiply`, `NumpadDivide`, `NumpadDecimal`,
 `NumpadEnter`, and `NumpadEquals` (the `=` key on Mac keypads), as in
 `Ctrl+Alt+Shift+NumpadMinus`. `NumpadEnter` stays distinct from `Enter`.

@@ -41,11 +41,21 @@ For the desktop app's Add Device flow, see [wireless pairing](PAIRING.md).
 - `v<версия>` всегда показана в правом нижнем углу каждого окна
   приложения; главное окно можно масштабировать и разворачивать -
   модель мыши и панели подстраиваются под размер и на весь экран.
-- G710+ (`046d:c24d`) живёт в своей карточке `Device`: статус,
-  подсветка, игровой режим, M-светодиоды, бэкап - запрос идёт через
-  `Agent::run_g710`. Управление яркостью - диапазон 0..15: на хеде
-  релиза это кнопки шага (минимум/максимум по одному), слайдер с
-  записью по отпусканию добавляется волной 56 (w1).
+- G710+ (`046d:c24d`) живёт в своей карточке `Device`: панель
+  управления идёт через `Agent::run_g710` - чтение состояния и
+  снимок прежнего состояния (бэкап с откатом к нему), яркость
+  подсветки слайдером 0..15 с записью при отпускании, игровой
+  режим, M-светодиоды M1/M2/M3/M-R и кнопки слоёв профиля M1-M3.
+  Каждая запись подтверждается, а сессия записи снимает прежнее
+  состояние до первой отправки; агент сообщает, откатил ли он шаги
+  в своей сессии. Проверка чтением и ограничения по командам - ниже,
+  в разделе про `gearport g710`.
+- Честные ограничения G710+: встроенной памяти макросов у клавиатуры
+  нет - макросы остаются в драйвере (LGS/G HUB), Gearport не хранит
+  макросы на клавиатуре; G-клавиши поддерживают зеркалирование на
+  цифровой ряд и слои M1-M3, действия G-клавиш по приложениям пока
+  недоступны; Win-lock Gearport не обрабатывает - используйте Game
+  mode самой клавиатуры.
 - Мастер импорта: проверенная песочница коммитится в рабочий конфиг
   (`MigrateRequest::Commit`, `62f3cfa4`); прогресс, откат и
   человекочитаемые ошибки на месте.
@@ -53,11 +63,11 @@ For the desktop app's Add Device flow, see [wireless pairing](PAIRING.md).
   Отвязать для слотов (`97d4887c`).
 - Guard: `gearport guard vendor` и `gearport guard vendor-rollback`
   в CLI (`0a173a17`); IPC-слой `GuardRequest`/`GuardResponse` и
-  `Agent::run_guard` добавлены (`f717a3af`, протокол v51). Страница
-  настройки guard и доработка бэкенда - волна 56 (w10, w15).
+  `Agent::run_guard` добавлены (`f717a3af`, протокол v51); страница
+  настройки вендор-гарда в приложении есть (`vendor_guard`).
 - LGS 9.04: `lgs_plan::plan_lgs` и API `convert_lgs` в
-  `gearport-migrate` (`d88f1735`); CLI-обвязка LGS-конвертации
-  (команда `migrate convert` для LGS) - волна 56 (w12).
+  `gearport-migrate` (`d88f1735`); CLI-обвязка LGS-конвертации есть:
+  `gearport migrate plan|convert --source lgs`.
 - Релиз 0.1.0: `scripts/publish-release.cmd` по умолчанию собирает и
   ставит локальный тег, но ничего не пушит; публикация на GitHub -
   только с явным `--push` (`8430e750`). Старый удалённый тег
@@ -155,7 +165,7 @@ gearport light describe temperature --kelvin 4600 --device Glow
 - `light detect` never opens a device: with `--vid`/`--pid` it is a
   table lookup (`--vid` requires `--pid`, and vice versa); without
   arguments it walks the host's standalone inventory. The verdict comes
-  from `gearport-device-registry::category` — the single owner of the
+  from `gearport-device-registry::category` - the single owner of the
   decision: `illumination` (HID++ `0x1990`) for Litra, `dry-run`
   (identity confirmed, no HID++ read/write) for the Keypad. An
   unknown pair gets no verdict.
@@ -166,7 +176,7 @@ gearport light describe temperature --kelvin 4600 --device Glow
   `temperature` require `--confirm`: without it they print the dry-run
   plan and write nothing. `light plan <control>` (alias `describe`)
   prints the same plan explicitly.
-- Dimensions are checked by the driver: `--percent` is 0–100 (parser),
+- Dimensions are checked by the driver: `--percent` is 0-100 (parser),
   `--lumens` against the range the light reports, or the model's
   static range when only the raw report reaches it. Both scales at
   once are refused.
@@ -181,7 +191,7 @@ gearport light describe temperature --kelvin 4600 --device Glow
 
 The MX Creative Keypad (046d:c354, wired USB-C only, HID++ 4.5) is
 recognized by the tables but is not a light: `light list` does not
-print it. Its verdict is `dry-run` — the identity is confirmed, there
+print it. Its verdict is `dry-run` - the identity is confirmed, there
 is no HID++ read or write; the grid and the LCD ride the vendor
 channel (`0x13` input, `0x14` output), which is hardware-verified but
 not a HID++ feature. Nothing here writes to the keypad: detection only.
@@ -228,7 +238,7 @@ that card; use **Unpair** on that row to drop only that slot.
 Bolt and Unifying receivers show all slots up to their fixed capacity (six on
 both families). When the receiver family does not publish a fixed slot count,
 the page lists only the occupied slots. A device on a direct USB or Bluetooth
-link does not appear here — it has no receiver behind it.
+link does not appear here - it has no receiver behind it.
 
 `gearport list` remains the CLI view of receiver slots; the Settings page is the
 same inventory in the GUI.
@@ -257,7 +267,7 @@ Running `gearport` with no subcommand defaults to `list`. Set
 
 `gearport diag mouse-buttons` starts the HID++ `0x8110` button spy of a G-series mouse and prints the held slots on every press and release, with the G number G HUB shows for each slot. This is the slot order a new model's button layout needs. In onboard mode the active profile drives the buttons, and a button it leaves unbound may report nothing, so the command puts a mouse with `0x8100` in host mode for the watch, where every slot reports and each slot sends the HID button the printed mapping gives it (`0` sends nothing). It listens for `--duration SECS` (default 60), then stops the spy and restores onboard mode. Ctrl-C skips the restore; switch the mouse off and on to leave host mode. The command refuses to run while the Gearport agent runs, and keeps the agent from starting until it exits, because the agent arms host mode itself. It also refuses a mouse already in host mode, or one whose mode it cannot read, because G HUB or another program owns the spy then. A mouse left in host mode by an interrupted watch, or by a program that quit without restoring it, leaves host mode only when it is switched off and on.
 
-`gearport diag hidpp` calls one HID++ 2.0 feature of a device, by feature id, and prints what each call answers: the 16-byte response, or the error the feature returned. `--call "FN HEX"` gives the function number (0–15) and up to sixteen hex parameter bytes, missing bytes zero; repeat it for several calls, sent in order over one connection. A call that gets no answer stops the rest, after the answers before it are printed. Without `--call`, calls are asked for one per line until `:q`. `--device NAME` selects a device; otherwise the first online device that offers the feature is used. The command does not know what a function does, and a call can change the device as easily as read it, so it is for learning undocumented features. It refuses to run while the Gearport agent runs, and keeps the agent from starting until it exits.
+`gearport diag hidpp` calls one HID++ 2.0 feature of a device, by feature id, and prints what each call answers: the 16-byte response, or the error the feature returned. `--call "FN HEX"` gives the function number (0-15) and up to sixteen hex parameter bytes, missing bytes zero; repeat it for several calls, sent in order over one connection. A call that gets no answer stops the rest, after the answers before it are printed. Without `--call`, calls are asked for one per line until `:q`. `--device NAME` selects a device; otherwise the first online device that offers the feature is used. The command does not know what a function does, and a call can change the device as easily as read it, so it is for learning undocumented features. It refuses to run while the Gearport agent runs, and keeps the agent from starting until it exits.
 
 `gearport diag zones` lights each HID++ `0x8081` zone of a keyboard alone, in zone-id order, and asks which key lit. Type the key and press Enter; Enter alone records that nothing visible lit, `:b` goes back one zone, and `:q` or the end of input stops; any other answer, a single `q` or `<` included, is a key label. The answers go to `--output FILE` (default `zones.tsv`) as tab-separated zone ids and keys, saved after every answer; a destination that cannot be written stops the walk at the first answer. `--color RRGGBB` sets the lit colour (default white). With an `0x8071` effect engine the walk takes software control of the lighting and hands it back at the end, so the keyboard returns to its own effect. Ctrl-C skips the hand-back; switch the keyboard off and on, or reconnect it, to return it to its own effect, or stop with `:q` instead. The command refuses to run while the Gearport agent runs, and keeps the agent from starting until it exits.
 
@@ -382,7 +392,7 @@ stdout cannot provide a JSON envelope.
 | `devices` | `inventory`, `devices`: array of `id`, `name`, `kind`, `online`, `battery`, `capabilities`, `light_capabilities` |
 | `reload` | `reloaded` (true when the agent acknowledges the reload) |
 | `dpi` | `device`, `persistence`, `current` (integer), `supported` (array of integers) |
-| `smartshift` | `device`, `persistence`, `mode` (`free` or `ratchet`), `auto_disengage` (integer), `tunable_torque` (1–100, percent of the wheel's maximum force, or null) |
+| `smartshift` | `device`, `persistence`, `mode` (`free` or `ratchet`), `auto_disengage` (integer), `tunable_torque` (1-100, percent of the wheel's maximum force, or null) |
 | `fn-lock` | `device`, `persistence`, `fn_lock`, `default_fn_lock` (boolean, or null when the keyboard reports no firmware default) |
 | `os-layout` | `device`, `persistence`, `keep_os_layout` (boolean) |
 | `report-rate` | `device`, `persistence`, `current` (integer, hertz), `supported` (array of integers in hertz, for the current connection) |
@@ -439,8 +449,8 @@ as it is; it does not restore an earlier layout. A keyboard whose measured
 capabilities lack `os_layout` returns `unsupported_feature`.
 
 `report-rate --set` accepts only a rate in `supported`. That list belongs to
-the device's current connection — a gaming mouse can offer more rates over its
-receiver or a cable than over Bluetooth — so any other value fails with
+the device's current connection - a gaming mouse can offer more rates over its
+receiver or a cable than over Bluetooth - so any other value fails with
 `invalid_value` before anything is written. A saved rate is re-applied on
 reconnect only over a connection that lists it. A device without HID++
 `0x8060` or `0x8061` returns `unsupported_feature`.
@@ -479,11 +489,11 @@ hardware outcomes after a failed write/readback may still be uncertain.
 
 DPI must be in the device-reported supported list; values are never silently
 rounded. SmartShift preserves unspecified fields, including wheel torque.
-`auto_disengage` is 1–254 in firmware units of 0.1.05 turn/s; 255 means permanent
+`auto_disengage` is 1-254 in firmware units of 0.1.05 turn/s; 255 means permanent
 ratchet, and 0 is rejected. `--mode ratchet` alone does not disable automatic
 release: use `--auto-disengage 255` as well. Fn lock `on` means bare function keys
-send F1–F12; `off` means the printed media functions.
-With `--save`, SmartShift must use the configuration-supported range 8–255;
+send F1-F12; `off` means the printed media functions.
+With `--save`, SmartShift must use the configuration-supported range 8-255;
 this also validates a threshold retained from the device when only mode changes.
 
 DPI and SmartShift are read back after writes; Fn lock returns the firmware
