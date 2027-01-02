@@ -106,20 +106,26 @@ if "%R3%"=="FAIL" goto :fail
 
 rem Coverage gate: every failed target the full-run log names must map to one
 rem of the three retries above. "to rerun pass `-p PKG --test/--lib ...`"
-rem names the failing target directly; "os error 2" lines mean a test binary
-rem failed to launch - attribute those to gearport-flow (the observed case).
+rem names the failing target directly; an "os error 2" line means a test binary
+rem failed to launch, and is attributed to the target whose "Running ..."
+rem section it sits in - only the three known flaky exes qualify (session_
+rem manager, gearport_flow, gearport_cli); an os error under any other
+rem target, or with no section at all, stays uncovered and fails the run.
 findstr /c:"to rerun pass" /c:"os error 2" "%FULLLOG%" >nul
 if errorlevel 1 goto :fail_unknown
 powershell -NoProfile -Command ^
- "$bad = @();" ^
+ "$bad = @(); $ctx = '';" ^
  "foreach ($line in (Get-Content -LiteralPath '%FULLLOG%')) {" ^
+ "  if ($line -match 'Running .*\(([^()]+)\)') { $ctx = $Matches[1]; continue }" ^
  "  if ($line -match 'to rerun pass') {" ^
  "    if ($line -match 'gearport-flow' -and $line -match 'session_manager') { continue }" ^
  "    if ($line -match 'gearport-cli' -and $line -match 'cmd::guard::tests') { continue }" ^
  "    if ($line -match 'gearport-flow' -and $line -match '--lib') { continue }" ^
- "    $bad += $line;" ^
- "  } elseif ($line -match 'os error 2') {" ^
- "    continue;" ^
+ "    $bad += $line; continue" ^
+ "  }" ^
+ "  if ($line -match 'os error 2') {" ^
+ "    if ($ctx -match '(session_manager|gearport_flow|gearport_cli)-[0-9a-zA-Z_]+(\.exe)?$') { continue }" ^
+ "    $bad += ('OS ERROR NOT ATTRIBUTED TO A KNOWN FLAKY TARGET: ' + $line);" ^
  "  }" ^
  "};" ^
  "if ($bad.Count -eq 0) { exit 0 };" ^

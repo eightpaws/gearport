@@ -5,11 +5,12 @@ rem ============================================================================
 rem  gate-0.1.2.cmd - local 0.1.2 test gate for this worktree (Windows/MSVC).
 rem
 rem  Runs the cargo test suites that back the 0.1.2 release surface, then the
-rem  WXS installer check when present. Every cargo step runs through
-rem  D:\work\gearport\cargo-msvc.cmd (VsDevCmd + RUSTUP_TOOLCHAIN=
-rem  stable-x86_64-pc-windows-msvc). That wrapper does not set its own
-rem  directory, so this script cds to the worktree root (%~dp0..) - tests
-rem  always target THIS checkout, never the main tree.
+rem  WXS installer check when present. Every cargo step runs through the
+rem  cargo-msvc.cmd wrapper next to this checkout (%~dp0..\cargo-msvc.cmd,
+rem  same resolution as scripts/test-workspace.cmd); the wrapper sets
+rem  VsDevCmd + RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc. It does not
+rem  set its own directory, so this script cds to the worktree root
+rem  (%~dp0..) - tests always target THIS checkout, never the main tree.
 rem
 rem  Each step runs in its own `cmd /c` child process: calling the wrapper with
 rem  `call` more than three times in one cmd session overflows the command line
@@ -31,7 +32,11 @@ rem ============================================================================
 
 cd /d "%~dp0.."
 
-set MSVC=D:\work\gearport\cargo-msvc.cmd
+set MSVC=%~dp0..\cargo-msvc.cmd
+if not exist "%MSVC%" (
+    echo ERROR: cargo wrapper not found: %MSVC%
+    exit /b 2
+)
 set WXS=scripts\check-wxs-0.1.2.ps1
 
 set R1=PASS
