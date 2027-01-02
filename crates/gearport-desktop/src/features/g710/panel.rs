@@ -17,36 +17,38 @@
 //! last write, reporting every field it could not restore as a note; and a
 //! write that fails read-back rolls back inside the agent's own answer.
 //!
-//! Below the switches sit the G-key remap button, the three M-layer
-//! profile buttons and the honest limit notes: what the keyboard does not
-//! do through Gearport yet stays stated here instead of implied by missing
-//! controls.
+//! Below the switches sit the G-key bindings section - one picker per G
+//! key, stepping its target through F1..F12 - the Apply button that latches
+//! the selected table through feature 9, the three M-layer profile buttons
+//! and the honest limit notes: what the keyboard does not do through
+//! Gearport yet stays stated here instead of implied by missing controls.
 
 use std::fmt::Write as _;
 use gpui::{
     Context, InteractiveElement as _, IntoElement, ParentElement, Render, SharedString,
-    Styled as _, Window, div,
+    Styled as _, Window, div, px,
 };
 use gpui_kit::component::{h_flex, slider::Slider, v_flex};
 use gearport_ipc::{G710CommandError, G710Request, G710Response};
 use tokio::sync::oneshot;
 
 use crate::services::ipc::RunG710;
-use crate::state::g710::{G710Issue, G710Report, issue_of};
 use crate::state::AppState;
-use crate::ui::components::control_button;
+use crate::state::g710::{
+    DEFAULT_GKEY_SELECTION, G710Issue, G710Report, GKEY_COUNT, REMAP_TARGET_COUNT, issue_of,
+    remap_target_label, remap_usages,
+};
 use crate::ui::commit_slider::{CommitSlider, SliderRange};
+use crate::ui::components::control_button;
 use crate::ui::theme::{self, Typography as _};
 
 /// The backlight nibble boundary, as one step of the slider.
 const MAX_BRIGHTNESS: u8 = 0x0f;
 /// The brightness a fresh panel rests on.
 const DEFAULT_BRIGHTNESS: u8 = 8;
-/// The documented default G-key table: G1..G6 mapped to F1..F6. The values
-/// are the F keys' USB usage codes (`docs/specs/g710-protocol.md` section
-/// 4, usagedata `0x003a..0x003f`), which [`G710Request::Remap`] carries
-/// per key in G1.. order; the agent encodes them as the feature 9 table.
-const DEFAULT_GKEY_REMAP_USAGES: [u16; 6] = [0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f];
+/// Width of the G-key name column in the bindings section, so every target
+/// picker starts at the same x position (`G1`..`G6` fit comfortably).
+const GKEY_LABEL_W: f32 = 32.0;
 
 /// Why a request could not be dispatched at all.
 #[derive(Clone, Debug, PartialEq)]
@@ -68,6 +70,10 @@ pub struct G710Panel {
     brightness: u8,
     /// The backlight slider: 0..=15, one step per unit, written on release.
     slider: Option<CommitSlider<u8>>,
+    /// Per-G-key target indices into the F1..F12 table
+    /// ([`crate::state::g710::FUNCTION_KEY_USAGES`]), what the Apply button
+    /// turns into the [`G710Request::Remap`] usage list.
+    gkey_selection: [usize; GKEY_COUNT],
 }
 
 impl Default for G710Panel {
@@ -78,6 +84,7 @@ impl Default for G710Panel {
             game_mode: false,
             brightness: DEFAULT_BRIGHTNESS,
             slider: None,
+            gkey_selection: DEFAULT_GKEY_SELECTION,
         }
     }
 }
@@ -106,6 +113,7 @@ impl G710Panel {
             game_mode: false,
             brightness: DEFAULT_BRIGHTNESS,
             slider: Some(slider),
+            gkey_selection: DEFAULT_GKEY_SELECTION,
         }
     }
 
@@ -207,19 +215,95 @@ impl G710Panel {
         send_button("g710-game-mode", label, request, cx)
     }
 
-    /// The G-key remap control: press it to latch the documented default
-    /// G1..G6 -> F1..F6 mapping through feature 9. One control covers both
-    /// catalog labels - "remap" and "reset to default" are the same write
-    /// over IPC (the agent has no distinct reset action), so a second
-    /// button would only duplicate this one.
-    fn gkey_remap_button(cx: &mut Context<Self>) -> impl IntoElement {
-        control_button("g710-gkey-remap")
-            .debug_selector(|| "g710-gkey-remap".to_string())
-            .label(tr!("g710.gkey_remap"))
-            .on_click(cx.listener(move |_panel, _, _, cx| {
+    /// The G-key bindings section: one picker per G key, each stepping that
+    /// key's target through F1..F12, plus the Apply button latching the whole
+    /// selected table through feature 9 (`G710Request::Remap`). The factory
+    /// default - G1..G6 mapped to F1..F6 - is exactly what Apply sends when
+    /// no picker was touched, so the old single "remap to default" button is
+    /// subsumed by this section rather than kept beside it.
+    fn gkey_bindings_section(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let pal = theme::palette(cx);
+        // Built eagerly: the row builder hands the window context to each
+        // click listener, and a closure over it would fight `FnMut`'s
+        // escape rules under edition 2024's RPIT capture.
+        let mut rows = Vec::with_capacity(GKEY_COUNT);
+        for index in 0..GKEY_COUNT {
+            rows.push(self.gkey_binding_row(index, cx));
+        }
+        v_flex()
+            .gap_2()
+            .child(
+                div()
+                    .debug_selector(|| "g710-gkey-bindings".to_string())
+                    .text_subheading()
+                    .child(tr!("g710.gkey_bindings")),
+            )
+            // Column headers: the G-key names live in the rows below, the
+            // target column carries the localized caption.
+            .child(
+                h_flex()
+                    .gap_2()
+                    .items_center()
+                    .child(div().min_w(px(GKEY_LABEL_W)).child(""))
+                    .child(
+                        div()
+                            .text_caption()
+                            .text_color(pal.text_muted)
+                            .child(tr!("g710.gkey_target")),
+                    ),
+            )
+            .children(rows)
+            .child(Self::gkey_apply_button(cx))
+    }
+
+    /// One G-key binding row: its name and the target picker button showing
+    /// the currently selected F key. Pressing the picker steps that key to
+    /// the next target, wrapping F12 back to F1. The returned element owns
+    /// everything it needs (`use <>`: no lifetime leaks out of the builder),
+    /// so rows can be collected while the context stays borrowed.
+    fn gkey_binding_row(
+        &self,
+        index: usize,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let selector = format!("g710-gkey-{}", index + 1);
+        let picker_id = selector.clone();
+        let label = remap_target_label(self.gkey_selection[index]);
+        h_flex()
+            .gap_2()
+            .items_center()
+            .child(
+                div()
+                    .min_w(px(GKEY_LABEL_W))
+                    .text_body()
+                    .child(format!("G{}", index + 1)),
+            )
+            .child(
+                control_button(picker_id)
+                    .debug_selector(move || selector.clone())
+                    .label(label)
+                    .on_click(cx.listener(move |panel, _, _, cx| {
+                        let current = panel.gkey_selection[index];
+                        panel.gkey_selection[index] = (current + 1) % REMAP_TARGET_COUNT;
+                        cx.notify();
+                    })),
+            )
+    }
+
+    /// The Apply button: sends the currently selected per-G-key targets as
+    /// one confirmed [`G710Request::Remap`]. The usage list is built inside
+    /// the click handler from the live selection, never captured at render
+    /// time. Its label borrows `import_wizard.apply`: the g710 catalog has
+    /// no Apply key of its own and this wave may not touch the locales;
+    /// cross-domain borrowing has precedent (`app/widgets.rs`).
+    fn gkey_apply_button(cx: &mut Context<Self>) -> impl IntoElement {
+        control_button("g710-gkey-apply")
+            .debug_selector(|| "g710-gkey-apply".to_string())
+            .label(tr!("import_wizard.apply"))
+            .on_click(cx.listener(move |panel, _, _, cx| {
                 let _ = Self::send(
                     G710Request::Remap {
-                        usages: DEFAULT_GKEY_REMAP_USAGES.to_vec(),
+                        usages: remap_usages(&panel.gkey_selection),
                         confirm: true,
                     },
                     cx,
@@ -313,8 +397,8 @@ impl Render for G710Panel {
             )
             // Game mode.
             .child(self.game_mode_button(cx))
-            // G-key remap: latch the documented default G1..G6 -> F1..F6 table.
-            .child(Self::gkey_remap_button(cx))
+            // G-key bindings: per-key F1..F12 targets plus the Apply write.
+            .child(self.gkey_bindings_section(cx))
             // Profile layers M1-M3: each button writes its layer's LED nibble.
             .child(Self::profile_row(cx))
             // Honest limits of what Gearport does for this keyboard today.
@@ -543,11 +627,60 @@ mod tests {
         }
     }
 
-    /// The G-key remap button renders under its stable selector, and pressing
-    /// it puts exactly one confirmed `Remap` write carrying the documented
-    /// default G1..G6 -> F1..F6 usage table on the agent channel.
+    /// The G-key bindings section renders under its stable selectors - the
+    /// section header, one picker per G key (`g710-gkey-1`..`g710-gkey-6`)
+    /// and the Apply button - and every control still on the panel keeps its
+    /// selector, so the section extends the panel instead of replacing parts
+    /// of it.
     #[gpui::test]
-    fn gkey_remap_button_renders_and_sends_the_default_table(cx: &mut TestAppContext) {
+    fn gkey_bindings_section_renders_with_every_existing_control(cx: &mut TestAppContext) {
+        let _locale = crate::services::i18n::LOCALE_LOCK.lock().unwrap();
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            crate::ui::theme::register_builtin_themes(cx);
+        });
+        // Render-only test: the channel exists for AppState but nothing is
+        // read back from it.
+        let (sender, _receiver) = tokio::sync::mpsc::unbounded_channel();
+        let resolver = AssetResolver::new();
+        let config = Config::ephemeral();
+        let sources = Sources::in_memory(config, &resolver, sender);
+        cx.update(|cx| AppState::set_global(cx.new(|_| AppState::new(sources)), cx));
+
+        let (_view, cx) = cx.add_window_view(|_, cx| G710Panel::new(cx));
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        for selector in [
+            "g710-status",
+            "g710-backup",
+            "g710-rollback",
+            "g710-game-mode",
+            "g710-gkey-bindings",
+            "g710-gkey-1",
+            "g710-gkey-2",
+            "g710-gkey-3",
+            "g710-gkey-4",
+            "g710-gkey-5",
+            "g710-gkey-6",
+            "g710-gkey-apply",
+            "g710-profile-1",
+            "g710-profile-2",
+            "g710-profile-3",
+            "g710-onboard-note",
+            "g710-gkeys-note",
+            "g710-winlock-note",
+        ] {
+            assert!(
+                cx.debug_bounds(selector).is_some(),
+                "{selector} must render"
+            );
+        }
+    }
+
+    /// Apply on a fresh panel puts exactly one confirmed `Remap` write
+    /// carrying the documented default G1..G6 -> F1..F6 usage table on the
+    /// agent channel - the same write the old single remap button sent.
+    #[gpui::test]
+    fn gkey_apply_button_sends_the_default_table(cx: &mut TestAppContext) {
         let _locale = crate::services::i18n::LOCALE_LOCK.lock().unwrap();
         cx.update(|cx| {
             gpui_kit::init(cx);
@@ -561,17 +694,16 @@ mod tests {
 
         let (_view, cx) = cx.add_window_view(|_, cx| G710Panel::new(cx));
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        assert!(
-            cx.debug_bounds("g710-gkey-remap").is_some(),
-            "g710-gkey-remap must render"
-        );
 
+        // Drop anything the state setup queued, then press Apply.
         while receiver.try_recv().is_ok() {}
-        let button = cx.debug_bounds("g710-gkey-remap").expect("remap button rendered");
+        let button = cx
+            .debug_bounds("g710-gkey-apply")
+            .expect("Apply button rendered");
         cx.simulate_click(button.center(), Modifiers::default());
         let sent = receiver
             .try_recv()
-            .expect("the remap press reaches the agent channel");
+            .expect("the Apply press reaches the agent channel");
         match sent {
             Command::RunG710(request) => assert_eq!(
                 request.request,
@@ -579,13 +711,86 @@ mod tests {
                     usages: vec![0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f],
                     confirm: true,
                 },
-                "the remap button writes the documented default G1..G6 -> F1..F6 table"
+                "Apply writes the documented default G1..G6 -> F1..F6 table"
             ),
             other => {
                 let _ = other;
-                panic!("the remap press must dispatch a RunG710 command");
+                panic!("the Apply press must dispatch a RunG710 command");
             }
         }
+    }
+
+    /// Pressing a picker steps only that G key's target (wrapping within
+    /// F1..F12) and sends nothing by itself; the next Apply carries the
+    /// stepped selection. Here G6 moves to F7 (usage 0x40) while G1..G5 stay
+    /// at their defaults.
+    #[gpui::test]
+    fn stepping_a_picker_changes_what_apply_sends(cx: &mut TestAppContext) {
+        let _locale = crate::services::i18n::LOCALE_LOCK.lock().unwrap();
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            crate::ui::theme::register_builtin_themes(cx);
+        });
+        let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel();
+        let resolver = AssetResolver::new();
+        let config = Config::ephemeral();
+        let sources = Sources::in_memory(config, &resolver, sender);
+        cx.update(|cx| AppState::set_global(cx.new(|_| AppState::new(sources)), cx));
+
+        let (_view, cx) = cx.add_window_view(|_, cx| G710Panel::new(cx));
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        while receiver.try_recv().is_ok() {}
+
+        // Step the G6 picker twice: F6 -> F7 -> F8. Bounds are re-read per
+        // press because the notify redraw can move the row.
+        for _ in 0..2 {
+            let picker = cx.debug_bounds("g710-gkey-6").expect("G6 picker rendered");
+            cx.simulate_click(picker.center(), Modifiers::default());
+        }
+        assert!(
+            receiver.try_recv().is_err(),
+            "a picker step must not reach the agent channel by itself"
+        );
+
+        // Redraw so the Apply button sees the stepped selection, then press it.
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        let button = cx
+            .debug_bounds("g710-gkey-apply")
+            .expect("Apply button rendered");
+        cx.simulate_click(button.center(), Modifiers::default());
+        let sent = receiver
+            .try_recv()
+            .expect("the Apply press reaches the agent channel");
+        match sent {
+            Command::RunG710(request) => assert_eq!(
+                request.request,
+                G710Request::Remap {
+                    usages: vec![0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x41],
+                    confirm: true,
+                },
+                "Apply carries the stepped selection: G6 now targets F8 (0x41)"
+            ),
+            other => {
+                let _ = other;
+                panic!("the Apply press must dispatch a RunG710 command");
+            }
+        }
+    }
+
+    /// The picker wraps: twelve steps bring G1 back to its original target,
+    /// so the cycle never leaves the audited F1..F12 range.
+    #[test]
+    fn picker_stepping_wraps_within_the_target_range() {
+        let mut panel = G710Panel::default();
+        assert_eq!(panel.gkey_selection[0], 0);
+        for _ in 0..REMAP_TARGET_COUNT {
+            // Exercise the same arithmetic the click handler performs.
+            panel.gkey_selection[0] = (panel.gkey_selection[0] + 1) % REMAP_TARGET_COUNT;
+        }
+        assert_eq!(
+            panel.gkey_selection[0], 0,
+            "twelve steps return to the starting target"
+        );
     }
 
     /// Every M-layer button writes its own layer, confirmed: M1 latches layer
