@@ -13,16 +13,28 @@
 //! opens, so a GUI can never drive the keyboard without an explicit
 //! confirmation. Reads (`Status`, `Backup`) need no confirmation and never
 //! latch a byte.
+//!
+//! The brightness authority is process-wide: feature 8's GET answers the
+//! firmware default, so `BRIGHTNESS_AUTHORITY` keeps the last brightness
+//! a session proved it set, and it survives from request to request. The
+//! Status report carries that value as `backlight_cached` beside the raw
+//! `backlight` GET answer. The authority lives in memory only - an agent
+//! restart forgets it (no state file is written), and a Status taken after
+//! a restart reports no cached brightness until a new set lands.
 
-use gearport_legacy::{
-    self, G710ControlError, G710LiveError, G710LiveSnapshot, G710PreState, GameModeState, LiveStep,
-    LiveWriteReport, StepVerdict, WriteIntent,
-};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
 use gearport_ipc::{G710CommandError, G710Request, G710Response};
+use gearport_legacy::{
+    self, BacklightCache, G710ControlError, G710LiveError, G710LiveSnapshot, G710PreState,
+    GameModeState, LiveStep, LiveWriteReport, StepVerdict, WriteIntent,
+};
 use serde_json::{Map, Value, json};
 
-/// The version of the JSON reports this module emits.
-const G710_JSON_SCHEMA_VERSION: u32 = 1;
+/// The version of the JSON reports this module emits. Version 2 added the
+/// additive `backlight_cached` field to the Status report; a reader that
+/// names only the fields it knows is unaffected by either shape.
+const G710_JSON_SCHEMA_VERSION: u32 = 2;
 
 /// The `kind` of each report this module builds. Unit variants, not string
 /// constants: every report names itself, so a client tells reports apart
@@ -44,13 +56,54 @@ mod kind {
     pub const REMAP: &str = "gearport-g710-remap";
 }
 
+/// The process-wide brightness authority: feature 8's GET answers the
+/// firmware default, so the last brightness a session proved it set is
+/// remembered here and survives from request to request. Memory-only by
+/// design - an agent restart clears it, and no state file is written
+/// because no configuration location owns device runtime state.
+struct BrightnessAuthority {
+    cache: Mutex<BacklightCache>,
+}
+
+impl BrightnessAuthority {
+    /// An authority with no brightness observed yet.
+    const fn new() -> Self {
+        Self {
+            cache: Mutex::new(BacklightCache::new()),
+        }
+    }
+
+    fn lock(&self) -> MutexGuard<'_, BacklightCache> {
+        // A panic elsewhere must not brick the authority: the cache is
+        // plain data, so poison recovery keeps the last known value.
+        self.cache.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Fold one finished session's cache into the authority: a session
+    /// that observed a set is authoritative and replaces the memory; a
+    /// session that never touched feature 8 leaves it exactly as it was.
+    fn note_session(&self, session: BacklightCache) {
+        if session.set_seen() {
+            *self.lock() = session;
+        }
+    }
+
+    /// The authority's current view, for a Status report.
+    fn snapshot(&self) -> BacklightCache {
+        *self.lock()
+    }
+}
+
+/// The one authority this agent process serves every G710+ request from.
+static BRIGHTNESS_AUTHORITY: BrightnessAuthority = BrightnessAuthority::new();
+
 /// Run one G710+ request. Blocking hardware work; callers on an async
 /// runtime run it on a blocking thread (the agent server does).
 #[must_use]
 pub fn execute(request: G710Request) -> G710Response {
     match request {
         G710Request::Status => match gearport_legacy::probe_g710_live() {
-            Ok(snapshot) => success(&status_report(&snapshot)),
+            Ok(snapshot) => success(&status_report(&snapshot, BRIGHTNESS_AUTHORITY.snapshot())),
             Err(G710LiveError::Unsupported) => refusal(G710CommandError::Unsupported),
             Err(e) => refusal(G710CommandError::Device {
                 message: e.to_string(),
@@ -105,10 +158,16 @@ where
 
 /// Run one live write session and render its report: `kind` names the
 /// operation, the pre-state the session backed up, every step's verdict,
-/// and the brightness cache the session ended with.
+/// and the brightness cache the session ended with. A session that proved
+/// a brightness set folds its cache into the process-wide authority, so
+/// the next Status carries it even though feature 8's GET only ever
+/// answers the firmware default.
 fn write_response(intents: &[WriteIntent], kind: &'static str) -> G710Response {
     match gearport_legacy::apply_live(intents) {
-        Ok(report) => success(&write_report(&report, kind)),
+        Ok(report) => {
+            BRIGHTNESS_AUTHORITY.note_session(report.cache);
+            success(&write_report(&report, kind))
+        }
         Err(e) => refusal(control_error(e)),
     }
 }
@@ -182,7 +241,7 @@ fn pre_state_fields(pre: &G710PreState) -> Map<String, Value> {
     fields
 }
 
-fn status_report(snapshot: &G710LiveSnapshot) -> Value {
+fn status_report(snapshot: &G710LiveSnapshot, authority: BacklightCache) -> Value {
     let mut fields = pre_state_fields(&G710PreState {
         device_name: snapshot.device_name.clone(),
         // The snapshot's nibble is the decoded LED byte; the report shows
@@ -193,6 +252,20 @@ fn status_report(snapshot: &G710LiveSnapshot) -> Value {
         game_mode: snapshot.game_mode,
         notes: snapshot.notes.clone(),
     });
+    // Feature 8's GET answers the firmware default, never the installed
+    // setting, so the status carries the authority's last proved brightness
+    // beside it under its own name: a client reads `backlight` as the raw
+    // GET answer and `backlight_cached` as what this agent process last set.
+    // Null until a session has proved a set; the field is additive, so a
+    // reader that names only the fields it knows is unaffected.
+    fields.insert(
+        "backlight_cached".into(),
+        json!(
+            authority
+                .set_seen()
+                .then(|| format!("{:#04x}", authority.brightness()))
+        ),
+    );
     // The status carries the decoded live readings on top of the pre-state
     // fields: the lit-bit count and every raw frame the probe read.
     fields.insert(
@@ -376,7 +449,7 @@ mod tests {
             }],
             notes: vec!["feature 9: not read".into()],
         };
-        let report = status_report(&snapshot);
+        let report = status_report(&snapshot, BacklightCache::new());
         assert_eq!(report["kind"], kind::STATUS);
         assert_eq!(report["schema_version"], G710_JSON_SCHEMA_VERSION);
         assert_eq!(report["device_name"], "G710+");
@@ -384,6 +457,9 @@ mod tests {
         assert_eq!(report["leds"], "30");
         assert_eq!(report["m_keys_lit"], 2);
         assert_eq!(report["backlight"], "0x08");
+        // Nothing has proved a set yet: the cached field is null while the
+        // raw GET answer stands on its own.
+        assert!(report["backlight_cached"].is_null());
         assert_eq!(report["game_mode"], "off");
         assert_eq!(report["frames"][0]["id"], 6);
         assert_eq!(report["frames"][0]["payload"], "30");
@@ -416,7 +492,8 @@ mod tests {
                 notes: vec![],
             };
             assert_eq!(
-                status_report(&snapshot)["leds"], expected,
+                status_report(&snapshot, BacklightCache::new())["leds"],
+                expected,
                 "the wire byte for nibble {nibble:#04x} is the high nibble"
             );
         }
@@ -514,5 +591,62 @@ mod tests {
             reply.error,
             Some(G710CommandError::Encoding { .. })
         ));
+    }
+
+    /// The authority starts empty and only a session that proved a set
+    /// fills it: write Backlight, then the next Status built from the
+    /// authority carries that brightness beside the raw GET answer.
+    #[test]
+    fn a_proved_set_survives_into_the_next_status() {
+        let authority = BrightnessAuthority::new();
+        assert!(!authority.snapshot().set_seen());
+
+        // What one finished Backlight session ends with: a recorded set.
+        let mut session = BacklightCache::new();
+        session.record_set(0x06);
+        authority.note_session(session);
+
+        // The next request's Status: feature 8's GET still answers the
+        // firmware default, but the authority's memory rides alongside.
+        let leds = gearport_legacy::decode_leds(&[0x30]).expect("feature 6 decodes");
+        let snapshot = G710LiveSnapshot {
+            device_name: "G710+".into(),
+            leds: Some(leds),
+            m_keys: Some(gearport_legacy::MKeyState::from_bits(leds)),
+            backlight_report: Some(0x00),
+            game_mode: None,
+            frames: vec![],
+            notes: vec![],
+        };
+        let report = status_report(&snapshot, authority.snapshot());
+        assert_eq!(
+            report["backlight"], "0x00",
+            "the raw GET answer is untouched"
+        );
+        assert_eq!(report["backlight_cached"], "0x06");
+    }
+
+    /// A session that never touched feature 8 ends with an empty cache,
+    /// and an empty cache never resets the authority: the last proved
+    /// brightness survives requests that did not write backlight.
+    #[test]
+    fn an_empty_session_cache_never_resets_the_authority() {
+        let authority = BrightnessAuthority::new();
+
+        // Before any set: the authority holds nothing, and folding an
+        // empty session cache creates no memory.
+        authority.note_session(BacklightCache::new());
+        assert!(!authority.snapshot().set_seen());
+
+        let mut session = BacklightCache::new();
+        session.record_set(0x03);
+        authority.note_session(session);
+
+        // A later request that only switched profile layers (LEDs write,
+        // no feature 8) must leave the memory intact.
+        authority.note_session(BacklightCache::new());
+        let snapshot = authority.snapshot();
+        assert!(snapshot.set_seen());
+        assert_eq!(snapshot.brightness(), 0x03);
     }
 }
