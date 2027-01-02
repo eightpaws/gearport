@@ -46,7 +46,7 @@ use crate::features::profiles::{
 };
 use crate::state::{AppState, BindingLayer, DeviceRecord, Load, StateEvents};
 use crate::ui::battery::BatteryIndicator;
-use crate::ui::components::{PanelCard, Toggle, toggle_row};
+use crate::ui::components::{PanelCard, Toggle, control_button, toggle_row};
 use crate::ui::section::section_label;
 use crate::ui::theme::{
     self, ContentWidth, DETAIL_RAIL_W, Palette, PressableStyle as _, SCREEN_PAD,
@@ -903,9 +903,13 @@ fn lighting_tab(lighting_panel: &gpui::Entity<LightingPanel>) -> impl IntoElemen
 /// Camera tab: the live webcam preview over the lens controls that frame it,
 /// beside the presets and the controls that shape its light and colour. Side by side at the default window width so every
 /// control is visible without scrolling; the columns wrap to a stack when the
-/// window is too narrow. The preview drives the capture session via
-/// [`CameraPreview::set_target`] (called from `AppView`'s [`Render::render`](gpui::Render::render));
-/// the controls panel reads/writes UVC settings directly on the device.
+/// window is too narrow. Selecting the camera only points [`CameraPreview`] at
+/// it (via [`CameraPreview::set_target`], called from `AppView`'s
+/// [`Render::render`](gpui::Render::render)); the row above the columns is the
+/// one explicit ask that puts the camera on: its click opens the preview and
+/// arms the controls' UVC read together, so the capture session — and whatever
+/// security software makes of it — starts only when the user wants it. The
+/// controls panel reads/writes UVC settings directly on the device.
 fn camera_tab(
     camera_preview: &gpui::Entity<CameraPreview>,
     camera_presets: &gpui::Entity<CameraPanelPart>,
@@ -922,33 +926,72 @@ fn camera_tab(
         .child(tab_body(
             DetailTab::Camera,
             ContentWidth::DoubleExtraLarge,
-            h_flex()
+            v_flex()
                 .w_full()
-                .flex_wrap()
-                .justify_center()
-                .items_start()
-                .gap_6()
+                .gap_4()
+                .child(camera_check_row(camera_preview.clone(), camera_controls.clone(), pal))
                 .child(
-                    v_flex()
-                        .w(PREVIEW_W)
-                        .flex_shrink_0()
+                    h_flex()
+                        .w_full()
+                        .flex_wrap()
+                        .justify_center()
+                        .items_start()
                         .gap_6()
                         .child(
                             v_flex()
-                                .w_full()
-                                .gap_2()
-                                .child(section_label(tr!("camera.camera"), pal).px_4())
-                                .child(camera_preview.clone()),
+                                .w(PREVIEW_W)
+                                .flex_shrink_0()
+                                .gap_6()
+                                .child(
+                                    v_flex()
+                                        .w_full()
+                                        .gap_2()
+                                        .child(section_label(tr!("camera.camera"), pal).px_4())
+                                        .child(camera_preview.clone()),
+                                )
+                                .child(camera_lens.clone()),
                         )
-                        .child(camera_lens.clone()),
-                )
-                .child(
-                    div()
-                        .w(PREVIEW_W)
-                        .flex_shrink_0()
-                        .child(camera_controls.clone()),
+                        .child(
+                            div()
+                                .w(PREVIEW_W)
+                                .flex_shrink_0()
+                                .child(camera_controls.clone()),
+                        ),
                 ),
         ))
+}
+
+/// The Camera tab's single door to the hardware: the note says why nothing has
+/// happened yet, and the click is the ask that opens the preview and arms the
+/// controls' read in one go. It stays for the life of the tab — after a failed
+/// open it is the manual retry, next to the preview's own timed one.
+fn camera_check_row(
+    preview: gpui::Entity<CameraPreview>,
+    controls: gpui::Entity<CameraControlsPanel>,
+    pal: Palette,
+) -> impl IntoElement {
+    h_flex()
+        .w_full()
+        .items_center()
+        .gap_3()
+        .px_4()
+        .child(
+            div()
+                .flex_1()
+                .text_body()
+                .text_color(pal.text_muted)
+                .child(tr!("camera.access_note")),
+        )
+        .child(
+            control_button("camera-tab-check")
+                .outline()
+                .label(tr!("common.refresh"))
+                .debug_selector(|| "camera-tab-check".into())
+                .on_click(move |_, _, cx| {
+                    preview.update(cx, CameraPreview::check);
+                    controls.update(cx, CameraControlsPanel::check);
+                }),
+        )
 }
 
 /// Standalone-light controls in a separate panel from HID++ keyboard RGB. The
@@ -1503,6 +1546,64 @@ mod tests {
         assert!(
             after.top() >= px(0.) && after.bottom() <= MIN_WINDOW.height + px(1.),
             "scrolling the camera page did not reach the last control: {after:?} from {before:?} body {body_before:?} -> {body_after:?}"
+        );
+    }
+
+    #[gpui::test]
+    fn the_camera_tab_offers_its_check_action_in_the_minimum_window(cx: &mut TestAppContext) {
+        use gearport_camera::Camera;
+        use gearport_core::config::UiScale;
+
+        use crate::features::camera::controls::{CameraControlsPanel, CameraPanelPart};
+        use crate::features::camera::preview::CameraPreview;
+
+        let _locale = LOCALE_LOCK.lock().unwrap();
+        rust_i18n::set_locale("en");
+        cx.update(gpui_kit::init);
+        let camera = Camera {
+            name: "Logitech BRIO".into(),
+            unique_id: "0x1123000046d0893".into(),
+            serial_number: None,
+            vendor_id: 0x046d,
+            product_id: 0x0893,
+            max_resolution: None,
+            max_fps: None,
+        };
+        cx.update(|cx| {
+            let resolver = AssetResolver::new();
+            let (commands, _sent) = tokio::sync::mpsc::unbounded_channel();
+            let mut config = Config::ephemeral();
+            config.app_settings.ui_scale = UiScale::ExtraLarge;
+            let state = cx.new(|_| {
+                let mut state = AppState::new(Sources {
+                    cameras: std::slice::from_ref(&camera),
+                    ..Sources::in_memory(config, &resolver, commands)
+                });
+                let _ = state.select_device(0);
+                state
+            });
+            AppState::set_global(state, cx);
+        });
+        let (_view, cx) = cx.add_window_view(|_window, cx| {
+            let controls = cx.new(|cx| CameraControlsPanel::reporting(reported_camera(), cx));
+            CameraPage {
+                presets: cx.new(|cx| CameraPanelPart::presets(controls.clone(), cx)),
+                lens: cx.new(|cx| CameraPanelPart::lens(controls.clone(), cx)),
+                // Never clicked here: drawing the tab must not open the camera,
+                // and this test proves the ask is one explicit action away.
+                preview: cx.new(CameraPreview::new),
+                controls,
+            }
+        });
+        cx.simulate_resize(MIN_WINDOW);
+        draw(cx);
+
+        let check = cx
+            .debug_bounds("camera-tab-check")
+            .expect("the tab offers its Check action");
+        assert!(
+            check.top() >= px(0.) && check.bottom() <= MIN_WINDOW.height,
+            "the Check action must be reachable without scrolling: {check:?}"
         );
     }
 

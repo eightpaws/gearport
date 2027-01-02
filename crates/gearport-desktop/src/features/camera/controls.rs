@@ -1,9 +1,9 @@
 //! Camera controls and profiles.
 //!
 //! The panel never opens the camera on its own: a plain render touches no
-//! hardware. Check arms it — the click is what starts the background UVC
-//! read, so a camera is opened only when the user asks, and security
-//! software asks once, on that click.
+//! hardware. The Camera tab's action-row click arms it ([`CameraControlsPanel::check`]) —
+//! that click is what starts the background UVC read, so a camera is opened
+//! only when the user asks, and security software asks once, on that click.
 //!
 //! Each slider drives a UVC control straight on the device, so a change is
 //! seen by every app that opens the camera — Google Meet, Zoom, OBS — not just
@@ -20,8 +20,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{
-    App, AppContext as _, ClickEvent, Context, Entity, IntoElement,
-    ParentElement, Render, SharedString, Styled, Subscription, Task, Window, div, px,
+    App, AppContext as _, Context, Entity, IntoElement, ParentElement, Render, SharedString,
+    Styled, Subscription, Task, Window, div, px,
 };
 use gpui_kit::component::{WindowExt as _, dialog::DialogButtonProps, input::InputState, v_flex};
 use gearport_camera::{AutoToggle, CameraControl, ControlRange, PanTilt};
@@ -30,7 +30,7 @@ use tracing::debug;
 
 use crate::state::{AppState, StateEvent};
 use crate::ui::commit_slider::{CommitSlider, SliderRange};
-use crate::ui::components::{control_button, control_input};
+use crate::ui::components::control_input;
 use crate::ui::theme::{self, Typography as _};
 
 mod hardware;
@@ -872,32 +872,15 @@ impl Render for CameraControlsPanel {
         };
         let armed = self.armed.as_deref() == Some(key.as_str());
         if !armed {
+            // The Camera tab's action row owns the pre-check affordance (the
+            // note plus its one click); an unarmed panel stays out of the way
+            // until that click arms the read.
             self.key = None;
             self.uid = None;
             self.pending = None;
             self.sliders.clear();
             self.autos.clear();
-            return v_flex()
-                .gap_3()
-                .w_full()
-                .child(
-                    div()
-                        .text_body()
-                        .text_color(pal.text_muted)
-                        .child(tr!("camera.access_note")),
-                )
-                .child(
-                    control_button("camera-controls-check")
-                        .outline()
-                        .label(tr!("common.refresh"))
-                        .on_click(cx.listener(|panel, _: &ClickEvent, _window, cx| {
-                            // Enumeration is not this button's job: the panel
-                            // only exists inside a camera record's Camera tab,
-                            // so the record is already here. The Home header's
-                            // Find cameras button is the enumeration entry.
-                            panel.check(cx);
-                        })),
-                );
+            return div();
         }
         self.ensure_built(&key, &uid, cx);
 
