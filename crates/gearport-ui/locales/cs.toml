@@ -758,6 +758,9 @@ frame_rate_fps = "%{fps} snímků/s"
 stream_note = "Platí jen pro tento náhled. Ostatní aplikace si rozlišení a snímkovou frekvenci volí samy."
 usb_link_limited = "Připojeno rychlostí %{speed}, ale tato kamera podporuje %{capable}. Na rychlejším připojení může nabídnout více rozlišení a snímkových frekvencí. Zapojte ji přímo do portu USB 3 bez rozbočovače a použijte kabel USB 3."
 find_cameras = "Najít kamery"
+loading = "Hledání kamer..."
+found = "Nalezeno kamer: %{count}"
+none = "Nebyly nalezeny žádné kamery. Připojte webkameru a stiskněte Najít kamery."
 
 [lighting]
 colour_temperature = "Teplota barev"
@@ -1296,6 +1299,17 @@ gkeys_note = "Tlačítka G podporují zrcadlení do číselné řady a vrstev M1
 winlock_note = "Win-lock zajišťuje přepínač herního režimu na klávesnici (tlačítko herního režimu výše); Gearport nepřidává samostatný softwarový Win-lock."
 gkey_bindings = "Přiřazení G-kláves"
 gkey_target = "Cílová klávesa"
+profiles = "Profily"
+layer_m1 = "M1"
+layer_m2 = "M2"
+layer_m3 = "M3"
+layer_mr = "MR"
+commands = "Příkazy"
+select_key = "Vyberte klávesu G"
+apply_bindings = "Použít přiřazení"
+binding_assigned = "Přiřazeno"
+keyboard_view = "Klávesnice"
+hardware_note = "Klávesy G1-G6 jsou přemapovávány firmwarrem klávesnice; vyberte cílovou klávesu pro každou klávesu G a použijte přiřazení."
 
 [vendor_guard]
 page_title = "Zakázání softwaru výrobce"

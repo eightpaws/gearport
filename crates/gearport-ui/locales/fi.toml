@@ -758,6 +758,9 @@ frame_rate_fps = "%{fps} fps"
 stream_note = "Koskee vain tätä esikatselua. Muut sovellukset valitsevat omat resoluutionsa ja kuvataajuutensa."
 usb_link_limited = "Yhdistetty nopeudella %{speed}, mutta tämä kamera tukee %{capable}. Nopeammassa yhteydessä se voi tarjota useampia resoluutioita ja kuvataajuuksia. Liitä se suoraan USB 3 -porttiin ilman keskitintä ja käytä USB 3 -kaapelia."
 find_cameras = "Etsi kameroita"
+loading = "Etsitään kameroita..."
+found = "Kameroita löydetty: %{count}"
+none = "Kameroita ei löytynyt. Liitä verkkokamera ja valitse Etsi kameroita."
 
 [lighting]
 colour_temperature = "Värilämpötila"
@@ -1296,6 +1299,17 @@ gkeys_note = "G-näppäimet tukevat peilausta numeroriviin ja tasoihin M1-M3; so
 winlock_note = "Win-lock tehdään näppäimistön Game mode -kytkimellä (ylempänä oleva Game mode -painike); Gearport ei lisää erillistä ohjelmisto-Win-lockia."
 gkey_bindings = "G-näppäinten määritykset"
 gkey_target = "Kohdenäppäin"
+profiles = "Profiilit"
+layer_m1 = "M1"
+layer_m2 = "M2"
+layer_m3 = "M3"
+layer_mr = "MR"
+commands = "Komennot"
+select_key = "Valitse G-näppäin"
+apply_bindings = "Käytä sidonnat"
+binding_assigned = "Sidottu"
+keyboard_view = "Näppäimistö"
+hardware_note = "G1-G6 näppäimet muunnetaan näppäimistön laiteohjelmistossa; valitse kohdenäppäin jokaiselle G-näppäimelle ja ota sidonnat käyttöön."
 
 [vendor_guard]
 page_title = "Poista valmistajan ohjelmisto käytöstä"

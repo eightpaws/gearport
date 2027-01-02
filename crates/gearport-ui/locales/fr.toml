@@ -758,6 +758,9 @@ frame_rate_fps = "%{fps} fps"
 stream_note = "S’applique uniquement à cet aperçu. Les autres applications choisissent leur propre résolution et fréquence d’images."
 usb_link_limited = "Connecté à %{speed}, mais cette caméra prend en charge %{capable}. Sur la liaison plus rapide, elle pourra offrir plus de résolutions et de fréquences d’images. Branchez-la directement sur un port USB 3, sans hub et avec un câble USB 3."
 find_cameras = "Rechercher des caméras"
+loading = "Recherche de caméras..."
+found = "Caméras trouvées : %{count}"
+none = "Aucune caméra trouvée. Branchez une webcam et appuyez sur Rechercher des caméras."
 
 [lighting]
 colour_temperature = "Température de couleur"
@@ -1296,6 +1299,17 @@ gkeys_note = "Les touches G prennent en charge le miroir vers la ligne numériqu
 winlock_note = "Win-lock est assuré par l'interrupteur Game mode du clavier (le bouton Game mode ci-dessus) ; Gearport n'ajoute pas de Win-lock logiciel séparé."
 gkey_bindings = "Assignation des touches G"
 gkey_target = "Touche cible"
+profiles = "Profils"
+layer_m1 = "M1"
+layer_m2 = "M2"
+layer_m3 = "M3"
+layer_mr = "MR"
+commands = "Commandes"
+select_key = "Sélectionnez une touche G"
+apply_bindings = "Appliquer les assignations"
+binding_assigned = "Assignée"
+keyboard_view = "Clavier"
+hardware_note = "Les touches G1-G6 sont réassignées par le micrologiciel du clavier ; choisissez une touche cible pour chaque touche G et appliquez les assignations."
 
 [vendor_guard]
 page_title = "Désactiver le logiciel du fabricant"

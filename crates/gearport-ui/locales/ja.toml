@@ -758,6 +758,9 @@ frame_rate_fps = "%{fps} fps"
 stream_note = "このプレビューにのみ適用されます。他のアプリは各自の解像度とフレームレートを選びます。"
 usb_link_limited = "%{speed} で接続されていますが、このカメラは %{capable} をサポートしています。より速いリンクでは、より多くの解像度とフレームレートが提供されるかもしれません。ハブを介さず、USB 3 ケーブルで USB 3 ポートに直接接続してください。"
 find_cameras = "カメラを検出"
+loading = "カメラを検出しています..."
+found = "検出されたカメラ: %{count}"
+none = "カメラが見つかりません。Web カメラを接続して「カメラを検出」を押してください。"
 
 [lighting]
 colour_temperature = "色温度"
@@ -1296,6 +1299,17 @@ gkeys_note = "Gキーマは数字行へのミラーリングとM1-M3レイヤー
 winlock_note = "Win-lock は、キーボード本体のゲームモード切り替え（上の Game mode ボタン）によって行われます。Gearport は別のソフトウェア Win-lock を追加しません。"
 gkey_bindings = "G キーの割り当て"
 gkey_target = "ターゲットキー"
+profiles = "プロファイル"
+layer_m1 = "M1"
+layer_m2 = "M2"
+layer_m3 = "M3"
+layer_mr = "MR"
+commands = "コマンド"
+select_key = "G キーを選択"
+apply_bindings = "バインドを適用"
+binding_assigned = "割り当て済み"
+keyboard_view = "キーボード"
+hardware_note = "G1〜G6 はキーボードのファームウェアでリマップされます。各 G キーのターゲットキーを選び、「バインドを適用」を押してください。"
 
 [vendor_guard]
 page_title = "ベンダーソフトウェアを無効化"

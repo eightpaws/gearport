@@ -758,6 +758,9 @@ frame_rate_fps = "%{fps} fps"
 stream_note = "Aplica-se apenas a esta pré-visualização. As outras aplicações escolhem a sua própria resolução e taxa de fotogramas."
 usb_link_limited = "Ligada a %{speed}, mas esta câmara suporta %{capable}. Na ligação mais rápida, pode disponibilizar mais resoluções e taxas de fotogramas. Ligue-a diretamente a uma porta USB 3, sem hub e com um cabo USB 3."
 find_cameras = "Procurar câmaras"
+loading = "A procurar câmaras..."
+found = "Câmaras encontradas: %{count}"
+none = "Nenhuma câmara encontrada. Ligue uma webcam e prima Procurar câmaras."
 
 [lighting]
 colour_temperature = "Temperatura da cor"
@@ -1296,6 +1299,17 @@ gkeys_note = "As teclas G suportam o espelhamento para a fila de números e as c
 winlock_note = "O Win-lock é feito pela alternância de Game mode do próprio teclado (o botão Game mode acima); o Gearport não acrescenta um Win-lock de software distinto."
 gkey_bindings = "Atribuição das teclas G"
 gkey_target = "Tecla de destino"
+profiles = "Perfis"
+layer_m1 = "M1"
+layer_m2 = "M2"
+layer_m3 = "M3"
+layer_mr = "MR"
+commands = "Comandos"
+select_key = "Selecione uma tecla G"
+apply_bindings = "Aplicar associações"
+binding_assigned = "Associada"
+keyboard_view = "Teclado"
+hardware_note = "As teclas G1-G6 são remapeadas pelo firmware do teclado; escolha uma tecla de destino para cada tecla G e aplique as associações."
 
 [vendor_guard]
 page_title = "Desativar o software do fornecedor"

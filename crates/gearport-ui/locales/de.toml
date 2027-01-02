@@ -758,6 +758,9 @@ frame_rate_fps = "%{fps} fps"
 stream_note = "Gilt nur für diese Vorschau. Andere Apps wählen ihre eigene Auflösung und Bildrate."
 usb_link_limited = "Verbunden mit %{speed}, diese Kamera unterstützt aber %{capable}. Über die schnellere Verbindung bietet sie eventuell mehr Auflösungen und Bildraten. Schließe sie ohne Hub direkt an einen USB-3-Anschluss an und verwende ein USB-3-Kabel."
 find_cameras = "Kameras suchen"
+loading = "Suche nach Kameras..."
+found = "Kameras gefunden: %{count}"
+none = "Keine Kameras gefunden. Schließen Sie eine Webcam an und wählen Sie Kameras suchen."
 
 [lighting]
 colour_temperature = "Farbtemperatur"
@@ -1296,6 +1299,17 @@ gkeys_note = "G-Tasten unterstützen die Spiegelung auf die Zahlenreihe und die 
 winlock_note = "Win-lock erfolgt über den Game-Mode-Schalter der Tastatur (die Schaltfläche Game mode oben); Gearport fügt keinen separaten Software-Win-lock hinzu."
 gkey_bindings = "Belegung der G-Tasten"
 gkey_target = "Zieltaste"
+profiles = "Profile"
+layer_m1 = "M1"
+layer_m2 = "M2"
+layer_m3 = "M3"
+layer_mr = "MR"
+commands = "Befehle"
+select_key = "Wählen Sie eine G-Taste"
+apply_bindings = "Belegungen anwenden"
+binding_assigned = "Zugewiesen"
+keyboard_view = "Tastatur"
+hardware_note = "Die Tasten G1-G6 werden von der Firmware der Tastatur neu belegt. Wählen Sie für jede G-Taste eine Zieltaste und wenden Sie die Belegungen an."
 
 [vendor_guard]
 page_title = "Vendor-Software deaktivieren"

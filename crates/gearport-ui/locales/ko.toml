@@ -758,6 +758,9 @@ frame_rate_fps = "%{fps} fps"
 stream_note = "이 미리보기에만 적용됩니다. 다른 앱은 자체 해상도와 프레임 레이트를 선택합니다."
 usb_link_limited = "%{speed} 속도로 연결되어 있지만 이 카메라는 %{capable}를 지원합니다. 더 빠른 연결에서는 더 많은 해상도와 프레임 레이트를 제공할 수 있습니다. 허브 없이 USB 3 케이블로 USB 3 포트에 직접 연결하세요."
 find_cameras = "카메라 찾기"
+loading = "카메라 찾는 중..."
+found = "발견된 카메라: %{count}"
+none = "카메라를 찾을 수 없습니다. 웹캠을 연결하고 '카메라 찾기'를 누르세요."
 
 [lighting]
 colour_temperature = "색온도"
@@ -1296,6 +1299,17 @@ gkeys_note = "G키는 숫자 행으로의 미러링과 M1-M3 레이어를 지원
 winlock_note = "Win-lock은 키보드 자체의 게임 모드 전환(위의 Game mode 버튼)으로 처리됩니다. Gearport는 별도의 소프트웨어 Win-lock을 추가하지 않습니다."
 gkey_bindings = "G 키 할당"
 gkey_target = "대상 키"
+profiles = "프로필"
+layer_m1 = "M1"
+layer_m2 = "M2"
+layer_m3 = "M3"
+layer_mr = "MR"
+commands = "명령어"
+select_key = "G키를 선택하세요"
+apply_bindings = "바인딩 적용"
+binding_assigned = "할당됨"
+keyboard_view = "키보드"
+hardware_note = "G1~G6은 키보드 펌웨어에서 다시 매핑됩니다. 각 G키에 대한 대상 키를 선택하고 '바인딩 적용'을 누르세요."
 
 [vendor_guard]
 page_title = "벤더 소프트웨어 비활성화"
