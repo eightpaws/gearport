@@ -19,9 +19,10 @@
 //! write session restores, and a write that fails read-back rolls back inside
 //! the agent's own answer.
 //!
-//! Below the switches sit the three M-layer profile buttons and the honest
-//! limit notes: what the keyboard does not do through Gearport yet stays
-//! stated here instead of implied by missing controls.
+//! Below the switches sit the G-key remap button, the three M-layer
+//! profile buttons and the honest limit notes: what the keyboard does not
+//! do through Gearport yet stays stated here instead of implied by missing
+//! controls.
 
 use std::fmt::Write as _;
 use gpui::{
@@ -43,6 +44,11 @@ use crate::ui::theme::{self, Typography as _};
 const MAX_BRIGHTNESS: u8 = 0x0f;
 /// The brightness a fresh panel rests on.
 const DEFAULT_BRIGHTNESS: u8 = 8;
+/// The documented default G-key table: G1..G6 mapped to F1..F6. The values
+/// are the F keys' USB usage codes (`docs/specs/g710-protocol.md` section
+/// 4, usagedata `0x003a..0x003f`), which [`G710Request::Remap`] carries
+/// per key in G1.. order; the agent encodes them as the feature 9 table.
+const DEFAULT_GKEY_REMAP_USAGES: [u16; 6] = [0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f];
 
 /// Why a request could not be dispatched at all.
 #[derive(Clone, Debug, PartialEq)]
@@ -203,6 +209,26 @@ impl G710Panel {
         send_button("g710-game-mode", label, request, cx)
     }
 
+    /// The G-key remap control: press it to latch the documented default
+    /// G1..G6 -> F1..F6 mapping through feature 9. One control covers both
+    /// catalog labels - "remap" and "reset to default" are the same write
+    /// over IPC (the agent has no distinct reset action), so a second
+    /// button would only duplicate this one.
+    fn gkey_remap_button(cx: &mut Context<Self>) -> impl IntoElement {
+        control_button("g710-gkey-remap")
+            .debug_selector(|| "g710-gkey-remap".to_string())
+            .label(tr!("g710.gkey_remap"))
+            .on_click(cx.listener(move |_panel, _, _, cx| {
+                let _ = Self::send(
+                    G710Request::Remap {
+                        usages: DEFAULT_GKEY_REMAP_USAGES.to_vec(),
+                        confirm: true,
+                    },
+                    cx,
+                );
+            }))
+    }
+
     /// The profile-layer row: one button per M-layer, each sending the
     /// confirmed [`G710Request::Profile`] write that latches the layer's LED
     /// nibble (the keyboard switches the layer itself on the same press).
@@ -281,6 +307,8 @@ impl Render for G710Panel {
             )
             // Game mode.
             .child(self.game_mode_button(cx))
+            // G-key remap: latch the documented default G1..G6 -> F1..F6 table.
+            .child(Self::gkey_remap_button(cx))
             // Profile layers M1-M3: each button writes its layer's LED nibble.
             .child(Self::profile_row(cx))
             // Honest limits of what Gearport does for this keyboard today.
@@ -502,6 +530,52 @@ mod tests {
             other => {
                 let _ = other;
                 panic!("the M2 press must dispatch a RunG710 command");
+            }
+        }
+    }
+
+    /// The G-key remap button renders under its stable selector, and pressing
+    /// it puts exactly one confirmed `Remap` write carrying the documented
+    /// default G1..G6 -> F1..F6 usage table on the agent channel.
+    #[gpui::test]
+    fn gkey_remap_button_renders_and_sends_the_default_table(cx: &mut TestAppContext) {
+        let _locale = crate::services::i18n::LOCALE_LOCK.lock().unwrap();
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            crate::ui::theme::register_builtin_themes(cx);
+        });
+        let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel();
+        let resolver = AssetResolver::new();
+        let config = Config::ephemeral();
+        let sources = Sources::in_memory(config, &resolver, sender);
+        cx.update(|cx| AppState::set_global(cx.new(|_| AppState::new(sources)), cx));
+
+        let (_view, cx) = cx.add_window_view(|_, cx| G710Panel::new(cx));
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        assert!(
+            cx.debug_bounds("g710-gkey-remap").is_some(),
+            "g710-gkey-remap must render"
+        );
+
+        // Drop anything the state setup queued, then press the remap button.
+        while receiver.try_recv().is_ok() {}
+        let button = cx.debug_bounds("g710-gkey-remap").expect("remap button rendered");
+        cx.simulate_click(button.center(), Modifiers::default());
+        let sent = receiver
+            .try_recv()
+            .expect("the remap press reaches the agent channel");
+        match sent {
+            Command::RunG710(request) => assert_eq!(
+                request.request,
+                G710Request::Remap {
+                    usages: vec![0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f],
+                    confirm: true,
+                },
+                "the remap button writes the documented default G1..G6 -> F1..F6 table"
+            ),
+            other => {
+                let _ = other;
+                panic!("the remap press must dispatch a RunG710 command");
             }
         }
     }
