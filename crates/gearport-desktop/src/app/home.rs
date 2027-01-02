@@ -3,6 +3,7 @@
 //! inventory.
 
 mod unified;
+mod update_banner;
 mod views;
 
 pub(super) use views::device_gallery;
@@ -50,7 +51,8 @@ use crate::ui::theme::{self, ContentWidth, Palette, Typography as _};
 const COUNT_BASELINE_LIFT: Rems = rems(0.09375);
 
 /// Home (gallery) top bar: title/count, the persisted layout switcher, Settings,
-/// and Add Device.
+/// and Add Device, with the update offer banner riding underneath when the
+/// shared updater has a version to propose.
 pub(super) fn home_header(cx: &mut Context<AppView>) -> impl IntoElement {
     let pal = theme::palette(cx);
     let device_count = AppState::try_read(cx).map_or(0, |state| state.devices().len());
@@ -63,37 +65,44 @@ pub(super) fn home_header(cx: &mut Context<AppView>) -> impl IntoElement {
     } else {
         tr!("device.device_count_plural", count => device_count)
     };
-    top_bar(pal)
-        .child(
-            h_flex()
-                .flex_1()
-                .min_w_0()
-                .gap_2()
-                .items_end()
-                .child(div().text_heading().child(tr!("device.devices")))
-                .child(
-                    div()
-                        // Flex has no text baselines to align: the title's box
-                        // ends lower under its text, so lift the count onto it.
-                        .mb(COUNT_BASELINE_LIFT)
-                        .text_caption()
-                        .text_color(pal.text_muted)
-                        .child(device_count_label),
-                ),
-        )
-        .child(
-            bar_action()
-                .flex()
-                .items_center()
-                .gap_3()
-                .child(views::device_view_switcher(current_mode, view))
-                .child(flow_button())
-                .child(import_button("home-import"))
-                .child(macros_button(cx))
-                .child(inspector_button())
-                .child(settings_button("home-settings"))
-                .child(add_device_button("header-add-device")),
-        )
+    let banner = update_banner::element(cx);
+    let header = v_flex().flex_shrink_0().w_full().child(
+        top_bar(pal)
+            .child(
+                h_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .gap_2()
+                    .items_end()
+                    .child(div().text_heading().child(tr!("device.devices")))
+                    .child(
+                        div()
+                            // Flex has no text baselines to align: the title's box
+                            // ends lower under its text, so lift the count onto it.
+                            .mb(COUNT_BASELINE_LIFT)
+                            .text_caption()
+                            .text_color(pal.text_muted)
+                            .child(device_count_label),
+                    ),
+            )
+            .child(
+                bar_action()
+                    .flex()
+                    .items_center()
+                    .gap_3()
+                    .child(views::device_view_switcher(current_mode, view))
+                    .child(flow_button())
+                    .child(import_button("home-import"))
+                    .child(macros_button(cx))
+                    .child(inspector_button())
+                    .child(settings_button("home-settings"))
+                    .child(add_device_button("header-add-device")),
+            ),
+    );
+    match banner {
+        Some(banner) => header.child(banner),
+        None => header,
+    }
 }
 
 /// Opacity the lighting colour is painted at over the device image, in both the
