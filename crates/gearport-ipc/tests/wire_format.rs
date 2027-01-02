@@ -121,7 +121,7 @@ fn representative_smartshift_status() -> SmartShiftStatus {
 /// unreleased version and leave this pin alone (`crates/gearport-ipc/AGENTS.md`).
 #[test]
 fn protocol_version_is_pinned() {
-    assert_eq!(PROTOCOL_VERSION, 51);
+    assert_eq!(PROTOCOL_VERSION, 52);
 }
 
 #[test]
@@ -1685,6 +1685,10 @@ fn g710_requests_and_responses() {
         },
         "06023a6501",
     );
+    // The rollback rides at the end of the request enum, carrying only its
+    // confirmation byte: the record it restores lives agent-side.
+    assert_wire(&G710Request::Rollback { confirm: true }, "0701");
+    assert_wire(&G710Request::Rollback { confirm: false }, "0700");
 }
 
 /// The response half of the G710+ wire: the verdict byte, the versioned
@@ -1747,6 +1751,16 @@ fn g710_responses_and_position() {
             }),
         },
         "00000104046661696c",
+    );
+    // The refusal a rollback earns when no write was recorded to restore:
+    // the last variant of the error enum, with no payload.
+    assert_wire(
+        &G710Response {
+            ok: false,
+            json: String::new(),
+            error: Some(G710CommandError::NoSavedState),
+        },
+        "00000105",
     );
 
     // `run_g710` is the last `Agent` method, so it sits at the end of the
