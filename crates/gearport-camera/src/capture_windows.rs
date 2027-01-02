@@ -217,6 +217,74 @@ pub fn camera_authorization() -> crate::CameraAuthorization {
 /// No-op: Windows has no consent prompt to trigger for desktop apps.
 pub fn request_camera_access() {}
 
+/// How many distinct camera ids [`MODES`] retains before the least recently
+/// touched entry is dropped. Every unplug and every port move mints a fresh
+/// capture id, so an unbounded cache accumulates one dead entry per event;
+/// the cap bounds that accumulation while staying far above any realistic
+/// number of cameras a session touches.
+const MODES_CACHE_CAP: usize = 16;
+
+/// One cached camera: the modes its latest successful open offered, plus the
+/// stamp of when it was last written or read, used to pick the eviction victim.
+struct CachedModes {
+    modes: StreamModes,
+    touched: u64,
+}
+
+/// The process-wide camera mode cache, bounded by [`MODES_CACHE_CAP`].
+#[derive(Default)]
+struct ModeCache {
+    entries: HashMap<String, CachedModes>,
+    /// Monotonic stamp source: zero until the first mutation, then strictly
+    /// increasing, so "least recently touched" is always well defined.
+    next_stamp: u64,
+}
+
+impl ModeCache {
+    /// Drop whatever the last open of `id` learned; the open refills it only
+    /// once the media types have been read again.
+    fn forget(&mut self, id: &str) {
+        self.entries.remove(id);
+    }
+
+    /// Record what a successful open of `id` offered, evicting the least
+    /// recently touched entry if the cache is at capacity afterwards.
+    fn remember(&mut self, id: &str, modes: StreamModes) {
+        self.next_stamp += 1;
+        self.entries.insert(
+            id.to_owned(),
+            CachedModes {
+                modes,
+                touched: self.next_stamp,
+            },
+        );
+        self.evict_overflow();
+    }
+
+    /// Read what `id`'s last open offered, marking the entry as freshly
+    /// touched so an actively previewed camera outranks a gone one. `None`
+    /// for an id the cache has never completed an open for.
+    fn recall(&mut self, id: &str) -> Option<StreamModes> {
+        let entry = self.entries.get_mut(id)?;
+        self.next_stamp += 1;
+        entry.touched = self.next_stamp;
+        Some(entry.modes.clone())
+    }
+
+    /// While over capacity, drop the entry with the lowest stamp.
+    fn evict_overflow(&mut self) {
+        while self.entries.len() > MODES_CACHE_CAP
+            && let Some(oldest) = self
+                .entries
+                .iter()
+                .min_by_key(|&(_, entry)| entry.touched)
+                .map(|(id, _)| id.to_owned())
+        {
+            self.entries.remove(&oldest);
+        }
+    }
+}
+
 /// What each camera's native media types offered the last time it was opened,
 /// by `unique_id`.
 ///
@@ -226,10 +294,16 @@ pub fn request_camera_access() {}
 /// keeps the new one once the types are read, which leaves an entry only for a
 /// camera whose latest open got that far, and never one a camera that came
 /// back on a slower port would be read from.
-static MODES: LazyLock<Mutex<HashMap<String, StreamModes>>> = LazyLock::new(Mutex::default);
+///
+/// The cache is capped at [`MODES_CACHE_CAP`] entries: a camera that went away
+/// (unplugged, or moved to another port and enumerated under a new id) keeps
+/// its entry only until the cap pushes it out, so long sessions do not
+/// accumulate dead entries. Reading an entry counts as touching it, so a
+/// camera in active use is the last to be evicted.
+static MODES: LazyLock<Mutex<ModeCache>> = LazyLock::new(Mutex::default);
 
 /// Held only to read or swap one entry, never across Media Foundation calls.
-fn known_modes() -> MutexGuard<'static, HashMap<String, StreamModes>> {
+fn modes_cache() -> MutexGuard<'static, ModeCache> {
     MODES.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -246,7 +320,7 @@ fn known_modes() -> MutexGuard<'static, HashMap<String, StreamModes>> {
 /// # Errors
 /// Never fails on this platform; the signature matches the other backends'.
 pub fn stream_modes(unique_id: &str) -> Result<StreamModes, CaptureError> {
-    Ok(known_modes().get(unique_id).cloned().unwrap_or_default())
+    Ok(modes_cache().recall(unique_id).unwrap_or_default())
 }
 
 /// The reader thread: builds the Media Foundation graph, reports the outcome
@@ -420,14 +494,14 @@ fn open_reader(
     cancellation: &SetupCancellation<'_>,
 ) -> Result<(IMFSourceReader, StrideHint), CaptureError> {
     // What this camera offered before says nothing about what it offers now.
-    known_modes().remove(unique_id);
+    modes_cache().forget(unique_id);
     let reader = create_reader(platform, unique_id, cancellation)?;
     let stream = MF_SOURCE_READER_FIRST_VIDEO_STREAM.0.cast_unsigned();
 
     // The list the mode is selected from is the one `stream_modes` answers
     // with once this open is done.
     let formats = native_formats(&reader, cancellation)?;
-    known_modes().insert(unique_id.to_owned(), mf_formats::offered(&formats));
+    modes_cache().remember(unique_id, mf_formats::offered(&formats));
 
     // SAFETY: each call below runs on this thread against the live `reader`
     // (and the media types it hands out), which is refcounted and released on
@@ -771,8 +845,9 @@ mod tests {
     };
 
     use super::{
-        CaptureError, SetupCancellation, Shared, StrideHint, capture_err, device_instance,
-        pump_frames, setup_err, store_frame, store_sample,
+        CaptureError, MODES_CACHE_CAP, ModeCache, SetupCancellation, Shared, StreamMode,
+        StreamModes, StrideHint, capture_err, device_instance, pump_frames, setup_err, store_frame,
+        store_sample,
     };
 
     const HINT: StrideHint = StrideHint {
@@ -1031,5 +1106,59 @@ mod tests {
     #[test]
     fn path_without_interface_guid_is_returned_whole() {
         assert_eq!(device_instance("not-a-device-path"), "not-a-device-path");
+    }
+
+    fn modes(width: u32, height: u32) -> StreamModes {
+        StreamModes::new([StreamMode {
+            width,
+            height,
+            fps: 30,
+        }])
+    }
+
+    #[test]
+    fn mode_cache_grows_to_the_cap_before_evicting() {
+        let mut cache = ModeCache::default();
+        for index in 0..MODES_CACHE_CAP {
+            cache.remember(&format!("camera-{index}"), modes(1280, 720));
+        }
+        assert_eq!(cache.entries.len(), MODES_CACHE_CAP);
+
+        // One entry over the cap drops exactly the oldest, not the newest.
+        cache.remember("camera-new", modes(640, 480));
+        assert_eq!(cache.entries.len(), MODES_CACHE_CAP);
+        assert!(!cache.entries.contains_key("camera-0"));
+        assert!(cache.entries.contains_key("camera-new"));
+    }
+
+    #[test]
+    fn reading_an_entry_protects_it_from_eviction() {
+        let mut cache = ModeCache::default();
+        for index in 0..MODES_CACHE_CAP {
+            cache.remember(&format!("camera-{index}"), modes(1280, 720));
+        }
+        // Reading camera-0 re-stamps it: the next overflow must take
+        // camera-1 instead, the entry that has gone stale since.
+        assert_eq!(cache.recall("camera-0").unwrap(), modes(1280, 720));
+        cache.remember("camera-new", modes(640, 480));
+        assert!(cache.entries.contains_key("camera-0"));
+        assert!(!cache.entries.contains_key("camera-1"));
+    }
+
+    #[test]
+    fn reopening_the_same_camera_replaces_its_entry_without_growth() {
+        let mut cache = ModeCache::default();
+        cache.remember("camera-0", modes(1280, 720));
+        cache.forget("camera-0");
+        cache.remember("camera-0", modes(1920, 1080));
+        assert_eq!(cache.entries.len(), 1);
+        assert_eq!(cache.recall("camera-0").unwrap(), modes(1920, 1080));
+    }
+
+    #[test]
+    fn unknown_cameras_read_as_no_modes_and_never_enter_the_cache() {
+        let mut cache = ModeCache::default();
+        assert_eq!(cache.recall("never-opened"), None);
+        assert!(cache.entries.is_empty());
     }
 }
