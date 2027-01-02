@@ -758,6 +758,9 @@ frame_rate_fps = "%{fps} fps"
 stream_note = "Geldt alleen voor dit voorbeeld. Andere apps kiezen hun eigen resolutie en beeldsnelheid."
 usb_link_limited = "Verbonden met %{speed}, maar deze camera ondersteunt %{capable}. Op de snellere link kan hij meer resoluties en beeldsnelheden aanbieden. Sluit hem rechtstreeks aan op een USB 3-poort, zonder hub, met een USB 3-kabel."
 find_cameras = "Camera's zoeken"
+loading = "Camera's zoeken..."
+found = "Camera's gevonden: %{count}"
+none = "Geen camera's gevonden. Sluit een webcam aan en kies Camera's zoeken."
 
 [lighting]
 colour_temperature = "Kleurtemperatuur"
@@ -1296,6 +1299,17 @@ gkeys_note = "G-toetsen ondersteunen spiegeling naar de rij met cijfers en de la
 winlock_note = "Win-lock gebeurt via de Game modus-schakelaar van het toetsenbord (de Game modus-knop hierboven); Gearport voegt geen aparte software-Win-lock toe."
 gkey_bindings = "Toewijzing van G-toetsen"
 gkey_target = "Doeltoets"
+profiles = "Profielen"
+layer_m1 = "M1"
+layer_m2 = "M2"
+layer_m3 = "M3"
+layer_mr = "MR"
+commands = "Opdrachten"
+select_key = "Selecteer een G-toets"
+apply_bindings = "Toewijzingen toepassen"
+binding_assigned = "Toegekend"
+keyboard_view = "Toetsenbord"
+hardware_note = "De toetsen G1-G6 worden door de firmware van het toetsenbord opnieuw toegewezen; kies een doeltoets voor elke G-toets en pas de toewijzingen toe."
 
 [vendor_guard]
 page_title = "Software van leverancier uitschakelen"

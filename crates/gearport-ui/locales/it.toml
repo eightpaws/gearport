@@ -758,6 +758,9 @@ frame_rate_fps = "%{fps} fps"
 stream_note = "Si applica solo a questa anteprima. Altre app scelgono la propria risoluzione e frequenza fotogrammi."
 usb_link_limited = "Connesso a %{speed}, ma questa fotocamera supporta %{capable}. Con il collegamento più veloce potrebbero essere disponibili più risoluzioni e frequenze fotogrammi. Collegala direttamente a una porta USB 3, senza hub, con un cavo USB 3."
 find_cameras = "Cerca telecamere"
+loading = "Ricerca telecamere..."
+found = "Telecamere trovate: %{count}"
+none = "Nessuna telecamera trovata. Collega una webcam e premi Cerca telecamere."
 
 [lighting]
 colour_temperature = "Temperatura colore"
@@ -1296,6 +1299,17 @@ gkeys_note = "I tasti G supportano il rispecchiamento sulla riga dei numeri e i 
 winlock_note = "Win-lock è gestito dall'interruttore Game mode della tastiera (il pulsante Game mode qui sopra); Gearport non aggiunge un Win-lock software separato."
 gkey_bindings = "Assegnazione dei tasti G"
 gkey_target = "Tasto di destinazione"
+profiles = "Profili"
+layer_m1 = "M1"
+layer_m2 = "M2"
+layer_m3 = "M3"
+layer_mr = "MR"
+commands = "Comandi"
+select_key = "Seleziona un tasto G"
+apply_bindings = "Applica assegnazioni"
+binding_assigned = "Assegnato"
+keyboard_view = "Tastiera"
+hardware_note = "I tasti G1-G6 vengono rimappati dal firmware della tastiera; scegli un tasto di destinazione per ogni tasto G e applica le assegnazioni."
 
 [vendor_guard]
 page_title = "Disattiva il software del produttore"

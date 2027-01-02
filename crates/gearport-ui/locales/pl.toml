@@ -758,6 +758,9 @@ frame_rate_fps = "%{fps} fps"
 stream_note = "Dotyczy tylko tego podglądu. Inne aplikacje wybierają własną rozdzielczość i liczbę klatek."
 usb_link_limited = "Połączono z prędkością %{speed}, ale ta kamera obsługuje %{capable}. Przy szybszym łączu może udostępniać więcej rozdzielczości i liczb klatek. Podłącz ją bezpośrednio do portu USB 3, bez koncentratora, używając kabla USB 3."
 find_cameras = "Znajdź kamery"
+loading = "Wyszukiwanie kamer..."
+found = "Znaleziono kamer: %{count}"
+none = "Nie znaleziono kamer. Podłącz kamerę internetową i wybierz Znajdź kamery."
 
 [lighting]
 colour_temperature = "Temperatura barwowa"
@@ -1296,6 +1299,17 @@ gkeys_note = "Klawisze G obsługują odwzorowanie na wiersz cyfr oraz warstwy M1
 winlock_note = "Win-lock realizuje przełącznik trybu gry na klawiaturze (przycisk trybu gry powyżej); Gearport nie dodaje oddzielnego programowego Win-locka."
 gkey_bindings = "Przypisania klawiszy G"
 gkey_target = "Klawisza docelowa"
+profiles = "Profile"
+layer_m1 = "M1"
+layer_m2 = "M2"
+layer_m3 = "M3"
+layer_mr = "MR"
+commands = "Polecenia"
+select_key = "Wybierz klawisz G"
+apply_bindings = "Zastosuj przypisania"
+binding_assigned = "Przypisano"
+keyboard_view = "Klawiatura"
+hardware_note = "Klawisze G1-G6 są mapowane przez firmware klawiatury; wybierz klawisz docelowy dla każdego klawisza G i zastosuj przypisania."
 
 [vendor_guard]
 page_title = "Wyłącz oprogramowanie producenta"

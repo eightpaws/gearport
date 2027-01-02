@@ -758,6 +758,9 @@ frame_rate_fps = "%{fps} fps"
 stream_note = "Gælder kun denne forhåndsvisning. Andre programmer vælger deres egen opløsning og billedrate."
 usb_link_limited = "Forbundet med %{speed}, men dette kamera understøtter %{capable}. Over den hurtigere forbindelse kan det tilbyde flere opløsninger og billedrater. Tilslut det direkte til et USB 3-stik uden hub ved hjælp af et USB 3-kabel."
 find_cameras = "Find kameraer"
+loading = "Søger efter kameraer..."
+found = "Kameraer fundet: %{count}"
+none = "Ingen kameraer fundet. Tilslut et webcam og tryk på Find kameraer."
 
 [lighting]
 colour_temperature = "Farvetemperatur"
@@ -1296,6 +1299,17 @@ gkeys_note = "G-tasterne understøtter genspejling til rækken med tal og lagene
 winlock_note = "Win-lock håndteres af tastaturets Game mode-kontakt (knappen Game mode ovenfor); Gearport tilføjer ikke en separat software-Win-lock."
 gkey_bindings = "Tildeling af G-taster"
 gkey_target = "Måltast"
+profiles = "Profiler"
+layer_m1 = "M1"
+layer_m2 = "M2"
+layer_m3 = "M3"
+layer_mr = "MR"
+commands = "Kommandoer"
+select_key = "Vælg en G-tast"
+apply_bindings = "Anvend tildeling"
+binding_assigned = "Tildelt"
+keyboard_view = "Tastatur"
+hardware_note = "Tasterne G1-G6 omprogrammeres af tastaturets firmware; vælg en måltast for hver G-tast og tryk på Anvend tildeling."
 
 [vendor_guard]
 page_title = "Deaktiver producentsoftware"

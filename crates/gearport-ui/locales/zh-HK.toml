@@ -758,6 +758,9 @@ frame_rate_fps = "%{fps} fps"
 stream_note = "僅套用到這個預覽。其他應用程式會自行選擇解析度和幀率。"
 usb_link_limited = "以 %{speed} 連線，但這台攝影機支援 %{capable}。在較快的連線下，它可能提供更多解析度和幀率。請用 USB 3 線直接插上 USB 3 埠，不要經過集線器。"
 find_cameras = "搜尋攝影機"
+loading = "正在搜尋攝影機..."
+found = "已找到攝影機：%{count}"
+none = "找不到攝影機。連接網路攝影機並按「搜尋攝影機」。"
 
 [lighting]
 colour_temperature = "色溫"
@@ -1296,6 +1299,17 @@ gkeys_note = "G 鍵支援鏡像到數字列以及 M1-M3 層；針對單一應用
 winlock_note = "Win-lock 由鍵盤本身的遊戲模式切換（上方的遊戲模式按鈕）實現；Gearport 不會添加單獨的軟件 Win-lock。"
 gkey_bindings = "G 鍵綁定"
 gkey_target = "目標按鍵"
+profiles = "配置檔案"
+layer_m1 = "M1"
+layer_m2 = "M2"
+layer_m3 = "M3"
+layer_mr = "MR"
+commands = "命令"
+select_key = "選擇 G 鍵"
+apply_bindings = "套用綁定"
+binding_assigned = "已指定"
+keyboard_view = "鍵盤"
+hardware_note = "G1-G6 由鍵盤韌體重新對應；請為每個 G 鍵選擇目標按鍵，然後按「套用綁定」。"
 
 [vendor_guard]
 page_title = "停用供應商軟體"

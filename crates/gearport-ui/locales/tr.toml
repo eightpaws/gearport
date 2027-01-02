@@ -758,6 +758,9 @@ frame_rate_fps = "%{fps} fps"
 stream_note = "Yalnızca bu önizleme için geçerlidir. Diğer uygulamalar kendi çözünürlüklerini ve kare hızlarını seçer."
 usb_link_limited = "%{speed} hızında bağlı, ancak bu kamera %{capable} destekliyor. Daha hızlı bağlantıda daha fazla çözünürlük ve kare hızı sunabilir. Bir hub kullanmadan doğrudan USB 3 bağlantı noktasına USB 3 kablosuyla takın."
 find_cameras = "Kameraları bul"
+loading = "Kameralar aranıyor..."
+found = "Kameralar bulundu: %{count}"
+none = "Kamera bulunamadı. Bir web kamerası bağlayın ve Kameraları bul düğmesine basın."
 
 [lighting]
 colour_temperature = "Renk sıcaklığı"
@@ -1296,6 +1299,17 @@ gkeys_note = "G tuşları sayı sırasına yansıtma ve M1-M3 katmanlarını des
 winlock_note = "Win-lock, klavyenin kendi Oyun modu düğmesiyle (yukarıdaki Oyun modu düğmesi) yapılır; Gearport ayrı bir yazılımsal Win-lock eklemez."
 gkey_bindings = "G tuşu atamaları"
 gkey_target = "Hedef tuş"
+profiles = "Profiller"
+layer_m1 = "M1"
+layer_m2 = "M2"
+layer_m3 = "M3"
+layer_mr = "MR"
+commands = "Komutlar"
+select_key = "Bir G tuşu seçin"
+apply_bindings = "Atamaları uygula"
+binding_assigned = "Atandı"
+keyboard_view = "Klavye"
+hardware_note = "G1-G6 tuşları klavyenin yapılandırıcısı tarafından yeniden eşlenir; her G tuşu için bir hedef tuş seçin ve atamaları uygulayın."
 
 [vendor_guard]
 page_title = "Tedarikçi yazılımını devre dışı bırak"

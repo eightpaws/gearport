@@ -758,6 +758,9 @@ frame_rate_fps = "%{fps} fps"
 stream_note = "Gäller bara den här förhandsvisningen. Andra appar väljer sina egna upplösningar och bildfrekvenser."
 usb_link_limited = "Ansluten med %{speed}, men den här kameran stöder %{capable}. Över den snabbare länken kan den erbjuda fler upplösningar och bildfrekvenser. Anslut den direkt i en USB 3-port, utan hubb, med en USB 3-kabel."
 find_cameras = "Hitta kameror"
+loading = "Söker efter kameror..."
+found = "Kameror hittade: %{count}"
+none = "Inga kameror hittades. Anslut ett webbkamera och välj Hitta kameror."
 
 [lighting]
 colour_temperature = "Färgtemperatur"
@@ -1296,6 +1299,17 @@ gkeys_note = "G-tangenterna stödjer spegling till raden med siffror och till la
 winlock_note = "Win-lock hanteras av tangentbordets omkopplare för spelläge (knappen för spelläge ovanför); Gearport lägger inte till en separat mjukvaru-Win-lock."
 gkey_bindings = "Tilldelning av G-tangenter"
 gkey_target = "Måltangent"
+profiles = "Profiler"
+layer_m1 = "M1"
+layer_m2 = "M2"
+layer_m3 = "M3"
+layer_mr = "MR"
+commands = "Kommandon"
+select_key = "Välj en G-tangent"
+apply_bindings = "Tillämp bindningar"
+binding_assigned = "Tilldelad"
+keyboard_view = "Tangentbord"
+hardware_note = "Tangenterna G1-G6 omprogrammeras av tangentbordets firmware; välj en måltangent för varje G-tangent och tillämpa bindningarna."
 
 [vendor_guard]
 page_title = "Inaktivera tillverkarprogramvara"
