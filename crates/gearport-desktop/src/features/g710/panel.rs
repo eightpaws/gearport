@@ -37,8 +37,11 @@
 //! profile layer, so the two control groups keep one meaning each.
 //!
 //! Per-layer tables live in this panel: three `[usize; GKEY_COUNT]` target
-//! selections plus the active layer index. Persistence across restarts is the
-//! config-settings owner's job; this panel owns the editing session.
+//! selections plus the active layer index. Saved tables restore from
+//! [`AppSettings::g710_profiles`](gearport_core::config::AppSettings::g710_profiles)
+//! on creation and write back through `AppState` whenever the user assigns
+//! or applies - display state only, so the panel's Apply button stays the
+//! sole path to the keyboard.
 
 use std::fmt::Write as _;
 use std::path::PathBuf;
@@ -47,6 +50,7 @@ use gpui::{
     SharedString, Styled as _, Window, div, px,
 };
 use gpui_kit::component::{Icon, IconName, button::ButtonVariants as _, h_flex, slider::Slider, v_flex};
+use gearport_core::config::G710Profiles;
 use gearport_ipc::{G710CommandError, G710Request, G710Response};
 use tokio::sync::oneshot;
 
@@ -55,7 +59,7 @@ use crate::services::ipc::RunG710;
 use crate::state::AppState;
 use crate::state::g710::{
     DEFAULT_GKEY_SELECTION, G710Issue, G710Report, GKEY_COUNT, REMAP_TARGET_COUNT, issue_of,
-    remap_target_label, remap_usages,
+    remap_target_label, remap_usages, tables_from_profiles, usages_from_layer,
 };
 use crate::ui::commit_slider::{CommitSlider, SliderRange};
 use crate::ui::components::control_button;
@@ -122,8 +126,9 @@ impl Default for G710Panel {
 }
 
 impl G710Panel {
-    /// A fresh panel: no answer recorded yet, every layer resting on the
-    /// factory G1..G6 -> F1..F6 table.
+    /// A fresh panel: no answer recorded yet, the M1-M3 layer tables
+    /// restored from the saved configuration when one exists, otherwise
+    /// every layer resting on the factory G1..G6 -> F1..F6 table.
     pub fn new(cx: &mut Context<Self>) -> Self {
         let slider = CommitSlider::new(
             SliderRange::new(0_u8, MAX_BRIGHTNESS),
@@ -140,11 +145,30 @@ impl G710Panel {
                 );
             },
         );
+        let layer_tables = AppState::try_read(cx)
+            .and_then(AppState::g710_saved_profiles)
+            .map_or([DEFAULT_GKEY_SELECTION; LAYER_COUNT], |profiles| {
+                tables_from_profiles(&profiles)
+            });
         Self {
             keyboard_photo: bundled_keyboard_photo(),
             slider: Some(slider),
+            layer_tables,
             ..Self::default()
         }
+    }
+
+    /// Write the current per-layer tables back to configuration through
+    /// the shared state. Display state only: this reaches `config.toml`,
+    /// never the keyboard - restoring them on the next launch shows the
+    /// same tables without sending anything.
+    fn persist_tables(&self, cx: &mut Context<Self>) {
+        let profiles = G710Profiles {
+            m1: Some(usages_from_layer(&self.layer_tables[0])),
+            m2: Some(usages_from_layer(&self.layer_tables[1])),
+            m3: Some(usages_from_layer(&self.layer_tables[2])),
+        };
+        AppState::update(cx, |state, _| state.commit_g710_profiles(profiles));
     }
 
     /// Send one request to the agent. The answer lands in
@@ -221,10 +245,16 @@ impl G710Panel {
 
     /// Assign the command `target` (an F1..F12 table index) to the selected
     /// G key of the active layer's table. Without a selected G key the pick
-    /// goes nowhere — the Commands hint says to select one first.
-    fn assign_selected(&mut self, target: usize) {
-        if let Some(gkey) = self.selected_gkey {
-            self.layer_tables[self.active_layer][gkey] = target.min(REMAP_TARGET_COUNT - 1);
+    /// goes nowhere — the Commands hint says to select one first. Returns
+    /// whether an assignment landed, so callers can skip persisting a click
+    /// that changed nothing.
+    fn assign_selected(&mut self, target: usize) -> bool {
+        match self.selected_gkey {
+            Some(gkey) => {
+                self.layer_tables[self.active_layer][gkey] = target.min(REMAP_TARGET_COUNT - 1);
+                true
+            }
+            None => false,
         }
     }
 
@@ -446,7 +476,12 @@ impl G710Panel {
             .label(remap_target_label(target))
             .selected_fill(highlighted)
             .on_click(cx.listener(move |panel, _, _, cx| {
-                panel.assign_selected(target);
+                if panel.assign_selected(target) {
+                    // Save the edit right away: the tables are display
+                    // state, and losing them between here and Apply would
+                    // silently undo the user's work.
+                    panel.persist_tables(cx);
+                }
                 cx.notify();
             }))
     }
@@ -467,6 +502,9 @@ impl G710Panel {
                     },
                     cx,
                 );
+                // Persist the applied tables too, so a relaunch restores
+                // exactly what the keyboard now latches.
+                panel.persist_tables(cx);
             }))
     }
 }
@@ -683,13 +721,22 @@ mod tests {
         cx: &mut TestAppContext,
         run: impl FnOnce(&mut gpui::VisualTestContext, &mut tokio::sync::mpsc::UnboundedReceiver<Command>),
     ) {
+        with_panel_config(cx, Config::ephemeral(), run);
+    }
+
+    /// [`with_panel`] over a caller-supplied config, so a test can start the
+    /// session with saved layer tables already in place.
+    fn with_panel_config(
+        cx: &mut TestAppContext,
+        config: Config,
+        run: impl FnOnce(&mut gpui::VisualTestContext, &mut tokio::sync::mpsc::UnboundedReceiver<Command>),
+    ) {
         cx.update(|cx| {
             gpui_kit::init(cx);
             crate::ui::theme::register_builtin_themes(cx);
         });
         let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel();
         let resolver = AssetResolver::new();
-        let config = Config::ephemeral();
         let sources = Sources::in_memory(config, &resolver, sender);
         cx.update(|cx| AppState::set_global(cx.new(|_| AppState::new(sources)), cx));
         let (_view, cx) = cx.add_window_view(|_, cx| G710Panel::new(cx));
@@ -872,6 +919,74 @@ mod tests {
                         confirm: true,
                     },
                     "Apply latches layer 2 with the G1 -> F12 assignment"
+                ),
+                _ => panic!("the Apply press must dispatch a RunG710 command"),
+            }
+        });
+    }
+
+    /// Assigning a target persists the whole editing session: the command
+    /// click alone (no Apply) writes the layer tables into configuration,
+    /// and the write reaches no device - persistence is display state.
+    #[gpui::test]
+    fn assigning_a_command_persists_the_layer_tables(cx: &mut TestAppContext) {
+        let _locale = crate::services::i18n::LOCALE_LOCK.lock().unwrap();
+        with_panel(cx, |cx, receiver| {
+            let gkey = cx.debug_bounds("g710-gkey-1").expect("G1 row rendered");
+            cx.simulate_click(gkey.center(), Modifiers::default());
+            let command = cx.debug_bounds("g710-cmd-12").expect("F12 row rendered");
+            cx.simulate_click(command.center(), Modifiers::default());
+
+            // G1 -> F12 on M1, the other five keys untouched at factory.
+            let expected = usages_from_layer(&[11, 1, 2, 3, 4, 5]);
+            let saved =
+                cx.update(|_, cx| AppState::try_read(cx).and_then(AppState::g710_saved_profiles));
+            assert_eq!(
+                saved.and_then(|profiles| profiles.m1).as_ref(),
+                Some(&expected),
+                "the assignment lands in configuration without Apply"
+            );
+            assert!(
+                receiver.try_recv().is_err(),
+                "saving configuration must not reach the agent channel"
+            );
+        });
+    }
+
+    /// Saved tables restore into a fresh session: a panel created over a
+    /// configuration carrying M1 latches exactly those tables on its first
+    /// Apply, with nothing sent before the button press.
+    #[gpui::test]
+    fn saved_tables_restore_into_a_fresh_session(cx: &mut TestAppContext) {
+        let _locale = crate::services::i18n::LOCALE_LOCK.lock().unwrap();
+        let mut config = Config::ephemeral();
+        config.app_settings.g710_profiles = Some(G710Profiles {
+            // M1 fully reversed against the factory G1..G6 -> F1..F6.
+            m1: Some(usages_from_layer(&[5, 4, 3, 2, 1, 0])),
+            m2: None,
+            m3: None,
+        });
+        with_panel_config(cx, config, |cx, receiver| {
+            // No request precedes the click: restoring is silent.
+            assert!(
+                receiver.try_recv().is_err(),
+                "restoring saved tables must not touch the keyboard"
+            );
+            let apply = cx
+                .debug_bounds("g710-gkey-apply")
+                .expect("Apply button rendered");
+            cx.simulate_click(apply.center(), Modifiers::default());
+            let sent = receiver
+                .try_recv()
+                .expect("the Apply press reaches the agent channel");
+            match sent {
+                Command::RunG710(request) => assert_eq!(
+                    request.request,
+                    G710Request::Remap {
+                        usages: vec![0x003f, 0x003e, 0x003d, 0x003c, 0x003b, 0x003a],
+                        confirm: true,
+                    },
+                    "Apply latches the restored M1 table"
                 ),
                 _ => panic!("the Apply press must dispatch a RunG710 command"),
             }

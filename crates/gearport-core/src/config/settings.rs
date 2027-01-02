@@ -326,6 +326,16 @@ pub struct AppSettings {
     /// Logi Options+; off switches instantly. Only macOS reads it.
     #[serde(default = "default_true")]
     pub animate_desktop_switch: bool,
+    /// The G710+ panel's saved per-layer G-key target tables (M1-M3),
+    /// restored into the panel's editing session on creation and written
+    /// back whenever the user assigns or applies a table. Display state
+    /// only: loading never writes to the keyboard - the panel's Apply
+    /// button is the only sender. Omitted from the file until a layer is
+    /// saved; an additive field, so older configs load without a schema
+    /// bump (note: a build older than this field refuses a file carrying
+    /// it, the same accepted beta trade every added key makes).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub g710_profiles: Option<G710Profiles>,
 }
 
 const SENSITIVITY_MIN: u8 = 1;
@@ -536,6 +546,7 @@ impl Default for AppSettings {
             low_battery_notifications: true,
             lock_key_notifications: true,
             animate_desktop_switch: true,
+            g710_profiles: None,
         }
     }
 }
@@ -972,6 +983,35 @@ pub enum GamingKeyMode {
     NineButtons,
 }
 
+/// G-keys (G1–G6) carried by one persisted G710+ layer table. Mirrors the
+/// keyboard's physical G-key row; the GUI panel pins the two together.
+pub const G710_KEYS_PER_LAYER: usize = 6;
+
+/// One G710+'s saved per-layer G-key target tables ([`AppSettings::g710_profiles`]):
+/// the USB HID usage code each of G1–G6 latches to on hardware layer M1–M3,
+/// in G1.. order - the same vocabulary the agent's `Remap` request carries.
+///
+/// Display state, not a command: the panel restores these rows into its
+/// editing session on creation and writes them back whenever the user
+/// assigns or applies a table. Nothing here is ever sent to the keyboard on
+/// load - the panel's Apply button is the only sender. Consumers interpret
+/// the codes against their own target table and refuse rows carrying a code
+/// that table does not offer, so a stale or hand-edited value cannot
+/// half-restore a layer.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct G710Profiles {
+    /// Hardware layer M1's table, `None` while that layer was never saved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub m1: Option<[u16; G710_KEYS_PER_LAYER]>,
+    /// Hardware layer M2's table, `None` while that layer was never saved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub m2: Option<[u16; G710_KEYS_PER_LAYER]>,
+    /// Hardware layer M3's table, `None` while that layer was never saved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub m3: Option<[u16; G710_KEYS_PER_LAYER]>,
+}
+
 /// Vertical wheel reporting resolution for HID++ `0x2121 HiResWheel`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -1276,6 +1316,46 @@ mod tests {
             !out.contains("auto_install_updates"),
             "saving must drop the legacy key: {out}"
         );
+    }
+
+    /// A config written before `g710_profiles` existed loads unchanged: the
+    /// additive field defaults to `None`, and an untouched default still
+    /// serializes without the key so fresh installs stay clean.
+    #[test]
+    fn g710_profiles_is_additive_and_absent_until_saved() {
+        use crate::config::{Config, SCHEMA_VERSION};
+
+        let body = format!("schema_version = {SCHEMA_VERSION}\n[app_settings]\n");
+        let config: Config = toml::from_str(&body).expect("a pre-g710 document loads");
+        assert_eq!(config.app_settings.g710_profiles, None);
+
+        let out = toml::to_string(&AppSettings::default()).expect("serialize");
+        assert!(
+            !out.contains("g710_profiles"),
+            "an unsaved profile must not clutter the file: {out}"
+        );
+    }
+
+    /// Roundtrip: saved layer tables survive a serialize/parse cycle
+    /// verbatim, per-layer `None`s stay omitted, and a hand-written table
+    /// parses into exactly the codes it carries.
+    #[test]
+    fn g710_profiles_round_trips_through_toml() {
+        let settings = AppSettings {
+            g710_profiles: Some(G710Profiles {
+                m1: Some([0x003a, 0x003b, 0x003c, 0x003d, 0x003e, 0x0045]),
+                m2: None,
+                m3: Some([0x0041; G710_KEYS_PER_LAYER]),
+            }),
+            ..Default::default()
+        };
+
+        let out = toml::to_string(&settings).expect("serialize");
+        assert!(out.contains("g710_profiles"), "{out}");
+        assert!(!out.contains("m2"), "an unsaved layer stays out: {out}");
+
+        let back: AppSettings = toml::from_str(&out).expect("roundtrip parse");
+        assert_eq!(back.g710_profiles, settings.g710_profiles);
     }
 
     #[test]
