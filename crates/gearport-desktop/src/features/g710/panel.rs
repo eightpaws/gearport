@@ -15,7 +15,9 @@
 //! moment they are pressed. Backup reads the pre-state the write session
 //! restores; the agent reports whether a write rolled its steps back in
 //! that session's own answer. There is no rollback request over IPC, so the
-//! Rollback label names the pre-state read it performs.
+//! panel shows no Rollback control: the Backup button reads the pre-state the
+//! write session restores, and a write that fails read-back rolls back inside
+//! the agent's own answer.
 //!
 //! Below the switches sit the three M-layer profile buttons and the honest
 //! limit notes: what the keyboard does not do through Gearport yet stays
@@ -237,7 +239,10 @@ impl Render for G710Panel {
         v_flex()
             .w_full()
             .gap_3()
-            // Status, Backup and Rollback (the snapshot read).
+            // Status and Backup (the snapshot read). The duplicate Rollback
+            // button that sent the same Backup request was removed: there is
+            // no rollback request over IPC yet, so the control must not claim
+            // one (wave63 review w9 P1-1).
             .child(
                 h_flex()
                     .gap_2()
@@ -250,12 +255,6 @@ impl Render for G710Panel {
                     .child(send_button(
                         "g710-backup",
                         tr!("g710.backup"),
-                        G710Request::Backup,
-                        cx,
-                    ))
-                    .child(send_button(
-                        "g710-rollback",
-                        tr!("g710.rollback"),
                         G710Request::Backup,
                         cx,
                     )),
