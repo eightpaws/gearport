@@ -36,8 +36,8 @@ use super::AppView;
 use super::status::{loading_body, notice_body};
 use super::widgets::{
     Connectivity, add_device_button, bar_action, connection_summary, connectivity_dot, flow_button,
-    import_button, inspector_button, kind_label, macros_button, receiver_slot_label,
-    refresh_cameras_button, settings_button, top_bar,
+    find_cameras_button, import_button, inspector_button, kind_label, macros_button,
+    receiver_slot_label, settings_button, top_bar,
 };
 use crate::features::lighting::visual as light_visual;
 use crate::services::assets::GlowGeometry;
@@ -96,14 +96,70 @@ pub(super) fn home_header(cx: &mut Context<AppView>) -> impl IntoElement {
                     .child(macros_button(cx))
                     .child(inspector_button())
                     .child(settings_button("home-settings"))
-                    .child(refresh_cameras_button("home-refresh-cameras"))
+                    .child(find_cameras_button("home-refresh-cameras"))
                     .child(add_device_button("header-add-device")),
             ),
     );
+    let camera_pending = AppState::try_read(cx).is_some_and(|state| {
+        camera_discovery_pending(state.devices().iter().map(|record| record.kind))
+    });
+    let header = if camera_pending {
+        header.child(camera_discovery_hint(pal))
+    } else {
+        header
+    };
     match banner {
         Some(banner) => header.child(banner),
         None => header,
     }
+}
+
+/// Whether the gallery lists devices but not one of them is a camera.
+///
+/// Camera discovery is explicit - nothing scans at startup or on a timer -
+/// so until "Find cameras" runs, the Camera group simply does not exist,
+/// and its absence reads as the camera having gone away.
+fn camera_discovery_pending(kinds: impl Iterator<Item = DeviceKind>) -> bool {
+    let mut seen_any = false;
+    for kind in kinds {
+        seen_any = true;
+        if matches!(kind, DeviceKind::Camera) {
+            return false;
+        }
+    }
+    seen_any
+}
+
+/// The empty-camera affordance under the Home top bar: it names the missing
+/// group and carries the discovery action, so a user who has devices but no
+/// webcam record sees where cameras come from instead of guessing. The
+/// button is the header's own — both queue the single background enumeration.
+fn camera_discovery_hint(pal: Palette) -> impl IntoElement {
+    h_flex()
+        .debug_selector(|| "camera-discovery-hint".into())
+        .w_full()
+        .flex_shrink_0()
+        .px_5()
+        .py_2()
+        .gap_3()
+        .items_center()
+        .border_b_1()
+        .border_color(pal.border)
+        .child(
+            Icon::empty()
+                .path("action-icons/camera.svg")
+                .size_4()
+                .text_color(pal.text_muted),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .text_caption()
+                .text_color(pal.text_muted)
+                .child(tr!("device_list.cameras")),
+        )
+        .child(find_cameras_button("hint-find-cameras"))
 }
 
 /// Opacity the lighting colour is painted at over the device image, in both the
@@ -816,4 +872,37 @@ pub(super) fn device_empty_state(cx: &App) -> Div {
                 .text_color(pal.text_muted)
                 .child(tr!("device.quit_logi_options_hid_access")),
         )
+}
+
+#[cfg(test)]
+mod camera_discovery_tests {
+    use super::camera_discovery_pending;
+    use gearport_core::device::DeviceKind;
+
+    /// No devices at all: the first-run empty state owns the screen, so the
+    /// camera hint must stay out of it.
+    #[test]
+    fn pending_needs_at_least_one_device() {
+        assert!(!camera_discovery_pending(std::iter::empty()));
+    }
+
+    /// Devices but no camera record: exactly the state that reads as the
+    /// camera having gone away - discovery is on demand, so the hint plus its
+    /// action must show.
+    #[test]
+    fn pending_when_devices_exist_but_no_camera() {
+        assert!(camera_discovery_pending(
+            [DeviceKind::Mouse, DeviceKind::Keyboard].into_iter()
+        ));
+    }
+
+    /// A camera record exists: the Camera group renders itself and the hint
+    /// would be redundant chrome.
+    #[test]
+    fn not_pending_once_a_camera_record_exists() {
+        assert!(!camera_discovery_pending(
+            [DeviceKind::Mouse, DeviceKind::Camera].into_iter()
+        ));
+        assert!(!camera_discovery_pending([DeviceKind::Camera].into_iter()));
+    }
 }
