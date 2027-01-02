@@ -1312,6 +1312,12 @@ issue_unsupported = "Not supported on this host"
 issue_device = "Device unavailable"
 issue_encoding = "Encoding error"
 issue_write = "Write refused"
+profile_m1 = "M1"
+profile_m2 = "M2"
+profile_m3 = "M3"
+onboard_note = "G710+ 没有板载宏内存：宏会保留在驱动程序（LGS/G HUB）中。Gearport 不会将宏存储在键盘上。"
+gkeys_note = "G 键支持镜像到数字行以及 M1-M3 层；针对单个应用的 G 键操作暂不可用。"
+winlock_note = "Gearport 暂不处理 Win-lock；请使用键盘自身的游戏模式开关。"
 
 [vendor_guard]
 page_title = "Disable Vendor Software"

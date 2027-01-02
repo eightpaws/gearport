@@ -1312,6 +1312,12 @@ issue_unsupported = "Not supported on this host"
 issue_device = "Device unavailable"
 issue_encoding = "Encoding error"
 issue_write = "Write refused"
+profile_m1 = "M1"
+profile_m2 = "M2"
+profile_m3 = "M3"
+onboard_note = "Το G710+ δεν έχει ενσωματωμένη μνήμη μακροεντολών: οι μακροεντολές παραμένουν στον οδηγό (LGS/G HUB). Το Gearport δεν αποθηκεύει μακροεντολές στο πληκτρολόγιο."
+gkeys_note = "Τα πλήκτρα G υποστηρίζουν αντιστοίχιση στη γραμμή αριθμών και στα επίπεδα M1-M3; οι ενέργειες πλήκτρων G ανά εφαρμογή δεν είναι ακόμη διαθέσιμες."
+winlock_note = "Το Win-lock δεν υποστηρίζεται ακόμη από το Gearport; χρησιμοποιήστε τον διακόπτη Game mode του ίδιου του πληκτρολογίου."
 
 [vendor_guard]
 page_title = "Disable Vendor Software"

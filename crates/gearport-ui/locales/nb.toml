@@ -1312,6 +1312,12 @@ issue_unsupported = "Not supported on this host"
 issue_device = "Device unavailable"
 issue_encoding = "Encoding error"
 issue_write = "Write refused"
+profile_m1 = "M1"
+profile_m2 = "M2"
+profile_m3 = "M3"
+onboard_note = "G710+ har ingen innebygd makrominne: makroene blir værende i driveren (LGS/G HUB). Gearport lagrer ikke makroer på tastaturet."
+gkeys_note = "G-tastene støtter speiling til raden med tall og lagene M1-M3; G-tastehandlinger per app er ikke tilgjengelig ennå."
+winlock_note = "Win-lock håndteres ikke av Gearport ennå; bruk tastaturets egen bryter for Game mode."
 
 [vendor_guard]
 page_title = "Disable Vendor Software"

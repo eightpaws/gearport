@@ -1312,6 +1312,12 @@ issue_unsupported = "Not supported on this host"
 issue_device = "Device unavailable"
 issue_encoding = "Encoding error"
 issue_write = "Write refused"
+profile_m1 = "M1"
+profile_m2 = "M2"
+profile_m3 = "M3"
+onboard_note = "El G710+ no tiene memoria de macros interna: las macros permanecen en el controlador (LGS/G HUB). Gearport no almacena macros en el teclado."
+gkeys_note = "Las teclas G admiten el espejado en la fila de números y las capas M1-M3; las acciones de teclas G por aplicación aún no están disponibles."
+winlock_note = "Win-lock todavía no es gestionado por Gearport; usa el interruptor de Game mode del propio teclado."
 
 [vendor_guard]
 page_title = "Disable Vendor Software"

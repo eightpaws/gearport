@@ -1312,6 +1312,12 @@ issue_unsupported = "Not supported on this host"
 issue_device = "Device unavailable"
 issue_encoding = "Encoding error"
 issue_write = "Write refused"
+profile_m1 = "M1"
+profile_m2 = "M2"
+profile_m3 = "M3"
+onboard_note = "G710+ nemá vestavěnou paměť pro makra: makra zůstávají v ovladači (LGS/G HUB). Gearport neukládá makra na klávesnici."
+gkeys_note = "Tlačítka G podporují zrcadlení do číselné řady a vrstev M1-M3; akce tlačítek G pro jednotlivé aplikace zatím nejsou k dispozici."
+winlock_note = "Win-lock zatím Gearport nezpracovává; použijte přepínač herního režimu přímo na klávesnici."
 
 [vendor_guard]
 page_title = "Disable Vendor Software"

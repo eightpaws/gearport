@@ -1312,6 +1312,12 @@ issue_unsupported = "Not supported on this host"
 issue_device = "Device unavailable"
 issue_encoding = "Encoding error"
 issue_write = "Write refused"
+profile_m1 = "M1"
+profile_m2 = "M2"
+profile_m3 = "M3"
+onboard_note = "У G710+ няма ўбудаванай памяці для макрасаў: макрасы працуюць толькі праз драйвер (LGS/G HUB). Gearport не пераносіць макрасы на клавіятуру."
+gkeys_note = "G-клавішы падтрымліваюць дубляванне на рад цыфр і слаі M1-M3; дзеянні G-клавіш для асобных праграм пакуль недаступныя."
+winlock_note = "Win-lock пакуль не апрацоўваецца Gearport; выкарыстоўвайце пераключальнік гульнявога рэжыму самой клавіятуры."
 
 [vendor_guard]
 page_title = "Disable Vendor Software"
