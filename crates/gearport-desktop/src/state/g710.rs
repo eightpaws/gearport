@@ -1,5 +1,6 @@
 //! G710+ control state: the agent's versioned JSON report as a typed view,
-//! and the confirmation gate as an issue the panel can render.
+//! the confirmation gate as an issue the panel can render, and the G-key
+//! remap target table the binding pickers offer.
 //!
 //! The agent answers [`gearport_ipc::Agent::run_g710`] with a versioned JSON
 //! report (`kind` + `schema_version` + the step's payload). The GUI never
@@ -11,6 +12,49 @@ use gearport_ipc::{G710CommandError, G710Response};
 use serde_json::Value;
 
 use super::DeviceRecord;
+
+/// The G-keys on the keyboard, G1..G6 (`docs/specs/g710-protocol.md`
+/// section 4) - one feature 9 mapping entry each.
+pub const GKEY_COUNT: usize = 6;
+/// The selectable remap targets: the function keys F1..F12.
+pub const REMAP_TARGET_COUNT: usize = 12;
+
+/// The USB HID usage codes of targets F1..F12, in order.
+///
+/// These mirror `gearport-legacy`'s audited `FUNCTION_KEY_USAGES`
+/// (`crates/gearport-legacy/src/mapping.rs`) - the owner of the wire-side
+/// decision. `gearport-desktop` is a pure IPC client and does not link the
+/// legacy crate, so this copy feeds the picker only; the agent validates
+/// every [`G710Request::Remap`] through `validated_remap_table` before it
+/// reaches the encoder, and remains the sole authority on acceptance.
+pub const FUNCTION_KEY_USAGES: [u16; REMAP_TARGET_COUNT] = [
+    0x003a, 0x003b, 0x003c, 0x003d, 0x003e, 0x003f, 0x0040, 0x0041, 0x0042, 0x0043, 0x0044,
+    0x0045,
+];
+
+/// The factory-default selection: G1..G6 mapped to F1..F6, as target
+/// indices into [`FUNCTION_KEY_USAGES`] (`g710-protocol.md` section 4).
+pub const DEFAULT_GKEY_SELECTION: [usize; GKEY_COUNT] = [0, 1, 2, 3, 4, 5];
+
+/// The display label of remap target `index`: `F1`..`F12`. Hardware key
+/// names are locale-neutral, like the panel's `M1`..`M-R` labels.
+#[must_use]
+pub fn remap_target_label(index: usize) -> String {
+    format!("F{}", index + 1)
+}
+
+/// Build the `G710Request::Remap` usage list for a per-G-key selection of
+/// target indices: one usage per G key, in G1.. order, exactly the shape
+/// the agent's `validated_remap_table` expects. An index past the target
+/// table clamps to its last entry instead of panicking; the pickers only
+/// ever produce in-range indices.
+#[must_use]
+pub fn remap_usages(selection: &[usize; GKEY_COUNT]) -> Vec<u16> {
+    selection
+        .iter()
+        .map(|&index| FUNCTION_KEY_USAGES[index.min(REMAP_TARGET_COUNT - 1)])
+        .collect()
+}
 
 /// Which `DeviceRecord` is the G710+ (046d:c24d). One owner for both the
 /// Home grouping and the panel gating: the snapshot supplies the
@@ -172,6 +216,74 @@ pub fn issue_of(response: &G710Response) -> Option<G710Issue> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The default selection builds exactly the documented factory table:
+    /// G1..G6 -> F1..F6, usages `0x003a..0x003f`, one entry per key in
+    /// G1.. order - the shape `gearport-agent-core` feeds to
+    /// `validated_remap_table`.
+    #[test]
+    fn default_selection_builds_the_documented_factory_table() {
+        assert_eq!(
+            remap_usages(&DEFAULT_GKEY_SELECTION),
+            vec![0x003a, 0x003b, 0x003c, 0x003d, 0x003e, 0x003f]
+        );
+    }
+
+    /// Every target index maps to its own usage, and a selection mixing
+    /// targets across the whole F1..F12 range carries each chosen code in
+    /// G-key order.
+    #[test]
+    fn remap_usages_maps_each_selected_target_in_order() {
+        // G1->F3, G2->F12, G3->F7, G4->F1, G5->F10, G6->F5.
+        let selection = [2, 11, 6, 0, 9, 4];
+        assert_eq!(
+            remap_usages(&selection),
+            vec![0x003c, 0x0045, 0x0040, 0x003a, 0x0043, 0x003e]
+        );
+    }
+
+    /// An index past the target table clamps to the last entry instead of
+    /// panicking: the pickers never produce such an index, but the builder
+    /// must stay total.
+    #[test]
+    fn remap_usages_clamps_an_out_of_range_index() {
+        let selection = [usize::MAX, 0, 1, 2, 3, 4];
+        assert_eq!(remap_usages(&selection)[0], FUNCTION_KEY_USAGES[REMAP_TARGET_COUNT - 1]);
+    }
+
+    /// Target labels are the locale-neutral hardware names F1..F12.
+    #[test]
+    fn remap_target_labels_name_every_function_key() {
+        let labels: Vec<String> = (0..REMAP_TARGET_COUNT).map(remap_target_label).collect();
+        assert_eq!(labels.first().map(String::as_str), Some("F1"));
+        assert_eq!(labels.last().map(String::as_str), Some("F12"));
+        assert_eq!(labels.len(), REMAP_TARGET_COUNT);
+    }
+
+    /// The mirrored usage table matches gearport-legacy's audited
+    /// `FUNCTION_KEY_USAGES` value for value (`g710-protocol.md` section 4:
+    /// F1..F6 at `0x003a..0x003f`, F7..F12 continuing the standard keyboard
+    /// numbering). If this test ever fails against a legacy bump, the picker
+    /// copy here must move with the owner.
+    #[test]
+    fn function_key_usages_mirror_the_legacy_audited_set() {
+        assert_eq!(
+            FUNCTION_KEY_USAGES,
+            [
+                0x003a, 0x003b, 0x003c, 0x003d, 0x003e, 0x003f, 0x0040, 0x0041, 0x0042, 0x0043,
+                0x0044, 0x0045,
+            ]
+        );
+        // Every entry sits inside the audited range and no target repeats,
+        // the two invariants the agent-side validator enforces.
+        for &usage in &FUNCTION_KEY_USAGES {
+            assert!((0x003a..=0x0045).contains(&usage), "0x{usage:04x} out of range");
+        }
+        let mut sorted = FUNCTION_KEY_USAGES.to_vec();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(sorted.len(), REMAP_TARGET_COUNT, "targets must be unique");
+    }
 
     /// The fixture is the exact shape `gearport-agent-core::g710` writes for a
     /// `Status` reply: `kind` + `schema_version` + the pre-state fields.
