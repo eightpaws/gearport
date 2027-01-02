@@ -99,9 +99,9 @@ done
 }
 
 case "$url" in
-  https://github.com/AprilNEA/Gearport/releases/latest)
+  https://github.com/eightpaws/gearport/releases/latest)
     [ "$write_out" = '%{url_effective}' ] || exit 1
-    printf 'https://github.com/AprilNEA/Gearport/releases/tag/%s' "$MOCK_LATEST_TAG"
+    printf 'https://github.com/eightpaws/gearport/releases/tag/%s' "$MOCK_LATEST_TAG"
     ;;
   */SHA256SUMS)
     package_path=$(cat "$MOCK_PACKAGE_PATH")
@@ -218,6 +218,15 @@ expect_failure() {
 
 # Parse/help and validation branches run under dash.
 dash -n "$INSTALLER"
+
+# Release assets must come from the fork's own publisher, not upstream or a
+# third-party repository (wave71 review P1-1): the smoke mocks below only
+# answer eightpaws URLs, and this pins the installer's declaration itself.
+grep -Eq '^REPOSITORY=eightpaws/gearport$' "$INSTALLER" || {
+  printf 'install.sh must declare REPOSITORY=eightpaws/gearport\n' >&2
+  exit 1
+}
+
 dash "$INSTALLER" --help >"$OUTPUT"
 assert_contains "$OUTPUT" '--package-manager MANAGER'
 expect_failure dash "$INSTALLER" --version 1.2.3/../../etc --dry-run
