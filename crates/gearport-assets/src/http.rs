@@ -379,9 +379,11 @@ pub fn cached_matches(path: &Path, expected_sha: &str) -> bool {
     sha256_of_file(path).is_ok_and(|actual| actual.eq_ignore_ascii_case(expected_sha))
 }
 
-#[cfg(all(test, feature = "net"))]
+#[cfg(test)]
 mod tests {
-    use super::{AssetClient, is_retryable, safe_component_path, write_replace};
+    #[cfg(feature = "net")]
+    mod net {
+    use super::super::{AssetClient, is_retryable, safe_component_path, write_replace};
     use std::path::Path;
     use ureq::Error;
 
@@ -478,4 +480,5 @@ mod tests {
         assert!(!is_retryable(&Error::StatusCode(400)));
         assert!(!is_retryable(&Error::StatusCode(403)));
     }
+}
 }
