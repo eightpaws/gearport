@@ -677,6 +677,31 @@ mod tests {
         assert_eq!(fallback_hotspots(None, true), default_hotspots(true));
     }
 
+    /// The installed G502 X LIGHTSPEED (`0409f`, parity audit wave72/w8): its
+    /// eleven-slot dump makes every one of the nine non-primary slots openable
+    /// on the synthetic silhouette — including the wheel tilts and the pair
+    /// behind the wheel — while the HID++-only DPI toggle and gesture button
+    /// stay out because this mouse cannot divert them.
+    #[test]
+    fn g502_x_fallback_model_offers_every_remappable_slot() {
+        let x = GamingLayout::for_model_key("0409f").expect("the G502 X layout");
+        let mut every: Vec<MouseControlId> = x.remappable().map(Into::into).collect();
+        let mut drawn: Vec<MouseControlId> = fallback_hotspots(Some(x), false)
+            .iter()
+            .map(|hotspot| hotspot.id)
+            .collect();
+        assert_eq!(every.len(), 9, "the dump has nine non-primary slots");
+        every.sort_by_key(|id| format!("{id:?}"));
+        drawn.sort_by_key(|id| format!("{id:?}"));
+        assert_eq!(drawn, every, "every remappable button can be opened");
+        for absent in [ButtonId::DpiToggle, ButtonId::GestureButton] {
+            assert!(
+                !drawn.contains(&absent.into()),
+                "{absent:?} is a 0x1b04 control this mouse does not have"
+            );
+        }
+    }
+
     #[test]
     fn an_unverified_gaming_depot_marks_only_the_standard_buttons() {
         use gearport_core::binding::STANDARD_BUTTONS;

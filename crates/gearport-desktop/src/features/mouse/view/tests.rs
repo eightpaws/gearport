@@ -1683,3 +1683,93 @@ fn quick_actions_commit_the_selected_button_with_one_click(cx: &mut TestAppConte
     cx.update(|window, _| window.remove_window());
     cx.run_until_parked();
 }
+
+/// An inventory whose mouse is the installed G502 X LIGHTSPEED (`0409f`):
+/// the measured capability table of fixture `g502-x-lightspeed-001`, whose
+/// gaming tables answer [`GamingButtons::for_device`] before any probe.
+///
+/// [`GamingButtons::for_device`]: gearport_core::binding::GamingButtons::for_device
+fn g502_x_inventory() -> gearport_core::device::DeviceInventory {
+    use gearport_core::device::{Capabilities, DeviceModelInfo, DeviceTransports};
+    let mut inventory = crate::state::tests::direct_inventory([0x4f, 0x4c, 0x58, 0x01]);
+    let device = &mut inventory.paired[0];
+    device.codename = Some("G502 X LIGHTSPEED".to_string());
+    device.wpid = Some(0x409f);
+    device.model_info = Some(DeviceModelInfo {
+        entity_count: 12,
+        serial_number: None,
+        unit_id: [0x4f, 0x4c, 0x58, 0x01],
+        transports: DeviceTransports {
+            usb: true,
+            equad: true,
+            btle: false,
+            bluetooth: false,
+        },
+        model_ids: [0x409f, 0, 0],
+        extended_model_id: 0,
+    });
+    device.capabilities = Some(Capabilities::from_feature_ids(&[
+        0x1004, 0x2121, 0x2201, 0x2202, 0x8061, 0x8100, 0x8110,
+    ]));
+    inventory
+}
+
+/// Parity audit wave72/w8: the Buttons panel of the installed G502 X
+/// LIGHTSPEED draws a card for every one of its nine non-primary slots —
+/// middle click, the navigation pair, both wheel tilts, sniper G6 and the
+/// G7/G8/G9 pair behind the wheel — and none for the HID++-only controls
+/// this mouse cannot divert.
+#[gpui::test]
+fn the_g502_x_buttons_panel_draws_every_dumped_slot(cx: &mut TestAppContext) {
+    let _locale = LOCALE_LOCK.lock().unwrap();
+    rust_i18n::set_locale("en");
+    cx.update(gpui_kit::init);
+    cx.update(|cx| {
+        let resolver = AssetResolver::new();
+        let (commands, _receiver) = tokio::sync::mpsc::unbounded_channel();
+        let state = cx.new(|_| {
+            AppState::new(Sources {
+                inventories: &[g502_x_inventory()],
+                ..Sources::in_memory(Config::ephemeral(), &resolver, commands)
+            })
+        });
+        AppState::set_global(state, cx);
+    });
+    let (view, cx) = cx.add_window_view(MouseModelView::new);
+    // Wide enough for label cards on both sides of the model.
+    cx.simulate_resize(size(px(1200.), px(900.)));
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+
+    for button in [
+        ButtonId::MiddleClick,
+        ButtonId::Back,
+        ButtonId::Forward,
+        ButtonId::WheelTiltLeft,
+        ButtonId::WheelTiltRight,
+        ButtonId::G6,
+        ButtonId::G7,
+        ButtonId::G8,
+        ButtonId::G9,
+    ] {
+        // `debug_bounds` wants a `'static` selector, so leak the small string
+        // the way the camera harness does.
+        let selector: &'static str =
+            Box::leak(format!("label-card-Button({button:?})").into_boxed_str());
+        assert!(
+            cx.debug_bounds(selector).is_some(),
+            "the G502 X panel must offer {button:?}"
+        );
+    }
+    for absent in [ButtonId::DpiToggle, ButtonId::GestureButton] {
+        let selector: &'static str =
+            Box::leak(format!("label-card-Button({absent:?})").into_boxed_str());
+        assert!(
+            cx.debug_bounds(selector).is_none(),
+            "{absent:?} is a 0x1b04 control the G502 X does not have"
+        );
+    }
+
+    drop(view);
+    cx.update(|window, _| window.remove_window());
+    cx.run_until_parked();
+}
