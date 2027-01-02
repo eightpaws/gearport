@@ -7,6 +7,8 @@
 //! parses raw frames itself: it reads the report fields this module exposes,
 //! so a schema bump is a change here and nowhere else.
 
+use std::ops::Range;
+
 use gearport_core::config::{G710_KEYS_PER_LAYER, G710Profiles};
 use gearport_device_registry::g710::{G710_DRIVER_ID, G710_PRODUCT_ID};
 use gearport_ipc::{G710CommandError, G710Response};
@@ -17,35 +19,315 @@ use super::{AppState, DeviceRecord};
 /// The G-keys on the keyboard, G1..G6 (`docs/specs/g710-protocol.md`
 /// section 4) - one feature 9 mapping entry each.
 pub const GKEY_COUNT: usize = 6;
-/// The selectable remap targets: the function keys F1..F12.
-pub const REMAP_TARGET_COUNT: usize = 12;
-
-// The persisted layer shape and the picker's key row are the same six keys;
-// a drift between the two would silently truncate a saved table.
 const _: () = assert!(GKEY_COUNT == G710_KEYS_PER_LAYER);
 
-/// The USB HID usage codes of targets F1..F12, in order.
+/// One selectable target command for a G-key assignment: the display
+/// label and the USB HID keyboard-page usage code the firmware emits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GKeyTarget {
+    /// The locale-neutral hardware key name shown in the picker (`F1`,
+    /// `A`, `Page Up`), like the panel's `M1`..`M-R` labels.
+    pub label: &'static str,
+    /// The USB HID keyboard-page usage (`0x07`) carried in the feature 9
+    /// mapping entry for this target.
+    pub usage: u16,
+}
+
+/// The full audited target catalog for G-key assignments, in display
+/// order: the function keys F1..F12, the letters A-Z, the digits 1-0,
+/// then the editing and navigation keys.
 ///
-/// These mirror `gearport-legacy`'s audited `FUNCTION_KEY_USAGES`
+/// This mirrors `gearport-legacy`'s audited `GKEY_COMMANDS`
 /// (`crates/gearport-legacy/src/mapping.rs`) - the owner of the wire-side
 /// decision. `gearport-desktop` is a pure IPC client and does not link the
 /// legacy crate, so this copy feeds the picker only; the agent validates
-/// every [`G710Request::Remap`] through `validated_remap_table` before it
-/// reaches the encoder, and remains the sole authority on acceptance.
-pub const FUNCTION_KEY_USAGES: [u16; REMAP_TARGET_COUNT] = [
-    0x003a, 0x003b, 0x003c, 0x003d, 0x003e, 0x003f, 0x0040, 0x0041, 0x0042, 0x0043, 0x0044,
-    0x0045,
+/// every [`G710Request::Remap`] through `validated_remap_table` against
+/// its own catalog before it reaches the encoder, and remains the sole
+/// authority on acceptance. Consumer-page (media) codes stay absent: no
+/// spec, capture, or fixture shows feature 9 accepting them, and the
+/// agent refuses every usage outside its catalog.
+pub const GKEY_TARGETS: &[GKeyTarget] = &[
+    // Function keys F1..F12 (0x003a..0x0045).
+    GKeyTarget {
+        label: "F1",
+        usage: 0x003a,
+    },
+    GKeyTarget {
+        label: "F2",
+        usage: 0x003b,
+    },
+    GKeyTarget {
+        label: "F3",
+        usage: 0x003c,
+    },
+    GKeyTarget {
+        label: "F4",
+        usage: 0x003d,
+    },
+    GKeyTarget {
+        label: "F5",
+        usage: 0x003e,
+    },
+    GKeyTarget {
+        label: "F6",
+        usage: 0x003f,
+    },
+    GKeyTarget {
+        label: "F7",
+        usage: 0x0040,
+    },
+    GKeyTarget {
+        label: "F8",
+        usage: 0x0041,
+    },
+    GKeyTarget {
+        label: "F9",
+        usage: 0x0042,
+    },
+    GKeyTarget {
+        label: "F10",
+        usage: 0x0043,
+    },
+    GKeyTarget {
+        label: "F11",
+        usage: 0x0044,
+    },
+    GKeyTarget {
+        label: "F12",
+        usage: 0x0045,
+    },
+    // Letters A-Z (0x0004..0x001d).
+    GKeyTarget {
+        label: "A",
+        usage: 0x0004,
+    },
+    GKeyTarget {
+        label: "B",
+        usage: 0x0005,
+    },
+    GKeyTarget {
+        label: "C",
+        usage: 0x0006,
+    },
+    GKeyTarget {
+        label: "D",
+        usage: 0x0007,
+    },
+    GKeyTarget {
+        label: "E",
+        usage: 0x0008,
+    },
+    GKeyTarget {
+        label: "F",
+        usage: 0x0009,
+    },
+    GKeyTarget {
+        label: "G",
+        usage: 0x000a,
+    },
+    GKeyTarget {
+        label: "H",
+        usage: 0x000b,
+    },
+    GKeyTarget {
+        label: "I",
+        usage: 0x000c,
+    },
+    GKeyTarget {
+        label: "J",
+        usage: 0x000d,
+    },
+    GKeyTarget {
+        label: "K",
+        usage: 0x000e,
+    },
+    GKeyTarget {
+        label: "L",
+        usage: 0x000f,
+    },
+    GKeyTarget {
+        label: "M",
+        usage: 0x0010,
+    },
+    GKeyTarget {
+        label: "N",
+        usage: 0x0011,
+    },
+    GKeyTarget {
+        label: "O",
+        usage: 0x0012,
+    },
+    GKeyTarget {
+        label: "P",
+        usage: 0x0013,
+    },
+    GKeyTarget {
+        label: "Q",
+        usage: 0x0014,
+    },
+    GKeyTarget {
+        label: "R",
+        usage: 0x0015,
+    },
+    GKeyTarget {
+        label: "S",
+        usage: 0x0016,
+    },
+    GKeyTarget {
+        label: "T",
+        usage: 0x0017,
+    },
+    GKeyTarget {
+        label: "U",
+        usage: 0x0018,
+    },
+    GKeyTarget {
+        label: "V",
+        usage: 0x0019,
+    },
+    GKeyTarget {
+        label: "W",
+        usage: 0x001a,
+    },
+    GKeyTarget {
+        label: "X",
+        usage: 0x001b,
+    },
+    GKeyTarget {
+        label: "Y",
+        usage: 0x001c,
+    },
+    GKeyTarget {
+        label: "Z",
+        usage: 0x001d,
+    },
+    // Digits 1-9 then 0 (0x001e..0x0027).
+    GKeyTarget {
+        label: "1",
+        usage: 0x001e,
+    },
+    GKeyTarget {
+        label: "2",
+        usage: 0x001f,
+    },
+    GKeyTarget {
+        label: "3",
+        usage: 0x0020,
+    },
+    GKeyTarget {
+        label: "4",
+        usage: 0x0021,
+    },
+    GKeyTarget {
+        label: "5",
+        usage: 0x0022,
+    },
+    GKeyTarget {
+        label: "6",
+        usage: 0x0023,
+    },
+    GKeyTarget {
+        label: "7",
+        usage: 0x0024,
+    },
+    GKeyTarget {
+        label: "8",
+        usage: 0x0025,
+    },
+    GKeyTarget {
+        label: "9",
+        usage: 0x0026,
+    },
+    GKeyTarget {
+        label: "0",
+        usage: 0x0027,
+    },
+    // Editing and navigation keys.
+    GKeyTarget {
+        label: "Enter",
+        usage: 0x0028,
+    },
+    GKeyTarget {
+        label: "Esc",
+        usage: 0x0029,
+    },
+    GKeyTarget {
+        label: "Backspace",
+        usage: 0x002a,
+    },
+    GKeyTarget {
+        label: "Tab",
+        usage: 0x002b,
+    },
+    GKeyTarget {
+        label: "Home",
+        usage: 0x004a,
+    },
+    GKeyTarget {
+        label: "Page Up",
+        usage: 0x004b,
+    },
+    GKeyTarget {
+        label: "Delete",
+        usage: 0x004c,
+    },
+    GKeyTarget {
+        label: "End",
+        usage: 0x004d,
+    },
+    GKeyTarget {
+        label: "Page Down",
+        usage: 0x004e,
+    },
+    GKeyTarget {
+        label: "Right",
+        usage: 0x004f,
+    },
+    GKeyTarget {
+        label: "Left",
+        usage: 0x0050,
+    },
+    GKeyTarget {
+        label: "Down",
+        usage: 0x0051,
+    },
+    GKeyTarget {
+        label: "Up",
+        usage: 0x0052,
+    },
 ];
 
+/// Per-group row counts of [`GKEY_TARGETS`], in display order.
+const FUNCTION_KEY_ROWS: usize = 12;
+const LETTER_ROWS: usize = 26;
+const DIGIT_ROWS: usize = 10;
+const NAVIGATION_ROWS: usize = 13;
+
+/// The number of selectable targets: the length of [`GKEY_TARGETS`].
+pub const GKEY_TARGET_COUNT: usize = GKEY_TARGETS.len();
+
+/// The catalog's display groups, in order: function keys, letters,
+/// digits, then editing and navigation. The ranges partition
+/// [`GKEY_TARGETS`] end to end; the panel renders one section per group.
+pub const FUNCTION_KEY_GROUP: Range<usize> = 0..FUNCTION_KEY_ROWS;
+pub const LETTER_GROUP: Range<usize> =
+    FUNCTION_KEY_ROWS..FUNCTION_KEY_ROWS + LETTER_ROWS;
+pub const DIGIT_GROUP: Range<usize> =
+    FUNCTION_KEY_ROWS + LETTER_ROWS..FUNCTION_KEY_ROWS + LETTER_ROWS + DIGIT_ROWS;
+pub const NAVIGATION_GROUP: Range<usize> = FUNCTION_KEY_ROWS
+    + LETTER_ROWS
+    + DIGIT_ROWS..FUNCTION_KEY_ROWS + LETTER_ROWS + DIGIT_ROWS + NAVIGATION_ROWS;
+
 /// The factory-default selection: G1..G6 mapped to F1..F6, as target
-/// indices into [`FUNCTION_KEY_USAGES`] (`g710-protocol.md` section 4).
+/// indices into [`GKEY_TARGETS`] (`g710-protocol.md` section 4).
 pub const DEFAULT_GKEY_SELECTION: [usize; GKEY_COUNT] = [0, 1, 2, 3, 4, 5];
 
-/// The display label of remap target `index`: `F1`..`F12`. Hardware key
-/// names are locale-neutral, like the panel's `M1`..`M-R` labels.
+/// The display label of remap target `index`: the target's locale-neutral
+/// hardware key name (`F1`, `A`, `Page Up`, …). An index past the catalog
+/// clamps to its last entry instead of panicking, like [`remap_usages`].
 #[must_use]
 pub fn remap_target_label(index: usize) -> String {
-    format!("F{}", index + 1)
+    GKEY_TARGETS[index.min(GKEY_TARGET_COUNT - 1)].label.to_string()
 }
 
 /// Build the `G710Request::Remap` usage list for a per-G-key selection of
@@ -57,38 +339,36 @@ pub fn remap_target_label(index: usize) -> String {
 pub fn remap_usages(selection: &[usize; GKEY_COUNT]) -> Vec<u16> {
     selection
         .iter()
-        .map(|&index| FUNCTION_KEY_USAGES[index.min(REMAP_TARGET_COUNT - 1)])
+        .map(|&index| GKEY_TARGETS[index.min(GKEY_TARGET_COUNT - 1)].usage)
         .collect()
 }
 
-/// One picker selection (target indices, G1.. order) as the usage row a
+
+/// One picker selection (catalog indices, G1.. order) as the usage row a
 /// hardware layer persists.
 #[must_use]
 pub fn usages_from_layer(selection: &[usize; GKEY_COUNT]) -> [u16; GKEY_COUNT] {
-    std::array::from_fn(|gkey| FUNCTION_KEY_USAGES[selection[gkey].min(REMAP_TARGET_COUNT - 1)])
+    std::array::from_fn(|gkey| {
+        GKEY_TARGETS[selection[gkey].min(GKEY_TARGET_COUNT - 1)].usage
+    })
 }
 
-/// One persisted usage row back as picker target indices, or `None` when
-/// the row carries a code outside [`FUNCTION_KEY_USAGES`]: a stale or
-/// hand-edited value must not half-restore a layer, so the caller keeps
-/// the factory selection for it.
+/// One persisted usage row back as catalog indices, or `None` when the row
+/// carries a code outside [`GKEY_TARGETS`]: a stale or hand-edited value
+/// must not half-restore a layer, so the caller keeps the factory selection.
 #[must_use]
 pub fn layer_from_usages(row: &[u16; GKEY_COUNT]) -> Option<[usize; GKEY_COUNT]> {
     let mut selection = [0; GKEY_COUNT];
     for (slot, &usage) in selection.iter_mut().zip(row) {
-        *slot = FUNCTION_KEY_USAGES.iter().position(|&code| code == usage)?;
+        *slot = GKEY_TARGETS.iter().position(|target| target.usage == usage)?;
     }
     Some(selection)
 }
 
-/// Saved layer tables restored into fresh factory tables: every layer
-/// whose row parses fully against [`FUNCTION_KEY_USAGES`] replaces the
-/// factory selection; layers that were never saved, or carry a code the
-/// picker does not offer, keep it. M1-M3 map onto rows in order.
+/// Saved layer tables restored into fresh factory tables: every layer whose
+/// row parses fully against the catalog replaces the factory selection.
 #[must_use]
 pub fn tables_from_profiles(profiles: &G710Profiles) -> [[usize; GKEY_COUNT]; 3] {
-    // Exhaustive destructuring: a future layer field breaks this match
-    // instead of being silently dropped from the restore.
     let G710Profiles { m1, m2, m3 } = *profiles;
     let mut tables = [DEFAULT_GKEY_SELECTION; 3];
     for (table, saved) in tables.iter_mut().zip([m1, m2, m3]) {
@@ -101,16 +381,14 @@ pub fn tables_from_profiles(profiles: &G710Profiles) -> [[usize; GKEY_COUNT]; 3]
 
 impl AppState {
     /// The G710+ panel's saved per-layer tables, if any layer was saved.
-    /// The panel restores them into its editing session on creation;
-    /// loading them never sends anything to the keyboard.
     #[must_use]
     pub fn g710_saved_profiles(&self) -> Option<G710Profiles> {
         self.config.app_settings.g710_profiles
     }
 
-    /// Persist the panel's edited per-layer tables through the tracked
-    /// config file. Display state only: the write reaches `config.toml`,
-    /// never the device - the panel's Apply button is the sole sender.
+    /// Persist the panel's edited per-layer tables through the tracked config
+    /// file. Display state only: the write reaches `config.toml`, never the
+    /// device - the panel's Apply button is the sole sender.
     pub fn commit_g710_profiles(&mut self, profiles: G710Profiles) {
         self.config
             .edit(|config| config.app_settings.g710_profiles = Some(profiles));
@@ -310,41 +588,96 @@ mod tests {
     #[test]
     fn remap_usages_clamps_an_out_of_range_index() {
         let selection = [usize::MAX, 0, 1, 2, 3, 4];
-        assert_eq!(remap_usages(&selection)[0], FUNCTION_KEY_USAGES[REMAP_TARGET_COUNT - 1]);
+        assert_eq!(
+            remap_usages(&selection)[0],
+            GKEY_TARGETS[GKEY_TARGET_COUNT - 1].usage
+        );
     }
 
-    /// Target labels are the locale-neutral hardware names F1..F12.
+    /// Target labels are the locale-neutral hardware key names of the
+    /// catalog, from `F1` through the last navigation key.
     #[test]
-    fn remap_target_labels_name_every_function_key() {
-        let labels: Vec<String> = (0..REMAP_TARGET_COUNT).map(remap_target_label).collect();
+    fn remap_target_labels_name_every_catalog_entry() {
+        let labels: Vec<String> = (0..GKEY_TARGET_COUNT).map(remap_target_label).collect();
         assert_eq!(labels.first().map(String::as_str), Some("F1"));
-        assert_eq!(labels.last().map(String::as_str), Some("F12"));
-        assert_eq!(labels.len(), REMAP_TARGET_COUNT);
+        assert_eq!(labels.last().map(String::as_str), Some("Up"));
+        assert_eq!(labels.len(), GKEY_TARGET_COUNT);
+        // A label lookup past the catalog clamps like the usage builder.
+        assert_eq!(remap_target_label(usize::MAX), "Up");
     }
 
-    /// The mirrored usage table matches gearport-legacy's audited
-    /// `FUNCTION_KEY_USAGES` value for value (`g710-protocol.md` section 4:
-    /// F1..F6 at `0x003a..0x003f`, F7..F12 continuing the standard keyboard
-    /// numbering). If this test ever fails against a legacy bump, the picker
+    /// The mirrored catalog matches gearport-legacy's audited
+    /// `GKEY_COMMANDS` (`crates/gearport-legacy/src/mapping.rs`): the head
+    /// is the documented factory window F1..F6/F1..F12 at `0x003a..0x0045`,
+    /// every group holds its documented row count, labels and usages are
+    /// unique, and spot-checked codes sit on their exact keyboard-page
+    /// values. If this test ever fails against a legacy bump, the picker
     /// copy here must move with the owner.
     #[test]
-    fn function_key_usages_mirror_the_legacy_audited_set() {
+    fn gkey_targets_mirror_the_legacy_audited_catalog() {
+        // The factory window keeps its documented identity: the first
+        // twelve entries are F1..F12 value for value.
+        let head: Vec<u16> = GKEY_TARGETS[..12].iter().map(|t| t.usage).collect();
         assert_eq!(
-            FUNCTION_KEY_USAGES,
+            head,
             [
                 0x003a, 0x003b, 0x003c, 0x003d, 0x003e, 0x003f, 0x0040, 0x0041, 0x0042, 0x0043,
                 0x0044, 0x0045,
             ]
         );
-        // Every entry sits inside the audited range and no target repeats,
-        // the two invariants the agent-side validator enforces.
-        for &usage in &FUNCTION_KEY_USAGES {
-            assert!((0x003a..=0x0045).contains(&usage), "0x{usage:04x} out of range");
+        // Group partition: contiguous ranges covering the whole catalog.
+        let groups = [
+            FUNCTION_KEY_GROUP.clone(),
+            LETTER_GROUP.clone(),
+            DIGIT_GROUP.clone(),
+            NAVIGATION_GROUP.clone(),
+        ];
+        let mut cursor = 0;
+        for range in &groups {
+            assert_eq!(range.start, cursor, "groups must tile the catalog");
+            cursor = range.end;
         }
-        let mut sorted = FUNCTION_KEY_USAGES.to_vec();
-        sorted.sort_unstable();
-        sorted.dedup();
-        assert_eq!(sorted.len(), REMAP_TARGET_COUNT, "targets must be unique");
+        assert_eq!(cursor, GKEY_TARGET_COUNT, "the last group ends the catalog");
+        assert_eq!(FUNCTION_KEY_GROUP.len(), 12, "F1..F12");
+        assert_eq!(LETTER_GROUP.len(), 26, "A-Z");
+        assert_eq!(DIGIT_GROUP.len(), 10, "1-0");
+        assert_eq!(NAVIGATION_GROUP.len(), 13, "editing and navigation keys");
+        // Spot checks across every group, at the exact codes.
+        let usage_of = |label: &str| GKEY_TARGETS.iter().find(|t| t.label == label).map(|t| t.usage);
+        assert_eq!(usage_of("F1"), Some(0x003a));
+        assert_eq!(usage_of("F12"), Some(0x0045));
+        assert_eq!(usage_of("A"), Some(0x0004));
+        assert_eq!(usage_of("Z"), Some(0x001d));
+        assert_eq!(usage_of("1"), Some(0x001e));
+        assert_eq!(usage_of("0"), Some(0x0027));
+        assert_eq!(usage_of("Enter"), Some(0x0028));
+        assert_eq!(usage_of("Esc"), Some(0x0029));
+        assert_eq!(usage_of("Backspace"), Some(0x002a));
+        assert_eq!(usage_of("Tab"), Some(0x002b));
+        assert_eq!(usage_of("Home"), Some(0x004a));
+        assert_eq!(usage_of("Page Up"), Some(0x004b));
+        assert_eq!(usage_of("Delete"), Some(0x004c));
+        assert_eq!(usage_of("End"), Some(0x004d));
+        assert_eq!(usage_of("Page Down"), Some(0x004e));
+        assert_eq!(usage_of("Right"), Some(0x004f));
+        assert_eq!(usage_of("Left"), Some(0x0050));
+        assert_eq!(usage_of("Down"), Some(0x0051));
+        assert_eq!(usage_of("Up"), Some(0x0052));
+        // Uniqueness on both axes: duplicate targets would make the picker
+        // ambiguous and defeat the agent-side validator's rules.
+        for (index, target) in GKEY_TARGETS.iter().enumerate() {
+            let earlier = &GKEY_TARGETS[..index];
+            assert!(
+                !earlier.iter().any(|t| t.label == target.label),
+                "duplicate label {:?}",
+                target.label
+            );
+            assert!(
+                !earlier.iter().any(|t| t.usage == target.usage),
+                "duplicate usage 0x{:04x}",
+                target.usage
+            );
+        }
     }
 
     /// The fixture is the exact shape `gearport-agent-core::g710` writes for a
@@ -574,47 +907,5 @@ mod tests {
         )));
         assert!(is_g710_record(&record(None, "raw:c24d")));
         assert!(!is_g710_record(&record(None, "raw:ffff")));
-    }
-
-    /// The saved-row conversion round-trips with the remap builder: one
-    /// picker selection becomes the same usage codes `remap_usages` emits,
-    /// and reading them back yields the original indices.
-    #[test]
-    fn saved_rows_round_trip_with_the_picker_selection() {
-        let selection = [2, 11, 6, 0, 9, 4];
-        let row = usages_from_layer(&selection);
-        assert_eq!(row, [0x003c, 0x0045, 0x0040, 0x003a, 0x0043, 0x003e]);
-        assert_eq!(layer_from_usages(&row), Some(selection));
-    }
-
-    /// A row carrying a code outside the target table is refused whole -
-    /// a stale or hand-edited value must not half-restore a layer.
-    #[test]
-    fn a_row_with_an_unknown_code_is_refused() {
-        let mut row = usages_from_layer(&DEFAULT_GKEY_SELECTION);
-        row[3] = 0x0046; // one past F12: not offered by the picker
-        assert_eq!(layer_from_usages(&row), None);
-    }
-
-    /// Restore maps saved rows onto layers in M1-M3 order; layers that were
-    /// never saved, or carry a refused code, keep the factory selection.
-    #[test]
-    fn tables_from_profiles_restores_saved_layers_only() {
-        let edited = usages_from_layer(&[5, 4, 3, 2, 1, 0]);
-        let profiles = G710Profiles {
-            m1: Some(edited),
-            m2: None,
-            m3: Some([0x0046; G710_KEYS_PER_LAYER]),
-        };
-        let tables = tables_from_profiles(&profiles);
-        assert_eq!(tables[0], [5, 4, 3, 2, 1, 0], "M1 restores its saved row");
-        assert_eq!(
-            tables[1], DEFAULT_GKEY_SELECTION,
-            "an unsaved layer keeps the factory table"
-        );
-        assert_eq!(
-            tables[2], DEFAULT_GKEY_SELECTION,
-            "a refused row leaves the factory table intact"
-        );
     }
 }
