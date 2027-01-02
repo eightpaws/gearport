@@ -21,11 +21,11 @@ Vendor software for Logitech hardware is large, account-driven, and tied to the 
 ## What Gearport does today
 
 - **Mice and keyboards:** button and gesture remapping, DPI, SmartShift, report rate, scroll settings, battery status and notifications, profiles.
-- **Logitech G710+:** dedicated panel with LED status, brightness 0..15, M1-M3 / M-R keys, Game mode, and snapshot / rollback controls.
+- **Logitech G710+:** dedicated panel with LED status, brightness 0..15, M1-M3 / M-R keys, Game mode (the keyboard's hardware Win-lock toggle - Gearport adds no separate software Win-lock), and a manual snapshot (Backup) control.
 - **Receivers:** Bolt and Unifying receiver inventory and pairing actions with confirmation.
 - **Import and rollback:** import profiles from G HUB and LGS with conflict detection, dry-run plans, and rollback.
 - **Vendor software guard:** inspect Logitech services, processes, and autostart entries, then disable or restore them explicitly with a journal.
-- **Cameras and lighting:** UVC camera controls and preview, plus lighting settings for supported devices. The desktop never scans or opens a camera by itself: the list loads only when you press Refresh/Check in the Camera tab.
+- **Cameras and lighting:** UVC camera controls and preview, plus lighting settings for supported devices. The desktop never scans or opens a camera by itself: the list loads only when you press Refresh in the Home header or Refresh/Check in the Camera tab.
 - **Overlay:** optional actions ring and input indicators as a separate lightweight process.
 - **Updates:** Gearport checks GitHub Releases once at launch and offers a new version - as a banner under the Home header and on the Settings -> Updates page (`Download & Install` / `Later`). It does not download or install anything until you press the button yourself.
 
