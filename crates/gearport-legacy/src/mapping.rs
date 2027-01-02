@@ -9,10 +9,13 @@
 //! Set-side audit: the wire carries any 2-byte little-endian usage per
 //! G key and the decoder passes values through unrestricted, while the
 //! documented factory commands are the F1..F6 usages (`g710-protocol.md`,
-//! section 4). The validated writer therefore ships only the twelve
-//! function-key usages [`FUNCTION_KEY_USAGES`] - every G key mapped once,
-//! no repeats - until the USBPcap capture confirms what wider firmware
-//! acceptance looks like. Mirror disable stays separate: thirteen zero
+//! section 4). The validated writer therefore ships only usages from the
+//! [`gkey_commands`] catalog - USB HID keyboard-page codes, every G key
+//! mapped once, no repeats - until the USBPcap capture confirms what
+//! wider firmware acceptance looks like. Consumer-page (media) codes stay
+//! out of the catalog: no spec, capture, or fixture shows feature 9
+//! accepting them (`docs/reports/wave67-review-g710-remap-usages.md`).
+//! Mirror disable stays separate: thirteen zero
 //! bytes ([`crate::MIRROR_DISABLE_PAYLOAD`]), never part of a mapping
 //! table.
 
@@ -122,17 +125,312 @@ pub fn remap_table_from_usages(usages: &[u16]) -> Result<Vec<GKeyMapping>, Legac
 }
 
 /// The audited target set for G-key remaps: the twelve function keys F1..F12,
-/// USB HID keyboard usages `0x003a..=0x0045`.
+/// USB HID keyboard usages `0x003a..=0x0045`. This is the factory-command
+/// subset only; the full selectable set lives in [`GKEY_COMMANDS`] and
+/// [`gkey_commands`], and validation runs against the catalog, not this
+/// array. Kept exported because the wire contract documents it as the
+/// factory default window (g710-protocol.md, section 4).
 ///
 /// Audit: `Device_Manifest.xml` documents the factory command of G1..G6 as
 /// F1..F6 (`0x003a..0x003f`, `g710-protocol.md` section 4); F7..F12 continue
 /// the same standard keyboard usage numbering. The wire itself accepts any
 /// 16-bit usage per key and the decoder stays permissive, but the validated
-/// writer ships only this list until the USBPcap capture (scenario 4)
-/// confirms what wider firmware acceptance looks like. [hypothesis]
+/// writer ships only catalogued usages until the USBPcap capture (scenario
+/// 4) confirms what wider firmware acceptance looks like. [hypothesis]
 pub const FUNCTION_KEY_USAGES: [u16; 12] = [
     0x003a, 0x003b, 0x003c, 0x003d, 0x003e, 0x003f, 0x0040, 0x0041, 0x0042, 0x0043, 0x0044, 0x0045,
 ];
+
+/// One selectable target command for a G-key assignment: the display label
+/// and the USB HID keyboard-page usage code the firmware would emit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GKeyCommand {
+    label: &'static str,
+    usage: u16,
+}
+
+impl GKeyCommand {
+    /// The human-readable label shown in the picker (e.g. `"F1"`, `"A"`,
+    /// `"Page Up"`).
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        self.label
+    }
+
+    /// The USB HID keyboard-page usage code (`0x07`) carried in the
+    /// feature 9 mapping entry for this target.
+    #[must_use]
+    pub const fn usage(self) -> u16 {
+        self.usage
+    }
+}
+
+/// The full audited target catalog for G-key remaps, ordered for display:
+/// function keys F1..F12, letters A-Z, digits 1-0, then the editing and
+/// navigation keys. Every entry is a USB HID **keyboard-page** usage;
+/// consumer-page (media) codes such as PlayPause (`0x00cd`) are deliberately
+/// absent - nothing in the specs, captures, or fixtures shows feature 9
+/// accepting them (`docs/reports/wave67-review-g710-remap-usages.md`), and
+/// shipping an unproven code to the device is exactly what the catalog exists
+/// to prevent. [hypothesis] beyond F1..F6, pending the USBPcap capture.
+pub const GKEY_COMMANDS: &[GKeyCommand] = &[
+    // Function keys F1..F12 (0x003a..0x0045).
+    GKeyCommand {
+        label: "F1",
+        usage: 0x003a,
+    },
+    GKeyCommand {
+        label: "F2",
+        usage: 0x003b,
+    },
+    GKeyCommand {
+        label: "F3",
+        usage: 0x003c,
+    },
+    GKeyCommand {
+        label: "F4",
+        usage: 0x003d,
+    },
+    GKeyCommand {
+        label: "F5",
+        usage: 0x003e,
+    },
+    GKeyCommand {
+        label: "F6",
+        usage: 0x003f,
+    },
+    GKeyCommand {
+        label: "F7",
+        usage: 0x0040,
+    },
+    GKeyCommand {
+        label: "F8",
+        usage: 0x0041,
+    },
+    GKeyCommand {
+        label: "F9",
+        usage: 0x0042,
+    },
+    GKeyCommand {
+        label: "F10",
+        usage: 0x0043,
+    },
+    GKeyCommand {
+        label: "F11",
+        usage: 0x0044,
+    },
+    GKeyCommand {
+        label: "F12",
+        usage: 0x0045,
+    },
+    // Letters A-Z (0x0004..0x001d).
+    GKeyCommand {
+        label: "A",
+        usage: 0x0004,
+    },
+    GKeyCommand {
+        label: "B",
+        usage: 0x0005,
+    },
+    GKeyCommand {
+        label: "C",
+        usage: 0x0006,
+    },
+    GKeyCommand {
+        label: "D",
+        usage: 0x0007,
+    },
+    GKeyCommand {
+        label: "E",
+        usage: 0x0008,
+    },
+    GKeyCommand {
+        label: "F",
+        usage: 0x0009,
+    },
+    GKeyCommand {
+        label: "G",
+        usage: 0x000a,
+    },
+    GKeyCommand {
+        label: "H",
+        usage: 0x000b,
+    },
+    GKeyCommand {
+        label: "I",
+        usage: 0x000c,
+    },
+    GKeyCommand {
+        label: "J",
+        usage: 0x000d,
+    },
+    GKeyCommand {
+        label: "K",
+        usage: 0x000e,
+    },
+    GKeyCommand {
+        label: "L",
+        usage: 0x000f,
+    },
+    GKeyCommand {
+        label: "M",
+        usage: 0x0010,
+    },
+    GKeyCommand {
+        label: "N",
+        usage: 0x0011,
+    },
+    GKeyCommand {
+        label: "O",
+        usage: 0x0012,
+    },
+    GKeyCommand {
+        label: "P",
+        usage: 0x0013,
+    },
+    GKeyCommand {
+        label: "Q",
+        usage: 0x0014,
+    },
+    GKeyCommand {
+        label: "R",
+        usage: 0x0015,
+    },
+    GKeyCommand {
+        label: "S",
+        usage: 0x0016,
+    },
+    GKeyCommand {
+        label: "T",
+        usage: 0x0017,
+    },
+    GKeyCommand {
+        label: "U",
+        usage: 0x0018,
+    },
+    GKeyCommand {
+        label: "V",
+        usage: 0x0019,
+    },
+    GKeyCommand {
+        label: "W",
+        usage: 0x001a,
+    },
+    GKeyCommand {
+        label: "X",
+        usage: 0x001b,
+    },
+    GKeyCommand {
+        label: "Y",
+        usage: 0x001c,
+    },
+    GKeyCommand {
+        label: "Z",
+        usage: 0x001d,
+    },
+    // Digits 1-9 then 0 (0x001e..0x0027).
+    GKeyCommand {
+        label: "1",
+        usage: 0x001e,
+    },
+    GKeyCommand {
+        label: "2",
+        usage: 0x001f,
+    },
+    GKeyCommand {
+        label: "3",
+        usage: 0x0020,
+    },
+    GKeyCommand {
+        label: "4",
+        usage: 0x0021,
+    },
+    GKeyCommand {
+        label: "5",
+        usage: 0x0022,
+    },
+    GKeyCommand {
+        label: "6",
+        usage: 0x0023,
+    },
+    GKeyCommand {
+        label: "7",
+        usage: 0x0024,
+    },
+    GKeyCommand {
+        label: "8",
+        usage: 0x0025,
+    },
+    GKeyCommand {
+        label: "9",
+        usage: 0x0026,
+    },
+    GKeyCommand {
+        label: "0",
+        usage: 0x0027,
+    },
+    // Editing and navigation keys.
+    GKeyCommand {
+        label: "Enter",
+        usage: 0x0028,
+    },
+    GKeyCommand {
+        label: "Esc",
+        usage: 0x0029,
+    },
+    GKeyCommand {
+        label: "Backspace",
+        usage: 0x002a,
+    },
+    GKeyCommand {
+        label: "Tab",
+        usage: 0x002b,
+    },
+    GKeyCommand {
+        label: "Home",
+        usage: 0x004a,
+    },
+    GKeyCommand {
+        label: "Page Up",
+        usage: 0x004b,
+    },
+    GKeyCommand {
+        label: "Delete",
+        usage: 0x004c,
+    },
+    GKeyCommand {
+        label: "End",
+        usage: 0x004d,
+    },
+    GKeyCommand {
+        label: "Page Down",
+        usage: 0x004e,
+    },
+    GKeyCommand {
+        label: "Right",
+        usage: 0x004f,
+    },
+    GKeyCommand {
+        label: "Left",
+        usage: 0x0050,
+    },
+    GKeyCommand {
+        label: "Down",
+        usage: 0x0051,
+    },
+    GKeyCommand {
+        label: "Up",
+        usage: 0x0052,
+    },
+];
+
+/// The audited target catalog for G-key assignments, in display order.
+/// Single source of truth: the picker UI lists these commands, and
+/// [`validated_remap_table`] refuses every usage absent from this catalog.
+#[must_use]
+pub fn gkey_commands() -> &'static [GKeyCommand] {
+    GKEY_COMMANDS
+}
 
 /// Why a caller-chosen remap table was refused before it reached the encoder.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
@@ -151,11 +449,12 @@ pub enum RemapUsageError {
         /// The number of usages the caller supplied.
         got: usize,
     },
-    /// A usage falls outside the audited target set.
+    /// A usage falls outside the audited catalog.
     #[error(
         "G{key} target 0x{usage:04x} is not an accepted usage; only the \
-         function keys F1..F12 (0x003a..=0x0045) ship until capture \
-         confirms wider firmware acceptance"
+         catalogued keyboard commands (gkey_commands: F1..F12, A-Z, 1-0, \
+         Enter/Esc/Backspace/Tab/Delete/Home/End/Page Up/Page Down/arrows) \
+         ship until capture confirms wider firmware acceptance"
     )]
     UnknownUsage {
         /// The G key the offending usage sits on, 1-based.
@@ -178,16 +477,17 @@ pub enum RemapUsageError {
     },
 }
 
-/// Validate a caller-chosen remap against the audited target set and build
-/// the feature 9 table: exactly [`GKEY_COUNT`] usages (a 12-byte payload),
-/// every one drawn from [`FUNCTION_KEY_USAGES`], no target repeated. On
+/// Validate a caller-chosen remap against the audited command catalog and
+/// build the feature 9 table: exactly [`GKEY_COUNT`] usages (a 12-byte
+/// payload), every one drawn from [`gkey_commands`], no target repeated. On
 /// success the entries follow the same 2-bytes-per-key layout
 /// [`remap_table_from_usages`] produces.
 ///
 /// # Errors
 ///
-/// [`RemapUsageError`] when the length, the target set, or the uniqueness
-/// rule is violated. Nothing reaches the device with a refused table.
+/// [`RemapUsageError`] when the length, the catalog membership, or the
+/// uniqueness rule is violated. Nothing reaches the device with a refused
+/// table.
 pub fn validated_remap_table(usages: &[u16]) -> Result<Vec<GKeyMapping>, RemapUsageError> {
     if usages.len() != GKEY_COUNT {
         return Err(RemapUsageError::WrongLength {
@@ -197,7 +497,7 @@ pub fn validated_remap_table(usages: &[u16]) -> Result<Vec<GKeyMapping>, RemapUs
         });
     }
     for (index, &usage) in usages.iter().enumerate() {
-        if !FUNCTION_KEY_USAGES.contains(&usage) {
+        if !GKEY_COMMANDS.iter().any(|command| command.usage == usage) {
             return Err(RemapUsageError::UnknownUsage {
                 key: index + 1,
                 usage,
@@ -492,5 +792,137 @@ mod tests {
         let strict = validated_remap_table(usages).expect("validates");
         let loose = remap_table_from_usages(usages).expect("builds");
         assert_eq!(strict, loose);
+    }
+
+    #[test]
+    fn catalog_covers_the_task_specification_ranges() {
+        // w5 contract: F1..F12 (0x3a..0x45), letters A-Z (0x04..0x1d),
+        // digits 1-0 (0x1e..0x27), plus Enter/Esc/Tab/Backspace/Delete/
+        // Home/End/PgUp/PgDn/arrows. Labels stay stable for the picker UI.
+        let by_label: Vec<&str> = gkey_commands().iter().map(|c| c.label()).collect();
+        for label in [
+            "Enter",
+            "Esc",
+            "Tab",
+            "Backspace",
+            "Delete",
+            "Home",
+            "End",
+            "Page Up",
+            "Page Down",
+            "Right",
+            "Left",
+            "Down",
+            "Up",
+        ] {
+            assert!(by_label.contains(&label), "catalog must offer {label}");
+        }
+        // Exact keyboard-page codes, not just presence.
+        let usage_of = |label: &str| -> Option<u16> {
+            gkey_commands()
+                .iter()
+                .find(|c| c.label() == label)
+                .map(|c| c.usage())
+        };
+        assert_eq!(usage_of("F1"), Some(0x003a));
+        assert_eq!(usage_of("F12"), Some(0x0045));
+        assert_eq!(usage_of("A"), Some(0x0004));
+        assert_eq!(usage_of("Z"), Some(0x001d));
+        assert_eq!(usage_of("1"), Some(0x001e));
+        assert_eq!(usage_of("0"), Some(0x0027));
+        assert_eq!(usage_of("Enter"), Some(0x0028));
+        assert_eq!(usage_of("Esc"), Some(0x0029));
+        assert_eq!(usage_of("Backspace"), Some(0x002a));
+        assert_eq!(usage_of("Tab"), Some(0x002b));
+        assert_eq!(usage_of("Delete"), Some(0x004c));
+        assert_eq!(usage_of("Home"), Some(0x004a));
+        assert_eq!(usage_of("End"), Some(0x004d));
+        assert_eq!(usage_of("Page Up"), Some(0x004b));
+        assert_eq!(usage_of("Page Down"), Some(0x004e));
+        assert_eq!(usage_of("Right"), Some(0x004f));
+        assert_eq!(usage_of("Left"), Some(0x0050));
+        assert_eq!(usage_of("Down"), Some(0x0051));
+        assert_eq!(usage_of("Up"), Some(0x0052));
+    }
+
+    #[test]
+    fn catalog_has_unique_labels_and_usages() {
+        // Duplicate targets would make the picker ambiguous and defeat the
+        // uniqueness rule of validated tables; check both axes at once.
+        let commands = gkey_commands();
+        assert!(commands.len() >= FUNCTION_KEY_USAGES.len());
+        for (index, command) in commands.iter().enumerate() {
+            let label_dup = commands[..index]
+                .iter()
+                .any(|other| other.label() == command.label());
+            assert!(!label_dup, "duplicate label {:?}", command.label());
+            let usage_dup = commands[..index]
+                .iter()
+                .any(|other| other.usage() == command.usage());
+            assert!(!usage_dup, "duplicate usage 0x{:04x}", command.usage());
+        }
+    }
+
+    #[test]
+    fn function_key_window_is_still_exactly_the_catalog_function_keys() {
+        // The factory default window keeps its documented identity: the
+        // first twelve catalog entries are FUNCTION_KEY_USAGES value for
+        // value, so existing F1..F12 consumers see no drift.
+        let head: Vec<u16> = gkey_commands()[..FUNCTION_KEY_USAGES.len()]
+            .iter()
+            .map(|command| command.usage())
+            .collect();
+        assert_eq!(head, FUNCTION_KEY_USAGES.to_vec());
+    }
+
+    #[test]
+    fn every_catalog_usage_validates_and_round_trips_through_feature_9() {
+        // One representative table per catalog entry: pair the entry under
+        // test with five other distinct catalog usages, validate, encode,
+        // decode, and compare. This is the catalog round trip the task asks
+        // for - every selectable target rides the wire unchanged.
+        let commands = gkey_commands();
+        for command in commands {
+            let mut usages = vec![command.usage()];
+            for other in commands.iter().map(|entry| entry.usage()) {
+                if usages.len() == GKEY_COUNT {
+                    break;
+                }
+                if other != command.usage() && !usages.contains(&other) {
+                    usages.push(other);
+                }
+            }
+            assert_eq!(usages.len(), GKEY_COUNT);
+            let table = validated_remap_table(&usages)
+                .unwrap_or_else(|error| panic!("{} validates: {error}", command.label()));
+            let payload = crate::encode::encode_gkey_mapping(&table).expect("encode");
+            assert_eq!(payload.len(), GKEY_COUNT * MAPPING_ENTRY_LEN);
+            let decoded = decode_gkey_mapping(&payload).expect("decode");
+            assert_eq!(decoded, table, "{} round trips", command.label());
+            assert_eq!(decoded[0].usage(), command.usage());
+        }
+    }
+
+    #[test]
+    fn consumer_page_media_usages_are_refused_by_validation() {
+        // PlayPause/Next/Prev/Mute/VolUp/VolDn are consumer-page (0x0c)
+        // codes. No spec, capture, or fixture shows feature 9 accepting
+        // them (wave67-review-g710-remap-usages.md), so they stay out of
+        // the catalog and validation names each refusal.
+        for (index, usage) in [0x00cd, 0x00b5, 0x00b6, 0x00e2, 0x00e9, 0x00ea]
+            .into_iter()
+            .enumerate()
+        {
+            let mut usages = FUNCTION_KEY_USAGES[..GKEY_COUNT].to_vec();
+            usages[index] = usage;
+            assert_eq!(
+                validated_remap_table(&usages),
+                Err(RemapUsageError::UnknownUsage {
+                    key: index + 1,
+                    usage,
+                }),
+                "media usage 0x{usage:04x} must be refused"
+            );
+        }
     }
 }
