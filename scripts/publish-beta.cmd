@@ -87,6 +87,11 @@ if errorlevel 1 (
 git checkout -- .
 if errorlevel 1 exit /b 1
 
+if not exist "%MSI%" (
+    echo error: MSI was not built: %MSI%
+    exit /b 1
+)
+
 echo [3/5] local beta tag %TAG%
 git tag -a %TAG% -m "Gearport %BETA_VERSION% (beta build %BUILD%)"
 if errorlevel 1 exit /b 1
