@@ -173,10 +173,13 @@ pub(super) fn add_device_button(id: &'static str) -> impl IntoElement {
 }
 
 /// Explicit camera enumeration from the home header: one background
-/// `enumerate_cameras()` on click, never at startup or on a timer.
+/// `enumerate_cameras()` on click, never at startup or on a timer. Built
+/// through [`control_button`] like the header's other actions; the glyph
+/// matches the Camera tab's.
 pub(super) fn refresh_cameras_button(id: &'static str) -> impl IntoElement {
-    Button::new(id)
+    control_button(id)
         .outline()
+        .icon(Icon::empty().path("action-icons/camera.svg"))
         .label(tr!("common.refresh"))
         .tooltip(tr!("camera.camera"))
         .debug_selector(move || id.into())
@@ -357,4 +360,88 @@ pub(super) fn connection_summary(record: &DeviceRecord) -> String {
 
 pub(super) fn kind_label(kind: DeviceKind) -> String {
     tr!(kind.translation_key()).to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{
+        AppContext as _, Context, Entity, Modifiers, Render, TestAppContext, VisualTestContext,
+    };
+    use gpui_kit::component::Root;
+
+    use super::*;
+    use crate::services::i18n::LOCALE_LOCK;
+
+    /// Hosts the header button as an entity view: gpui-kit buttons read the
+    /// current view while painting, so a bare element has nothing to report.
+    struct CameraRefreshProbe(&'static str);
+
+    impl Render for CameraRefreshProbe {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            refresh_cameras_button(self.0).into_any_element()
+        }
+    }
+
+    fn probe_window(
+        cx: &mut TestAppContext,
+    ) -> (Entity<CameraRefreshProbe>, &mut VisualTestContext) {
+        let view = cx.new(|_| CameraRefreshProbe("home-refresh-cameras"));
+        let root_view = view.clone();
+        let (_, visual) =
+            cx.add_window_view(move |window, cx| Root::new(root_view.clone(), window, cx));
+        redraw(visual);
+        (view, visual)
+    }
+
+    fn redraw(visual: &mut VisualTestContext) {
+        visual.update(|window, cx| window.draw(cx).clear(cx));
+        visual.run_until_parked();
+        visual.update(|window, cx| window.draw(cx).clear(cx));
+    }
+
+    /// The header button is the enumeration entry point: every click pushes
+    /// exactly one `RefreshCameras` onto the asset channel, and nothing else.
+    /// Coalescing repeat clicks into one scan belongs to the event loop, not
+    /// to the button.
+    #[gpui::test]
+    fn each_click_queues_exactly_one_camera_enumeration(cx: &mut TestAppContext) {
+        let _locale = LOCALE_LOCK.lock().unwrap();
+        rust_i18n::set_locale("en");
+        cx.update(gpui_kit::init);
+        let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel();
+        cx.update(|cx| cx.set_global(AssetControl(sender)));
+
+        let (_view, visual) = probe_window(cx);
+        let bounds = visual
+            .debug_bounds("home-refresh-cameras")
+            .expect("the header button draws with its debug selector");
+
+        visual.simulate_click(bounds.center(), Modifiers::none());
+        redraw(visual);
+        assert_eq!(receiver.try_recv(), Ok(AssetCommand::RefreshCameras));
+        assert!(
+            receiver.try_recv().is_err(),
+            "one click queues one enumeration, never two"
+        );
+
+        visual.simulate_click(bounds.center(), Modifiers::none());
+        redraw(visual);
+        assert_eq!(receiver.try_recv(), Ok(AssetCommand::RefreshCameras));
+    }
+
+    /// Without the event loop's handle installed (early boot, tests), the
+    /// click is simply dropped instead of panicking.
+    #[gpui::test]
+    fn a_click_without_the_asset_control_is_harmless(cx: &mut TestAppContext) {
+        let _locale = LOCALE_LOCK.lock().unwrap();
+        rust_i18n::set_locale("en");
+        cx.update(gpui_kit::init);
+
+        let (_view, visual) = probe_window(cx);
+        let bounds = visual
+            .debug_bounds("home-refresh-cameras")
+            .expect("the header button draws with its debug selector");
+        visual.simulate_click(bounds.center(), Modifiers::none());
+        redraw(visual);
+    }
 }

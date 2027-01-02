@@ -719,11 +719,35 @@ fn update_consent_pending(app_settings: &AppSettings) -> bool {
 mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
+    use std::sync::Arc;
 
     use gearport_core::config::{AppSettings, AssetSourcePreference};
+    use gpui::TestAppContext;
+    use swr_core::SwrClient;
+    use swr_gpui::GpuiRuntime;
 
-    use super::{AssetWatch, Subscriptions, update_consent_pending, watch_key};
+    use super::{AssetWatch, Runtime, Subscriptions, assets, update_consent_pending, watch_key};
     use crate::services::assets::sync::AssetTarget;
+
+    /// Enumeration is strictly on demand: a freshly built runtime knows of no
+    /// cameras, device inventories, or standalone devices. Cameras stay empty
+    /// until `AssetCommand::RefreshCameras` completes one background scan;
+    /// startup, agent snapshots, and timers never fill these.
+    #[gpui::test]
+    fn a_fresh_runtime_enumerates_nothing(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            let swr_runtime: Arc<dyn swr_core::Runtime> = Arc::new(GpuiRuntime::new(cx));
+            let swr = SwrClient::builder().build(swr_runtime);
+            let (sync_tx, _sync_done) = tokio::sync::mpsc::unbounded_channel();
+            let rt = Runtime::new(sync_tx, swr, assets::AssetResolver::empty());
+            assert!(
+                rt.cameras.is_empty(),
+                "cameras wait for an explicit user request"
+            );
+            assert!(rt.inventories.is_empty());
+            assert!(rt.standalone.is_empty());
+        });
+    }
 
     #[test]
     fn consent_window_gate_follows_only_the_unseen_prompt() {
