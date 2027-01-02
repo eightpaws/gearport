@@ -18,11 +18,13 @@
 //! firmware default, so `BRIGHTNESS_AUTHORITY` keeps the last brightness
 //! a session proved it set, and it survives from request to request. The
 //! Status report carries that value as `backlight_cached` beside the raw
-//! `backlight` GET answer. The authority lives in memory only - an agent
-//! restart forgets it (no state file is written), and a Status taken after
-//! a restart reports no cached brightness until a new set lands.
+//! `backlight` GET answer. The authority persists the last proved
+//! brightness to a small state file under the config directory and seeds
+//! itself from it on the first request, so a restart resumes the memory;
+//! a missing, unreadable, or corrupt file is a cold start, never an error.
 
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::path::PathBuf;
+use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
 use gearport_ipc::{G710CommandError, G710Request, G710Response};
 use gearport_legacy::{
@@ -30,6 +32,7 @@ use gearport_legacy::{
     GameModeState, LiveStep, LiveWriteReport, StepVerdict, WriteIntent,
 };
 use serde_json::{Map, Value, json};
+use tracing::warn;
 
 /// The version of the JSON reports this module emits. Version 2 added the
 /// additive `backlight_cached` field to the Status report; a reader that
@@ -56,20 +59,117 @@ mod kind {
     pub const REMAP: &str = "gearport-g710-remap";
 }
 
+/// The file name of the backlight state under the config directory: one
+/// small JSON document carrying the last proved brightness across agent
+/// restarts.
+const STATE_FILE: &str = "g710-backlight.json";
+
+/// The on-disk carrier of the brightness memory. Every failure here is
+/// non-fatal: a missing, unreadable, or corrupt file is a cold start, and
+/// a failed write costs only the next restart's resume - the running
+/// agent keeps its memory either way.
+struct BacklightStore {
+    path: PathBuf,
+}
+
+impl BacklightStore {
+    fn at(path: PathBuf) -> Self {
+        Self { path }
+    }
+
+    /// The cache the file proves, or `None` when there is nothing to
+    /// resume from: no file, unreadable bytes, or a document that does
+    /// not carry a brightness byte.
+    fn load(&self) -> Option<BacklightCache> {
+        let text = std::fs::read_to_string(&self.path).ok()?;
+        let parsed: Value = match serde_json::from_str(&text) {
+            Ok(value) => value,
+            Err(e) => {
+                warn!(
+                    error = %e,
+                    path = %self.path.display(),
+                    "G710 backlight state is corrupt - starting cold"
+                );
+                return None;
+            }
+        };
+        let byte = u8::try_from(parsed.get("brightness")?.as_u64()?).ok()?;
+        let mut cache = BacklightCache::new();
+        cache.record_set(byte);
+        Some(cache)
+    }
+
+    /// Record `brightness` for the next process. Failures are logged,
+    /// never raised.
+    fn save(&self, brightness: u8) {
+        let body = json!({ "brightness": brightness }).to_string();
+        if let Some(parent) = self.path.parent()
+            && let Err(e) = std::fs::create_dir_all(parent)
+        {
+            warn!(
+                error = %e,
+                path = %parent.display(),
+                "could not create the directory for the G710 backlight state"
+            );
+            return;
+        }
+        if let Err(e) = std::fs::write(&self.path, body) {
+            warn!(
+                error = %e,
+                path = %self.path.display(),
+                "could not write the G710 backlight state"
+            );
+        }
+    }
+}
+
 /// The process-wide brightness authority: feature 8's GET answers the
 /// firmware default, so the last brightness a session proved it set is
-/// remembered here and survives from request to request. Memory-only by
-/// design - an agent restart clears it, and no state file is written
-/// because no configuration location owns device runtime state.
+/// remembered here. The memory survives from request to request in
+/// process memory and, through the [`BacklightStore`] state file, across
+/// agent restarts: every proved set is written to disk, and the first
+/// request of the next process seeds from it.
 struct BrightnessAuthority {
     cache: Mutex<BacklightCache>,
+    /// Where proved brightness persists; `None` when no config directory
+    /// resolves, leaving the authority memory-only for this process.
+    store: Option<BacklightStore>,
 }
 
 impl BrightnessAuthority {
-    /// An authority with no brightness observed yet.
+    /// An authority with no brightness observed yet and no state file:
+    /// memory-only.
     const fn new() -> Self {
         Self {
             cache: Mutex::new(BacklightCache::new()),
+            store: None,
+        }
+    }
+
+    /// The production authority: the state file under the config
+    /// directory backs it, seeded now so the first request already
+    /// carries the last proved brightness. Without a resolvable config
+    /// directory it degrades to [`Self::new`].
+    fn process_wide() -> Self {
+        match gearport_core::paths::config_dir() {
+            Ok(dir) => Self::with_store(BacklightStore::at(dir.join(STATE_FILE))),
+            Err(e) => {
+                warn!(
+                    error = %e,
+                    "no config directory - the G710 backlight memory stays process-local"
+                );
+                Self::new()
+            }
+        }
+    }
+
+    /// An authority backed by the state file at `store`, seeded from
+    /// whatever that file proves today.
+    fn with_store(store: BacklightStore) -> Self {
+        let cache = store.load().unwrap_or_default();
+        Self {
+            cache: Mutex::new(cache),
+            store: Some(store),
         }
     }
 
@@ -80,11 +180,16 @@ impl BrightnessAuthority {
     }
 
     /// Fold one finished session's cache into the authority: a session
-    /// that observed a set is authoritative and replaces the memory; a
-    /// session that never touched feature 8 leaves it exactly as it was.
+    /// that observed a set is authoritative and replaces the memory, and
+    /// the replacement is recorded for the next process; a session that
+    /// never touched feature 8 leaves the memory exactly as it was.
     fn note_session(&self, session: BacklightCache) {
         if session.set_seen() {
+            let brightness = session.brightness();
             *self.lock() = session;
+            if let Some(store) = &self.store {
+                store.save(brightness);
+            }
         }
     }
 
@@ -95,7 +200,10 @@ impl BrightnessAuthority {
 }
 
 /// The one authority this agent process serves every G710+ request from.
-static BRIGHTNESS_AUTHORITY: BrightnessAuthority = BrightnessAuthority::new();
+/// Built on first use, so the state-file seed lands lazily with the first
+/// request rather than at process start.
+static BRIGHTNESS_AUTHORITY: LazyLock<BrightnessAuthority> =
+    LazyLock::new(BrightnessAuthority::process_wide);
 
 /// Run one G710+ request. Blocking hardware work; callers on an async
 /// runtime run it on a blocking thread (the agent server does).
@@ -255,9 +363,10 @@ fn status_report(snapshot: &G710LiveSnapshot, authority: BacklightCache) -> Valu
     // Feature 8's GET answers the firmware default, never the installed
     // setting, so the status carries the authority's last proved brightness
     // beside it under its own name: a client reads `backlight` as the raw
-    // GET answer and `backlight_cached` as what this agent process last set.
-    // Null until a session has proved a set; the field is additive, so a
-    // reader that names only the fields it knows is unaffected.
+    // GET answer and `backlight_cached` as what the agent last set - in
+    // this process or one resumed from the state file. Null until a session
+    // has proved a set; the field is additive, so a reader that names only
+    // the fields it knows is unaffected.
     fields.insert(
         "backlight_cached".into(),
         json!(
@@ -648,5 +757,67 @@ mod tests {
         let snapshot = authority.snapshot();
         assert!(snapshot.set_seen());
         assert_eq!(snapshot.brightness(), 0x03);
+    }
+
+    /// The state file carries the last proved brightness across the
+    /// restart boundary: what one authority wrote to disk, the next
+    /// authority built from the same file seeds - and the Status report
+    /// built from that seed shows the resumed value.
+    #[test]
+    fn the_state_file_round_trips_the_proved_brightness() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join(STATE_FILE);
+
+        // No file yet: a cold start writes nothing into the seed.
+        let cold = BrightnessAuthority::with_store(BacklightStore::at(path.clone()));
+        assert!(!cold.snapshot().set_seen());
+
+        // One process proves a set; the file now carries it.
+        let mut session = BacklightCache::new();
+        session.record_set(0x06);
+        cold.note_session(session);
+        assert!(path.exists(), "the proved set lands on disk");
+
+        // The next process seeds from the same file.
+        let resumed = BrightnessAuthority::with_store(BacklightStore::at(path));
+        let snapshot = resumed.snapshot();
+        assert!(snapshot.set_seen());
+        assert_eq!(snapshot.brightness(), 0x06);
+
+        // And the Status report exposes the resumed value like any other.
+        let leds = gearport_legacy::decode_leds(&[0x30]).expect("feature 6 decodes");
+        let live = G710LiveSnapshot {
+            device_name: "G710+".into(),
+            leds: Some(leds),
+            m_keys: Some(gearport_legacy::MKeyState::from_bits(leds)),
+            backlight_report: Some(0x00),
+            game_mode: None,
+            frames: vec![],
+            notes: vec![],
+        };
+        let report = status_report(&live, resumed.snapshot());
+        assert_eq!(report["backlight_cached"], "0x06");
+    }
+
+    /// A corrupt state file is a cold start, never a failure: the torn
+    /// document is discarded without a panic, the authority starts empty,
+    /// and the next proved set replaces the damage on disk.
+    #[test]
+    fn a_corrupt_state_file_is_a_cold_start_not_an_error() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join(STATE_FILE);
+        std::fs::write(&path, "{ not json").expect("write the torn document");
+
+        let authority = BrightnessAuthority::with_store(BacklightStore::at(path.clone()));
+        assert!(!authority.snapshot().set_seen());
+
+        // The healed write replaces the corrupt document, and the resume
+        // after it reads the fresh value.
+        let mut session = BacklightCache::new();
+        session.record_set(0x04);
+        authority.note_session(session);
+
+        let resumed = BrightnessAuthority::with_store(BacklightStore::at(path));
+        assert_eq!(resumed.snapshot().brightness(), 0x04);
     }
 }
