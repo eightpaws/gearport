@@ -7,17 +7,22 @@
 //! parses raw frames itself: it reads the report fields this module exposes,
 //! so a schema bump is a change here and nowhere else.
 
+use gearport_core::config::{G710_KEYS_PER_LAYER, G710Profiles};
 use gearport_device_registry::g710::{G710_DRIVER_ID, G710_PRODUCT_ID};
 use gearport_ipc::{G710CommandError, G710Response};
 use serde_json::Value;
 
-use super::DeviceRecord;
+use super::{AppState, DeviceRecord};
 
 /// The G-keys on the keyboard, G1..G6 (`docs/specs/g710-protocol.md`
 /// section 4) - one feature 9 mapping entry each.
 pub const GKEY_COUNT: usize = 6;
 /// The selectable remap targets: the function keys F1..F12.
 pub const REMAP_TARGET_COUNT: usize = 12;
+
+// The persisted layer shape and the picker's key row are the same six keys;
+// a drift between the two would silently truncate a saved table.
+const _: () = assert!(GKEY_COUNT == G710_KEYS_PER_LAYER);
 
 /// The USB HID usage codes of targets F1..F12, in order.
 ///
@@ -54,6 +59,63 @@ pub fn remap_usages(selection: &[usize; GKEY_COUNT]) -> Vec<u16> {
         .iter()
         .map(|&index| FUNCTION_KEY_USAGES[index.min(REMAP_TARGET_COUNT - 1)])
         .collect()
+}
+
+/// One picker selection (target indices, G1.. order) as the usage row a
+/// hardware layer persists.
+#[must_use]
+pub fn usages_from_layer(selection: &[usize; GKEY_COUNT]) -> [u16; GKEY_COUNT] {
+    std::array::from_fn(|gkey| FUNCTION_KEY_USAGES[selection[gkey].min(REMAP_TARGET_COUNT - 1)])
+}
+
+/// One persisted usage row back as picker target indices, or `None` when
+/// the row carries a code outside [`FUNCTION_KEY_USAGES`]: a stale or
+/// hand-edited value must not half-restore a layer, so the caller keeps
+/// the factory selection for it.
+#[must_use]
+pub fn layer_from_usages(row: &[u16; GKEY_COUNT]) -> Option<[usize; GKEY_COUNT]> {
+    let mut selection = [0; GKEY_COUNT];
+    for (slot, &usage) in selection.iter_mut().zip(row) {
+        *slot = FUNCTION_KEY_USAGES.iter().position(|&code| code == usage)?;
+    }
+    Some(selection)
+}
+
+/// Saved layer tables restored into fresh factory tables: every layer
+/// whose row parses fully against [`FUNCTION_KEY_USAGES`] replaces the
+/// factory selection; layers that were never saved, or carry a code the
+/// picker does not offer, keep it. M1-M3 map onto rows in order.
+#[must_use]
+pub fn tables_from_profiles(profiles: &G710Profiles) -> [[usize; GKEY_COUNT]; 3] {
+    // Exhaustive destructuring: a future layer field breaks this match
+    // instead of being silently dropped from the restore.
+    let G710Profiles { m1, m2, m3 } = *profiles;
+    let mut tables = [DEFAULT_GKEY_SELECTION; 3];
+    for (table, saved) in tables.iter_mut().zip([m1, m2, m3]) {
+        if let Some(selection) = saved.and_then(|row| layer_from_usages(&row)) {
+            *table = selection;
+        }
+    }
+    tables
+}
+
+impl AppState {
+    /// The G710+ panel's saved per-layer tables, if any layer was saved.
+    /// The panel restores them into its editing session on creation;
+    /// loading them never sends anything to the keyboard.
+    #[must_use]
+    pub fn g710_saved_profiles(&self) -> Option<G710Profiles> {
+        self.config.app_settings.g710_profiles
+    }
+
+    /// Persist the panel's edited per-layer tables through the tracked
+    /// config file. Display state only: the write reaches `config.toml`,
+    /// never the device - the panel's Apply button is the sole sender.
+    pub fn commit_g710_profiles(&mut self, profiles: G710Profiles) {
+        self.config
+            .edit(|config| config.app_settings.g710_profiles = Some(profiles));
+        self.persist_config("g710 layer tables");
+    }
 }
 
 /// Which `DeviceRecord` is the G710+ (046d:c24d). One owner for both the
@@ -512,5 +574,47 @@ mod tests {
         )));
         assert!(is_g710_record(&record(None, "raw:c24d")));
         assert!(!is_g710_record(&record(None, "raw:ffff")));
+    }
+
+    /// The saved-row conversion round-trips with the remap builder: one
+    /// picker selection becomes the same usage codes `remap_usages` emits,
+    /// and reading them back yields the original indices.
+    #[test]
+    fn saved_rows_round_trip_with_the_picker_selection() {
+        let selection = [2, 11, 6, 0, 9, 4];
+        let row = usages_from_layer(&selection);
+        assert_eq!(row, [0x003c, 0x0045, 0x0040, 0x003a, 0x0043, 0x003e]);
+        assert_eq!(layer_from_usages(&row), Some(selection));
+    }
+
+    /// A row carrying a code outside the target table is refused whole -
+    /// a stale or hand-edited value must not half-restore a layer.
+    #[test]
+    fn a_row_with_an_unknown_code_is_refused() {
+        let mut row = usages_from_layer(&DEFAULT_GKEY_SELECTION);
+        row[3] = 0x0046; // one past F12: not offered by the picker
+        assert_eq!(layer_from_usages(&row), None);
+    }
+
+    /// Restore maps saved rows onto layers in M1-M3 order; layers that were
+    /// never saved, or carry a refused code, keep the factory selection.
+    #[test]
+    fn tables_from_profiles_restores_saved_layers_only() {
+        let edited = usages_from_layer(&[5, 4, 3, 2, 1, 0]);
+        let profiles = G710Profiles {
+            m1: Some(edited),
+            m2: None,
+            m3: Some([0x0046; G710_KEYS_PER_LAYER]),
+        };
+        let tables = tables_from_profiles(&profiles);
+        assert_eq!(tables[0], [5, 4, 3, 2, 1, 0], "M1 restores its saved row");
+        assert_eq!(
+            tables[1], DEFAULT_GKEY_SELECTION,
+            "an unsaved layer keeps the factory table"
+        );
+        assert_eq!(
+            tables[2], DEFAULT_GKEY_SELECTION,
+            "a refused row leaves the factory table intact"
+        );
     }
 }
