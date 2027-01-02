@@ -17,7 +17,10 @@
 //! write command refuses instead: exiting 0 there would tell a script
 //! the settings landed when no byte went out. The two seams that own
 //! the decision, testable without hardware, are [`probe_answer`] (read)
-//! and [`session_answer`] (write).
+//! and [`session_answer`] (write). `selftest` is the third reading
+//! contract: it prints its full JSON verdict even when the device is
+//! absent, but the exit goes non-zero, because an acceptance gate must
+//! be able to fail.
 
 use std::fmt::Write as _;
 
@@ -35,6 +38,11 @@ pub enum G710Cmd {
     Status(StatusArgs),
     /// Read and print the pre-state backup a write session would take.
     Backup,
+    /// Read-only live acceptance probe: one JSON verdict over the status
+    /// snapshot and the backup pre-state, with per-check booleans and a
+    /// final `"ok"`. Writes nothing; exits non-zero unless every check
+    /// passes.
+    Selftest,
     /// Write the feature 6 LED nibble, verified, with rollback on
     /// mismatch. Requires `--yes`.
     Leds(LedsArgs),
@@ -122,6 +130,7 @@ impl G710Cmd {
         match self {
             Self::Status(args) => status(args.json),
             Self::Backup => backup(),
+            Self::Selftest => selftest(),
             Self::Leds(args) => {
                 confirm_write_gate(args.yes, "g710 leds")?;
                 let value = parse_hex(&args.value, "LED value")?;
@@ -217,17 +226,9 @@ fn status_json(snapshot: &gearport_legacy::G710LiveSnapshot) -> String {
         );
     }
     text.push_str("  ],\n");
-    text.push_str("  \"notes\": [");
-    for (index, note) in snapshot.notes.iter().enumerate() {
-        if index > 0 {
-            text.push(',');
-        }
-        text.push('\n');
-        text.push_str("    ");
-        write_json_quoted(&mut text, note);
-    }
-    text.push_str("\n  ]\n");
-    text.push_str("}\n");
+    text.push_str("  \"notes\": ");
+    write_notes_array(&mut text, &snapshot.notes);
+    text.push_str("\n}\n");
     text
 }
 
@@ -237,6 +238,36 @@ fn write_json_string(text: &mut String, key: &str, value: &str) {
     text.push_str(": ");
     write_json_quoted(text, value);
     text.push_str(",\n");
+}
+
+/// Write one optional string field: the quoted value when present, a
+/// bare `null` when the reading never landed.
+fn write_json_opt_string(text: &mut String, key: &str, value: Option<&str>) {
+    text.push_str("  ");
+    write_json_quoted(text, key);
+    text.push_str(": ");
+    match value {
+        Some(value) => write_json_quoted(text, value),
+        None => text.push_str("null"),
+    }
+    text.push_str(",\n");
+}
+
+/// Write the shared notes array: one quoted note per line, indented four
+/// spaces, brackets closed exactly as the status report has always done
+/// (empty stays `[\n  ]`, never a guess).
+fn write_notes_array(text: &mut String, notes: &[String]) {
+    text.push('[');
+    for (index, note) in notes.iter().enumerate() {
+        if index > 0 {
+            text.push(',');
+        }
+        text.push('\n');
+        text.push_str("    ");
+        write_json_quoted(text, note);
+    }
+    text.push('\n');
+    text.push_str("  ]");
 }
 
 /// Write one value already quoted and escaped.
@@ -322,6 +353,225 @@ fn backup() -> Result<()> {
     let pre = gearport_legacy::backup_live().context("the pre-state backup")?;
     println!("{pre}");
     Ok(())
+}
+
+/// Run the read-only selftest: probe the live status, then read the
+/// pre-state backup the same way a write session would, fold both into
+/// one JSON verdict, print it, and fail the process unless every check
+/// holds. Nothing here writes: both legs are GET-only paths
+/// ([`gearport_legacy::probe_g710_live`] and
+/// [`gearport_legacy::backup_live`]), and the handles close on drop.
+fn selftest() -> Result<()> {
+    let probe = gearport_legacy::probe_g710_live();
+    // The backup is worth a second open only when the device answered
+    // the status probe; a failed probe already carries the reason, and
+    // a second open would only repeat it.
+    let backup = probe.as_ref().ok().map(|_| gearport_legacy::backup_live());
+    selftest_answer(probe, backup)
+}
+
+/// Fold one probe (and the backup taken after it) into the verdict the
+/// selftest prints and returns. The JSON always prints - including when
+/// the device is absent or the platform is unsupported, because the
+/// machine consumer needs the same honesty a human gets - but the call
+/// is `Ok` only when every check held, so the process exit is the gate.
+/// Pure of the transport: both results are injected, so the whole
+/// matrix (healthy, missing readings, absent, unsupported, failed
+/// backup) is testable without hardware.
+fn selftest_answer(
+    probe: Result<gearport_legacy::G710LiveSnapshot, G710LiveError>,
+    backup: Option<Result<gearport_legacy::G710PreState, G710ControlError>>,
+) -> Result<()> {
+    let verdict = selftest_verdict(probe, backup);
+    println!("{}", verdict.render_json());
+    if verdict.ok() {
+        Ok(())
+    } else {
+        Err(anyhow!(
+            "gearport g710 selftest: the device did not pass every check; see the JSON verdict above"
+        ))
+    }
+}
+
+/// Fold one probe (and the backup taken after it) into the verdict the
+/// selftest prints and returns. The JSON always prints - including when
+/// the device is absent or the platform is unsupported, because the
+/// machine consumer needs the same honesty a human gets - but the exit
+/// is gated on [`SelftestVerdict::ok`], so a failing device fails the
+/// process. Pure of the transport: both results are injected, so the
+/// whole matrix (healthy, missing readings, absent, unsupported, failed
+/// backup) is testable without hardware.
+fn selftest_verdict(
+    probe: Result<gearport_legacy::G710LiveSnapshot, G710LiveError>,
+    backup: Option<Result<gearport_legacy::G710PreState, G710ControlError>>,
+) -> SelftestVerdict {
+    let (snapshot, probe_error) = match probe {
+        Ok(snapshot) => (Some(snapshot), None),
+        Err(G710LiveError::DeviceNotFound) => {
+            (None, Some("no G710+ (046d:c24d) is connected".to_owned()))
+        }
+        Err(G710LiveError::Unsupported) => (
+            None,
+            Some("the live G710+ transport is Windows-only for now".to_owned()),
+        ),
+        Err(error) => (None, Some(error.to_string())),
+    };
+    SelftestVerdict {
+        snapshot,
+        probe_error,
+        backup,
+    }
+}
+
+/// One selftest run: the decoded status snapshot (when the probe reached
+/// the device), why no reading could be taken when it did not, and the
+/// backup leg's outcome. Every check is a derivation over these fields -
+/// there is no stored second copy that could drift from them - so the
+/// printed JSON and the exit gate can never disagree.
+struct SelftestVerdict {
+    /// The decoded status snapshot, present only when the probe opened
+    /// the device.
+    snapshot: Option<gearport_legacy::G710LiveSnapshot>,
+    /// Why no reading could be taken, when the probe itself failed.
+    probe_error: Option<String>,
+    /// The backup leg's outcome: `None` when it never ran (the probe
+    /// already failed and a second open would only repeat it), otherwise
+    /// exactly what the pre-state read answered.
+    backup: Option<Result<gearport_legacy::G710PreState, G710ControlError>>,
+}
+
+impl SelftestVerdict {
+    /// The probe opened the device and got answers from it.
+    fn device_present(&self) -> bool {
+        self.snapshot.is_some()
+    }
+
+    /// At least one vendor frame came back from the device.
+    fn feature_frames_seen(&self) -> bool {
+        self.snapshot
+            .as_ref()
+            .is_some_and(|snapshot| !snapshot.frames.is_empty())
+    }
+
+    /// The feature 6 LED byte decoded into a nibble.
+    fn led_nibble_decodes(&self) -> bool {
+        self.snapshot
+            .as_ref()
+            .is_some_and(|snapshot| snapshot.leds.is_some())
+    }
+
+    /// The feature 8 GET answered a backlight byte.
+    fn backlight_report_present(&self) -> bool {
+        self.snapshot
+            .as_ref()
+            .is_some_and(|snapshot| snapshot.backlight_report.is_some())
+    }
+
+    /// The `0x0305` frame decoded into a game-mode state.
+    fn game_mode_state_present(&self) -> bool {
+        self.snapshot
+            .as_ref()
+            .is_some_and(|snapshot| snapshot.game_mode.is_some())
+    }
+
+    /// The backup leg read the pre-state a write session would restore
+    /// from.
+    fn backup_read(&self) -> bool {
+        matches!(self.backup, Some(Ok(_)))
+    }
+
+    /// The final verdict: every check held. This is the single decision
+    /// behind both the `"ok"` field and the process exit.
+    fn ok(&self) -> bool {
+        self.device_present()
+            && self.feature_frames_seen()
+            && self.led_nibble_decodes()
+            && self.backlight_report_present()
+            && self.game_mode_state_present()
+            && self.backup_read()
+    }
+
+    /// Every note the run collected, merged in read order: the probe's
+    /// decode notes first, then the backup leg's - its failure included,
+    /// so the operator sees why the leg failed.
+    fn notes(&self) -> Vec<String> {
+        let mut notes: Vec<String> = Vec::new();
+        if let Some(snapshot) = &self.snapshot {
+            notes.extend(snapshot.notes.iter().cloned());
+        }
+        match &self.backup {
+            Some(Ok(pre)) => notes.extend(pre.notes.iter().cloned()),
+            Some(Err(error)) => notes.push(format!("the pre-state backup: {error}")),
+            None => {}
+        }
+        notes
+    }
+
+    /// Render the verdict as one JSON object: the kind tag, the checks,
+    /// the failure reason (null when the probe reached the device), the
+    /// readings the probe decoded (nulls when it did not), the merged
+    /// notes, and the final `ok`.
+    fn render_json(&self) -> String {
+        let mut text = String::new();
+        text.push_str("{\n");
+        text.push_str("  \"kind\": \"g710_selftest\",\n");
+        text.push_str("  \"checks\": {\n");
+        let _ = writeln!(text, "    \"device_present\": {},", self.device_present());
+        let _ = writeln!(
+            text,
+            "    \"feature_frames_seen\": {},",
+            self.feature_frames_seen()
+        );
+        let _ = writeln!(
+            text,
+            "    \"led_nibble_decodes\": {},",
+            self.led_nibble_decodes()
+        );
+        let _ = writeln!(
+            text,
+            "    \"backlight_report_present\": {},",
+            self.backlight_report_present()
+        );
+        let _ = writeln!(
+            text,
+            "    \"game_mode_state_present\": {},",
+            self.game_mode_state_present()
+        );
+        let _ = writeln!(
+            text,
+            "    \"pre_state_backup_read\": {}",
+            self.backup_read()
+        );
+        text.push_str("  },\n");
+        write_json_opt_string(&mut text, "error", self.probe_error.as_deref());
+        if let Some(snapshot) = &self.snapshot {
+            write_json_opt_string(&mut text, "device_name", Some(&snapshot.device_name));
+            let _ = writeln!(text, "  \"m1_m3_m_r_leds\": {},", led_json(snapshot.leds));
+            let _ = writeln!(
+                text,
+                "  \"backlight_report\": {},",
+                opt_json(snapshot.backlight_report)
+            );
+            let _ = writeln!(
+                text,
+                "  \"game_mode\": {},",
+                game_mode_json(snapshot.game_mode)
+            );
+            let _ = writeln!(text, "  \"frames_read\": {},", snapshot.frames.len());
+        } else {
+            text.push_str("  \"device_name\": null,\n");
+            text.push_str("  \"m1_m3_m_r_leds\": null,\n");
+            text.push_str("  \"backlight_report\": null,\n");
+            text.push_str("  \"game_mode\": null,\n");
+            text.push_str("  \"frames_read\": 0,\n");
+        }
+        text.push_str("  \"notes\": ");
+        write_notes_array(&mut text, &self.notes());
+        text.push_str(",\n");
+        let _ = writeln!(text, "  \"ok\": {}", self.ok());
+        text.push_str("}\n");
+        text
+    }
 }
 
 fn report(intents: &[WriteIntent]) -> Result<()> {
@@ -663,5 +913,188 @@ mod tests {
         let mut text = String::new();
         write_json_string(&mut text, "device", "a\"b\\c\nd");
         assert_eq!(text, "  \"device\": \"a\\\"b\\\\c\\nd\",\n");
+    }
+
+    fn fixture_snapshot() -> gearport_legacy::G710LiveSnapshot {
+        let leds = decode_leds(&[0x30]).expect("the fixture nibble decodes");
+        gearport_legacy::G710LiveSnapshot {
+            device_name: "Logitech G710 Keyboard".to_owned(),
+            leds: Some(leds),
+            m_keys: Some(MKeyState::from_bits(leds)),
+            backlight_report: Some(0x04),
+            game_mode: Some(GameModeState::On),
+            frames: vec![G710LiveFrame {
+                id: 0x06,
+                payload: vec![0x30],
+            }],
+            notes: Vec::new(),
+        }
+    }
+
+    fn fixture_pre_state() -> gearport_legacy::G710PreState {
+        gearport_legacy::G710PreState {
+            device_name: "Logitech G710 Keyboard".to_owned(),
+            leds: Some(vec![0x30]),
+            backlight: Some(0x04),
+            mapping: None,
+            game_mode: Some(GameModeState::On),
+            notes: Vec::new(),
+        }
+    }
+
+    fn verdict_of(
+        snapshot: gearport_legacy::G710LiveSnapshot,
+        pre_state: gearport_legacy::G710PreState,
+    ) -> SelftestVerdict {
+        selftest_verdict(Ok(snapshot), Some(Ok(pre_state)))
+    }
+
+    #[test]
+    fn the_selftest_passes_when_every_reading_lands() {
+        let verdict = verdict_of(fixture_snapshot(), fixture_pre_state());
+        assert!(verdict.ok(), "a fully answering device must pass");
+        let json: serde_json::Value =
+            serde_json::from_str(&verdict.render_json()).expect("the verdict is valid JSON");
+        assert_eq!(json["kind"], "g710_selftest");
+        let checks = json["checks"].as_object().expect("checks object");
+        for gate in [
+            "device_present",
+            "feature_frames_seen",
+            "led_nibble_decodes",
+            "backlight_report_present",
+            "game_mode_state_present",
+            "pre_state_backup_read",
+        ] {
+            assert_eq!(checks[gate], serde_json::Value::Bool(true), "{gate}");
+        }
+        assert_eq!(json["error"], serde_json::Value::Null);
+        assert_eq!(json["ok"], serde_json::Value::Bool(true));
+        // The readings travel with the verdict, not just the gates.
+        assert_eq!(json["device_name"], "Logitech G710 Keyboard");
+        assert_eq!(json["m1_m3_m_r_leds"], "0x03");
+        assert_eq!(json["backlight_report"], 4);
+        assert_eq!(json["game_mode"], "on");
+        assert_eq!(json["frames_read"], 1);
+    }
+
+    #[test]
+    fn the_selftest_fails_when_a_device_is_absent() {
+        // The acceptance contract: an absent device is a printed JSON
+        // verdict with every gate false and a reason - never a silent
+        // pass, unlike the plain `status` read.
+        let verdict = selftest_verdict(Err(gearport_legacy::G710LiveError::DeviceNotFound), None);
+        assert!(!verdict.ok(), "an absent device must fail the gate");
+        let json: serde_json::Value =
+            serde_json::from_str(&verdict.render_json()).expect("the verdict is valid JSON");
+        let checks = json["checks"].as_object().expect("checks object");
+        for (_, value) in checks {
+            assert_eq!(*value, serde_json::Value::Bool(false));
+        }
+        assert_eq!(json["error"], "no G710+ (046d:c24d) is connected");
+        assert_eq!(json["device_name"], serde_json::Value::Null);
+        assert_eq!(json["frames_read"], 0);
+        assert_eq!(json["ok"], serde_json::Value::Bool(false));
+    }
+
+    #[test]
+    fn the_selftest_fails_on_an_unsupported_platform() {
+        let verdict = selftest_verdict(Err(gearport_legacy::G710LiveError::Unsupported), None);
+        assert!(!verdict.ok(), "an unsupported host must fail the gate");
+        let json: serde_json::Value =
+            serde_json::from_str(&verdict.render_json()).expect("the verdict is valid JSON");
+        assert_eq!(
+            json["error"],
+            "the live G710+ transport is Windows-only for now"
+        );
+        assert_eq!(json["ok"], serde_json::Value::Bool(false));
+    }
+
+    #[test]
+    fn a_missing_reading_fails_only_its_own_gate() {
+        // The device answered, but the LED frame did not decode: exactly
+        // one gate flips, and the verdict still fails overall.
+        let mut snapshot = fixture_snapshot();
+        snapshot.leds = None;
+        snapshot.m_keys = None;
+        let verdict = verdict_of(snapshot, fixture_pre_state());
+        assert!(!verdict.ok(), "one failed gate fails the verdict");
+        let json: serde_json::Value =
+            serde_json::from_str(&verdict.render_json()).expect("the verdict is valid JSON");
+        let checks = json["checks"].as_object().expect("checks object");
+        assert_eq!(checks["led_nibble_decodes"], serde_json::Value::Bool(false));
+        assert_eq!(checks["device_present"], serde_json::Value::Bool(true));
+        assert_eq!(
+            checks["backlight_report_present"],
+            serde_json::Value::Bool(true)
+        );
+        assert_eq!(
+            checks["game_mode_state_present"],
+            serde_json::Value::Bool(true)
+        );
+        assert_eq!(
+            checks["pre_state_backup_read"],
+            serde_json::Value::Bool(true)
+        );
+    }
+
+    #[test]
+    fn empty_frames_fail_the_feature_gate() {
+        // The device opened but answered nothing: the snapshot decodes to
+        // no frames, and `feature_frames_seen` must catch it even though
+        // the other gates happen to agree.
+        let snapshot = gearport_legacy::G710LiveSnapshot {
+            frames: Vec::new(),
+            ..fixture_snapshot()
+        };
+        let verdict = verdict_of(snapshot, fixture_pre_state());
+        let json: serde_json::Value =
+            serde_json::from_str(&verdict.render_json()).expect("the verdict is valid JSON");
+        assert_eq!(
+            json["checks"]["feature_frames_seen"],
+            serde_json::Value::Bool(false)
+        );
+        assert!(!verdict.ok());
+    }
+
+    #[test]
+    fn a_failed_backup_leg_fails_the_verdict() {
+        // The probe answered everything, but the pre-state read failed:
+        // the rollback source is gone, so the selftest must not pass.
+        let verdict = selftest_verdict(
+            Ok(fixture_snapshot()),
+            Some(Err(gearport_legacy::G710ControlError::Open(
+                "handle busy".to_owned(),
+            ))),
+        );
+        assert!(!verdict.ok(), "a failed backup leg fails the gate");
+        let json: serde_json::Value =
+            serde_json::from_str(&verdict.render_json()).expect("the verdict is valid JSON");
+        assert_eq!(
+            json["checks"]["pre_state_backup_read"],
+            serde_json::Value::Bool(false)
+        );
+        // The failure reason reaches the notes, so the operator sees why.
+        let notes = json["notes"].as_array().expect("notes array");
+        assert!(
+            notes
+                .iter()
+                .any(|note| note.as_str().is_some_and(|n| n.contains("handle busy"))),
+            "the backup failure must surface in notes: {notes:?}"
+        );
+        assert_eq!(json["ok"], serde_json::Value::Bool(false));
+    }
+
+    #[test]
+    fn the_selftest_subcommand_takes_no_flags() {
+        // `selftest` is read-only by construction: it parses bare, and
+        // write-confirmation flags are refused just like the other reads.
+        G710Cmd::augment_subcommands(clap::Command::new("g710"))
+            .try_get_matches_from(["g710", "selftest"])
+            .expect("bare selftest parses");
+        for argv in [["g710", "selftest", "--yes"], ["g710", "selftest", "extra"]] {
+            G710Cmd::augment_subcommands(clap::Command::new("g710"))
+                .try_get_matches_from(argv)
+                .expect_err("selftest must refuse flags and arguments");
+        }
     }
 }
