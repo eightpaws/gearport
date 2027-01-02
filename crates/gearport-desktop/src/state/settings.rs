@@ -74,12 +74,7 @@ impl AppState {
     /// channel without asking - but still never restarts on its own: the
     /// staged update waits for the user. Off (the default) keeps updates
     /// offer-only. An already-set value writes nothing and is still reported.
-    // The version-popover checkbox drives this setter; until that UI lands,
-    // no in-tree caller exists.
-    #[expect(
-        dead_code,
-        reason = "the update popover (wave67 w1) binds this setter; it ships separately"
-    )]
+    /// The version popover's checkbox drives this setter.
     pub fn commit_auto_update(&mut self, enabled: bool) -> StateEvents {
         if self.config.app_settings.auto_update == enabled {
             return StateEvent::SettingsChanged.into();
