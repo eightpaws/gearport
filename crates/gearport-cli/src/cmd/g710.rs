@@ -10,12 +10,22 @@
 //! explicit `--yes` confirmation ([`confirm_write_gate`]): a command
 //! without the flag never reaches the transport. The layouts stay
 //! `[hypothesis]` until the USBPcap capture confirms them.
+//!
+//! Exit codes follow one rule: `status` is a read, so an absent device
+//! is an answer - the state line prints and the exit stays 0 (the
+//! acceptance checklist pins `gearport g710 status` at RC 0). Every
+//! write command refuses instead: exiting 0 there would tell a script
+//! the settings landed when no byte went out. The two seams that own
+//! the decision, testable without hardware, are [`probe_answer`] (read)
+//! and [`session_answer`] (write).
 
 use std::fmt::Write as _;
 
 use anyhow::{Context, Result, anyhow};
 use clap::{Args, Subcommand, ValueEnum};
-use gearport_legacy::{self, G710LiveError, GameModeState, WriteIntent, profile_intent};
+use gearport_legacy::{
+    self, G710ControlError, G710LiveError, GameModeState, WriteIntent, profile_intent,
+};
 
 /// One `gearport g710` invocation: a subcommand per setting.
 #[derive(Debug, Subcommand)]
@@ -273,7 +283,21 @@ fn hex_payload(payload: &[u8]) -> String {
 }
 
 fn status(json: bool) -> Result<()> {
-    match gearport_legacy::probe_g710_live() {
+    probe_answer(gearport_legacy::probe_g710_live(), json)
+}
+
+/// Fold one probe result into what `g710 status` prints and returns.
+/// Read: an absent device or an unsupported platform is an answer, not a
+/// failure - the explanatory line prints and the call is `Ok`, keeping
+/// the process exit at 0 (the acceptance checklist pins the read at
+/// RC 0). Any other probe failure is an error. Pure of the transport:
+/// the result is injected, so both answers are testable without
+/// hardware.
+fn probe_answer(
+    probe: Result<gearport_legacy::G710LiveSnapshot, G710LiveError>,
+    json: bool,
+) -> Result<()> {
+    match probe {
         Ok(snapshot) => {
             if json {
                 println!("{}", status_json(&snapshot));
@@ -301,12 +325,36 @@ fn backup() -> Result<()> {
 }
 
 fn report(intents: &[WriteIntent]) -> Result<()> {
-    let report = gearport_legacy::apply_live(intents).context("the live session")?;
-    println!("{report}");
-    if report.rolled_back {
-        println!("the session rolled back to the pre-state");
+    session_answer(gearport_legacy::apply_live(intents))
+}
+
+/// Fold one write-session result into what the command prints and
+/// returns. Write: the session either ran and reports, or it failed -
+/// and a device that is absent or on an unsupported platform is a
+/// refusal whose message names the write that did not happen, so a
+/// script reading the exit code never mistakes silence for applied
+/// settings. Other failures keep the session context. Pure of the
+/// transport: the result is injected, so the refusal is testable
+/// without hardware.
+fn session_answer(
+    session: Result<gearport_legacy::LiveWriteReport, G710ControlError>,
+) -> Result<()> {
+    match session {
+        Ok(report) => {
+            println!("{report}");
+            if report.rolled_back {
+                println!("the session rolled back to the pre-state");
+            }
+            Ok(())
+        }
+        Err(G710ControlError::DeviceNotFound) => Err(anyhow!(
+            "no G710+ (046d:c24d) is connected; the write did not happen"
+        )),
+        Err(G710ControlError::Unsupported) => Err(anyhow!(
+            "the live G710+ transport is Windows-only for now; the write did not happen"
+        )),
+        Err(error) => Err(anyhow::Error::new(error).context("the live session")),
     }
-    Ok(())
 }
 
 /// Parse a hex literal: optional `0x` prefix, one or two digits.
@@ -496,6 +544,76 @@ mod tests {
             assert!(message.contains("--yes"), "{name} must mention the flag");
             assert!(message.contains(name), "{name} must name itself");
         }
+    }
+
+    #[test]
+    fn the_status_read_survives_an_absent_device() {
+        // The read contract (acceptance section 3): a missing device or
+        // an unsupported platform is an answer, not a failure - `status`
+        // stays RC 0. Only transport failures surface as errors.
+        for error in [
+            gearport_legacy::G710LiveError::DeviceNotFound,
+            gearport_legacy::G710LiveError::Unsupported,
+        ] {
+            let outcome = probe_answer(Err(error), false);
+            outcome.expect("the read must succeed when the device is absent");
+        }
+        let open = probe_answer(
+            Err(gearport_legacy::G710LiveError::Open("boom".to_owned())),
+            true,
+        );
+        let message = format!("{}", open.expect_err("an open failure is a failure"));
+        assert!(message.contains("boom"), "must carry the cause: {message}");
+    }
+
+    #[test]
+    fn every_write_refuses_when_the_device_is_absent() {
+        // The write contract (wave64 w6 / P2-4): no device means no
+        // write, and the exit code must say so. Each write subcommand
+        // funnels through this seam, so one decision covers them all.
+        for error in [
+            gearport_legacy::G710ControlError::DeviceNotFound,
+            gearport_legacy::G710ControlError::Unsupported,
+        ] {
+            let refusal =
+                session_answer(Err(error)).expect_err("a refused write must fail the process");
+            let message = refusal.to_string();
+            assert!(
+                message.contains("did not happen"),
+                "must name the unlanded write: {message}"
+            );
+        }
+        // A handle that will not open keeps its own context, still failing.
+        let open = session_answer(Err(gearport_legacy::G710ControlError::Open(
+            "no handle".to_owned(),
+        )))
+        .expect_err("an unopenable handle is a failure");
+        let chain = format!("{open:#}");
+        assert!(chain.contains("the live session"), "context: {chain}");
+        assert!(chain.contains("no handle"), "cause: {chain}");
+    }
+
+    #[test]
+    fn a_completed_session_still_reports_successfully() {
+        // The happy path keeps its shape: the report prints and the call
+        // is Ok, so the exit code stays 0 for a session that ran.
+        let report = gearport_legacy::LiveWriteReport {
+            device_name: "Logitech G710 Keyboard".to_owned(),
+            pre_state: gearport_legacy::G710PreState {
+                device_name: "Logitech G710 Keyboard".to_owned(),
+                leds: None,
+                backlight: None,
+                mapping: None,
+                game_mode: None,
+                notes: Vec::new(),
+            },
+            steps: Vec::new(),
+            rolled_back: false,
+            rollback: Vec::new(),
+            cache: gearport_legacy::BacklightCache::new(),
+            notes: Vec::new(),
+        };
+        session_answer(Ok(report)).expect("a completed session succeeds");
     }
 
     #[test]
